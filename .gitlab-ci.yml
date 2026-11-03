@@ -1,0 +1,61 @@
+# 조 프로젝트 파이프라인. 저장소 루트의 .gitlab-ci.yml 로 복사한다.
+# - MR·브랜치마다: lint · typecheck · build (check)
+# - MR이면: Vercel 미리보기 배포 후 주소를 MR 댓글로
+# - main에 합쳐지면: Vercel 운영 배포
+# 그룹 CI/CD 변수(마스킹): VERCEL_TOKEN, VERCEL_ORG_ID / 프로젝트 변수: VERCEL_PROJECT_ID
+# 러너: 그룹 러너(kubernetes executor) 하나면 10개 조가 같이 쓴다.
+# Vercel 변수가 없으면(뼈대, 아직 연결 전인 조) 배포 작업은 건너뛰고 check만 돈다.
+stages: [check, deploy]
+
+default:
+  image: node:22-alpine
+  cache:
+    key: { files: [package-lock.json] }
+    paths: [.npm/]
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH =~ /^feat\//
+
+check:
+  stage: check
+  script:
+    - npm run lint
+    - npm run typecheck
+    - npm run build
+
+preview:
+  stage: deploy
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $VERCEL_TOKEN && $VERCEL_PROJECT_ID
+  script:
+    - npm i -g vercel@latest
+    - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
+    - vercel build --token=$VERCEL_TOKEN
+    - URL=$(vercel deploy --prebuilt --token=$VERCEL_TOKEN)
+    - echo "미리보기 $URL"
+    # 미리보기 주소를 MR 댓글로 남긴다 (기획 앱 서버가 이 댓글을 읽어 "미리보기" 버튼에 쓴다)
+    - |
+      apk add --no-cache curl >/dev/null
+      curl -sS --request POST --header "PRIVATE-TOKEN: $GITLAB_BOT_TOKEN" \
+        --data-urlencode "body=미리보기: $URL" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes" >/dev/null
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    url: $URL
+
+production:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" && $VERCEL_TOKEN && $VERCEL_PROJECT_ID
+  script:
+    - npm i -g vercel@latest
+    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+    - vercel build --prod --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+  environment:
+    name: production

@@ -1,0 +1,31 @@
+# 에이전트 규칙 (도구 공통)
+
+이 저장소에서 코드를 쓰는 AI 에이전트(Kiro, Claude Code, Copilot, Codex, Cursor 등 무엇이든)가 따르는 규칙이다. 도구별 설정 파일(`.kiro/steering/`, `CLAUDE.md`)은 이 파일과 `agent-rules/`를 가리키기만 한다. 규칙을 고칠 때는 여기와 `agent-rules/`만 고친다.
+
+## 읽는 순서
+
+1. `agent-rules/build-orders.md` — 과제 정의서(`plan/과제-정의서.md`)와 유닛(`plan/배정.md`)으로 일하는 법: 브랜치, 폴더 범위, 금지 사항, 올리기와 MR, 조장이 합침
+2. `agent-rules/aidlc.md` — AI-DLC 유닛 안에서 일하는 법과 규모별 설계 깊이. AI-DLC 본문은 `.kiro/steering/aws-aidlc-rules/`, `.kiro/aws-aidlc-rule-details/`
+3. `agent-rules/formats.md` — 행사 형식 8가지별 핵심 연동
+4. `agent-rules/product.md` — 이 조의 서비스와 사용자
+5. `agent-rules/tech.md` — 기술 스택과 바꾸지 않는 것
+6. `agent-rules/structure.md` — 폴더 구조와 작업 범위
+7. `agent-rules/ui.md` — 화면 규칙
+
+## 요약
+
+- 사람은 코드를 쓰지 않는다. 기획 앱에서 저장한 과제 정의서가 `plan/과제-정의서.md`에, 유닛별 담당이 `plan/배정.md`에 있다. 담당자가 자기 PC의 Kiro CLI에서 "내 유닛" 시작 문구로 시킨다. 유닛 하나 = 브랜치 하나(`feat/<유닛>`) = MR 하나.
+- 모든 작업은 AI-DLC 유닛 범위 안에서 한다. 규모(소·중·대)는 설계 깊이만 정한다 (`agent-rules/aidlc.md`). 짝이 있는 유닛은 주도와 짝이 항목을 나눠 맡으며, 선행 항목이 합쳐진 뒤에 다음을 만든다.
+- 자기 모듈 폴더 안에서만 만든다. 공통 파일, `plan/`, RLS는 건드리지 않는다.
+- 참가자는 앱 설치나 계정 없이 QR·링크로 참여한다. 휴대폰 세로 화면이 기준이다.
+- `npm run lint && npm run typecheck && npm run build`가 통과해야 올리고 MR을 연다(push 옵션 `-o merge_request.create`). `main`에 합치는 것은 조장(Maintainer)이 한다. 에이전트는 스스로 합치지 않고 `main`에 직접 올리지 않는다.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

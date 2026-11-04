@@ -1,4 +1,4 @@
-// 가짜 데이터 넣기: 주최자 1명, 참가자 30명, 순서 5개짜리 공개 행사 1개, 신청 30건.
+// 가짜 데이터 넣기: 주최자 1명, 참가자 30명, 순서 5개짜리 공개 행사 1개, 신청 30건, 로그인 없는 참가자 명단 30명(좌석·응답 포함).
 // 실행: npm run seed   (.env.local 에 SUPABASE_SERVICE_ROLE_KEY 가 있어야 한다)
 // 모든 이름과 이메일은 가짜다. example.com 은 실제로 메일이 가지 않는 주소다.
 import { createClient } from "@supabase/supabase-js";
@@ -84,10 +84,24 @@ async function main() {
   );
   if (regError) throw regError;
 
+  // 로그인 없는 참가자 명단(0003): 30명, 좌석(테이블 1~5 × 6석), 참석 응답(대부분 참석, 불참 2·미응답 2)
+  console.log("참가자 명단 30명 만드는 중...");
+  const invitees = Array.from({ length: 30 }, (_, i) => ({
+    event_id: event.id,
+    name: lastNames[(i + 3) % lastNames.length] + firstNames[(i * 7) % firstNames.length],
+    kind: i % 3 === 0 ? "손님" : "청년",
+    seat: `${Math.floor(i / 6) + 1}-${(i % 6) + 1}`,
+    rsvp: i === 4 || i === 17 ? "no" : i === 9 || i === 22 ? "pending" : "yes",
+  }));
+  const { error: invError } = await admin.from("invitees").insert(invitees);
+  if (invError) throw invError;
+  const { data: sample } = await admin.from("invitees").select("name, token").eq("event_id", event.id).limit(1).single();
+
   console.log("\n✅ 완료");
   console.log(`   주최자 로그인: organizer@example.com / ${PASSWORD}`);
   console.log(`   참가자 로그인: participant01@example.com ~ participant30@example.com / ${PASSWORD}`);
   console.log(`   행사 ID: ${event.id}`);
+  console.log(`   참가자 초대 링크 예시(${sample?.name}): /events/${event.id}?t=${sample?.token}`);
 }
 
 main().catch((error) => {

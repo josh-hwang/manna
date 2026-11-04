@@ -14,11 +14,11 @@
 
 ## 요약
 
-- 사람은 코드를 쓰지 않는다. 기획 앱에서 저장한 과제 정의서가 `plan/과제-정의서.md`에, 유닛별 담당이 `plan/배정.md`에 있다. 담당자가 자기 PC의 Kiro CLI에서 "내 유닛" 시작 문구로 시킨다. 유닛 하나 = 브랜치 하나(`feat/<유닛>`) = MR 하나.
-- 모든 작업은 AI-DLC 유닛 범위 안에서 한다. 규모(소·중·대)는 설계 깊이만 정한다 (`agent-rules/aidlc.md`). 짝이 있는 유닛은 주도와 짝이 항목을 나눠 맡으며, 선행 항목이 합쳐진 뒤에 다음을 만든다.
-- 자기 모듈 폴더 안에서만 만든다. 공통 파일, `plan/`, RLS는 건드리지 않는다.
-- 참가자는 앱 설치나 계정 없이 QR·링크로 참여한다. 휴대폰 세로 화면이 기준이다.
-- `npm run lint && npm run typecheck && npm run build`가 통과해야 올리고 MR을 연다(push 옵션 `-o merge_request.create`). `main`에 합치는 것은 조장(Maintainer)이 한다. 에이전트는 스스로 합치지 않고 `main`에 직접 올리지 않는다.
+- 사람은 코드를 쓰지 않는다. 기획 앱에서 저장한 과제 정의서가 `plan/과제-정의서.md`에, 유닛별 담당이 `plan/배정.md`에 있다. 담당자가 자기 PC의 Kiro CLI에서 기획 앱이 준 시작 문구로 시킨다. 주도는 `feat/<유닛>`, 짝은 `feat/<유닛>-pair` 브랜치 하나와 MR 하나.
+- 모든 작업은 AI-DLC 유닛 범위 안에서 한다. `agent-rules/aidlc.md`가 AI-DLC 원본보다 우선한다(Inception은 역공학·사용자 스토리 생략, 질문·승인 한 번). 규모(소·중·대)는 설계 깊이만 정하고, 설계는 `aidlc-docs/construction/<유닛>/design.md`에 쓴다. 짝은 자기 항목을 선행 항목이 합쳐진 뒤에 만든다.
+- 자기 모듈 폴더 안에서만 만든다. 한 모듈을 여러 유닛이 쓰므로 유닛 전용 파일은 `<모듈>/_<유닛>/`에. 공통 파일, `plan/`, RLS는 건드리지 않는다. 마이그레이션은 유닛에 정해진 번호 범위에서만 더한다.
+- 참가자는 앱 설치나 계정 없이 개인 링크(`?t=토큰`)로 참여한다(`inviteeFromToken()`, 뼈대 0003). 주최자만 로그인한다. 휴대폰 세로 화면이 기준이다.
+- `npm run lint && npm run typecheck && npm run build`가 통과해야 올리고 MR을 연다(push 옵션 `-o merge_request.create`, 제목은 유닛 이름, 설명은 설계 문서를 가리키는 한 줄). `main`에 합치는 것은 조장(Maintainer)이 한다. 에이전트는 스스로 합치지 않고 `main`에 직접 올리지 않는다.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

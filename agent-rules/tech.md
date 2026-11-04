@@ -7,7 +7,7 @@
 - Tailwind CSS 4 (설정 파일 없음. 색은 src/app/globals.css의 변수를 쓴다)
 - Supabase: 데이터베이스, 로그인, 실시간 (@supabase/ssr, @supabase/supabase-js)
 - QR 만들기: `qrcode` 패키지 / QR 찍기: `html5-qrcode` 패키지 (이미 설치됨)
-- 배포: Vercel (GitHub에 올리면 자동 배포)
+- 배포: Vercel. 교회 GitLab 파이프라인이 MR마다 미리보기, `main`에 합치면 운영 주소로 배포한다(`.gitlab-ci.yml`)
 
 새 패키지를 설치하기 전에 사용자에게 먼저 묻는다.
 
@@ -34,6 +34,6 @@ AI가 예전 버전 방식으로 코드를 쓰기 쉬운 부분이다. 반드시
 
 - 데이터 보안 규칙(RLS)을 끄거나(`disable row level security`) 우회하지 않는다.
 - `SUPABASE_SERVICE_ROLE_KEY`(관리자 키)를 화면 코드나 `NEXT_PUBLIC_` 변수에 쓰지 않는다. scripts/seed.mjs에서만 쓴다.
-- `.env.local` 파일을 GitHub에 올리지 않는다.
+- `.env.local` 파일을 저장소(GitLab)에 올리지 않는다.
 - 실제 결제를 붙이지 않는다. 결제는 "모의 결제"로 버튼만 만든다.
 - 테스트 데이터는 가짜 이름과 example.com 이메일로 만든다.

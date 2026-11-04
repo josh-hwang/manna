@@ -1,25 +1,15 @@
-# B 신청·티켓
+# B 신청·티켓 (tickets)
 
-담당자는 이 폴더 안에서만 작업한다. 조 공통 역할: **데이터 구조 변경 창구** (`supabase/migrations/`, `src/lib/types.ts` 관리).
+이 폴더에는 **신청·티켓·좌석**처럼 참가자가 행사에 들어오기 전 단계 화면이 들어간다. 무엇을 만들지는 `plan/과제-정의서.md`와 유닛 문서가 정한다.
 
-## 필수 기능
-
-1. **참가 신청 폼** — `/tickets/register/[eventId]`. 로그인한 참가자가 공개 행사에 신청한다. 이미 신청했으면 티켓으로 안내한다.
-2. **QR 티켓 발급** — 신청 한 건의 `qr_token` 값을 QR 그림으로 보여 준다. (`qrcode` 패키지의 `toDataURL`)
-3. **내 신청 확인** — `/tickets`. 내가 신청한 행사 목록과 각 QR 티켓.
+## 이 폴더의 화면(예)
+- `/tickets/[eventId]?t=토큰` — 참가자 티켓(로그인 없음)
+- `/tickets/register/[eventId]` — 누구나 신청(행사 `open_join`이 켜져 있을 때 `invitee_join()`으로 명단에 들어가고 개인 링크로 안내)
+- `/tickets/[eventId]/seats` — 주최자 좌석 지정(`invitees.seat`)
 
 ## 쓰는 표
+- `invitees` (0003, 주최자만 직접), `events`, `sessions` (읽기)
+- 뼈대 0001의 `registrations`(로그인 신청)는 쓰지 않는다. 참가자는 로그인하지 않는다.
 
-- `registrations` (읽기·쓰기), `events`, `sessions` (읽기)
-- 보안 규칙: 참가자는 공개 행사에 자기 이름으로만 신청한다. 신청 후에는 `status`만 바꿀 수 있고, 참가자는 '취소'로만 바꿀 수 있다. `qr_token`은 바꿀 수 없다.
-
-## 주는 것
-
-- `registrations.qr_token` → C가 QR을 찍어 이 값으로 신청을 찾는다. **QR에는 qr_token 값만 담는다.** (주소나 이름을 넣지 않는다)
-- 신청 내역 → D 통계와 명단
-
-## 데이터 구조 변경 창구 업무
-
-1. 조원이 표·칸 변경을 요청하면 `supabase/migrations/0003_설명.sql`처럼 새 번호로 SQL을 만든다. 기존 파일은 고치지 않는다.
-2. 새 표에는 반드시 `enable row level security`와 보안 규칙을 함께 만든다.
-3. Supabase SQL Editor에서 실행하고, `src/lib/types.ts`를 고치고, 통합 약속 문서에 기록한 뒤 조원 전체에게 알린다.
+## 약속
+- QR에는 개인 토큰을 그대로 담지 않는다(그 QR이 곧 개인 링크가 된다). 토큰에서 만든 입장 코드처럼 되찾을 수 없는 값을 담는다. 정한 방식은 설계 문서에 적어 체크인 유닛이 읽게 한다.

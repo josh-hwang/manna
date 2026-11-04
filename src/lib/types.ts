@@ -21,6 +21,7 @@ export type Event = {
   end_time: string | null;
   capacity: number | null;
   is_published: boolean;
+  open_join: boolean; // 0003: 켜면 누구나 이름만 넣고 신청(invitee_join)
   created_at: string;
   updated_at: string;
 };
@@ -81,3 +82,19 @@ export type SurveyResponse = {
   answers: Record<string, unknown>;
   created_at: string;
 };
+
+// 참가자 명단(0003_invitees.sql). 참가자는 로그인하지 않고 개인 토큰(?t=)으로 들어온다.
+export type Rsvp = "pending" | "yes" | "no";
+export type Invitee = {
+  id: string;
+  event_id: string;
+  name: string;
+  kind: string; // 예: 학생, 간사, 청년, 손님
+  seat: string | null;
+  token: string; // 개인 링크 토큰. 화면에 그대로 찍지 않는다(초대 링크에만 쓴다)
+  rsvp: Rsvp;
+  responded_at: string | null;
+  created_at: string;
+};
+// public.invitee_by_token()이 돌려주는 참가자 본인 정보(토큰은 빠져 있다)
+export type InviteeSelf = Pick<Invitee, "id" | "event_id" | "name" | "kind" | "seat" | "rsvp">;

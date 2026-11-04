@@ -1,8 +1,8 @@
 # AI-DLC 유닛 안에서 일하는 규칙 (이 과정에서 AI-DLC 원본보다 우선한다)
 
-이 저장소의 과제 정의서(`plan/과제-정의서.md`)는 AI-DLC Inception을 거쳐 유닛으로 나뉜다. 원본 규칙은 `.kiro/steering/aws-aidlc-rules/`와 `.kiro/aws-aidlc-rule-details/`(awslabs/aidlc-workflows, MIT-0)이며 "Using AI-DLC, …"로 시작하는 요청에만 켜진다. **이 파일이 원본과 다르면 이 파일을 따른다.** 수업 시간(2주차 40분 안팎)과 Kiro 크레딧에 맞춘 축소판이다.
+이 저장소의 과제 정의서(`plan/과제-정의서.md`)는 AI-DLC Inception을 거쳐 유닛으로 나뉜다. 원본 규칙은 `.kiro/steering/aws-aidlc-rules/`와 `.kiro/aws-aidlc-rule-details/`(awslabs/aidlc-workflows, MIT-0)이며 "Using AI-DLC, …"로 시작하는 요청에만 켜진다. **이 파일이 원본과 다르면 이 파일을 따른다.** 수업 시간(2주차 40분 안팎)과 AI 사용량에 맞춘 축소판이다.
 
-## Inception (조당 한 번, 조장이 자기 PC의 Kiro CLI에서)
+## Inception (조당 한 번, 조장이 자기 PC의 AI 코딩 에이전트에서)
 
 ### 하는 단계와 건너뛰는 단계
 | 원본 단계 | 이 과정 | 이유 |
@@ -37,7 +37,7 @@
 - 조원 이름과 숙련도가 오면 유닛마다 담당 제안을 적는다(규모 큰 유닛은 익숙한 사람 주도 + 처음인 사람 짝, 짝이 맡을 항목도 제안). 이것은 제안이다. 확정 담당은 조장이 기획 앱에서 저장하고 서버가 `plan/배정.md`에 쓴다.
 - 정의서가 바뀌거나 늘면 조장이 같은 자리에서 "유닛 문서를 고쳐 달라"고 한다. 처음부터 다시 돌리지 않는다.
 
-## 유닛 시작 문구를 받으면 (Construction, 담당자가 자기 PC의 Kiro CLI에서)
+## 유닛 시작 문구를 받으면 (Construction, 담당자가 자기 PC의 AI 코딩 에이전트에서)
 
 1. `unit-of-work-story-map.md`에서 내 유닛에 속한 정의서 항목을 찾는다. 유닛 문서가 없으면 구현하지 않고 "Inception이 먼저 필요합니다. 조장이 기획 앱 3번 탭의 'Inception 시작 문구 복사'로 시작해 주세요"라고 한다.
 2. 원본의 Construction 단계(Functional Design, NFR, Infrastructure, Build and Test 문서)는 아래 표의 깊이만큼만 한다.

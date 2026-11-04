@@ -6,6 +6,8 @@
 
 시작 문구는 한 줄이다: `Using AI-DLC, agent-rules/aidlc.md의 Inception을 해 주세요.` 필요한 것은 모두 저장소에 있다.
 
+**어떤 도구든 먼저 원본 흐름을 읽는다.** Kiro는 `.kiro/steering/`을 자동으로 읽지만 다른 도구(Claude Code, Codex, Copilot, Gemini)는 그렇지 않다. 그러니 시작 문구를 받으면 `.kiro/steering/aws-aidlc-rules/core-workflow.md`를 직접 읽고, 그 파일이 가리키는 단계별 규칙을 `.kiro/aws-aidlc-rule-details/`에서 읽는다. 아래 표의 건너뛰는 단계와 질문·승인 방식은 이 파일이 우선이다.
+
 - 과제 정의서: `plan/과제-정의서.md`(항목마다 `{#id}`, 규모, 완료 조건)
 - 조원 수: `plan/plan.json`의 `roster`에서 이름이 있는 사람 수(없으면 8명). 유닛은 조원이 각자 하나를 주도할 수 있게 **조원 수 이하**로 나누고, 규모 큰 유닛에는 짝이 붙는다고 보고 나눈다.
 - 깊이는 소규모 행사 수준. 끝나면 `aidlc-docs/`를 `main`에 직접 올린다.

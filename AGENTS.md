@@ -1,6 +1,6 @@
 # 에이전트 규칙 (도구 공통)
 
-이 저장소에서 코드를 쓰는 AI 에이전트(어떤 도구든)가 따르는 규칙이다. 도구별 설정 파일(`.kiro/steering/`, `CLAUDE.md`)은 이 파일과 `agent-rules/`를 가리키기만 한다. 규칙을 고칠 때는 여기와 `agent-rules/`만 고친다.
+이 저장소에서 코드를 쓰는 AI 코딩 에이전트(CLI)가 따르는 규칙이다. 수강생은 Claude Code, Codex, GitHub Copilot CLI, Kiro CLI, Gemini CLI 중 아무것이나 쓴다. Codex와 Copilot은 이 파일을 바로 읽고, 나머지는 연결 파일(`CLAUDE.md`, `GEMINI.md`, `.kiro/steering/`, `.github/copilot-instructions.md`)이 이 파일과 `agent-rules/`를 가리킨다. 규칙을 고칠 때는 여기와 `agent-rules/`만 고친다.
 
 ## 읽는 순서
 

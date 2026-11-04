@@ -7,7 +7,8 @@
 - Tailwind CSS 4 (설정 파일 없음. 색은 src/app/globals.css의 변수를 쓴다)
 - Supabase: 데이터베이스, 로그인, 실시간 (@supabase/ssr, @supabase/supabase-js)
 - QR 만들기: `qrcode` 패키지 / QR 찍기: `html5-qrcode` 패키지 (이미 설치됨)
-- 배포: Vercel. 교회 GitLab 파이프라인이 MR마다 미리보기, `main`에 합치면 운영 주소로 배포한다(`.gitlab-ci.yml`)
+- 배포: 교회 AWS의 EKS. GitLab 파이프라인(`.gitlab-ci.yml`)이 MR마다 이미지를 만들고 새 마이그레이션을 조 DB에 적용한 뒤 미리보기(`https://<조>-mr-<번호>.study.ionnuri.org`)를, `main`에 합치면 운영 주소(`https://<조>.study.ionnuri.org`)를 배포한다
+- 데이터베이스: 교회 AWS의 자체 호스팅 Supabase(`https://sb-<조>.ionnuri.org`). 쓰는 법(`@supabase/supabase-js`, RLS, 실시간, Storage)은 Supabase 클라우드와 같다. 미리보기와 운영이 같은 조 DB를 쓴다
 
 새 패키지를 설치하기 전에 사용자에게 먼저 묻는다.
 

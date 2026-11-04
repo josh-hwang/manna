@@ -28,10 +28,10 @@ aidlc-docs/
 4. 항목은 시작 문구에 적힌 순서(없으면 의존 행렬 순서)대로 하나씩 만든다. 항목마다 `agent-rules/aidlc.md`의 규모별 설계 깊이를 따른다. 완료 조건이 눈으로 확인할 수 없는 문장이면 그 항목을 시작하기 전에 한 번만 되묻는다. 그 외에는 되묻지 않고 합리적으로 정한 뒤 설계 문서에 "정한 것"으로 적는다.
 5. 구성 요소는 `src/app/(modules)/<모듈>/` 아래에서만 만든다. 모듈은 `events`(행사·순서·명단·초대장), `tickets`(신청·티켓·좌석), `onsite`(입장과 현장 참여), `insights`(설문·결과·편지·명단) 중 하나다. 모듈 폴더의 `MODULE.md`를 먼저 읽는다.
 6. **한 모듈을 여러 유닛이 같이 쓸 수 있다.** 그래서 화면은 화면마다 폴더(`<모듈>/[eventId]/<화면>/`)에 두고 서버 액션은 그 화면 폴더의 `actions.ts`에, 유닛 전용 타입·부품·도우미는 `<모듈>/_<유닛 slug>/` 안에 둔다. `<모듈>/types.ts`, `<모듈>/actions.ts`, `<모듈>/_components/`처럼 이름 없는 공용 파일은 새로 만들지 않는다.
-7. 공통 파일(`src/components/ui/`, `src/lib/`, `supabase/migrations/0001~0003`, `agent-rules/`, `.kiro/`, `plan/`, `aidlc-docs/inception/`, `next.config.ts`, `package.json`)은 고치지 않는다. 데이터 구조는 **이 유닛에 정해진 번호 범위**(`unit-of-work.md`, 예: `0020~0029`) 안에서 항목마다 새 마이그레이션 파일(`supabase/migrations/00NN_<항목>.sql`)을 더하는 방식으로만 늘린다. 이미 합쳐진 파일은 고치지 않고 다음 번호로 더한다. 기존 표의 열을 지우거나 바꾸지 않는다.
+7. 공통 파일(`src/components/ui/`, `src/lib/`, `supabase/migrations/0001~0003`, `agent-rules/`, `.kiro/`, `plan/`, `aidlc-docs/inception/`, `next.config.ts`, `package.json`, `Dockerfile`, `.gitlab-ci.yml`)은 고치지 않는다. 데이터 구조는 **이 유닛에 정해진 번호 범위**(`unit-of-work.md`, 예: `0020~0029`) 안에서 항목마다 새 마이그레이션 파일(`supabase/migrations/00NN_<항목>.sql`)을 더하는 방식으로만 늘린다. **한 번 올린 마이그레이션 파일은 고치지 않고** 다음 번호로 더한다. 파이프라인이 MR마다 새 마이그레이션을 조 DB(미리보기와 운영이 같이 쓴다)에 바로 적용하므로, 이미 적용된 파일이 바뀌면 파이프라인이 멈추고 "다음 번호로 새 파일을 만드세요"라고 알린다. 기존 표의 열을 지우거나 바꾸지 않는다.
 8. RLS(행 단위 보안)는 끄지 않는다. 새 표에는 RLS를 켜고 읽기·쓰기 정책을 함께 만든다.
 9. 참가자는 로그인하지 않는다. 참가자 화면은 주소의 `?t=<토큰>`과 `inviteeFromToken()`(`@/lib/invitee`)으로 본인을 알아보고, 참가자의 쓰기는 `private.invitee_id(행사, 토큰)`으로 토큰을 확인하는 DB 함수(security definer)로만 한다. 참가자 화면은 휴대폰 세로 화면 기준이다.
-10. 가짜 데이터가 필요하면 `scripts/seed.mjs`에 덧붙인다. 실명, 실제 연락처, 비밀 키를 코드에 적지 않는다.
+10. 가짜 데이터가 필요하면 `scripts/seed.mjs`에 덧붙인다. 실행은 합친 뒤 조장이 GitLab의 `seed` 작업으로 한다(서비스 키는 CI 변수에만 있다). 각자 PC에서는 `.env.example`을 `.env.local`로 복사하면 조 DB에 붙는다(공개 키만 들어 있다). 실명, 실제 연락처, 비밀 키를 코드에 적지 않는다.
 
 ## 짝이 있는 유닛
 

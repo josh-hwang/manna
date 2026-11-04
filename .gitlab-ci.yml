@@ -1,61 +1,196 @@
-# 조 프로젝트 파이프라인. 저장소 루트의 .gitlab-ci.yml 로 복사한다.
-# - MR·브랜치마다: lint · typecheck · build (check)
-# - MR이면: Vercel 미리보기 배포 후 주소를 MR 댓글로
-# - main에 합쳐지면: Vercel 운영 배포
-# 그룹 CI/CD 변수(마스킹): VERCEL_TOKEN, VERCEL_ORG_ID / 프로젝트 변수: VERCEL_PROJECT_ID
-# 러너: 그룹 러너(kubernetes executor) 하나면 10개 조가 같이 쓴다.
-# Vercel 변수가 없으면(뼈대, 아직 연결 전인 조) 배포 작업은 건너뛰고 check만 돈다.
-stages: [check, deploy]
+# 조 프로젝트 파이프라인. 저장소 루트의 .gitlab-ci.yml 로 복사한다. 고치지 않는다(공통 파일).
+#   합치기 요청마다: 검사(lint·typecheck) → 이미지 → 새 마이그레이션을 조 DB에 → 미리보기 배포(주소를 댓글로)
+#   main에 합쳐지면: 검사 → 이미지 → 마이그레이션 → 운영 배포
+#   운영     https://$TEAM_SLUG.study.ionnuri.org
+#   미리보기 https://$TEAM_SLUG-mr-<합치기 요청 번호>.study.ionnuri.org (합치기 요청이 닫히면 지운다)
+#   가짜 데이터: GitLab > 빌드 > 파이프라인에서 main 파이프라인의 seed 작업을 조장이 누른다(scripts/seed.mjs)
+# 프로젝트 CI 변수(강사가 넣는다): TEAM_SLUG, SUPABASE_URL, SUPABASE_ANON_KEY, DATABASE_URL·SUPABASE_SERVICE_ROLE_KEY(마스킹)
+# 그룹 CI 변수: GITLAB_BOT_TOKEN(마스킹, 미리보기 댓글). 러너는 EKS(infra/study-apps).
+# TEAM_SLUG가 없으면(뼈대) 검사와 빌드만 돈다.
+stages: [check, image, migrate, deploy]
 
-default:
-  image: node:22-alpine
-  cache:
-    key: { files: [package-lock.json] }
-    paths: [.npm/]
-  before_script:
-    - npm ci --cache .npm --prefer-offline
+variables:
+  TOOLS_IMAGE: 815296115168.dkr.ecr.ap-northeast-2.amazonaws.com/study-ci-tools:1
+  APP_REPO: 815296115168.dkr.ecr.ap-northeast-2.amazonaws.com/study-apps
+  APP_DOMAIN: study.ionnuri.org
+  CERT_ARN: arn:aws:acm:ap-northeast-2:815296115168:certificate/e9a27bb5-d8d7-4c64-9ea0-e771ffd556d4
+  BUILDKIT_HOST: tcp://buildkitd.gitlab-runner:1234
 
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never # 합치기 요청이 열린 브랜치는 합치기 요청 파이프라인만 돈다
     - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_COMMIT_BRANCH =~ /^feat\//
 
 check:
   stage: check
+  image: node:22-alpine
+  cache:
+    key: { files: [package-lock.json] }
+    paths: [.npm/]
   script:
+    - npm ci --cache .npm --prefer-offline
     - npm run lint
     - npm run typecheck
-    - npm run build
+    - if [ -z "$TEAM_SLUG" ]; then npm run build; fi # 배포하는 조는 build-image 작업에서 빌드한다
 
-preview:
-  stage: deploy
+.deploy-rules:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $VERCEL_TOKEN && $VERCEL_PROJECT_ID
+    - if: $TEAM_SLUG && $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $TEAM_SLUG && $CI_COMMIT_BRANCH == "main"
+
+build-image:
+  stage: image
+  image: $TOOLS_IMAGE
+  rules: !reference [.deploy-rules, rules]
   script:
-    - npm i -g vercel@latest
-    - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
-    - vercel build --token=$VERCEL_TOKEN
-    - URL=$(vercel deploy --prebuilt --token=$VERCEL_TOKEN)
-    - echo "미리보기 $URL"
-    # 미리보기 주소를 MR 댓글로 남긴다 (기획 앱 서버가 이 댓글을 읽어 "미리보기" 버튼에 쓴다)
+    - export TAG="$APP_REPO:$TEAM_SLUG-$CI_COMMIT_SHORT_SHA"
+    - mkdir -p ~/.docker
+    - printf '{"auths":{"%s":{"auth":"%s"}}}' "${APP_REPO%%/*}" "$(printf 'AWS:%s' "$(aws ecr get-login-password --region ap-northeast-2)" | base64 -w0)" > ~/.docker/config.json
+    - >
+      buildctl build --frontend dockerfile.v0 --local context=. --local dockerfile=.
+      --opt build-arg:NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL"
+      --opt build-arg:NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+      --import-cache type=registry,ref=$APP_REPO:cache-$TEAM_SLUG
+      --export-cache type=registry,ref=$APP_REPO:cache-$TEAM_SLUG,mode=max,image-manifest=true,oci-mediatypes=true
+      --output type=image,name=$TAG,push=true
+    - echo "이미지 $TAG"
+
+# 새 마이그레이션만 순서대로 적용하고 ci.migrations에 기록한다. 이미 적용된 파일이 바뀌면 멈춘다.
+migrate:
+  stage: migrate
+  image: $TOOLS_IMAGE
+  rules: !reference [.deploy-rules, rules]
+  resource_group: database # 같은 조의 파이프라인이 동시에 DB를 바꾸지 않게
+  script:
     - |
-      apk add --no-cache curl >/dev/null
-      curl -sS --request POST --header "PRIVATE-TOKEN: $GITLAB_BOT_TOKEN" \
-        --data-urlencode "body=미리보기: $URL" \
-        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes" >/dev/null
+      set -euo pipefail
+      q() { psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qtA "$@"; }
+      q -c "create schema if not exists ci; create table if not exists ci.migrations (name text primary key, sha256 text not null, applied_at timestamptz not null default now(), pipeline text)"
+      for f in $(ls supabase/migrations/*.sql | sort); do
+        n=$(basename "$f"); h=$(sha256sum "$f" | cut -d' ' -f1)
+        old=$(q -c "select sha256 from ci.migrations where name = '$n'")
+        if [ -z "$old" ]; then
+          echo "적용: $n"
+          q -1 -f "$f"
+          q -c "insert into ci.migrations (name, sha256, pipeline) values ('$n', '$h', '$CI_PIPELINE_URL')"
+        elif [ "$old" != "$h" ]; then
+          echo "멈춤: 이미 조 DB에 적용된 마이그레이션 $n 이 바뀌었습니다."
+          echo "올린 마이그레이션 파일은 고치지 않습니다. 바꿀 내용은 이 유닛 번호 범위의 다음 번호로 새 파일을 만드세요."
+          exit 1
+        fi
+      done
+      echo "마이그레이션 $(q -c 'select count(*) from ci.migrations')개 적용됨"
+
+.deploy: &deploy
+  stage: deploy
+  image: $TOOLS_IMAGE
+  variables: { GIT_STRATEGY: none }
+  script:
+    - |
+      set -euo pipefail
+      export IMAGE="$APP_REPO:$TEAM_SLUG-$CI_COMMIT_SHORT_SHA"
+      cat <<YAML | kubectl apply -n "$TEAM_SLUG" -f -
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: $NAME, labels: { app: $NAME } }
+      spec:
+        replicas: 1
+        selector: { matchLabels: { app: $NAME } }
+        template:
+          metadata: { labels: { app: $NAME } }
+          spec:
+            securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+            nodeSelector: { kubernetes.io/arch: arm64 }
+            containers:
+              - name: web
+                image: $IMAGE
+                ports: [{ containerPort: 3000 }]
+                env:
+                  - { name: NEXT_PUBLIC_SUPABASE_URL, value: "$SUPABASE_URL" }
+                  - { name: NEXT_PUBLIC_SUPABASE_ANON_KEY, value: "$SUPABASE_ANON_KEY" }
+                resources: { requests: { cpu: 50m, memory: 192Mi }, limits: { memory: 512Mi } }
+                readinessProbe: { httpGet: { path: /, port: 3000 }, periodSeconds: 5 }
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata: { name: $NAME, labels: { app: $NAME } }
+      spec: { selector: { app: $NAME }, ports: [{ port: 3000, targetPort: 3000 }] }
+      ---
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: $NAME
+        labels: { app: $NAME }
+        annotations:
+          alb.ingress.kubernetes.io/group.name: ai-study
+          alb.ingress.kubernetes.io/scheme: internet-facing
+          alb.ingress.kubernetes.io/target-type: ip
+          alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+          alb.ingress.kubernetes.io/ssl-redirect: "443"
+          alb.ingress.kubernetes.io/certificate-arn: $CERT_ARN
+          alb.ingress.kubernetes.io/healthcheck-path: /
+          alb.ingress.kubernetes.io/success-codes: 200-399
+      spec:
+        ingressClassName: alb
+        rules:
+          - host: $HOST
+            http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: $NAME, port: { number: 3000 } } } }] }
+      YAML
+      kubectl -n "$TEAM_SLUG" rollout status deploy/"$NAME" --timeout=300s
+      for i in $(seq 1 36); do code=$(curl -s -o /dev/null -w '%{http_code}' "https://$HOST/" || true); case $code in 2*|3*) break;; esac; sleep 5; done
+      echo "주소 https://$HOST (응답 $code)"
+
+review:
+  <<: *deploy
+  rules:
+    - if: $TEAM_SLUG && $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables: { GIT_STRATEGY: none, NAME: mr-$CI_MERGE_REQUEST_IID, HOST: $TEAM_SLUG-mr-$CI_MERGE_REQUEST_IID.$APP_DOMAIN }
   environment:
-    name: preview/$CI_COMMIT_REF_SLUG
-    url: $URL
+    name: review/mr-$CI_MERGE_REQUEST_IID
+    url: https://$TEAM_SLUG-mr-$CI_MERGE_REQUEST_IID.$APP_DOMAIN
+    on_stop: stop-review
+    auto_stop_in: 2 weeks
+  after_script:
+    # 미리보기 주소를 합치기 요청 댓글로 한 번만 남긴다(기획 앱 서버가 이 댓글을 읽어 "미리보기" 버튼에 쓴다)
+    - |
+      [ "$CI_JOB_STATUS" = success ] && [ -n "${GITLAB_BOT_TOKEN:-}" ] || exit 0
+      URL="https://$HOST"; API="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
+      curl -sf -H "PRIVATE-TOKEN: $GITLAB_BOT_TOKEN" "$API?per_page=100" | grep -q "$URL" && exit 0
+      curl -sf -X POST -H "PRIVATE-TOKEN: $GITLAB_BOT_TOKEN" --data-urlencode "body=미리보기: $URL" "$API" >/dev/null && echo "댓글: $URL"
+
+stop-review:
+  stage: deploy
+  image: $TOOLS_IMAGE
+  rules:
+    - if: $TEAM_SLUG && $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
+  variables: { GIT_STRATEGY: none, NAME: mr-$CI_MERGE_REQUEST_IID }
+  environment: { name: review/mr-$CI_MERGE_REQUEST_IID, action: stop }
+  script:
+    - kubectl -n "$TEAM_SLUG" delete deploy,svc,ingress -l app="$NAME" --ignore-not-found
 
 production:
-  stage: deploy
+  <<: *deploy
   rules:
-    - if: $CI_COMMIT_BRANCH == "main" && $VERCEL_TOKEN && $VERCEL_PROJECT_ID
-  script:
-    - npm i -g vercel@latest
-    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-    - vercel build --prod --token=$VERCEL_TOKEN
-    - vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+    - if: $TEAM_SLUG && $CI_COMMIT_BRANCH == "main"
+  variables: { GIT_STRATEGY: none, NAME: app, HOST: $TEAM_SLUG.$APP_DOMAIN }
   environment:
     name: production
+    url: https://$TEAM_SLUG.$APP_DOMAIN
+
+# 가짜 데이터 넣기(조장이 손으로 누른다). 서비스 키는 CI 변수에만 있고 수강생 PC에는 없다
+seed:
+  stage: deploy
+  image: node:22-alpine
+  rules:
+    - if: $TEAM_SLUG && $SUPABASE_SERVICE_ROLE_KEY && $CI_COMMIT_BRANCH == "main"
+      when: manual
+      allow_failure: true
+  needs: [migrate]
+  script:
+    - npm ci --prefer-offline
+    - NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL" node scripts/seed.mjs

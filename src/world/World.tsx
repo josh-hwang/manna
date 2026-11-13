@@ -11,6 +11,9 @@ import Lobby from './rooms/Lobby'
 import PrayerRoom, { KNEEL_SPOT } from './rooms/PrayerRoom'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
 import { SCREEN_SPOT, SEATED_CAMERA, SEAT_POS, SEAT_SPOT, constrainSarangCamera } from './rooms/sarang/layout'
+import AttendanceButton from '../rewards/AttendanceButton'
+import PrayerTimer from '../rewards/PrayerTimer'
+import { Toaster } from '../ui/Toast'
 import SermonPicker from '../worship/SermonPicker'
 import ViewerBadge from '../worship/ViewerBadge'
 import { WorshipPanel } from '../worship/WorshipScreen'
@@ -76,6 +79,7 @@ const ROOMS: Record<RoomId, RoomView> = {
         },
       },
     ],
+    SeatExtra: () => <PrayerTimer />,
   },
 }
 
@@ -121,6 +125,8 @@ export default function World() {
         </div>
         <ViewerBadge />
       </div>
+      <Toaster />
+      <AttendanceButton />
       {room === 'sanctuary' && (
         <>
           <WorshipPanel />

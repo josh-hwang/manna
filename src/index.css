@@ -41,3 +41,8 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .sermon span { font-size: 12px; color: #7d7266; }
 .world .sermon.live b { color: #c4476e; }
 .world .sermon.on { outline: 2px solid #c4476e; }
+.world .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 6; max-width: calc(100vw - 32px); text-align: center; pointer-events: none; font-weight: 700; }
+.world .attend { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 2; border: 0; font-family: inherit; color: #2a1f1a; }
+.world button.attend { cursor: pointer; background: #2a1f1a; color: #fff; font-weight: 700; }
+.world button.attend:disabled { opacity: .6; }
+.world .prayer-timer { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 4px 14px rgba(0,0,0,.3)); }

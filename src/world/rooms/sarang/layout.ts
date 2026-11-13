@@ -88,6 +88,9 @@ export const SCREEN_ANCHOR: { position: [number, number, number]; width: number;
   height: SCREENS[0][1],
 }
 
+/** 큰 왼쪽 스크린 아래 강단 앞 통로: '설교 선택' 지점 (Task 7) */
+export const SCREEN_SPOT = { x: -12, z: 0.8 }
+
 /** 레퍼런스 seat 카메라: camT(-.4,1.75,10.6), seatLook 0일 때 look = (+0, +7, -20) */
 export const SEATED_CAMERA: { position: [number, number, number]; lookAt: [number, number, number] } = {
   position: [-0.4, 1.75, 10.6],

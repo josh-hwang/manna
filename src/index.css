@@ -28,3 +28,16 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .btn { flex: 1; border: 0; border-radius: 11px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
 .world .btn.p { background: #2a1f1a; color: #fff; }
 .world .btn.s { background: #efe8de; color: #2a1f1a; }
+/* ---- Task 7: 예배 화면 · 설교 선택 · 시청자 배지 ---- */
+.world .viewers { font-weight: 700; white-space: nowrap; }
+.world .screenview { position: relative; width: 100%; height: 100%; background: #050608; overflow: hidden; }
+.world .screenview iframe { display: block; width: 100%; height: 100%; border: 0; }
+.world .screenview .join { position: absolute; inset: 0; width: 100%; border: 0; background: rgba(5,6,8,.78); color: #fff; font-family: inherit; font-size: 56px; font-weight: 700; cursor: pointer; }
+.world .wpanel { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; aspect-ratio: 16 / 9; z-index: 2; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.world .wpanel .join { font-size: 18px; }
+.world .sermons { display: flex; flex-direction: column; gap: 8px; }
+.world .sermon { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: 0; border-radius: 11px; padding: 12px 14px; background: #f6efe6; color: #2a1f1a; font-family: inherit; cursor: pointer; }
+.world .sermon b { font-size: 15px; }
+.world .sermon span { font-size: 12px; color: #7d7266; }
+.world .sermon.live b { color: #c4476e; }
+.world .sermon.on { outline: 2px solid #c4476e; }

@@ -6,6 +6,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { usePlayer } from '../../../state/player'
+import { SermonButton } from '../../../worship/SermonPicker'
+import WorshipScreen from '../../../worship/WorshipScreen'
 import { BaseLights, Door } from '../Lobby'
 import { buildSarangHall } from './build'
 import { buildCrowd, gatherPeople } from './crowd'
@@ -77,9 +79,21 @@ export default function SarangHall() {
       ))}
       <primitive object={hall.root} />
       <primitive object={crowd.group} />
+      {/* Task 7: 큰 왼쪽 LED 스크린 위 예배 영상 (서 있을 때) */}
+      <WorshipScreen />
       {/* 로비로 나가는 금색 문 (뒤쪽 벽 가운데) */}
       <Door position={[0, 31.85]} ry={Math.PI} kind="gold" label="로비" />
     </group>
+  )
+}
+
+/** 앉은 동안 하단 바: [📖 말씀] [설교 선택] */
+export function SarangSeatExtra() {
+  return (
+    <>
+      <VerseButton />
+      <SermonButton />
+    </>
   )
 }
 

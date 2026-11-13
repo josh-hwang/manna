@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
-import { SARANG_OBSTACLES, SCREEN_ANCHOR, SEATED_CAMERA, SEAT_SPOT, constrainSarangCamera, BAL } from './layout'
+import { SARANG_OBSTACLES, SCREEN_ANCHOR, SCREEN_SPOT, SEATED_CAMERA, SEAT_SPOT, constrainSarangCamera, BAL } from './layout'
 
 const hall = CHURCH.rooms.sanctuary
 
@@ -12,6 +12,15 @@ describe('사랑홀 배치', () => {
     expect(hall.doors).toEqual([{ to: 'lobby', at: [0, 30.4] }])
     expect(hall.obstacles).toBe(SARANG_OBSTACLES)
   })
+  it('SCREEN_SPOT(설교 선택)은 큰 왼쪽 스크린 아래이고, 가로 통로에서 걸어갈 수 있다', () => {
+    expect(Math.abs(SCREEN_SPOT.x - SCREEN_ANCHOR.position[0])).toBeLessThan(2)
+    // 가로 통로 → 왼쪽 세로 통로(x=-9) → 강단 앞 통로(z=0.8) → SCREEN_SPOT
+    const path: [number, number][] = []
+    for (let z = 13.5; z >= 0.8; z -= 0.1) path.push([-9, z])
+    for (let x = -9; x >= SCREEN_SPOT.x; x -= 0.1) path.push([x, 0.8])
+    for (const [x, z] of path) expect(isWalkable(hall, x, z), `${x},${z}`).toBe(true)
+  })
+
   it('spawn·문·SEAT_SPOT은 걸을 수 있다', () => {
     expect(isWalkable(hall, ...hall.spawn)).toBe(true)
     for (const d of hall.doors) expect(isWalkable(hall, ...d.at)).toBe(true)

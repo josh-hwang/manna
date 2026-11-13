@@ -9,8 +9,12 @@ import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type Ac
 import OtherPlayers from './OtherPlayers'
 import Lobby from './rooms/Lobby'
 import PrayerRoom, { KNEEL_SPOT } from './rooms/PrayerRoom'
-import SarangHall, { VerseButton } from './rooms/sarang/SarangHall'
-import { SEATED_CAMERA, SEAT_POS, SEAT_SPOT, constrainSarangCamera } from './rooms/sarang/layout'
+import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
+import { SCREEN_SPOT, SEATED_CAMERA, SEAT_POS, SEAT_SPOT, constrainSarangCamera } from './rooms/sarang/layout'
+import SermonPicker from '../worship/SermonPicker'
+import ViewerBadge from '../worship/ViewerBadge'
+import { WorshipPanel } from '../worship/WorshipScreen'
+import { useWorship } from '../worship/worship'
 
 interface RoomView {
   /** 장소 표시 앞 굵은 글씨 (레퍼런스 <b>1F</b>) */
@@ -42,10 +46,19 @@ const ROOMS: Record<RoomId, RoomView> = {
           usePlayer.getState().sit()
         },
       },
+      {
+        // 큰 왼쪽 스크린 아래 (강단 앞 통로)
+        x: SCREEN_SPOT.x,
+        z: SCREEN_SPOT.z,
+        label: '설교 선택',
+        run() {
+          useWorship.getState().openPicker()
+        },
+      },
     ],
     seatedCamera: SEATED_CAMERA,
     constrainCamera: constrainSarangCamera,
-    SeatExtra: VerseButton,
+    SeatExtra: SarangSeatExtra,
   },
   prayer: {
     tag: '1F',
@@ -106,7 +119,14 @@ export default function World() {
           <b>{view.tag}</b>
           {CHURCH.rooms[room].name}
         </div>
+        <ViewerBadge />
       </div>
+      {room === 'sanctuary' && (
+        <>
+          <WorshipPanel />
+          <SermonPicker />
+        </>
+      )}
       {seated ? (
         <SeatBar>{view.SeatExtra && <view.SeatExtra />}</SeatBar>
       ) : (

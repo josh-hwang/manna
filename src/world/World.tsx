@@ -6,6 +6,7 @@ import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
 import { defaultLook } from './avatar/blocky'
 import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
+import OtherPlayers from './OtherPlayers'
 import Lobby from './rooms/Lobby'
 import PrayerRoom, { KNEEL_SPOT } from './rooms/PrayerRoom'
 import SarangHall, { VerseButton } from './rooms/sarang/SarangHall'
@@ -89,6 +90,7 @@ export default function World() {
       >
         <color attach="background" args={['#15120f']} />
         <view.Scene key={room} />
+        <OtherPlayers key={room} />
         <PlayerController
           nickname={profile.nickname ?? ''}
           outfitId={profile.equipped_outfit}

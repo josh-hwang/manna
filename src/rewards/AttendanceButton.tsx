@@ -107,7 +107,7 @@ export default function AttendanceButton({ preview = isPreview(import.meta.env) 
     if (busy) return
     setBusy(true)
     try {
-      await useProfile.getState().applyRpc('claim_attendance')
+      await useProfile.getState().applyRpc('claim_attendance', { p_video_id: videoId })
       claimed.add(videoId)
       save(videoId)
       toast('예배 출석! 하늘에 달란트 10이 쌓였어요')

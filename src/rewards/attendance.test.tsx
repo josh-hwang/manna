@@ -71,6 +71,7 @@ describe('AttendanceButton', () => {
     expect(b.disabled).toBe(true)
     await flush()
     expect(rpc.mock.calls.filter((c) => c[0] === 'claim_attendance')).toHaveLength(1)
+    expect(rpc).toHaveBeenCalledWith('claim_attendance', { p_video_id: live.video_id })
     expect(screen.getByText('예배 출석! 하늘에 달란트 10이 쌓였어요')).toBeTruthy()
     expect(screen.getByText('✓ 출석 완료')).toBeTruthy()
   })

@@ -7,24 +7,23 @@ import { Html } from '@react-three/drei'
 import { useEffect } from 'react'
 import { usePlayer } from '../state/player'
 import { SCREEN_ANCHOR } from '../world/rooms/sarang/layout'
+import { isVideoId } from './viewers'
 import { useWorship } from './worship'
 
-export const embedUrl = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&autoplay=1`
+/** 검증된 id만 embed URL로. 아니면 null → iframe을 만들지 않는다 */
+export const embedUrl = (id: string): string | null =>
+  isVideoId(id) ? `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&autoplay=1` : null
 
 /** 실시간 예배 여부를 다시 확인하는 주기 */
 const RELOAD_MS = 60_000
 
 export function ScreenView({ videoId, started, onStart }: { videoId: string | null; started: boolean; onStart(): void }) {
+  const src = videoId ? embedUrl(videoId) : null
   return (
     <div className="screenview">
-      {started && videoId ? (
-        <iframe
-          src={embedUrl(videoId)}
-          title="예배 영상"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-        />
-      ) : (
+      {started && src ? (
+        <iframe src={src} title="예배 영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      ) : started && videoId ? null /* 검증 실패한 id: 아무것도 띄우지 않는다 */ : (
         <button className="join" onClick={onStart}>▶ 눌러서 예배 참여</button>
       )}
     </div>

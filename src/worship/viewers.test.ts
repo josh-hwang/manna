@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchViewers, viewerLabel } from './viewers'
+import { fetchViewers, isVideoId, viewerLabel } from './viewers'
 
 const ENV = { VITE_SUPABASE_URL: 'https://x.supabase.co', VITE_SUPABASE_ANON_KEY: 'anon' }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -42,5 +42,14 @@ describe('fetchViewers', () => {
     const f = vi.fn()
     await expect(fetchViewers('dQw4w9WgXcQ', {}, f)).resolves.toEqual({ live: false, viewers: null })
     expect(f).not.toHaveBeenCalled()
+  })
+})
+
+describe('isVideoId', () => {
+  it('11자 [A-Za-z0-9_-]만 허용', () => {
+    expect(isVideoId('dQw4w9WgXcQ')).toBe(true)
+    expect(isVideoId('a-b_c-d_e-f')).toBe(true)
+    for (const bad of ['', 'short', 'dQw4w9WgXcQQ', 'https://youtu.be/abc', '../../x?y=', '"><script>', 'dQw4w9WgXc ', null, undefined, 12345678901])
+      expect(isVideoId(bad as unknown as string)).toBe(false)
   })
 })

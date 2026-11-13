@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { usePlayer } from '../state/player'
-import { ScreenView, WorshipPanel } from './WorshipScreen'
+import { ScreenView, WorshipPanel, embedUrl } from './WorshipScreen'
 import { INITIAL, useWorship } from './worship'
 
 afterEach(cleanup)
@@ -61,5 +61,25 @@ describe('WorshipPanel (앉았을 때 2D 화면)', () => {
     usePlayer.setState({ seated: true, room: 'prayer' })
     const { container } = render(<WorshipPanel />)
     expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('embedUrl 검증', () => {
+  it('잘못된 id는 null', () => {
+    expect(embedUrl('dQw4w9WgXcQ')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?playsinline=1&autoplay=1')
+    expect(embedUrl('"><script>x')).toBeNull()
+    expect(embedUrl('../../x?y=')).toBeNull()
+  })
+
+  it('적대적인 id면 started=true여도 iframe 없음', () => {
+    const { container } = render(<ScreenView videoId={'abc"onload="x'} started onStart={() => {}} />)
+    expect(container.querySelector('iframe')).toBeNull()
+  })
+
+  it('앉은 패널도 적대적인 id면 iframe 없음', () => {
+    useWorship.setState({ videoId: '../../x?y=', started: true })
+    usePlayer.setState({ seated: true })
+    const { container } = render(<WorshipPanel />)
+    expect(container.querySelector('iframe')).toBeNull()
   })
 })

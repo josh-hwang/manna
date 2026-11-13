@@ -21,6 +21,8 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const CACHE_HEADERS = { 'Cache-Control': `public, max-age=${CACHE_MS / 1000}` }
+
 const reply = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', ...extra } })
 
@@ -53,12 +55,12 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
 
     const now = deps.now()
     const hit = cache.get(v)
-    if (hit && now - hit.at < CACHE_MS) return reply(hit.body)
+    if (hit && now - hit.at < CACHE_MS) return reply(hit.body, 200, CACHE_HEADERS)
 
     const body = await lookup(v)
     // 오래된 항목 정리 (메모리 무한 증가 방지)
     if (cache.size > 200) for (const [k, e] of cache) if (now - e.at >= CACHE_MS) cache.delete(k)
     cache.set(v, { at: deps.now(), body })
-    return reply(body, 200, { 'Cache-Control': 'public, max-age=30' })
+    return reply(body, 200, CACHE_HEADERS)
   }
 }

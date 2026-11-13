@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
+import { isVideoId } from './viewers'
 
 export interface Service { video_id: string; title: string; starts_at: string; ends_at: string }
 export interface Sermon { id: number | string; title: string; preacher: string; youtube_id: string; preached_on: string }
@@ -40,6 +41,18 @@ export const INITIAL = {
   picked: false,
 }
 
+/** 잘못된 id는 관리자가 알아보도록 id마다 한 번만 경고 */
+const warned = new Set<string>()
+function validId(id: unknown, what: string): boolean {
+  if (isVideoId(id)) return true
+  const key = String(id)
+  if (!warned.has(key)) {
+    warned.add(key)
+    console.warn(`[만나] 잘못된 YouTube 영상 id라 건너뜀 (${what}):`, id)
+  }
+  return false
+}
+
 const byNewest = (a: Sermon, b: Sermon) => (a.preached_on < b.preached_on ? 1 : a.preached_on > b.preached_on ? -1 : 0)
 
 export const useWorship = create<WorshipState>((set, get) => ({
@@ -70,8 +83,9 @@ export const useWorship = create<WorshipState>((set, get) => ({
     set({ pickerOpen: false })
   },
 
-  setData(live, list) {
-    const sermons = [...list].sort(byNewest)
+  setData(rawLive, list) {
+    const live = rawLive && validId(rawLive.video_id, 'services.video_id') ? rawLive : null
+    const sermons = list.filter((x) => validId(x.youtube_id, 'sermons.youtube_id')).sort(byNewest)
     const s = get()
     const newest = sermons[0]?.youtube_id ?? null
     if (live && !s.picked) set({ live, sermons, mode: 'live', videoId: live.video_id })

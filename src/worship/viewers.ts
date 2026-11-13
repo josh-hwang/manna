@@ -5,6 +5,12 @@ type Env = { VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string; [k: st
 
 const OFF: Viewers = { live: false, viewers: null }
 
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
+/** YouTube 영상 id (11자 [A-Za-z0-9_-]). DB 값을 iframe src·요청에 넣기 전에 반드시 확인 */
+export function isVideoId(s: unknown): s is string {
+  return typeof s === 'string' && VIDEO_ID.test(s)
+}
+
 /** 실패·미리보기(URL 없음)면 { live:false, viewers:null } */
 export async function fetchViewers(
   videoId: string,
@@ -12,7 +18,7 @@ export async function fetchViewers(
   f: typeof fetch = (input, init) => fetch(input, init),
 ): Promise<Viewers> {
   const base = env.VITE_SUPABASE_URL
-  if (!base) return OFF
+  if (!base || !isVideoId(videoId)) return OFF
   const anon = env.VITE_SUPABASE_ANON_KEY ?? ''
   try {
     const res = await f(`${base.replace(/\/$/, '')}/functions/v1/youtube-viewers?v=${encodeURIComponent(videoId)}`, {

@@ -51,6 +51,15 @@ describe('youtube-viewers handler', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
+  it('캐시 적중 응답에도 Cache-Control: public, max-age=30', async () => {
+    const { handler, fetch } = setup(() => yt({ concurrentViewers: '7' }))
+    const miss = await handler(req(ID))
+    expect(miss.headers.get('cache-control')).toBe('public, max-age=30')
+    const hit = await handler(req(ID))
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(hit.headers.get('cache-control')).toBe('public, max-age=30')
+  })
+
   it('캐시는 videoId마다 따로', async () => {
     const { handler, fetch } = setup(() => yt({ concurrentViewers: '7' }))
     await handler(req(ID))

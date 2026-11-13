@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { INITIAL, useWorship, type Sermon, type Service } from './worship'
 
 const S = (id: number, on: string, yt = `vid${id}`.padEnd(11, 'x')): Sermon => ({
@@ -8,6 +8,7 @@ const LIVE: Service = { video_id: 'LIVEvideo01', title: '주일 3부 예배', st
 const SERMONS = [S(1, '2026-10-01'), S(3, '2026-11-08'), S(2, '2026-10-25')]
 
 beforeEach(() => useWorship.setState({ ...INITIAL }))
+afterEach(() => vi.restoreAllMocks())
 
 describe('useWorship', () => {
   it('처음엔 started=false', () => {
@@ -75,5 +76,34 @@ describe('useWorship', () => {
   it('load(): 미리보기면 아무것도 안 바꾼다', async () => {
     await useWorship.getState().load({})
     expect(useWorship.getState()).toMatchObject({ live: null, sermons: [], videoId: null })
+  })
+})
+
+describe('DB 영상 id 검증', () => {
+  it('youtube_id가 URL인 설교는 빠지고 경고', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    useWorship.getState().setData(null, [...SERMONS, { ...S(9, '2026-12-01'), youtube_id: 'https://youtu.be/abc' }])
+    const s = useWorship.getState()
+    expect(s.sermons.map((x) => x.id)).toEqual([3, 2, 1])
+    expect(s.videoId).toBe(S(3, '').youtube_id)
+    expect(warn).toHaveBeenCalledWith(expect.any(String), 'https://youtu.be/abc')
+  })
+
+  it('video_id가 이상한 services 행은 무시 → 설교로', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    useWorship.getState().setData({ ...LIVE, video_id: '../../x?y=' }, SERMONS)
+    const s = useWorship.getState()
+    expect(s.live).toBeNull()
+    expect(s.mode).toBe('sermon')
+    expect(s.videoId).toBe(S(3, '').youtube_id)
+    expect(warn).toHaveBeenCalledWith(expect.any(String), '../../x?y=')
+  })
+
+  it('같은 잘못된 id는 한 번만 경고', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const bad = { ...S(8, '2026-01-01'), youtube_id: 'not-an-id-once' }
+    useWorship.getState().setData(null, [bad])
+    useWorship.getState().setData(null, [bad])
+    expect(warn.mock.calls.filter((c) => c[1] === 'not-an-id-once')).toHaveLength(1)
   })
 })

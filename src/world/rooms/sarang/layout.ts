@@ -91,11 +91,11 @@ export const SCREEN_ANCHOR: { position: [number, number, number]; width: number;
 /** 큰 왼쪽 스크린 아래 강단 앞 통로: '설교 선택' 지점 (Task 7) */
 export const SCREEN_SPOT = { x: -12, z: 0.8 }
 
-/** 레퍼런스 seat 카메라: camT(-.4,1.75,10.6), seatLook 0일 때 look = (+0, +7, -20) */
-export const SEATED_CAMERA: { position: [number, number, number]; lookAt: [number, number, number] } = {
-  position: [-0.4, 1.75, 10.6],
-  lookAt: [-0.4, 8.75, -9.4],
+/** 레퍼런스 seat 카메라: 자리 (px,pz) → camT(px,1.75,pz+.1), seatLook 0일 때 look = (+0, +7, -20) */
+export function seatedCameraAt(px: number, pz: number): { position: [number, number, number]; lookAt: [number, number, number] } {
+  return { position: [px, 1.75, Math.round((pz + 0.1) * 1e6) / 1e6], lookAt: [px, 8.75, Math.round((pz - 19.9) * 1e6) / 1e6] }
 }
+export const SEATED_CAMERA = seatedCameraAt(SEAT_POS[0], SEAT_POS[1])
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** 레퍼런스 loop()의 카메라 클램프: 벽 안쪽, 발코니 아래면 BAL-.35, 아니면 15 */

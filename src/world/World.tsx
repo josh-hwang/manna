@@ -11,7 +11,8 @@ import { placeLabel } from './place'
 import Lobby from './rooms/Lobby'
 import PrayerRoom, { KNEEL_SPOT } from './rooms/PrayerRoom'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
-import { SCREEN_SPOT, SEATED_CAMERA, SEAT_POS, SEAT_SPOT, constrainSarangCamera } from './rooms/sarang/layout'
+import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
+import { seatFor } from './seats'
 import AttendanceButton from '../rewards/AttendanceButton'
 import PrayerTimer from '../rewards/PrayerTimer'
 import { Toaster } from '../ui/Toast'
@@ -25,13 +26,15 @@ interface RoomView {
   ceiling: number
   Scene: () => JSX.Element
   spots: ActionSpot[]
-  /** 앉았을 때 고정 카메라 (없으면 3인칭 유지) */
-  seatedCamera?: { position: [number, number, number]; lookAt: [number, number, number] }
+  /** 앉았을 때 내 자리 기준 고정 카메라 (없으면 3인칭 유지) */
+  seatedCamera?: (seat: [number, number]) => { position: [number, number, number]; lookAt: [number, number, number] }
   /** 방 전용 카메라 제한 */
   constrainCamera?: (cam: THREE.Vector3, px: number, pz: number) => void
   /** 앉은 동안 하단 바에 더할 버튼 */
   SeatExtra?: () => JSX.Element
 }
+
+const myId = () => useProfile.getState().profile?.id ?? ''
 
 const ROOMS: Record<RoomId, RoomView> = {
   lobby: { ceiling: 5, Scene: Lobby, spots: [] },
@@ -44,7 +47,7 @@ const ROOMS: Record<RoomId, RoomView> = {
         z: SEAT_SPOT.z,
         label: '자리에 앉아 예배드리기',
         run() {
-          usePlayer.setState({ pos: [...SEAT_POS], facing: Math.PI })
+          usePlayer.setState({ pos: seatFor('sanctuary', myId()), facing: Math.PI })
           usePlayer.getState().sit()
         },
       },
@@ -58,7 +61,7 @@ const ROOMS: Record<RoomId, RoomView> = {
         },
       },
     ],
-    seatedCamera: SEATED_CAMERA,
+    seatedCamera: ([x, z]) => seatedCameraAt(x, z),
     constrainCamera: constrainSarangCamera,
     SeatExtra: SarangSeatExtra,
   },
@@ -72,7 +75,7 @@ const ROOMS: Record<RoomId, RoomView> = {
         radius: 1.6,
         label: '방석에 무릎 꿇고 기도하기',
         run() {
-          usePlayer.setState({ pos: [...KNEEL_SPOT], facing: Math.PI })
+          usePlayer.setState({ pos: seatFor('prayer', myId()), facing: Math.PI })
           usePlayer.getState().sit()
         },
       },
@@ -88,6 +91,11 @@ export default function World() {
   const seated = usePlayer((s) => s.seated)
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
+  const seatCam = useMemo(
+    // 고정 시점은 사랑홀에만 있다 (기도실은 3인칭으로 무릎 꿇은 내 모습을 본다)
+    () => (view.seatedCamera ? view.seatedCamera(seatFor('sanctuary', profile.id)) : undefined),
+    [view, profile.id],
+  )
   const place = placeLabel(room, seated)
   useKeyboard()
 
@@ -114,7 +122,7 @@ export default function World() {
           look={look}
           spots={view.spots}
           ceiling={view.ceiling}
-          seatedCamera={view.seatedCamera}
+          seatedCamera={seatCam}
           constrainCamera={view.constrainCamera}
         />
       </Canvas>

@@ -4,11 +4,11 @@ import type * as THREE from 'three'
 import { CHURCH } from '../../config/church'
 import { BaseLights, Door, Shell } from './Lobby'
 import { woodFloor } from './tex'
+import { CUSHIONS_X, KNEEL_Z } from '../seats'
 
 const HEIGHT = 3.4
-/** 무릎 꿇는 방석 자리 (가운데 방석) */
-export const KNEEL_SPOT: [number, number] = [0, -2.2]
-const CUSHIONS_X = [-1.5, 0, 1.5]
+/** 방석 줄 가운데 (상호작용 지점 기준). 실제 무릎 꿇는 방석은 사람마다 seatFor()로 정해진다 */
+export const KNEEL_SPOT: [number, number] = [0, KNEEL_Z]
 
 /** 촛불: 작은 초 + 불꽃 + 흔들리는 포인트 라이트 */
 function Candles({ spots }: { spots: [number, number, number][] }) {

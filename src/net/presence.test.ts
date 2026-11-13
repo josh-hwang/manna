@@ -34,6 +34,7 @@ vi.mock('../lib/supabase', () => ({
   },
 }))
 
+import { supabase } from '../lib/supabase'
 import { interpolate, joinRoom, usePeers, type PeerState } from './presence'
 
 const P = (o: Partial<PeerState> = {}): PeerState => ({
@@ -119,4 +120,52 @@ it('leave stops resubscribing', () => {
   leave()
   vi.advanceTimersByTime(20000)
   expect(channels).toHaveLength(1)
+})
+
+it('re-entrant CLOSED from removeChannel causes exactly one reconnect', () => {
+  vi.mocked(supabase.removeChannel).mockImplementation(((c: any) => {
+    c.statusCb('CLOSED')
+  }) as any)
+  const leave = joinRoom('lobby', me)
+  channels[0].statusCb('CLOSED')
+  vi.advanceTimersByTime(1000)
+  expect(channels).toHaveLength(2)
+  vi.advanceTimersByTime(30000)
+  expect(channels).toHaveLength(2)
+  leave()
+  vi.mocked(supabase.removeChannel).mockReset()
+})
+
+it('CLOSED after leave() schedules no resubscribe', () => {
+  const leave = joinRoom('lobby', me)
+  channels[0].statusCb('SUBSCRIBED')
+  leave()
+  channels[0].statusCb('CLOSED')
+  vi.advanceTimersByTime(20000)
+  expect(channels).toHaveLength(1)
+})
+
+it('backoff resets to 1s after SUBSCRIBED', () => {
+  joinRoom('lobby', me)
+  channels[0].statusCb('CLOSED')
+  vi.advanceTimersByTime(1000)
+  channels[1].statusCb('CLOSED')
+  vi.advanceTimersByTime(2000)
+  expect(channels).toHaveLength(3)
+  channels[2].statusCb('SUBSCRIBED')
+  channels[2].statusCb('CLOSED')
+  vi.advanceTimersByTime(1000)
+  expect(channels).toHaveLength(4)
+})
+
+it('backoff caps at 10s', () => {
+  joinRoom('lobby', me)
+  for (const d of [1000, 2000, 4000, 10000, 10000]) {
+    const n = channels.length
+    channels[n - 1].statusCb('CLOSED')
+    vi.advanceTimersByTime(d - 1)
+    expect(channels).toHaveLength(n)
+    vi.advanceTimersByTime(1)
+    expect(channels).toHaveLength(n + 1)
+  }
 })

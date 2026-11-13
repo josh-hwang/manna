@@ -103,10 +103,12 @@ export function joinRoom(roomId: RoomId, me: () => PeerState): () => void {
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         ready = false
         usePeers.getState().clear()
-        void supabase.removeChannel(ch)
+        // removeChannel이 CLOSED 콜백을 동기로 다시 부를 수 있으니 먼저 분리한다
         channel = null
+        void supabase.removeChannel(ch)
         const delay = BACKOFF[Math.min(attempt, BACKOFF.length - 1)]
         attempt++
+        clearTimeout(retryTimer)
         retryTimer = setTimeout(() => !stopped && connect(), delay)
       }
     })

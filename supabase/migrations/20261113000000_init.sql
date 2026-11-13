@@ -30,6 +30,16 @@ create table public.profiles (
   equipped_outfit text not null default 'basic' references public.outfits (id)
 );
 
+-- Real services (admin-inserted via dashboard). Attendance can only be
+-- entered for a service that is live right now.
+create table public.services (
+  video_id text primary key,
+  title text not null,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  check (ends_at > starts_at)
+);
+
 create table public.attendance_sessions (
   user_id uuid not null references public.profiles (id) on delete cascade,
   video_id text not null,
@@ -70,14 +80,20 @@ alter table public.attendance_sessions enable row level security;
 alter table public.prayers enable row level security;
 alter table public.owned_outfits enable row level security;
 alter table public.sermons enable row level security;
+alter table public.services enable row level security;
 
 revoke all on public.outfits, public.profiles, public.attendance_sessions,
-  public.prayers, public.owned_outfits, public.sermons from public, anon, authenticated;
+  public.prayers, public.owned_outfits, public.sermons, public.services
+  from public, anon, authenticated;
 
 -- Catalogue tables: readable by everyone.
 grant select on public.outfits, public.sermons to anon, authenticated;
 create policy outfits_select_all on public.outfits for select using (true);
 create policy sermons_select_all on public.sermons for select using (true);
+
+-- services: readable by signed-in users; no client writes.
+grant select on public.services to authenticated;
+create policy services_select_all on public.services for select to authenticated using (true);
 
 -- profiles: own row select; only nickname is updatable, only on own row.
 grant select, update (nickname) on public.profiles to authenticated;
@@ -141,6 +157,13 @@ declare
 begin
   if v_uid is null then
     raise exception 'not_authenticated';
+  end if;
+
+  if not exists (
+    select 1 from public.services
+    where video_id = p_video_id and now() between starts_at and ends_at
+  ) then
+    raise exception 'not_live';
   end if;
 
   insert into public.attendance_sessions (user_id, video_id, entered_at)

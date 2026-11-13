@@ -13,6 +13,15 @@ beforeEach(async () => {
   uid = await newUser(db)
 })
 
+const service = (videoId: string, starts: string, ends: string) =>
+  db.query(
+    `insert into public.services (video_id, title, starts_at, ends_at)
+     values ($1, '주일 예배', now() + $2::interval, now() + $3::interval)
+     on conflict (video_id) do update set starts_at = excluded.starts_at, ends_at = excluded.ends_at`,
+    [videoId, starts, ends],
+  )
+const liveService = (videoId: string) => service(videoId, '-1 hour', '1 hour')
+
 const setTalents = (n: number) =>
   db.query('update public.profiles set talents = $1 where id = $2', [n, uid])
 
@@ -48,6 +57,40 @@ describe('seed outfits', () => {
 })
 
 describe('attendance', () => {
+  beforeEach(async () => {
+    await liveService('vid1')
+  })
+
+  it('enter_service on an unknown video id is not_live', async () => {
+    await expect(asUser(db, uid, () => rpc(db, 'enter_service', 'unknown_vid'))).rejects.toThrow(
+      'not_live',
+    )
+  })
+
+  it('enter_service on an ended or not-yet-started service is not_live', async () => {
+    await service('ended', '-3 hours', '-1 hour')
+    await service('future', '1 hour', '3 hours')
+    for (const id of ['ended', 'future']) {
+      await expect(asUser(db, uid, () => rpc(db, 'enter_service', id)), id).rejects.toThrow(
+        'not_live',
+      )
+    }
+    const sessions = await db.query('select 1 from public.attendance_sessions where user_id = $1', [uid])
+    expect(sessions.rows).toHaveLength(0)
+  })
+
+  it('enter on a live service, backdate 11 min, claim pays 10', async () => {
+    await liveService('live2')
+    await asUser(db, uid, () => rpc(db, 'enter_service', 'live2'))
+    await db.query(
+      `update public.attendance_sessions set entered_at = now() - interval '11 minutes'
+       where user_id = $1 and video_id = 'live2'`,
+      [uid],
+    )
+    const p = await asUser(db, uid, () => rpc(db, 'claim_attendance', 'live2'))
+    expect(p.talents).toBe(10)
+  })
+
   it('rejects a claim right after entering', async () => {
     await asUser(db, uid, () => rpc(db, 'enter_service', 'vid1'))
     await expect(asUser(db, uid, () => rpc(db, 'claim_attendance', 'vid1'))).rejects.toThrow(
@@ -101,14 +144,21 @@ describe('prayer', () => {
     expect((await profile(db, uid)).talents).toBe(6)
   })
 
-  it('prayers from a previous Seoul day do not count', async () => {
+  it('counts prayers by Asia/Seoul calendar day', async () => {
+    // One prayer 1s before today's Seoul midnight (yesterday), two 1s after (today).
     await db.query(
-      `insert into public.prayers (user_id, prayed_at)
-       select $1, now() - interval '2 days' from generate_series(1, 3)`,
+      `with m as (
+         select (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul') as midnight
+       )
+       insert into public.prayers (user_id, prayed_at)
+       select $1::uuid, midnight - interval '1 second' from m
+       union all select $1::uuid, midnight + interval '1 second' from m
+       union all select $1::uuid, midnight + interval '1 second' from m`,
       [uid],
     )
     const p = await asUser(db, uid, () => rpc(db, 'complete_prayer'))
     expect(p.talents).toBe(2)
+    await expect(asUser(db, uid, () => rpc(db, 'complete_prayer'))).rejects.toThrow('daily_limit')
   })
 })
 
@@ -171,9 +221,14 @@ describe('row level security / grants', () => {
   })
 
   it('nickname must be 2~12 characters', async () => {
-    await expect(
-      asUser(db, uid, () => db.query("update public.profiles set nickname = 'a' where id = $1", [uid])),
-    ).rejects.toThrow()
+    const setNick = (n: string) =>
+      asUser(db, uid, () => db.query('update public.profiles set nickname = $1 where id = $2', [n, uid]))
+    await expect(setNick('a')).rejects.toThrow(/check constraint|violates/)
+    await expect(setNick('가'.repeat(13))).rejects.toThrow(/check constraint|violates/)
+    await setNick('가나')
+    expect((await profile(db, uid)).nickname).toBe('가나')
+    await setNick('가'.repeat(12))
+    expect((await profile(db, uid)).nickname).toBe('가'.repeat(12))
   })
 
   it('profiles select is own-row only; public_profiles exposes 3 columns of everyone', async () => {
@@ -196,6 +251,7 @@ describe('row level security / grants', () => {
       "insert into public.owned_outfits (user_id, outfit_id) values (auth.uid(), 'golden_robe')",
       "update public.outfits set price = 0",
       "insert into public.sermons (title, preacher, youtube_id, preached_on) values ('t','p','y','2026-11-13')",
+      "insert into public.services (video_id, title, starts_at, ends_at) values ('hack', 't', now() - interval '1 hour', now() + interval '1 hour')",
     ]
     for (const sql of attempts) {
       await expect(asUser(db, uid, () => db.query(sql)), sql).rejects.toThrow(/permission denied/)

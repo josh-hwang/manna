@@ -45,7 +45,7 @@ Supabase는 회원·달란트·예배 정보를 보관하는 온라인 저장소
    supabase secrets set YOUTUBE_API_KEY=발급받은키
    supabase functions deploy youtube-viewers
    ```
-키는 Supabase 안에만 보관되고, 웹사이트 파일에는 들어가지 않습니다.
+시청자 수는 30초마다 새로 갱신됩니다. 키는 Supabase 안에만 보관되고, 웹사이트 파일에는 들어가지 않습니다.
 
 ## 실시간 예배 등록하기 (매주)
 Supabase 화면에서 **Table Editor → `services`** 를 열고 **Insert row**로 한 줄 추가합니다.
@@ -58,7 +58,9 @@ Supabase 화면에서 **Table Editor → `services`** 를 열고 **Insert row**�
 | `ends_at` | 끝나는 시각 (한국 시간) | `2026-11-15 12:30+09` |
 
 `+09`는 한국 시간이라는 뜻이니 꼭 붙여주세요.
-**출석 달란트(+10)는 `starts_at`~`ends_at` 사이에 예배당에 있을 때만 인정됩니다.** 시간 밖에 들어오면 출석이 되지 않습니다.
+**출석 달란트(+10)는 `starts_at`~`ends_at` 사이에 사랑홀에 "입장"했을 때만 인정됩니다.** 끝나기 전에 들어왔다면 예배가 끝난 뒤에 달란트를 받아도 됩니다(입장 후 10분 이상 머문 경우). 그 시간 밖에 들어오면 출석이 되지 않습니다.
+
+`services`의 각 줄은 `video_id`가 서로 달라야 합니다. 같은 영상을 두 번 등록할 수 없습니다.
 
 ## 설교 영상 등록하기
 **Table Editor → `sermons`** 에 한 줄씩 추가합니다.
@@ -71,8 +73,8 @@ Supabase 화면에서 **Table Editor → `services`** 를 열고 **Insert row**�
 | `preached_on` | 설교한 날짜, 예: `2026-11-08` |
 
 ## 교회 공간 바꾸기
-- `src/config/church.ts` : 교회 이름 등 기본 정보
-- `src/world/rooms/sarang/layout.ts` : 사랑홀 안의 의자·강단 배치
+- `src/config/church.ts` : 교회 이름, 각 공간의 바닥 크기·입장 위치·문·막힌 곳(장애물 상자)
+- `src/world/rooms/sarang/layout.ts` : 사랑홀 안의 장애물과 좌석(의자·강단) 배치
 - `docs/reference/` : 처음 만든 원본 시안(프로토타입) 모음
 
 파일을 고친 뒤에는 `npm test`로 이상 없는지 확인할 수 있습니다.
@@ -92,7 +94,7 @@ Vercel은 웹사이트를 인터넷에 올려주는 서비스입니다.
 
 | 활동 | 달란트 | 조건 |
 |---|---|---|
-| 예배 출석 | +10 | 실시간 예배 중 예배당에 10분 이상 머문 뒤, 같은 예배당 1회 |
+| 예배 출석 | +10 | 실시간 예배 중 예배당에 10분 이상 머문 뒤, 같은 예배(영상)당 1회 |
 | 기도 | +2 | 기도실에서 60초 기도 완료, 하루 3번까지 (한국 시간 기준) |
 
 **칭호**

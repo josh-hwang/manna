@@ -1,0 +1,120 @@
+/**
+ * 사랑홀(본당) — docs/reference/sarang_hall.html 재현.
+ * 건축은 build.ts, 군중은 crowd.ts, 좌표는 layout.ts. 여기서는 조명·안개·프레임 갱신·정리만.
+ */
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { usePlayer } from '../../../state/player'
+import { BaseLights, Door } from '../Lobby'
+import { buildSarangHall } from './build'
+import { buildCrowd, gatherPeople } from './crowd'
+import { PEWS, SEAT_SPOT, isReservedPew, zf } from './layout'
+import { VERSES, drawClock, drawScreens, makeSquares } from './textures'
+
+/** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
+const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 800)
+
+const STAGE_LIGHTS: [number, number, number, number][] = [[-10, 8, -4, 0.9], [10, 8, -4, 0.9], [0, 9, -2, 1.1], [0, 4, -6, 0.6]]
+const HALL_LIGHTS: [number, number, number][] = [[-12, 4.6, 22], [12, 4.6, 22], [0, 4.6, 24], [0, 4.6, 16], [-20, 4.6, 8], [20, 4.6, 8]]
+
+export default function SarangHall() {
+  const scene = useThree((s) => s.scene)
+  const hall = useMemo(buildSarangHall, [])
+  const crowd = useMemo(() => buildCrowd(gatherPeople(PEWS, zf, isReservedPew, crowdTarget())), [])
+  const squares = useMemo(makeSquares, [])
+  useEffect(() => () => {
+    hall.dispose()
+    crowd.dispose()
+  }, [hall, crowd])
+
+  // 레퍼런스 S.fog
+  useEffect(() => {
+    const prev = scene.fog
+    scene.fog = new THREE.Fog(0x2a241e, 40, 90)
+    return () => {
+      scene.fog = prev
+    }
+  }, [scene])
+
+  // standUp(): 가로 통로 '자리에 앉아 예배드리기' 지점으로
+  useEffect(
+    () =>
+      usePlayer.subscribe((s, prev) => {
+        if (prev.seated && !s.seated && s.room === 'sanctuary')
+          usePlayer.setState({ pos: [SEAT_SPOT.x, SEAT_SPOT.z], facing: Math.PI })
+      }),
+    [],
+  )
+
+  // 스크린 0.12초, 시계 0.5초마다 다시 그림 (첫 프레임에 바로 그린다)
+  const tick = useRef({ scr: 1, clk: 1 })
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime
+    const dt = Math.min(delta, 0.05)
+    crowd.animate(t)
+    const k = tick.current
+    k.scr += dt
+    if (k.scr > 0.12) {
+      drawScreens(hall.screens, squares, t)
+      k.scr = 0
+    }
+    k.clk += dt
+    if (k.clk > 0.5) {
+      drawClock(hall.clock, Date.now())
+      k.clk = 0
+    }
+  })
+
+  return (
+    <group>
+      <BaseLights />
+      {STAGE_LIGHTS.map(([x, y, z, i]) => (
+        <pointLight key={`${x},${y},${z}`} args={[0xfff2dc, i, 24, 1.6]} position={[x, y, z]} />
+      ))}
+      {HALL_LIGHTS.map(([x, y, z]) => (
+        <pointLight key={`${x},${y},${z}`} args={[0xffe7c2, 0.45, 14, 1.8]} position={[x, y, z]} />
+      ))}
+      <primitive object={hall.root} />
+      <primitive object={crowd.group} />
+      {/* 로비로 나가는 금색 문 (뒤쪽 벽 가운데) */}
+      <Door position={[0, 31.85]} ry={Math.PI} kind="gold" label="로비" />
+    </group>
+  )
+}
+
+/** 앉은 동안 하단 바의 [📖 말씀] + 레퍼런스 openVerse() 카드 */
+export function VerseButton() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    // Esc는 일어나기보다 먼저 모달을 닫는다 (레퍼런스 keydown)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return
+      e.stopImmediatePropagation()
+      setOpen(false)
+    }
+    addEventListener('keydown', onKey, true)
+    return () => removeEventListener('keydown', onKey, true)
+  }, [open])
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>📖 말씀</button>
+      {open && (
+        <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+          <div className="card">
+            <h2>나를 따르라</h2>
+            <div className="sub">오늘의 설교 본문</div>
+            <div className="verse">{VERSES[0][0]}</div>
+            <div className="ref">{VERSES[0][1]} (개역한글)</div>
+            <div className="verse" style={{ fontSize: 16 }}>{VERSES[1][0]}</div>
+            <div className="ref">{VERSES[1][1]}</div>
+            <div className="row">
+              <button className="btn p" onClick={() => setOpen(false)}>아멘</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

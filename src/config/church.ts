@@ -1,3 +1,5 @@
+import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
+
 export type RoomId = 'lobby' | 'sanctuary' | 'prayer'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
@@ -36,10 +38,11 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room>; liveVideoId: s
     },
     sanctuary: {
       id: 'sanctuary',
-      name: '본당',
-      floor: { x: 0, z: 0, w: 16, d: 24 },
-      spawn: [0, 10],
-      doors: [{ to: 'lobby', at: [0, 11] }],
+      name: '사랑홀',
+      floor: { x: 0, z: 9.05, w: 47, d: 44.7 },
+      spawn: [0, 29.6],
+      doors: [{ to: 'lobby', at: [0, 30.4] }],
+      obstacles: SARANG_OBSTACLES, // 강단·계단·기둥·장의자 섹션 (레퍼런스 block())
     },
     prayer: {
       id: 'prayer',

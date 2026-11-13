@@ -11,16 +11,21 @@ import { create } from 'zustand'
 import { CHURCH, type RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
+import { isTypingTarget, keyOf, type KeyAction } from './keys'
 import { WALK_SPEED, doorAt, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
 const input = {
   jx: 0,
   jy: 0,
-  keys: new Set<string>(),
+  keys: new Set<KeyAction>(),
   yaw: 0,
   pitch: 0.25,
   lastDrag: 0,
+  /** 앉아서 고정 카메라로 보는 중 (드래그가 seatYaw/seatPitch 를 돌린다) */
+  seatMode: false,
+  seatYaw: 0,
+  seatPitch: 0,
 }
 
 // ---------- 상호작용 지점 ----------
@@ -95,26 +100,32 @@ export function ActionButton() {
   )
 }
 
-/** 앉은(무릎 꿇은) 동안 하단 바 (레퍼런스 #seatbar) */
-export function SeatBar() {
+/** 앉은(무릎 꿇은) 동안 하단 바 (레퍼런스 #seatbar). children = 방별 추가 버튼 (사랑홀 📖 말씀) */
+export function SeatBar({ children }: { children?: React.ReactNode }) {
   const stand = usePlayer((s) => s.stand)
   return (
     <div className="seatbar">
+      {children}
       <button className="dark" onClick={stand}>일어나기</button>
     </div>
   )
 }
 
-/** WASD/방향키 · E: 상호작용 · Esc: 일어나기 */
+/** WASD/방향키 · E: 상호작용 · Esc: 일어나기 — e.code 기준이라 한글 IME에서도 동작 (R10) */
 export function useKeyboard() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      const k = e.key.toLowerCase()
+      if (isTypingTarget(e.target as HTMLElement | null)) return
+      const k = keyOf(e.code)
+      if (!k) return
       input.keys.add(k)
-      if (k === 'e') runNear()
+      if (k === 'act') runNear()
       if (k === 'escape' && usePlayer.getState().seated) usePlayer.getState().stand()
     }
-    const up = (e: KeyboardEvent) => input.keys.delete(e.key.toLowerCase())
+    const up = (e: KeyboardEvent) => {
+      const k = keyOf(e.code)
+      if (k) input.keys.delete(k)
+    }
     const clear = () => input.keys.clear()
     addEventListener('keydown', down)
     addEventListener('keyup', up)
@@ -163,6 +174,12 @@ function usePointerControls(room: () => RoomId) {
       lx = e.clientX
       ly = e.clientY
       if (Math.hypot(e.clientX - sx, e.clientY - sy) < TAP_PX) return // 탭일 수도 있으니 아직 돌리지 않음
+      if (input.seatMode) {
+        // 레퍼런스 seatLook: 앉은 자리에서 둘러보기 (좌우 ±1.2, 위아래 -.4~.6)
+        input.seatYaw = clamp(input.seatYaw - dx * 0.004, -1.2, 1.2)
+        input.seatPitch = clamp(input.seatPitch - dy * 0.003, -0.4, 0.6)
+        return
+      }
       input.lastDrag = performance.now()
       input.yaw -= dx * 0.006
       input.pitch = clamp(input.pitch + dy * 0.004, 0.02, 1.1)
@@ -202,10 +219,14 @@ export interface PlayerControllerProps {
   spots: ActionSpot[]
   /** 카메라가 넘지 않는 천장 높이 */
   ceiling: number
+  /** 앉으면 이 고정 시점으로 가고 내 아바타를 숨긴다 (사랑홀). 없으면 3인칭 그대로 (기도실 무릎 꿇기) */
+  seatedCamera?: { position: [number, number, number]; lookAt: [number, number, number] }
+  /** 방 전용 카메라 제한. 주면 기본 클램프(벽 밖 2.5m·ceiling) 대신 이것만 쓴다. (px,pz) = 내 위치 */
+  constrainCamera?: (cam: THREE.Vector3, px: number, pz: number) => void
 }
 
 /** 내 캐릭터를 그리고, 매 프레임 이동·문·상호작용·카메라를 처리한다 */
-export function PlayerController({ nickname, outfitId, look, badges, spots, ceiling }: PlayerControllerProps) {
+export function PlayerController({ nickname, outfitId, look, badges, spots, ceiling, seatedCamera, constrainCamera }: PlayerControllerProps) {
   const rig = useRef<THREE.Group>(null)
   const marker = useRef<THREE.Mesh>(null)
   const [walking, setWalking] = useState(false)
@@ -215,6 +236,10 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   spotsRef.current = spots
   const ceilRef = useRef(ceiling)
   ceilRef.current = ceiling
+  const seatCamRef = useRef(seatedCamera)
+  seatCamRef.current = seatedCamera
+  const constrainRef = useRef(constrainCamera)
+  constrainRef.current = constrainCamera
 
   // 프레임 루프 전용 가변 상태
   const cur = useRef({
@@ -223,11 +248,15 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     x: 0, z: 0, face: Math.PI,
     walkT: 0, walking: false, dirty: false, syncT: 0,
     armed: false, // 방금 들어온 문 위에서 곧장 되돌아가지 않도록
+    seated: false,
   })
   const roomRef = useRef<() => RoomId>(() => usePlayer.getState().room)
   usePointerControls(roomRef.current)
 
-  useEffect(() => () => useNear.setState({ spot: null }), [])
+  useEffect(() => () => {
+    useNear.setState({ spot: null })
+    input.seatMode = false
+  }, [])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -255,10 +284,10 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     if (!s.seated) {
       const k = input.keys
       let ix = input.jx, iz = input.jy
-      if (k.has('w') || k.has('arrowup')) iz -= 1
-      if (k.has('s') || k.has('arrowdown')) iz += 1
-      if (k.has('a') || k.has('arrowleft')) ix -= 1
-      if (k.has('d') || k.has('arrowright')) ix += 1
+      if (k.has('up')) iz -= 1
+      if (k.has('down')) iz += 1
+      if (k.has('left')) ix -= 1
+      if (k.has('right')) ix += 1
       let [dx, dz] = joystickToMove(ix, iz, input.yaw, WALK_SPEED, dt)
       const manual = dx !== 0 || dz !== 0
       let target = s.target
@@ -339,16 +368,39 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       if (t) marker.current.position.set(t[0], 0.02, t[1])
     }
 
+    // ----- 앉기 시점 (레퍼런스 sitDown/standUp) -----
+    const seatCam = seatCamRef.current
+    if (s.seated !== c.seated) {
+      c.seated = s.seated
+      if (s.seated) input.seatYaw = input.seatPitch = 0
+      else if (seatCam) input.yaw = 0 // standUp: 다시 강단 쪽을 보며
+    }
+    input.seatMode = s.seated && !!seatCam
+    if (input.seatMode && seatCam) {
+      const [px, py, pz] = seatCam.position
+      const dx = seatCam.lookAt[0] - px, dz = seatCam.lookAt[2] - pz, hl = Math.hypot(dx, dz)
+      const cs = Math.cos(input.seatYaw), sn = Math.sin(input.seatYaw)
+      _camT.set(px, py, pz)
+      if (roomChanged) camera.position.copy(_camT)
+      else camera.position.lerp(_camT, Math.min(1, dt * 3))
+      _look.set(px + dx * cs + dz * sn, seatCam.lookAt[1] + input.seatPitch * hl, pz - dx * sn + dz * cs)
+      camera.lookAt(_look)
+      return
+    }
+
     // ----- 카메라 (레퍼런스 공식) -----
     const { floor } = room
     const cp = Math.cos(input.pitch)
-    let cx = c.x + Math.sin(input.yaw) * CAM_DIST * cp
-    let cz = c.z + Math.cos(input.yaw) * CAM_DIST * cp
-    let cy = 1.4 + Math.sin(input.pitch) * CAM_DIST
-    cx = clamp(cx, floor.x - floor.w / 2 - CAM_OUTSIDE, floor.x + floor.w / 2 + CAM_OUTSIDE)
-    cz = clamp(cz, floor.z - floor.d / 2 - CAM_OUTSIDE, floor.z + floor.d / 2 + CAM_OUTSIDE)
-    cy = clamp(cy, 0.8, ceilRef.current - 0.35)
+    const cx = c.x + Math.sin(input.yaw) * CAM_DIST * cp
+    const cz = c.z + Math.cos(input.yaw) * CAM_DIST * cp
+    const cy = 1.4 + Math.sin(input.pitch) * CAM_DIST
     _camT.set(cx, cy, cz)
+    if (constrainRef.current) constrainRef.current(_camT, c.x, c.z)
+    else {
+      _camT.x = clamp(cx, floor.x - floor.w / 2 - CAM_OUTSIDE, floor.x + floor.w / 2 + CAM_OUTSIDE)
+      _camT.z = clamp(cz, floor.z - floor.d / 2 - CAM_OUTSIDE, floor.z + floor.d / 2 + CAM_OUTSIDE)
+      _camT.y = clamp(cy, 0.8, ceilRef.current - 0.35)
+    }
     if (roomChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 7))
     _look.set(c.x, 1.2, c.z)
@@ -358,7 +410,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   return (
     <>
       <group ref={rig}>
-        <Avatar
+        {!(seated && seatedCamera) && <Avatar
           nickname={nickname}
           outfitId={outfitId}
           look={look}
@@ -368,7 +420,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           badges={badges}
           isMe
           kneeling={seated}
-        />
+        />}
       </group>
       <mesh ref={marker} rotation-x={-Math.PI / 2} visible={false}>
         <ringGeometry args={[0.18, 0.26, 24]} />

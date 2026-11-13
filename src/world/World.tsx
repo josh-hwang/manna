@@ -1,27 +1,15 @@
 import { Canvas } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
+import type * as THREE from 'three'
 import { CHURCH, type RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
 import { defaultLook } from './avatar/blocky'
 import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
-import Lobby, { BaseLights, Door, Shell } from './rooms/Lobby'
+import Lobby from './rooms/Lobby'
 import PrayerRoom, { KNEEL_SPOT } from './rooms/PrayerRoom'
-import { woodFloor } from './rooms/tex'
-
-/** 사랑홀 자리 표시 — Task 5b가 레퍼런스 사랑홀로 바꾼다 */
-function SanctuaryPlaceholder() {
-  const { floor, doors } = CHURCH.rooms.sanctuary
-  const floorTex = useMemo(() => woodFloor(['#5b4a3e', '#6e5a4c', '#54443a'], [8, 12]), [])
-  useEffect(() => () => floorTex.dispose(), [floorTex])
-  return (
-    <group>
-      <BaseLights />
-      <Shell floor={floor} height={8} wall={0xe9dcc4} base={0xd8cbb4} ceiling={0x3a332c} floorTex={floorTex} />
-      <Door position={[doors[0].at[0], floor.z + floor.d / 2]} ry={Math.PI} kind="gold" label="로비" />
-    </group>
-  )
-}
+import SarangHall, { VerseButton } from './rooms/sarang/SarangHall'
+import { SEATED_CAMERA, SEAT_POS, SEAT_SPOT, constrainSarangCamera } from './rooms/sarang/layout'
 
 interface RoomView {
   /** 장소 표시 앞 굵은 글씨 (레퍼런스 <b>1F</b>) */
@@ -29,11 +17,35 @@ interface RoomView {
   ceiling: number
   Scene: () => JSX.Element
   spots: ActionSpot[]
+  /** 앉았을 때 고정 카메라 (없으면 3인칭 유지) */
+  seatedCamera?: { position: [number, number, number]; lookAt: [number, number, number] }
+  /** 방 전용 카메라 제한 */
+  constrainCamera?: (cam: THREE.Vector3, px: number, pz: number) => void
+  /** 앉은 동안 하단 바에 더할 버튼 */
+  SeatExtra?: () => JSX.Element
 }
 
 const ROOMS: Record<RoomId, RoomView> = {
   lobby: { tag: '1F', ceiling: 5, Scene: Lobby, spots: [] },
-  sanctuary: { tag: '1F', ceiling: 8, Scene: SanctuaryPlaceholder, spots: [] },
+  sanctuary: {
+    tag: '1F',
+    ceiling: 17,
+    Scene: SarangHall,
+    spots: [
+      {
+        x: SEAT_SPOT.x,
+        z: SEAT_SPOT.z,
+        label: '자리에 앉아 예배드리기',
+        run() {
+          usePlayer.setState({ pos: [...SEAT_POS], facing: Math.PI })
+          usePlayer.getState().sit()
+        },
+      },
+    ],
+    seatedCamera: SEATED_CAMERA,
+    constrainCamera: constrainSarangCamera,
+    SeatExtra: VerseButton,
+  },
   prayer: {
     tag: '1F',
     ceiling: 3.4,
@@ -83,6 +95,8 @@ export default function World() {
           look={look}
           spots={view.spots}
           ceiling={view.ceiling}
+          seatedCamera={view.seatedCamera}
+          constrainCamera={view.constrainCamera}
         />
       </Canvas>
       <div className="top">
@@ -92,7 +106,7 @@ export default function World() {
         </div>
       </div>
       {seated ? (
-        <SeatBar />
+        <SeatBar>{view.SeatExtra && <view.SeatExtra />}</SeatBar>
       ) : (
         <>
           <ActionButton />

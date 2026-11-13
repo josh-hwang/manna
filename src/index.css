@@ -17,3 +17,14 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .seatbar { position: fixed; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 8px; z-index: 3; }
 .world .seatbar button { border: 0; border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 700; font-family: inherit; background: rgba(255,253,249,.92); color: #2a1f1a; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; }
 .world .seatbar button.dark { background: #2a1f1a; color: #fff; }
+/* 말씀 카드 (레퍼런스 #modal/#card/.verse/.ref/.row/.btn) */
+.world .modal { position: fixed; inset: 0; background: rgba(20,16,12,.5); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 10; }
+.world .card { background: #fffdf8; border-radius: 18px; max-width: 420px; width: 100%; padding: 24px 22px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.35); max-height: 86vh; overflow: auto; user-select: text; -webkit-user-select: text; }
+.world .card h2 { font-family: 'Gowun Batang', serif; margin: 0 0 6px; font-size: 21px; }
+.world .card .sub { color: #7d7266; font-size: 13px; margin-bottom: 14px; }
+.world .verse { font-family: 'Gowun Batang', serif; font-size: 19px; line-height: 1.7; padding: 18px 16px; background: #fbf1f4; border-left: 4px solid #c4476e; border-radius: 10px; margin: 8px 0 6px; }
+.world .ref { text-align: right; color: #7d7266; font-size: 13px; }
+.world .row { display: flex; gap: 8px; margin-top: 14px; }
+.world .btn { flex: 1; border: 0; border-radius: 11px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.world .btn.p { background: #2a1f1a; color: #fff; }
+.world .btn.s { background: #efe8de; color: #2a1f1a; }

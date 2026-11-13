@@ -7,9 +7,9 @@ import * as THREE from 'three'
 
 // ---------- 픽셀 텍스처 ----------
 const PX = 4 // 픽셀아트 배율
-type Paint = (x: number, y: number, w: number, h: number, col: string) => void
+export type Paint = (x: number, y: number, w: number, h: number, col: string) => void
 
-function pixTex(w: number, h: number, draw: (p: Paint) => void): THREE.CanvasTexture {
+export function pixTex(w: number, h: number, draw: (p: Paint) => void): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = w * PX
   c.height = h * PX

@@ -1,0 +1,377 @@
+/**
+ * 사랑홀 건축 — docs/reference/sarang_hall.html 의 build() 이식 (사람들 제외: crowd.ts).
+ * 좌표·크기·색은 레퍼런스 그대로. 정적 메시는 마지막에 재질별로 합쳐 draw call 을 줄인다.
+ */
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { BAL, PEWS, PILLARS, PILLAR_R, SCREENS, STAIR_X, zf } from './layout'
+import { clockCanvas, makeTextures, screenCanvas, type Screen } from './textures'
+
+const rnd = (a: number, b: number) => a + Math.random() * (b - a)
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
+type Mat = THREE.Material | THREE.Material[]
+
+export interface SarangHallScene {
+  root: THREE.Group
+  screens: Screen[]
+  clock: ReturnType<typeof clockCanvas>
+  dispose(): void
+}
+
+export function buildSarangHall(): SarangHallScene {
+  const S = new THREE.Group()
+  S.name = 'sarang-hall'
+  const T = makeTextures()
+  /** 합치면 안 되는 메시 (캔버스가 매번 바뀌는 스크린·시계) */
+  const dynamic = new Set<THREE.Object3D>()
+
+  // ---------- 헬퍼 (레퍼런스 M/Bm/box/plane) ----------
+  const mc: Record<string, THREE.MeshStandardMaterial> = {}
+  const M = (c: number, o?: THREE.MeshStandardMaterialParameters) => {
+    const k = c + (o ? JSON.stringify(o) : '')
+    return (mc[k] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o }))
+  }
+  const Bm = (c: number) => new THREE.MeshBasicMaterial({ color: c })
+  const box = (w: number, h: number, d: number, mat: Mat, x: number, y: number, z: number, o: { ry?: number; p?: THREE.Object3D } = {}) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+    m.position.set(x, y, z)
+    if (o.ry) m.rotation.y = o.ry
+    ;(o.p || S).add(m)
+    return m
+  }
+  const plane = (w: number, h: number, t: THREE.Texture, x: number, y: number, z: number, ry = 0,
+    o: { basic?: boolean; transparent?: boolean } & THREE.MeshStandardMaterialParameters = {}) => {
+    const { basic, transparent, ...std } = o
+    const mat = basic
+      ? new THREE.MeshBasicMaterial({ map: t, transparent: !!transparent })
+      : new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, ...std })
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat)
+    m.position.set(x, y, z)
+    m.rotation.y = ry
+    S.add(m)
+    return m
+  }
+  const o3 = new THREE.Object3D()
+  const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
+    const m = new THREE.InstancedMesh(geo, mat, n)
+    m.frustumCulled = false // 인스턴스가 방 전체에 퍼져 있다
+    return m
+  }
+
+  const white = M(0xf3efe8), dark = M(0x1a1714)
+  // 바닥
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(48, 46), new THREE.MeshStandardMaterial({ map: T.carpet, roughness: 0.95 }))
+  fl.rotation.x = -Math.PI / 2
+  fl.position.set(0, 0, 9)
+  S.add(fl)
+  // 메인 천장 & 벽
+  box(48, 0.3, 46, M(0x3a332c), 0, 17, 9)
+  for (let i = 0; i < 5; i++) box(40 - i * 4, 0.15, 0.6, M(0xd9cfbf), 0, 16.8, -6 + i * 4) // 천장 몰딩
+  plane(48, 17, T.facet(16, true), 0, 8.5, -13.9) // 강단 뒤 파셋벽
+  for (const s of [-1, 1]) {
+    plane(46, 10.6, T.facet(18, true), s * 23.9, 11.7, 9, (-s * Math.PI) / 2)
+    plane(46, 6, T.stone, s * 23.9, 3, 9, (-s * Math.PI) / 2)
+  }
+  plane(48, BAL + 0.1, T.lavender, 0, BAL / 2, 31.9, Math.PI)
+  plane(48, 11, T.facet(16, false), 0, 11.5, 31.9, Math.PI)
+  // 측벽 상단 검정 스피커 줄
+  for (const s of [-1, 1]) for (let z = -10; z < 14; z += 3.2) box(0.25, 0.7, 0.7, dark, s * 23.7, 9.8, z)
+  for (let x = -20; x <= 20; x += 4) if (Math.abs(x) > 9) box(0.7, 0.7, 0.25, dark, x, 9.5, -13.7)
+
+  // ===== 강단 =====
+  const stM = new THREE.MeshStandardMaterial({ map: T.stageWood, roughness: 0.55 })
+  box(36, 1.1, 11.6, [M(0xbfa47c), M(0xbfa47c), stM, M(0xbfa47c), M(0xcfb48a), M(0xbfa47c)], 0, 0.55, -7.3)
+  box(36, 0.04, 0.08, M(0xe8dcc6), 0, 1.1, -1.52)
+  for (let i = 0; i < 3; i++) box(6, 0.367 * (i + 1), 0.5, stM, 0, (0.367 * (i + 1)) / 2, -0.25 - i * 0.5) // 중앙 계단(시각)
+  // 성가대 단 (4단)
+  for (let i = 0; i < 4; i++)
+    box(16 - i * 1.2, 0.3, 1, new THREE.MeshStandardMaterial({ map: T.lightWood, roughness: 0.6 }), 0, 1.1 + 0.15 + i * 0.3, -5.2 - i * 0.95)
+  // 흰 접이식 패널(그림)
+  for (let i = 0; i < 8; i++) plane(2, 2.6, T.panels, -7 + i * 2, 2.75 + 1.2, -9.2, i % 2 ? 0.18 : -0.18)
+  box(17, 2.6, 0.3, new THREE.MeshStandardMaterial({ map: T.lightWood }), 0, 1.1 + 1.3, -9.7)
+  // 강단 뒤 원목 벽 (오르간 하부)
+  box(30, 3.2, 0.4, new THREE.MeshStandardMaterial({ map: T.lightWood, roughness: 0.6 }), 0, 1.1 + 1.6, -12.6)
+
+  // ===== 파이프 오르간 =====
+  const caseM = M(0xa8652e, { roughness: 0.55 }), caseDark = M(0x5b3a1e), gold = M(0xd2ad5c, { metalness: 0.6, roughness: 0.35 })
+  box(18, 11, 0.6, caseDark, 0, 9.2, -13.3) // 배경
+  for (let i = 0; i <= 8; i++) box(0.35, 11, 0.7, caseM, -8 + i * 2, 9.2, -12.9)
+  for (const y of [4, 8.6, 14.4]) box(16.6, 0.35, 0.75, caseM, 0, y, -12.85)
+  for (let i = 0; i < 8; i++) {
+    const x = -7 + i * 2
+    box(1.6, 0.6, 0.7, caseM, x, 13.4 + (i % 2 ? 0.3 : 0), -12.85)
+    box(0.5, 0.9, 0.7, caseM, x, 14.9, -12.85)
+  }
+  // 파이프 (인스턴스)
+  const pipes: [number, number, number, number, number][] = []
+  for (let t = 0; t < 8; t++) {
+    const cx = -7 + t * 2, n = 7
+    for (let k = 0; k < n; k++) {
+      const off = (k - (n - 1) / 2) * 0.24, lenBase = t === 0 || t === 7 ? 7.2 : t === 3 || t === 4 ? 5.4 : 6.3
+      const len = lenBase - Math.abs(k - (n - 1) / 2) * (t % 2 ? 0.35 : -0.25)
+      pipes.push([cx + off, 4.3, -12.6, 0.095, len])
+    }
+    for (let k = 0; k < 9; k++) pipes.push([cx + (k - 4) * 0.18, 9.0, -12.6, 0.06, 2.6 - Math.abs(k - 4) * 0.15])
+  }
+  const pg = new THREE.CylinderGeometry(1, 1, 1, 12)
+  pg.translate(0, 0.5, 0)
+  const pipeM = M(0xd6dadc, { metalness: 0.75, roughness: 0.28, emissive: 0x2a2a2a })
+  const pim = inst(pg, pipeM, pipes.length)
+  pipes.forEach((p, i) => { o3.position.set(p[0], p[1], p[2]); o3.scale.set(p[3], p[4], p[3]); o3.updateMatrix(); pim.setMatrixAt(i, o3.matrix) })
+  S.add(pim)
+  // 파이프 입(마우스) 표시
+  const mouths = inst(new THREE.PlaneGeometry(0.12, 0.18), Bm(0x2a2a2a), pipes.length)
+  pipes.forEach((p, i) => { o3.position.set(p[0], p[1] + 0.35, p[2] + p[3] + 0.005); o3.scale.set(p[3] / 0.1, 1, 1); o3.updateMatrix(); mouths.setMatrixAt(i, o3.matrix) })
+  S.add(mouths)
+  // 수평 트럼펫 파이프(엔 샤마드)
+  const trumpet = new THREE.CylinderGeometry(0.05, 0.11, 2.2, 8)
+  for (let i = 0; i < 14; i++) {
+    const c = new THREE.Mesh(trumpet, pipeM)
+    c.rotation.x = Math.PI / 2 - 0.12
+    c.rotation.z = (i - 6.5) * 0.07
+    c.position.set(-1.6 + i * 0.25, 7.3, -11.6)
+    S.add(c)
+  }
+  box(4, 0.18, 0.5, caseM, 0, 7.0, -12.2)
+  // 좌우 격자 타워
+  for (const s of [-1, 1]) {
+    plane(2.2, 11, T.lattice, s * 9.6, 9.2, -12.95)
+    box(0.3, 11.4, 0.7, gold, s * 8.4, 9.2, -12.9)
+    box(0.3, 11.4, 0.7, gold, s * 10.8, 9.2, -12.9)
+    for (let k = 0; k < 5; k++) {
+      const c = new THREE.Mesh(pg, pipeM)
+      c.position.set(s * (11.8 + k * 0.28), 4.2, -13.1)
+      c.scale.set(0.08, 8.5 - k * 0.5, 0.08)
+      S.add(c)
+    }
+  }
+  // 배너
+  box(9.6, 1.6, 0.06, M(0xffffff), 1.6, 11.1, -12.0)
+  plane(9.6, 1.56, T.banner, 1.6, 11.1, -11.96, 0, { emissive: 0xffffff, emissiveIntensity: 0.25 })
+  // LED 스크린 (레퍼런스 makeScreen)
+  const screens: Screen[] = SCREENS.map(([w, h, x, y, z]) => {
+    const s = screenCanvas(w, h)
+    box(w + 0.2, h + 0.2, 0.25, M(0x111111), x, y, z - 0.14)
+    dynamic.add(plane(w, h, s.t, x, y, z, 0, { basic: true }))
+    return s
+  })
+  // 그랜드 피아노
+  const pia = new THREE.Group()
+  pia.position.set(-11, 1.1, -4.5)
+  pia.rotation.y = 0.5
+  S.add(pia)
+  const pb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.35, 24, 1, false, 0, Math.PI), M(0x0c0c0d, { roughness: 0.2, metalness: 0.2 }))
+  pb.position.y = 0.85
+  pb.scale.set(1, 1, 1.6)
+  pia.add(pb)
+  box(2.2, 0.35, 0.6, M(0x0c0c0d, { roughness: 0.2 }), 0, 0.85, -0.2, { p: pia })
+  box(2.0, 0.05, 0.25, M(0xf5f5f5), 0, 1.04, -0.45, { p: pia })
+  const lid = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24, 0, Math.PI), M(0x0c0c0d, { side: THREE.DoubleSide, roughness: 0.15 }))
+  lid.rotation.x = -Math.PI / 2 + 0.75
+  lid.position.set(0, 1.05, 0)
+  lid.scale.set(1, 1.6, 1)
+  pia.add(lid)
+  for (const [a, b] of [[-0.8, 0], [0.8, 0], [0, 1.3]]) box(0.12, 0.7, 0.12, M(0x0c0c0d), a, 0.35, b, { p: pia })
+  // 드럼 부스(유리) / 건반 / 모니터 스피커 / 꽃
+  box(2.6, 2, 2, new THREE.MeshStandardMaterial({ color: 0xcfe4ea, transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }), 8.5, 2.1, -6.8)
+  for (let i = 0; i < 4; i++) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.3, 16), M(pick([0xe8e8e8, 0x9a1f2a])))
+    d.position.set(8 + i * 0.35, 1.6 + (i % 2) * 0.2, -6.8)
+    S.add(d)
+  }
+  for (const [x, z] of [[11.5, -5.5], [13, -4.5]]) {
+    box(1.4, 0.06, 0.4, M(0x111111), x, 2.1, z)
+    box(0.06, 1, 0.06, M(0x333333), x, 1.6, z)
+  }
+  for (let i = 0; i < 8; i++) box(0.7, 0.4, 0.5, dark, -6 + i * 1.8, 1.3, -2.4).rotation.x = -0.5
+  for (let i = 0; i < 14; i++) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(rnd(0.18, 0.3), 10, 8), M(pick([0xf2a03d, 0xf7d156, 0xe8743b, 0xffffff, 0x9cc070])))
+    f.position.set(12.5 + rnd(-0.6, 0.6), 1.4 + rnd(0, 0.5), -2.6 + rnd(-0.4, 0.4))
+    S.add(f)
+  }
+  // 마이크 스탠드
+  for (let i = 0; i < 10; i++) box(0.03, 1.5, 0.03, M(0x222222), -5 + i * 1.1, 1.85, -3.2)
+
+  // ===== 발코니 (뒤 + 양옆) =====
+  const shape = new THREE.Shape()
+  shape.moveTo(-24, -6); shape.lineTo(-19, -6); shape.lineTo(-19, zf(-19))
+  for (let x = -19; x <= 19; x += 0.5) shape.lineTo(x, zf(x))
+  shape.lineTo(19, -6); shape.lineTo(24, -6); shape.lineTo(24, 32); shape.lineTo(-24, 32); shape.lineTo(-24, -6)
+  const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: false }), white)
+  slab.rotation.x = Math.PI / 2
+  slab.position.y = 6
+  S.add(slab)
+  // 하부 천장 띠(곡선 밴드)
+  const edge: [number, number][] = [[-19, -6]]
+  for (let x = -19; x <= 19; x += 1) edge.push([x, zf(x)])
+  edge.push([19, -6])
+  const polyline = (pts: [number, number][], fn: (x: number, z: number, len: number, a: number) => void) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], len = Math.hypot(x1 - x0, z1 - z0)
+      if (len < 0.01) continue
+      fn((x0 + x1) / 2, (z0 + z1) / 2, len, Math.atan2(x1 - x0, z1 - z0))
+    }
+  }
+  // 난간 (흰 패러핏 + 원목 핸드레일)
+  polyline(edge, (x, z, len, a) => {
+    box(0.25, 1.1, len + 0.02, white, x, 6.55, z, { ry: a })
+    box(0.32, 0.08, len + 0.04, M(0x8a5a2e, { roughness: 0.5 }), x, 7.13, z, { ry: a })
+    box(0.3, 0.6, len + 0.02, white, x, 5.1, z, { ry: a })
+  })
+  for (const off of [3, 6.5]) {
+    const pts: [number, number][] = []
+    for (let x = -17; x <= 17; x += 1) { const zz = zf(x) + off; if (zz < 31) pts.push([x, zz]) }
+    polyline(pts, (x, z, len, a) => box(0.6, 0.18, len + 0.05, M(0xfaf8f4), x, BAL - 0.1, z, { ry: a }))
+  }
+  // 다운라이트 & 원형 디퓨저
+  const dl: [number, number][] = [], df: [number, number][] = []
+  for (let i = 0; i < 700; i++) {
+    const x = rnd(-23, 23), z = rnd(-5, 31.5)
+    const inside = Math.abs(x) > 19.3 || z > zf(x) + 0.3
+    if (!inside) continue
+    ;(Math.random() < 0.7 ? dl : df).push([x, z])
+  }
+  const dlm = inst(new THREE.CircleGeometry(0.07, 10), Bm(0xfff4d6), dl.length)
+  const dfm = inst(new THREE.RingGeometry(0.12, 0.24, 16), M(0xb9b4ac, { side: THREE.DoubleSide }), df.length)
+  o3.rotation.set(Math.PI / 2, 0, 0)
+  o3.scale.set(1, 1, 1)
+  dl.forEach(([x, z], i) => { o3.position.set(x, BAL - 0.005, z); o3.updateMatrix(); dlm.setMatrixAt(i, o3.matrix) })
+  df.forEach(([x, z], i) => { o3.position.set(x, BAL - 0.006, z); o3.updateMatrix(); dfm.setMatrixAt(i, o3.matrix) })
+  S.add(dlm, dfm)
+  // 메인 천장 조명
+  const ml = inst(new THREE.CircleGeometry(0.12, 10), Bm(0xfff4d6), 80)
+  for (let i = 0; i < 80; i++) { o3.position.set(rnd(-17, 17), 16.84, rnd(-12, zf(0) - 1)); o3.updateMatrix(); ml.setMatrixAt(i, o3.matrix) }
+  S.add(ml)
+
+  // ===== 양쪽 흰 사선 계단 (강단 옆 → 측면 발코니) =====
+  const stairM = M(0xf1ede6, { roughness: 0.6 }), railGold = M(0xc79a4a, { metalness: 0.55, roughness: 0.35 })
+  const glassM = new THREE.MeshStandardMaterial({ color: 0xe8f0f2, transparent: true, opacity: 0.22, depthWrite: false })
+  for (const s of [-1, 1]) {
+    const N = 16, x = s * STAIR_X
+    for (let i = 0; i < N; i++) {
+      const y = 1.1 + (i + 1) * (4.9 / N), z = -1.2 + i * 0.6
+      box(2.6, 1.15, 0.62, stairM, x, y - 0.55, z)
+      box(2.6, 0.04, 0.62, M(0xdedad2), x, y + 0.01, z)
+    }
+    box(4.2, 0.6, 2.4, stairM, s * 18.1, 5.7, 9.6) // 상단 참
+    const len = Math.hypot(9.6, 4.9), ang = Math.atan2(4.9, 9.6)
+    for (const dx of [-1.3, 1.3]) {
+      box(0.1, 0.1, len, railGold, x + dx, 1.1 + 4.9 / 2 + 1, -1.2 + 4.8).rotation.x = -ang
+      box(0.04, 0.9, len, glassM, x + dx, 1.1 + 4.9 / 2 + 0.5, -1.2 + 4.8).rotation.x = -ang
+    }
+  }
+
+  // ===== 기둥 =====
+  const colM = M(0xcdbb9c, { roughness: 0.6 })
+  const colG = new THREE.CylinderGeometry(PILLAR_R, PILLAR_R, BAL, 20)
+  for (const [x, z] of PILLARS) {
+    const c = new THREE.Mesh(colG, colM)
+    c.position.set(x, BAL / 2, z)
+    S.add(c)
+  }
+
+  // ===== 뒤쪽 벽: 금색 문 + 빨간 디지털 시계 =====
+  for (const x of [-17, -7, 7, 17]) {
+    box(2.2, 3, 0.1, M(0xc9a24a, { metalness: 0.5, roughness: 0.4 }), x, 1.5, 31.85)
+    box(1.8, 2.7, 0.12, M(0xe4d2a0, { roughness: 0.5 }), x, 1.38, 31.82)
+    box(0.06, 0.5, 0.08, M(0x8a6a2a, { metalness: 0.6 }), x + 0.5, 1.3, 31.75)
+  }
+  for (const s of [-1, 1]) {
+    box(0.1, 3, 2.2, M(0xc9a24a, { metalness: 0.5, roughness: 0.4 }), s * 23.85, 1.5, 25)
+    box(0.12, 2.7, 1.8, M(0xe4d2a0), s * 23.82, 1.38, 25)
+  }
+  const clock = clockCanvas()
+  box(1.9, 0.55, 0.15, M(0x111111), 3, 4.4, 31.8)
+  dynamic.add(plane(1.8, 0.45, clock.t, 3, 4.4, 31.72, Math.PI, { basic: true }))
+  // 비상구 표시
+  const exitM = Bm(0x2fbf5f)
+  for (const x of [-12, 12]) box(0.7, 0.28, 0.06, exitM, x, 4.9, 31.8)
+
+  // ===== 장의자 (인스턴스) =====
+  const pewM = M(0x4e2f1d, { roughness: 0.55 }), pg2 = new THREE.BoxGeometry(1, 1, 1)
+  const seat = inst(pg2, pewM, PEWS.length), back = inst(pg2, pewM, PEWS.length), endp = inst(pg2, M(0x3f2516, { roughness: 0.5 }), PEWS.length * 2)
+  o3.rotation.set(0, 0, 0)
+  PEWS.forEach(([x0, x1, z], i) => {
+    const w = x1 - x0, cx = (x0 + x1) / 2
+    o3.position.set(cx, 0.45, z); o3.scale.set(w, 0.08, 0.45); o3.updateMatrix(); seat.setMatrixAt(i, o3.matrix)
+    o3.position.set(cx, 0.75, z + 0.26); o3.scale.set(w, 0.62, 0.07); o3.updateMatrix(); back.setMatrixAt(i, o3.matrix)
+    ;[x0, x1].forEach((xx, k) => { o3.position.set(xx, 0.5, z + 0.05); o3.scale.set(0.07, 1, 0.62); o3.updateMatrix(); endp.setMatrixAt(i * 2 + k, o3.matrix) })
+  })
+  S.add(seat, back, endp)
+  // 측면 통로 놋쇠 난간
+  const brass = M(0xc9a24a, { metalness: 0.7, roughness: 0.3 })
+  for (const s of [-1, 1]) {
+    for (let z = 14.5; z < 30.5; z += 2) box(0.05, 0.9, 0.05, brass, s * 19.2, 0.45, z)
+    box(0.06, 0.06, 16, brass, s * 19.2, 0.92, 22.5)
+    box(0.08, 0.75, 16, M(0x5a3a22), s * 19.05, 0.38, 22.5)
+  }
+  // 기타
+  const gtr = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), M(0xc98a3a))
+  gtr.scale.set(1, 1.2, 0.3)
+  gtr.position.set(1.2, 1.1 + 0.95, -3.3)
+  S.add(gtr)
+
+  mergeStatic(S, dynamic)
+  return {
+    root: S,
+    screens,
+    clock,
+    dispose() {
+      disposeTree(S)
+      for (const t of Object.values(T)) if (t instanceof THREE.Texture) t.dispose()
+    },
+  }
+}
+
+/**
+ * 같은 재질을 쓰는 정적 메시를 하나로 합친다 (수백 개 box → 재질 수만큼의 draw call).
+ * 모양·위치는 그대로(월드 행렬을 기하에 굽는다). 배열 재질·투명·인스턴스·비인덱스 기하는 그대로 둔다.
+ */
+function mergeStatic(root: THREE.Group, skip: Set<THREE.Object3D>) {
+  root.updateMatrixWorld(true)
+  const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  const merged: THREE.Mesh[] = []
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || skip.has(o)) return
+    const mat = o.material
+    if (Array.isArray(mat) || mat.transparent || !o.geometry.index) return
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld)
+    g.clearGroups()
+    let list = buckets.get(mat)
+    if (!list) buckets.set(mat, (list = []))
+    list.push(g)
+    merged.push(o)
+  })
+  const old = new Set<THREE.BufferGeometry>()
+  for (const m of merged) {
+    m.removeFromParent()
+    old.add(m.geometry)
+  }
+  // 남은 메시(인스턴스 파이프 등)가 같이 쓰는 기하는 남긴다
+  root.traverse((o) => { if (o instanceof THREE.Mesh) old.delete(o.geometry) })
+  for (const g of old) g.dispose()
+  for (const [mat, geos] of buckets) {
+    const g = mergeGeometries(geos, false)
+    for (const x of geos) x.dispose()
+    if (!g) continue
+    root.add(new THREE.Mesh(g, mat))
+  }
+}
+
+/** 그룹 아래 모든 기하·재질·텍스처 정리 */
+function disposeTree(root: THREE.Object3D) {
+  const geos = new Set<THREE.BufferGeometry>(), mats = new Set<THREE.Material>(), texs = new Set<THREE.Texture>()
+  root.traverse((o) => {
+    if (o instanceof THREE.InstancedMesh) o.dispose()
+    if (!(o instanceof THREE.Mesh)) return
+    geos.add(o.geometry)
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      mats.add(m)
+      const map = (m as THREE.MeshStandardMaterial).map
+      if (map) texs.add(map)
+    }
+  })
+  geos.forEach((g) => g.dispose())
+  mats.forEach((m) => m.dispose())
+  texs.forEach((t) => t.dispose())
+}

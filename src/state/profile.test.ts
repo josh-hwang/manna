@@ -47,6 +47,7 @@ describe('applyRpc', () => {
     ['not_eligible', '아직 10분이 지나지 않았어요'],
     ['daily_limit', '오늘 기도는 3번까지예요'],
     ['already_owned', '이미 가진 의복이에요'],
+    ['already_claimed', '이미 출석했어요'],
     ['not_owned', '먼저 구매해 주세요'],
     ['not_authenticated', '다시 접속해 주세요'],
     ['unknown_outfit', '없는 의복이에요'],

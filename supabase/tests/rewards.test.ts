@@ -105,7 +105,7 @@ describe('attendance', () => {
     )
   })
 
-  it('pays 10 once after 10 minutes; second claim is not_eligible', async () => {
+  it('pays 10 once after 10 minutes; second claim is already_claimed', async () => {
     await asUser(db, uid, () => rpc(db, 'enter_service', 'vid1'))
     await db.query(
       `update public.attendance_sessions set entered_at = now() - interval '11 minutes'
@@ -117,7 +117,7 @@ describe('attendance', () => {
 
     // Sequential double-claim (PGlite is single-connection; see report re: for update).
     await expect(asUser(db, uid, () => rpc(db, 'claim_attendance', 'vid1'))).rejects.toThrow(
-      'not_eligible',
+      'already_claimed',
     )
     expect(await profile(db, uid)).toMatchObject({ talents: 10, attendance_count: 1 })
   })

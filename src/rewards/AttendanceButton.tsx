@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { usePlayer } from '../state/player'
 import { isPreview } from '../state/previewData'
-import { useProfile } from '../state/profile'
+import { ERRORS, useProfile } from '../state/profile'
 import { toast } from '../ui/Toast'
 import { useWorship } from '../worship/worship'
 
@@ -112,7 +112,13 @@ export default function AttendanceButton({ preview = isPreview(import.meta.env) 
       save(videoId)
       toast('예배 출석! 하늘에 달란트 10이 쌓였어요')
     } catch (e) {
-      toast((e as Error).message)
+      const msg = (e as Error).message
+      // 다른 탭·기기에서 이미 받은 경우: 완료로 표시
+      if (msg === ERRORS.already_claimed) {
+        claimed.add(videoId)
+        save(videoId)
+      }
+      toast(msg)
     } finally {
       setBusy(false)
     }

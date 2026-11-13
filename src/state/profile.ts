@@ -28,7 +28,8 @@ interface ProfileState {
   applyRpc(name: string, args?: object): Promise<Profile>
 }
 
-const ERRORS: Record<string, string> = {
+export const ERRORS: Record<string, string> = {
+  already_claimed: '이미 출석했어요',
   not_eligible: '아직 10분이 지나지 않았어요',
   daily_limit: '오늘 기도는 3번까지예요',
   insufficient: '달란트가 부족해요',

@@ -89,6 +89,21 @@ describe('AttendanceButton', () => {
   })
 })
 
+describe('AttendanceButton 이미 출석', () => {
+  it('already_claimed면 출석 완료로 바꾸고 이미 출석했어요 토스트', async () => {
+    render(<><AttendanceButton preview={false} /><Toaster /></>)
+    await flush()
+    act(() => { vi.advanceTimersByTime(10 * 60e3) })
+    rpc.mockRejectedValueOnce(new Error('이미 출석했어요'))
+    fireEvent.click(screen.getByText('출석 체크 +10'))
+    await flush()
+    expect(screen.getByText('이미 출석했어요')).toBeTruthy()
+    expect(screen.getByText('✓ 출석 완료')).toBeTruthy()
+    expect(screen.queryByText('출석 체크 +10')).toBeNull()
+    expect(JSON.parse(localStorage.getItem(`manna_attend_${live.video_id}`)!).claimed).toBe(true)
+  })
+})
+
 describe('AttendanceButton 위치·복원·재시도', () => {
   it('앉아 있으면 below-panel', async () => {
     usePlayer.setState({ seated: true })

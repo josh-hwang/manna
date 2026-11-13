@@ -191,16 +191,19 @@ begin
   end if;
 
   -- Lock the session row so concurrent claims serialize; the loser then
-  -- sees claimed = true and fails.
+  -- sees claimed = true and fails with already_claimed.
   select * into v_session
   from public.attendance_sessions
   where user_id = v_uid and video_id = p_video_id
   for update;
 
   if not found
-     or v_session.claimed
      or v_session.entered_at > now() - interval '10 minutes' then
     raise exception 'not_eligible';
+  end if;
+
+  if v_session.claimed then
+    raise exception 'already_claimed';
   end if;
 
   update public.attendance_sessions

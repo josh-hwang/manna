@@ -40,7 +40,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room>; liveVideoId: s
       id: 'sanctuary',
       name: '사랑홀',
       floor: { x: 0, z: 9.05, w: 47, d: 44.7 },
-      spawn: [0, 29.6],
+      // 앞으로 당겨 둔 자리: 3인칭 카메라(뒤로 5.4m)가 뒤 벽(z 31.6 클램프)에 눌려 아바타 등에 붙지 않게
+      spawn: [0, 26],
       doors: [{ to: 'lobby', at: [0, 30.4] }],
       obstacles: SARANG_OBSTACLES, // 강단·계단·기둥·장의자 섹션 (레퍼런스 block())
     },

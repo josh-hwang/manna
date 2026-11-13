@@ -8,7 +8,7 @@ describe('사랑홀 배치', () => {
   it('sanctuary는 사랑홀 치수를 쓴다', () => {
     expect(hall.name).toBe('사랑홀')
     expect(hall.floor).toEqual({ x: 0, z: 9.05, w: 47, d: 44.7 })
-    expect(hall.spawn).toEqual([0, 29.6])
+    expect(hall.spawn).toEqual([0, 26])
     expect(hall.doors).toEqual([{ to: 'lobby', at: [0, 30.4] }])
     expect(hall.obstacles).toBe(SARANG_OBSTACLES)
   })

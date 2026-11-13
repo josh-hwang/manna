@@ -1,12 +1,13 @@
 import { Canvas } from '@react-three/fiber'
 import { useMemo } from 'react'
 import type * as THREE from 'three'
-import { CHURCH, type RoomId } from '../config/church'
+import type { RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
 import { defaultLook } from './avatar/blocky'
 import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
 import OtherPlayers from './OtherPlayers'
+import { placeLabel } from './place'
 import Lobby from './rooms/Lobby'
 import PrayerRoom, { KNEEL_SPOT } from './rooms/PrayerRoom'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
@@ -21,8 +22,6 @@ import { WorshipPanel } from '../worship/WorshipScreen'
 import { useWorship } from '../worship/worship'
 
 interface RoomView {
-  /** 장소 표시 앞 굵은 글씨 (레퍼런스 <b>1F</b>) */
-  tag: string
   ceiling: number
   Scene: () => JSX.Element
   spots: ActionSpot[]
@@ -35,9 +34,8 @@ interface RoomView {
 }
 
 const ROOMS: Record<RoomId, RoomView> = {
-  lobby: { tag: '1F', ceiling: 5, Scene: Lobby, spots: [] },
+  lobby: { ceiling: 5, Scene: Lobby, spots: [] },
   sanctuary: {
-    tag: '1F',
     ceiling: 17,
     Scene: SarangHall,
     spots: [
@@ -65,7 +63,6 @@ const ROOMS: Record<RoomId, RoomView> = {
     SeatExtra: SarangSeatExtra,
   },
   prayer: {
-    tag: '1F',
     ceiling: 3.4,
     Scene: PrayerRoom,
     spots: [
@@ -91,6 +88,7 @@ export default function World() {
   const seated = usePlayer((s) => s.seated)
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
+  const place = placeLabel(room, seated)
   useKeyboard()
 
   return (
@@ -122,8 +120,8 @@ export default function World() {
       </Canvas>
       <div className="top">
         <div className="pill place">
-          <b>{view.tag}</b>
-          {CHURCH.rooms[room].name}
+          <b>{place.tag}</b>
+          {place.name}
         </div>
       </div>
       <HUD />

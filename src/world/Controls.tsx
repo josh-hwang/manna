@@ -12,6 +12,7 @@ import { CHURCH, type RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
 import { isTypingTarget, keyOf, type KeyAction } from './keys'
+import { followCamera } from './camera'
 import { WALK_SPEED, doorAt, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
@@ -142,7 +143,6 @@ export function useKeyboard() {
 // ---------- 캔버스 안: 내 캐릭터 + 이동 + 카메라 ----------
 const TAP_PX = 8
 const TAP_MS = 250
-const CAM_DIST = 5.6
 const STORE_HZ = 10
 /** 작은 방에서도 카메라가 너무 붙지 않게 벽 밖으로 이만큼 나갈 수 있다 (벽·문은 안쪽만 보이는 평면이라 밖에서는 안 가린다) */
 const CAM_OUTSIDE = 2.5
@@ -390,10 +390,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
 
     // ----- 카메라 (레퍼런스 공식) -----
     const { floor } = room
-    const cp = Math.cos(input.pitch)
-    const cx = c.x + Math.sin(input.yaw) * CAM_DIST * cp
-    const cz = c.z + Math.cos(input.yaw) * CAM_DIST * cp
-    const cy = 1.4 + Math.sin(input.pitch) * CAM_DIST
+    const { x: cx, y: cy, z: cz } = followCamera(c.x, c.z, input.yaw, input.pitch)
     _camT.set(cx, cy, cz)
     if (constrainRef.current) constrainRef.current(_camT, c.x, c.z)
     else {

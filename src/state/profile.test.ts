@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/supabase', () => ({
-  supabase: { rpc: vi.fn(), from: vi.fn(), auth: {} },
+  supabase: {
+    rpc: vi.fn(),
+    from: vi.fn(),
+    auth: { getSession: vi.fn(), signInAnonymously: vi.fn() },
+  },
 }))
 
 import { supabase } from '../lib/supabase'
@@ -51,5 +55,113 @@ describe('applyRpc', () => {
   ])('maps %s', async (code, msg) => {
     rpc.mockResolvedValue({ data: null, error: { message: code } })
     await expect(useProfile.getState().applyRpc('x')).rejects.toThrow(msg)
+  })
+})
+
+describe('load', () => {
+  const auth = supabase.auth as unknown as {
+    getSession: ReturnType<typeof vi.fn>
+    signInAnonymously: ReturnType<typeof vi.fn>
+  }
+  const from = supabase.from as unknown as ReturnType<typeof vi.fn>
+  const session = { data: { session: { user: { id: 'u1' } } } }
+  const noSession = { data: { session: null } }
+
+  function mockTables(opts: { ownedError?: boolean } = {}) {
+    from.mockImplementation((t: string) => {
+      if (t === 'profiles')
+        return { select: () => ({ eq: () => ({ single: async () => ({ data: base, error: null }) }) }) }
+      if (t === 'owned_outfits')
+        return {
+          select: () => ({
+            eq: async () =>
+              opts.ownedError
+                ? { data: null, error: { message: 'x' } }
+                : { data: [{ outfit_id: 'basic' }], error: null },
+          }),
+        }
+      return {
+        select: () => ({
+          order: async () => ({
+            data: [{ id: 'basic', name: '기본 옷', price: 0, body_color: '#1', accent_color: '#2' }],
+            error: null,
+          }),
+        }),
+      }
+    })
+  }
+
+  beforeEach(() => {
+    auth.getSession.mockReset()
+    auth.signInAnonymously.mockReset()
+    from.mockReset()
+  })
+
+  it('reuses an existing session', async () => {
+    auth.getSession.mockResolvedValue(session)
+    mockTables()
+    await useProfile.getState().load()
+    expect(auth.signInAnonymously).not.toHaveBeenCalled()
+  })
+
+  it('signs in anonymously without a session', async () => {
+    auth.getSession.mockResolvedValueOnce(noSession).mockResolvedValue(session)
+    auth.signInAnonymously.mockResolvedValue({ error: null })
+    mockTables()
+    await useProfile.getState().load()
+    expect(auth.signInAnonymously).toHaveBeenCalledTimes(1)
+  })
+
+  it('populates profile, owned and outfits', async () => {
+    auth.getSession.mockResolvedValue(session)
+    mockTables()
+    await useProfile.getState().load()
+    const s = useProfile.getState()
+    expect(s.profile?.id).toBe('u1')
+    expect(s.owned).toEqual(['basic'])
+    expect(s.outfits).toHaveLength(1)
+  })
+
+  it('dedupes concurrent loads', async () => {
+    let signedIn = false
+    auth.getSession.mockImplementation(async () => (signedIn ? session : noSession))
+    auth.signInAnonymously.mockImplementation(async () => {
+      await Promise.resolve()
+      signedIn = true
+      return { error: null }
+    })
+    mockTables()
+    await Promise.all([useProfile.getState().load(), useProfile.getState().load()])
+    expect(auth.signInAnonymously).toHaveBeenCalledTimes(1)
+  })
+
+  it('fails when the owned query errors', async () => {
+    auth.getSession.mockResolvedValue(session)
+    mockTables({ ownedError: true })
+    await expect(useProfile.getState().load()).rejects.toThrow('잠시 후 다시 시도해 주세요')
+  })
+})
+
+describe('setNickname', () => {
+  const from = supabase.from as unknown as ReturnType<typeof vi.fn>
+  beforeEach(() => {
+    from.mockReset()
+    useProfile.setState({ profile: { ...base, nickname: null } })
+  })
+
+  it('updates only nickname, filtered by id', async () => {
+    const eq = vi.fn(() => ({ select: () => ({ single: async () => ({ data: base, error: null }) }) }))
+    const update = vi.fn(() => ({ eq }))
+    from.mockReturnValue({ update })
+    await useProfile.getState().setNickname('만나')
+    expect(from).toHaveBeenCalledWith('profiles')
+    expect(update).toHaveBeenCalledWith({ nickname: '만나' })
+    expect(eq).toHaveBeenCalledWith('id', 'u1')
+    expect(useProfile.getState().profile?.nickname).toBe('만나')
+  })
+
+  it('rejects invalid nickname without calling update', async () => {
+    await expect(useProfile.getState().setNickname('a')).rejects.toThrow(validateNickname('a')!)
+    expect(from).not.toHaveBeenCalled()
   })
 })

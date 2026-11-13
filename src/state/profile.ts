@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 
 export interface Profile {
   id: string
-  nickname: string
+  nickname: string | null
   talents: number
   lifetime_talents: number
   attendance_count: number
@@ -55,32 +55,43 @@ export function validateNickname(n: string): string | null {
   return null
 }
 
+let inflight: Promise<void> | null = null
+
+async function doLoad(): Promise<void> {
+  let { data: sessionData } = await supabase.auth.getSession()
+  if (!sessionData.session) {
+    const { error } = await supabase.auth.signInAnonymously()
+    if (error) throw new Error(FALLBACK)
+    sessionData = (await supabase.auth.getSession()).data
+  }
+  const uid = sessionData.session?.user.id
+  if (!uid) throw new Error(FALLBACK)
+
+  const [p, o, c] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', uid).single(),
+    supabase.from('owned_outfits').select('outfit_id').eq('user_id', uid),
+    supabase.from('outfits').select('*').order('price'),
+  ])
+  if (p.error || !p.data || o.error || c.error) throw new Error(FALLBACK)
+  useProfile.setState({
+    profile: p.data as Profile,
+    owned: (o.data ?? []).map((r: { outfit_id: string }) => r.outfit_id),
+    outfits: (c.data ?? []) as Outfit[],
+  })
+}
+
 export const useProfile = create<ProfileState>((set, get) => ({
   profile: null,
   owned: [],
   outfits: [],
 
-  async load() {
-    let { data: sessionData } = await supabase.auth.getSession()
-    if (!sessionData.session) {
-      const { error } = await supabase.auth.signInAnonymously()
-      if (error) throw new Error(FALLBACK)
-      sessionData = (await supabase.auth.getSession()).data
+  load() {
+    if (!inflight) {
+      inflight = doLoad().finally(() => {
+        inflight = null
+      })
     }
-    const uid = sessionData.session?.user.id
-    if (!uid) throw new Error(FALLBACK)
-
-    const [p, o, c] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', uid).single(),
-      supabase.from('owned_outfits').select('outfit_id').eq('user_id', uid),
-      supabase.from('outfits').select('*').order('price'),
-    ])
-    if (p.error || !p.data) throw new Error(FALLBACK)
-    set({
-      profile: p.data as Profile,
-      owned: (o.data ?? []).map((r: { outfit_id: string }) => r.outfit_id),
-      outfits: (c.data ?? []) as Outfit[],
-    })
+    return inflight
   },
 
   async setNickname(n) {

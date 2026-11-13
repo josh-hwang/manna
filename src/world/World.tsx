@@ -15,7 +15,8 @@ import AttendanceButton from '../rewards/AttendanceButton'
 import PrayerTimer from '../rewards/PrayerTimer'
 import { Toaster } from '../ui/Toast'
 import SermonPicker from '../worship/SermonPicker'
-import ViewerBadge from '../worship/ViewerBadge'
+import HUD from '../ui/HUD'
+import { badgesFor } from '../ui/badges'
 import { WorshipPanel } from '../worship/WorshipScreen'
 import { useWorship } from '../worship/worship'
 
@@ -111,6 +112,7 @@ export default function World() {
         <PlayerController
           nickname={profile.nickname ?? ''}
           outfitId={profile.equipped_outfit}
+          badges={badgesFor(profile)}
           look={look}
           spots={view.spots}
           ceiling={view.ceiling}
@@ -123,8 +125,8 @@ export default function World() {
           <b>{view.tag}</b>
           {CHURCH.rooms[room].name}
         </div>
-        <ViewerBadge />
       </div>
+      <HUD />
       <Toaster />
       <AttendanceButton />
       {room === 'sanctuary' && (

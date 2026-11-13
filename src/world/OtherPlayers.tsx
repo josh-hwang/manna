@@ -5,6 +5,7 @@ import { BROADCAST_MS, interpolate, joinRoom, usePeers, type PeerState } from '.
 import { isPreview } from '../state/previewData'
 import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
+import { badgesFor } from '../ui/badges'
 import { Avatar } from './avatar/Avatar'
 import { defaultLook } from './avatar/blocky'
 
@@ -53,7 +54,7 @@ export default function OtherPlayers() {
       const p = useProfile.getState().profile!
       return {
         id: p.id, nickname: p.nickname ?? '', outfitId: p.equipped_outfit,
-        pos, facing, seated, badges: '', t: Date.now(),
+        pos, facing, seated, badges: badgesFor(p), t: Date.now(),
       }
     })
   }, [room])

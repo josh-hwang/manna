@@ -47,3 +47,29 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world button.attend:disabled { opacity: .6; }
 .world .prayer-timer { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 4px 14px rgba(0,0,0,.3)); }
 .world .attend.below-panel { top: calc(56px + min(100vw, 480px) * 9 / 16 + 8px); }
+/* ---- Task 9: HUD · 보물창고 · 의복 상점 ---- */
+.world .hud { position: fixed; top: 0; right: 0; left: 150px; padding: 12px 14px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; z-index: 2; pointer-events: none; }
+.world .hud > * { pointer-events: auto; }
+.world .talents { font-weight: 700; white-space: nowrap; }
+.world .hudbtn { border: 0; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; font-family: inherit; background: #2a1f1a; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.2); cursor: pointer; white-space: nowrap; }
+.world .stage { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.world .stage b { font-family: 'Gowun Batang', serif; font-size: 22px; }
+.world .stage span { color: #7d7266; font-size: 13px; }
+.world .bar { height: 10px; border-radius: 999px; background: #efe8de; overflow: hidden; }
+.world .bar i { display: block; height: 100%; background: #c4476e; border-radius: 999px; }
+.world .medals { display: flex; gap: 10px; margin-top: 18px; }
+.world .medal { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; background: #fbf6ee; border-radius: 12px; font-size: 13px; }
+.world .medal span { color: #7d7266; }
+.world .medal .disc { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; background: #e4ddd2; color: #9a8f82; }
+.world .medal.bronze .disc { background: #c58a4f; color: #fff; }
+.world .medal.silver .disc { background: #b9c0c8; color: #2a1f1a; }
+.world .medal.gold .disc { background: #e2b33c; color: #2a1f1a; }
+.world .outfits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.world .outfit { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid #efe8de; border-radius: 12px; font-size: 13px; cursor: pointer; }
+.world .outfit.on { border-color: #c4476e; }
+.world .outfit .price { color: #7d7266; }
+.world .outfit em { color: #c4476e; font-style: normal; font-size: 12px; }
+.world .outfit .btn { flex: none; padding: 8px; font-size: 13px; }
+.world .outfit .btn:disabled { opacity: .55; cursor: default; }
+.world .preview, .world .swatch { height: 120px; border-radius: 8px; background: #f3ece0; position: relative; overflow: hidden; }
+.world .swatch i { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; }

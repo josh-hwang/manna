@@ -13,34 +13,51 @@ export function minutesUntilEligible(enteredAt: number, now: number): number {
   return Math.max(0, Math.ceil((ELIGIBLE_MS - (now - enteredAt)) / 60_000))
 }
 
-// 세션 동안 메모리에만 기억 (서버가 진짜 entered_at을 가짐)
+// 메모리 + localStorage(manna_attend_<videoId>). 서버 entered_at이 진짜 기준이고, 여기는 표시용.
 const enteredAt = new Map<string, number>()
 const claimed = new Set<string>()
+const restored = new Set<string>()
+const entering = new Set<string>() // 이번 세션에 enter_service 시도 중/성공
+const attempts = new Map<string, number>()
+const MAX_ATTEMPTS = 3
+const key = (id: string) => `manna_attend_${id}`
+
+function save(id: string) {
+  try {
+    const at = enteredAt.get(id)
+    if (at === undefined) return
+    localStorage.setItem(key(id), JSON.stringify({ enteredAt: at, claimed: claimed.has(id) }))
+  } catch { /* 메모리만 사용 */ }
+}
+
+function restore(id: string) {
+  if (restored.has(id)) return
+  restored.add(id)
+  try {
+    const raw = localStorage.getItem(key(id))
+    if (!raw) return
+    const v = JSON.parse(raw) as { enteredAt?: unknown; claimed?: unknown }
+    if (typeof v.enteredAt === 'number' && !enteredAt.has(id)) enteredAt.set(id, Math.min(v.enteredAt, Date.now()))
+    if (v.claimed === true) claimed.add(id)
+  } catch { /* 무시 */ }
+}
+
 export function resetAttendance(): void {
   enteredAt.clear()
   claimed.clear()
+  restored.clear()
+  entering.clear()
+  attempts.clear()
 }
 
 export default function AttendanceButton({ preview = isPreview(import.meta.env) }: { preview?: boolean }) {
   const inHall = usePlayer((s) => s.room === 'sanctuary')
+  const seated = usePlayer((s) => s.seated)
   const videoId = useWorship((s) => s.live?.video_id ?? null)
   const [now, setNow] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)
   const [, bump] = useState(0)
   const active = !preview && inHall && !!videoId
-
-  useEffect(() => {
-    if (!active || !videoId || enteredAt.has(videoId)) return
-    enteredAt.set(videoId, Date.now())
-    void useProfile
-      .getState()
-      .applyRpc('enter_service', { p_video_id: videoId })
-      .catch(() => {
-        enteredAt.delete(videoId) // 다음 입장 때 다시 시도
-        bump((n) => n + 1)
-      })
-    bump((n) => n + 1)
-  }, [active, videoId])
 
   useEffect(() => {
     if (!active) return
@@ -49,14 +66,42 @@ export default function AttendanceButton({ preview = isPreview(import.meta.env) 
     return () => clearInterval(id)
   }, [active])
 
+  // 입장 처리: 실패하면 토스트 후 다음 1초 틱에 재시도 (최대 3번)
+  useEffect(() => {
+    if (!active || !videoId) return
+    restore(videoId)
+    if (claimed.has(videoId) || entering.has(videoId)) return
+    if ((attempts.get(videoId) ?? 0) >= MAX_ATTEMPTS) return
+    attempts.set(videoId, (attempts.get(videoId) ?? 0) + 1)
+    entering.add(videoId)
+    const fresh = !enteredAt.has(videoId)
+    if (fresh) enteredAt.set(videoId, Date.now())
+    save(videoId)
+    bump((n) => n + 1)
+    useProfile
+      .getState()
+      .applyRpc('enter_service', { p_video_id: videoId })
+      .catch((e: Error) => {
+        entering.delete(videoId)
+        if (fresh) {
+          enteredAt.delete(videoId)
+          try { localStorage.removeItem(key(videoId)) } catch { /* 무시 */ }
+        }
+        toast(e.message)
+        bump((n) => n + 1)
+      })
+  }, [active, videoId, now])
+
   if (!active || !videoId) return null
+  restore(videoId) // 첫 렌더부터 복원된 값을 보이게 (멱등)
   const start = enteredAt.get(videoId)
   if (start === undefined) return null
 
-  if (claimed.has(videoId)) return <div className="pill attend">✓ 출석 완료</div>
+  const cls = seated ? 'pill attend below-panel' : 'pill attend'
+  if (claimed.has(videoId)) return <div className={cls}>✓ 출석 완료</div>
 
   const left = minutesUntilEligible(start, now)
-  if (left > 0) return <div className="pill attend">출석까지 {left}분</div>
+  if (left > 0) return <div className={cls}>출석까지 {left}분</div>
 
   const claim = async () => {
     if (busy) return
@@ -64,6 +109,7 @@ export default function AttendanceButton({ preview = isPreview(import.meta.env) 
     try {
       await useProfile.getState().applyRpc('claim_attendance')
       claimed.add(videoId)
+      save(videoId)
       toast('예배 출석! 하늘에 달란트 10이 쌓였어요')
     } catch (e) {
       toast((e as Error).message)
@@ -72,7 +118,7 @@ export default function AttendanceButton({ preview = isPreview(import.meta.env) 
     }
   }
   return (
-    <button className="pill attend btn" disabled={busy} onClick={claim}>
+    <button className={`${cls} btn`} disabled={busy} onClick={claim}>
       출석 체크 +10
     </button>
   )

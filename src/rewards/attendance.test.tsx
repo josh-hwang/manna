@@ -15,6 +15,12 @@ const flush = () => act(async () => { await Promise.resolve() })
 beforeEach(() => {
   vi.useFakeTimers()
   resetAttendance()
+  const m = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+  })
   rpc = vi.fn().mockResolvedValue({})
   useProfile.setState({ applyRpc: rpc as never })
   useWorship.setState({ ...INITIAL, live })
@@ -23,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('minutesUntilEligible', () => {
@@ -78,6 +85,57 @@ describe('AttendanceButton', () => {
     expect(screen.getByText('아직 10분이 지나지 않았어요')).toBeTruthy()
     const b = screen.getByText('출석 체크 +10') as HTMLButtonElement
     expect(b.disabled).toBe(false)
+  })
+})
+
+describe('AttendanceButton 위치·복원·재시도', () => {
+  it('앉아 있으면 below-panel', async () => {
+    usePlayer.setState({ seated: true })
+    const { container } = render(<AttendanceButton preview={false} />)
+    await flush()
+    expect(container.querySelector('.attend.below-panel')).toBeTruthy()
+  })
+
+  it('서 있으면 below-panel 아님', async () => {
+    const { container } = render(<AttendanceButton preview={false} />)
+    await flush()
+    expect(container.querySelector('.attend')).toBeTruthy()
+    expect(container.querySelector('.below-panel')).toBeNull()
+  })
+
+  it('복원된 claimed는 바로 출석 완료, 버튼 없음', async () => {
+    localStorage.setItem(`manna_attend_${live.video_id}`, JSON.stringify({ enteredAt: Date.now() - 60e3, claimed: true }))
+    render(<AttendanceButton preview={false} />)
+    await flush()
+    expect(screen.getByText('✓ 출석 완료')).toBeTruthy()
+    expect(screen.queryByText('출석 체크 +10')).toBeNull()
+  })
+
+  it('복원된 enteredAt 7분 전이면 출석까지 3분', async () => {
+    localStorage.setItem(`manna_attend_${live.video_id}`, JSON.stringify({ enteredAt: Date.now() - 7 * 60e3, claimed: false }))
+    render(<AttendanceButton preview={false} />)
+    await flush()
+    expect(screen.getByText('출석까지 3분')).toBeTruthy()
+  })
+
+  it('localStorage가 던져도 메모리로 동작', async () => {
+    const boom = () => { throw new Error('x') }
+    vi.stubGlobal('localStorage', { getItem: boom, setItem: boom, removeItem: boom })
+    render(<AttendanceButton preview={false} />)
+    await flush()
+    expect(screen.getByText('출석까지 10분')).toBeTruthy()
+  })
+
+  it('enter_service 실패 시 토스트 후 다음 틱 재시도, 최대 3번', async () => {
+    rpc.mockRejectedValue(new Error('잠시 후 다시 시도해 주세요'))
+    render(<><AttendanceButton preview={false} /><Toaster /></>)
+    await flush()
+    expect(screen.getByText('잠시 후 다시 시도해 주세요')).toBeTruthy()
+    for (let i = 0; i < 6; i++) {
+      act(() => { vi.advanceTimersByTime(1000) })
+      await flush()
+    }
+    expect(rpc).toHaveBeenCalledTimes(3)
   })
 })
 

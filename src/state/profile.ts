@@ -1,0 +1,114 @@
+import { create } from 'zustand'
+import { supabase } from '../lib/supabase'
+
+export interface Profile {
+  id: string
+  nickname: string
+  talents: number
+  lifetime_talents: number
+  attendance_count: number
+  prayer_count: number
+  equipped_outfit: string
+}
+
+export interface Outfit {
+  id: string
+  name: string
+  price: number
+  body_color: string
+  accent_color: string
+}
+
+interface ProfileState {
+  profile: Profile | null
+  owned: string[]
+  outfits: Outfit[]
+  load(): Promise<void>
+  setNickname(n: string): Promise<void>
+  applyRpc(name: string, args?: object): Promise<Profile>
+}
+
+const ERRORS: Record<string, string> = {
+  not_eligible: '아직 10분이 지나지 않았어요',
+  daily_limit: '오늘 기도는 3번까지예요',
+  insufficient: '달란트가 부족해요',
+  already_owned: '이미 가진 의복이에요',
+  not_owned: '먼저 구매해 주세요',
+  not_authenticated: '다시 접속해 주세요',
+  unknown_outfit: '없는 의복이에요',
+  not_live: '지금은 실시간 예배 시간이 아니에요',
+}
+const FALLBACK = '잠시 후 다시 시도해 주세요'
+
+function toMessage(err: { message?: string } | null | undefined): string {
+  const text = err?.message ?? ''
+  for (const code of Object.keys(ERRORS)) {
+    if (text.includes(code)) return ERRORS[code]
+  }
+  return FALLBACK
+}
+
+export function validateNickname(n: string): string | null {
+  const t = n.trim()
+  if (t.length < 2) return '닉네임은 2자 이상이어야 해요'
+  if (t.length > 12) return '닉네임은 12자 이하여야 해요'
+  return null
+}
+
+export const useProfile = create<ProfileState>((set, get) => ({
+  profile: null,
+  owned: [],
+  outfits: [],
+
+  async load() {
+    let { data: sessionData } = await supabase.auth.getSession()
+    if (!sessionData.session) {
+      const { error } = await supabase.auth.signInAnonymously()
+      if (error) throw new Error(FALLBACK)
+      sessionData = (await supabase.auth.getSession()).data
+    }
+    const uid = sessionData.session?.user.id
+    if (!uid) throw new Error(FALLBACK)
+
+    const [p, o, c] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', uid).single(),
+      supabase.from('owned_outfits').select('outfit_id').eq('user_id', uid),
+      supabase.from('outfits').select('*').order('price'),
+    ])
+    if (p.error || !p.data) throw new Error(FALLBACK)
+    set({
+      profile: p.data as Profile,
+      owned: (o.data ?? []).map((r: { outfit_id: string }) => r.outfit_id),
+      outfits: (c.data ?? []) as Outfit[],
+    })
+  },
+
+  async setNickname(n) {
+    const msg = validateNickname(n)
+    if (msg) throw new Error(msg)
+    const id = get().profile?.id
+    if (!id) throw new Error(ERRORS.not_authenticated)
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ nickname: n.trim() })
+      .eq('id', id)
+      .select()
+      .single()
+    if (error || !data) throw new Error(FALLBACK)
+    set({ profile: data as Profile })
+  },
+
+  async applyRpc(name, args) {
+    const { data, error } = await supabase.rpc(name, args)
+    if (error || !data) throw new Error(toMessage(error))
+    const profile = data as Profile
+    const patch: Partial<ProfileState> = { profile }
+    if (name === 'buy_outfit') {
+      const id = (args as { p_outfit_id?: string } | undefined)?.p_outfit_id
+      const owned = get().owned
+      if (id && !owned.includes(id)) patch.owned = [...owned, id]
+    }
+    set(patch)
+    return profile
+  },
+}))

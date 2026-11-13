@@ -1,2 +1,19 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { margin: 0; height: 100%; }
-body { font-family: system-ui, sans-serif; background: #1b1b2a; color: #fff; }
+body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; color: #fff; }
+
+/* ---- 3D 월드 (레퍼런스 sarang_hall.html 스타일) ---- */
+.world { position: fixed; inset: 0; overflow: hidden; color: #2d2620; touch-action: none; user-select: none; -webkit-user-select: none; }
+.world canvas { display: block; touch-action: none; }
+.world .top { position: fixed; top: 0; left: 0; right: 0; padding: 12px 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 2; }
+.world .pill { background: rgba(255,253,249,.9); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 999px; padding: 7px 14px; font-size: 13px; box-shadow: 0 2px 10px rgba(0,0,0,.2); pointer-events: auto; }
+.world .place { font-weight: 700; font-size: 14px; }
+.world .place b { color: #c4476e; margin-right: 6px; }
+.world .act { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); background: #2a1f1a; color: #fff; border: 0; border-radius: 999px; padding: 13px 22px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-family: inherit; cursor: pointer; white-space: nowrap; z-index: 2; }
+.world .act small { opacity: .6; font-weight: 400; margin-left: 6px; }
+.world .joy { position: fixed; left: 26px; bottom: 30px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.55); z-index: 2; touch-action: none; }
+.world .knob { position: absolute; left: 39px; top: 39px; width: 40px; height: 40px; border-radius: 50%; background: rgba(42,31,26,.85); pointer-events: none; }
+.world .hint { position: fixed; right: 14px; bottom: 34px; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); text-align: right; line-height: 1.5; pointer-events: none; }
+.world .seatbar { position: fixed; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 8px; z-index: 3; }
+.world .seatbar button { border: 0; border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 700; font-family: inherit; background: rgba(255,253,249,.92); color: #2a1f1a; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; }
+.world .seatbar button.dark { background: #2a1f1a; color: #fff; }

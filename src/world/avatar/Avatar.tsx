@@ -1,0 +1,81 @@
+import { Html } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { useProfile } from '../../state/profile'
+import { blockyCharacter, disposeCharacter, kneelPose, walkPose, type AvatarLook } from './blocky'
+
+export type { AvatarLook } from './blocky'
+export { defaultLook } from './blocky'
+
+const FALLBACK = { body: '#8fa3b8', accent: '#5b6f84' } // 'basic'
+
+const bubble: React.CSSProperties = {
+  background: 'rgba(255,253,249,.9)', borderRadius: 999, padding: '3px 9px', fontSize: 12,
+  fontWeight: 700, color: '#2d2620', whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,.25)',
+  fontFamily: "'Noto Sans KR', sans-serif", pointerEvents: 'none', userSelect: 'none',
+}
+const meBadge: React.CSSProperties = {
+  display: 'inline-block', background: '#2a1f1a', color: '#ffd27a', borderRadius: 999,
+  padding: '0 6px', marginRight: 5, fontSize: 11,
+}
+
+export interface AvatarProps {
+  nickname: string
+  outfitId: string
+  look: AvatarLook
+  position: [number, number]
+  facing: number
+  walking: boolean
+  /** 닉네임 앞에 붙는 이모지 (Task 9: 👑/🙏) */
+  badges?: string
+  isMe?: boolean
+  /** 기도실 방석 위 무릎 꿇기 자세 */
+  kneeling?: boolean
+}
+
+/** 블록 캐릭터 하나 (레퍼런스 player 그룹: 캐릭터 + 내 것은 발밑 금색 링) */
+export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling }: AvatarProps) {
+  const outfit = useProfile((s) => s.outfits.find((o) => o.id === outfitId))
+  const body = outfit?.body_color ?? FALLBACK.body
+  const accent = outfit?.accent_color ?? FALLBACK.accent
+  const ch = useMemo(
+    () => blockyCharacter(look, { body, accent }),
+    // look 객체가 매 렌더 새로 와도 값이 같으면 다시 만들지 않는다
+    [look.face, look.skin, look.hair, look.long, look.fringe, look.pants, body, accent],
+  )
+  useEffect(() => () => disposeCharacter(ch), [ch])
+
+  const anim = useRef({ walkT: 0, amt: 0 })
+  useEffect(() => {
+    kneelPose(ch, !!kneeling)
+  }, [ch, kneeling])
+
+  useFrame((_, delta) => {
+    if (kneeling) return
+    const dt = Math.min(delta, 0.05)
+    const a = anim.current
+    if (walking) a.walkT += dt * 11
+    a.amt = walking ? 1 : 0
+    ch.userData.body.position.y = walking ? Math.abs(Math.sin(a.walkT)) * 0.03 : 0
+    walkPose(ch, a.walkT * 0.55, a.amt)
+  })
+
+  return (
+    <group position={[position[0], 0, position[1]]} rotation-y={facing}>
+      <primitive object={ch} />
+      {isMe && (
+        <mesh rotation-x={-Math.PI / 2} position-y={0.02}>
+          <ringGeometry args={[0.36, 0.44, 32]} />
+          <meshBasicMaterial color={0xffd27a} transparent opacity={0.85} />
+        </mesh>
+      )}
+      <Html position={[0, kneeling ? 1.85 : 2.2, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+        <div style={bubble}>
+          {isMe && <span style={meBadge}>나</span>}
+          {badges ? `${badges} ` : ''}
+          {nickname}
+        </div>
+      </Html>
+    </group>
+  )
+}

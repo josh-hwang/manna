@@ -3,12 +3,16 @@ export type RoomId = 'lobby' | 'sanctuary' | 'prayer'
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
 
+/** 걸을 수 없는 직사각형 (x0<x1, z0<z1, 미터) */
+export interface Box { x0: number; x1: number; z0: number; z1: number }
+
 export interface Room {
   id: RoomId
   name: string
   floor: Rect
   spawn: [number, number]
   doors: { to: RoomId; at: [number, number] }[]
+  obstacles?: Box[]
 }
 
 export const CHURCH: { name: string; rooms: Record<RoomId, Room>; liveVideoId: string | null } = {
@@ -24,6 +28,11 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room>; liveVideoId: s
         { to: 'sanctuary', at: [0, -5] },
         { to: 'prayer', at: [5, 0] },
       ],
+      obstacles: [
+        { x0: -4.6, x1: -2.6, z0: -1.2, z1: 0.2 }, // 안내 데스크
+        { x0: -5.4, x1: -4.6, z0: -5.4, z1: -4.6 }, // 화분
+        { x0: 4.6, x1: 5.4, z0: -5.4, z1: -4.6 }, // 화분
+      ],
     },
     sanctuary: {
       id: 'sanctuary',
@@ -38,17 +47,25 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room>; liveVideoId: s
       floor: { x: 0, z: 0, w: 8, d: 8 },
       spawn: [0, 0],
       doors: [{ to: 'lobby', at: [-3, 0] }],
+      obstacles: [{ x0: -1.4, x1: 1.4, z0: -4, z1: -3.1 }], // 제단
     },
   },
 }
 
 const MARGIN = 1
+/** 장애물 둘레 여유 (레퍼런스 free()와 같은 0.3m) */
+export const CLEARANCE = 0.3
 
-/** 바닥 경계에서 1m 안쪽만 걸을 수 있다. */
+/** 바닥 경계에서 1m 안쪽이고, 어떤 장애물의 0.3m 여유 안에도 들지 않아야 걸을 수 있다. */
 export function isWalkable(room: Room, x: number, z: number): boolean {
   const { floor } = room
-  return (
-    Math.abs(x - floor.x) <= floor.w / 2 - MARGIN &&
-    Math.abs(z - floor.z) <= floor.d / 2 - MARGIN
+  if (
+    Math.abs(x - floor.x) > floor.w / 2 - MARGIN ||
+    Math.abs(z - floor.z) > floor.d / 2 - MARGIN
   )
+    return false
+  for (const o of room.obstacles ?? [])
+    if (x > o.x0 - CLEARANCE && x < o.x1 + CLEARANCE && z > o.z0 - CLEARANCE && z < o.z1 + CLEARANCE)
+      return false
+  return true
 }

@@ -1,0 +1,260 @@
+/**
+ * 블록(레고) 스타일 사람 — docs/reference/sarang_hall.html 의
+ * pixTex · FACES · blockGeos · L · armLocal · blockyCharacter · walkPose 이식.
+ * 모양 수치는 레퍼런스와 동일하게 유지한다.
+ */
+import * as THREE from 'three'
+
+// ---------- 픽셀 텍스처 ----------
+const PX = 4 // 픽셀아트 배율
+type Paint = (x: number, y: number, w: number, h: number, col: string) => void
+
+function pixTex(w: number, h: number, draw: (p: Paint) => void): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = w * PX
+  c.height = h * PX
+  const g = c.getContext('2d')!
+  const p: Paint = (x, y, ww, hh, col) => {
+    g.fillStyle = col
+    g.fillRect(x * PX, y * PX, ww * PX, hh * PX)
+  }
+  draw(p)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.magFilter = THREE.NearestFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  return t
+}
+
+// ---------- 얼굴 (32x32, 흰 바탕 → 재질 color로 피부톤) ----------
+const INK = '#2a1d17', BROW = '#4a3426', PINK = '#e8a0a0', MOUTH = '#6b2a2a', TONGUE = '#e07a7a'
+function eyesOpen(p: Paint, lash?: boolean) {
+  for (const [x, y] of [[7, 12], [19, 12]]) {
+    p(x, y, 6, 6, INK); p(x + 1, y + 1, 4, 4, '#ffffff'); p(x + 2, y + 2, 3, 4, INK); p(x + 2, y + 2, 1, 1, '#ffffff')
+    if (lash) { p(x - 1, y, 1, 2, INK); p(x + 6, y, 1, 2, INK) }
+  }
+}
+function brows(p: Paint, dy = 0) { p(7, 9 + dy, 6, 1, BROW); p(19, 9 + dy, 6, 1, BROW) }
+function smile(p: Paint) { p(12, 22, 1, 1, INK); p(13, 23, 6, 1, INK); p(19, 22, 1, 1, INK) }
+function happyEyes(p: Paint) {
+  for (const [x, y] of [[7, 15], [19, 15]]) {
+    p(x, y, 1, 1, INK); p(x + 1, y - 1, 1, 1, INK); p(x + 2, y - 2, 2, 1, INK); p(x + 4, y - 1, 1, 1, INK); p(x + 5, y, 1, 1, INK)
+  }
+}
+function closedEyes(p: Paint) { p(7, 15, 6, 1, INK); p(19, 15, 6, 1, INK); p(7, 14, 1, 1, INK); p(12, 14, 1, 1, INK); p(19, 14, 1, 1, INK); p(24, 14, 1, 1, INK) }
+function cheeks(p: Paint) { p(4, 19, 4, 2, PINK); p(24, 19, 4, 2, PINK) }
+
+export const FACES = {
+  smile: (p: Paint) => { brows(p); eyesOpen(p); smile(p) },
+  grin: (p: Paint) => { brows(p, -1); eyesOpen(p); p(12, 21, 8, 4, MOUTH); p(13, 21, 6, 1, '#ffffff'); p(14, 23, 4, 2, TONGUE) },
+  joy: (p: Paint) => { brows(p, -1); happyEyes(p); p(12, 21, 8, 3, MOUTH); p(14, 23, 4, 1, TONGUE); cheeks(p) },
+  pray: (p: Paint) => { brows(p, 1); closedEyes(p); p(14, 23, 4, 1, INK) },
+  sing: (p: Paint) => { brows(p, -1); happyEyes(p); p(14, 20, 4, 5, MOUTH); p(15, 23, 2, 1, TONGUE) },
+  wink: (p: Paint) => {
+    brows(p)
+    const [x, y] = [7, 12]
+    p(x, y, 6, 6, INK); p(x + 1, y + 1, 4, 4, '#ffffff'); p(x + 2, y + 2, 3, 4, INK)
+    p(19, 15, 6, 1, INK); p(24, 14, 1, 1, INK); smile(p); cheeks(p)
+  },
+  glasses: (p: Paint) => { brows(p, -1); p(6, 11, 8, 8, INK); p(7, 12, 6, 6, '#ffffff'); p(18, 11, 8, 8, INK); p(19, 12, 6, 6, '#ffffff'); p(14, 13, 4, 1, INK); p(9, 14, 2, 2, INK); p(21, 14, 2, 2, INK); smile(p) },
+  calm: (p: Paint) => { brows(p); p(9, 14, 2, 3, INK); p(21, 14, 2, 3, INK); p(14, 22, 4, 1, INK) },
+  blush: (p: Paint) => { brows(p); eyesOpen(p, true); smile(p); cheeks(p) },
+  gentle: (p: Paint) => { brows(p, 1); happyEyes(p); smile(p) },
+}
+export type FaceKey = keyof typeof FACES
+export const FACE_KEYS = Object.keys(FACES) as FaceKey[]
+
+export const SKINS = ['#f4d6b8', '#efcaa6', '#e6bc95', '#ddb088']
+export const HAIRS = ['#1a1512', '#1a1512', '#251b16', '#33241b', '#4a3426', '#6e6a66', '#a9a59f']
+export const PANTS = ['#1f2433', '#2b2b2e', '#3a3530', '#4f4a44', '#b9a988', '#24324a']
+
+// ---------- 생김새 ----------
+export interface AvatarLook { face: FaceKey; skin: string; hair: string; long: number; fringe: boolean; pants: string }
+
+/** FNV-1a 32bit */
+function hash(s: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+/** mulberry32 */
+function rng(seed: number): () => number {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** userId 해시로 결정적 생성 — 같은 사람은 항상 같은 얼굴/머리 (레퍼런스 randomPerson 분포) */
+export function defaultLook(userId: string): AvatarLook {
+  const r = rng(hash(userId))
+  const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)]
+  const longHair = r() < 0.5
+  return {
+    face: pick(FACE_KEYS),
+    skin: pick(SKINS),
+    hair: pick(HAIRS.slice(0, 5)),
+    long: longHair ? 0.55 + r() * 0.3 : r() < 0.5 ? 0.42 : 0.3,
+    fringe: r() < 0.6,
+    pants: pick(PANTS),
+  }
+}
+
+// ---------- 기하 (피벗 포함) ----------
+export interface BlockGeos {
+  head: THREE.BoxGeometry; torso: THREE.BoxGeometry; arm: THREE.BoxGeometry; hand: THREE.BoxGeometry
+  leg: THREE.BoxGeometry; foot: THREE.BoxGeometry; skirt: THREE.BoxGeometry; hairTop: THREE.BoxGeometry
+  hairBack: THREE.BoxGeometry; fringe: THREE.BoxGeometry; hairSide: THREE.BoxGeometry
+}
+let BG: BlockGeos | null = null
+export function blockGeos(): BlockGeos {
+  if (BG) return BG
+  const B = (w: number, h: number, d: number, ty = 0, tz = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d)
+    g.translate(0, ty, tz)
+    return g
+  }
+  BG = {
+    head: B(0.5, 0.5, 0.5), torso: B(0.52, 0.6, 0.3), arm: B(0.17, 0.5, 0.17, -0.25), hand: B(0.15, 0.12, 0.15, -0.56),
+    leg: B(0.24, 0.6, 0.26, -0.3), foot: B(0.25, 0.1, 0.32, -0.62, 0.03),
+    skirt: B(0.6, 0.34, 0.36), hairTop: B(0.55, 0.14, 0.55), hairBack: B(0.55, 1, 0.1, -0.5), fringe: B(0.55, 0.1, 0.06), hairSide: B(0.06, 1, 0.4, -0.5),
+  }
+  return BG
+}
+
+const T = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z)
+export const L = {
+  head: T(0, 1.47, 0), torso: T(0, 0.92, 0),
+  legL: T(-0.13, 0.62, 0), legR: T(0.13, 0.62, 0), skirt: T(0, 0.5, 0),
+  hairTop: T(0, 1.78, 0), fringe: T(0, 1.67, 0.27),
+}
+export const POSES = { down: [0, 0.06], raise: [-2.75, 0.28], pray: [-1.25, 0.5], book: [-1.0, 0.12], clap: [-1.2, 0.42] } as const
+
+const _rz = new THREE.Matrix4(), _rx = new THREE.Matrix4()
+export function armLocal(side: number, ax: number, az: number, out = new THREE.Matrix4()): THREE.Matrix4 {
+  out.makeTranslation(side * 0.345, 1.18, 0)
+  out.multiply(_rz.makeRotationZ(-side * az))
+  out.multiply(_rx.makeRotationX(ax))
+  return out
+}
+export const hairBackLocal = (len: number) => T(0, 1.78, -0.27).multiply(new THREE.Matrix4().makeScale(1, len, 1))
+export const hairSideLocal = (s: number, len: number) => T(s * 0.275, 1.72, -0.05).multiply(new THREE.Matrix4().makeScale(1, len, 1))
+
+// ---------- 공용 재질 (캐시) ----------
+const FACE_TEX: Partial<Record<FaceKey, THREE.CanvasTexture>> = {}
+export function faceTexture(k: FaceKey): THREE.CanvasTexture {
+  return (FACE_TEX[k] ??= pixTex(32, 32, (p) => { p(0, 0, 32, 32, '#ffffff'); FACES[k](p) }))
+}
+
+/** 의복 몸통 앞면 (32x40): body_color 바탕 + accent_color 가운데 띠·단추·깃 */
+function drawOutfit(body: string, accent: string): (p: Paint) => void {
+  return (p) => {
+    p(0, 0, 32, 40, body)
+    p(10, 0, 12, 3, accent) // 깃
+    p(14, 3, 4, 37, accent) // 가운데 띠
+    for (let y = 8; y < 38; y += 7) { p(11, y, 2, 2, accent); p(19, y, 2, 2, accent) } // 단추
+  }
+}
+const OUT_MAT: Record<string, THREE.Material[]> = {}
+/** BoxGeometry 6면 재질 [+x,-x,+y,-y,+z(앞),-z] — 레퍼런스 OUT_MAT 과 같은 배열 */
+export function outfitMaterials(body: string, accent: string): THREE.Material[] {
+  const k = body + accent
+  if (OUT_MAT[k]) return OUT_MAT[k]
+  const side = new THREE.MeshStandardMaterial({ color: body, roughness: 0.85 })
+  const front = new THREE.MeshStandardMaterial({ map: pixTex(32, 40, drawOutfit(body, accent)), roughness: 0.85 })
+  return (OUT_MAT[k] = [side, side, side, side, front, side])
+}
+let FOOT_MAT: THREE.MeshStandardMaterial | null = null
+
+// ---------- 단일 캐릭터 ----------
+type Limb = [THREE.Mesh, THREE.Mesh, number]
+export interface BlockyCharacter extends THREE.Group {
+  userData: { arms: Limb[]; legs: Limb[]; body: THREE.Group; headMat: THREE.MeshStandardMaterial; face: FaceKey; owned: THREE.Material[] }
+}
+
+/** 레퍼런스 blockyCharacter(p) — 의복 색만 DB outfits(body/accent)에서 온다 */
+export function blockyCharacter(look: AvatarLook, outfit: { body: string; accent: string }): BlockyCharacter {
+  const G = blockGeos()
+  const root = new THREE.Group() as BlockyCharacter
+  const g = new THREE.Group() // 걷기 bob·무릎 꿇기용 몸 그룹
+  root.add(g)
+  const sk = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.8 })
+  const headMat = new THREE.MeshStandardMaterial({ color: look.skin, map: faceTexture(look.face), roughness: 0.8 })
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], m: THREE.Matrix4) => {
+    const mesh = new THREE.Mesh(geo, mat)
+    mesh.matrixAutoUpdate = false
+    mesh.matrix.copy(m)
+    g.add(mesh)
+    return mesh
+  }
+  add(G.head, [sk, sk, sk, sk, headMat, sk], L.head)
+  add(G.torso, outfitMaterials(outfit.body, outfit.accent), L.torso)
+  const armM = new THREE.MeshStandardMaterial({ color: outfit.body, roughness: 0.85 })
+  const legM = new THREE.MeshStandardMaterial({ color: look.pants, roughness: 0.85 })
+  const hm = new THREE.MeshStandardMaterial({ color: look.hair, roughness: 0.7 })
+  FOOT_MAT ??= new THREE.MeshStandardMaterial({ color: 0x2a211c })
+  const arms: Limb[] = [-1, 1].map((s) => {
+    const a = add(G.arm, armM, armLocal(s, 0, 0.06))
+    const h = add(G.hand, sk, armLocal(s, 0, 0.06))
+    return [a, h, s]
+  })
+  const legs: Limb[] = [-1, 1].map((s) => {
+    const lm = s < 0 ? L.legL : L.legR
+    return [add(G.leg, legM, lm), add(G.foot, FOOT_MAT!, lm), s]
+  })
+  add(G.hairTop, hm, L.hairTop)
+  add(G.hairBack, hm, hairBackLocal(look.long))
+  if (look.fringe) add(G.fringe, hm, L.fringe)
+  root.userData = { arms, legs, body: g, headMat, face: look.face, owned: [sk, headMat, armM, legM, hm] }
+  return root
+}
+
+/** 캐릭터별로 만든 재질만 정리 (공용 기하·얼굴·의복 텍스처는 캐시라 남긴다) */
+export function disposeCharacter(ch: BlockyCharacter) {
+  for (const m of ch.userData.owned) m.dispose()
+}
+
+const _m = new THREE.Matrix4(), _r = new THREE.Matrix4()
+/** 레퍼런스 walkPose: 팔다리 흔들기 */
+export function walkPose(ch: BlockyCharacter, phase: number, amt: number) {
+  const sw = Math.sin(phase) * 0.7 * amt
+  for (const [a, h, s] of ch.userData.arms) {
+    armLocal(s, sw * s, 0.06, _m)
+    a.matrix.copy(_m)
+    h.matrix.copy(_m)
+  }
+  for (const [l, f, s] of ch.userData.legs) {
+    _m.makeTranslation(s * 0.13, 0.62, 0).multiply(_r.makeRotationX(-sw * s))
+    l.matrix.copy(_m)
+    f.matrix.copy(_m)
+  }
+}
+
+/** 방석 위 무릎 꿇기: 몸을 낮추고 다리를 뒤로 접고, 팔은 레퍼런스 'pray' 자세, 눈 감은 얼굴 */
+export function kneelPose(ch: BlockyCharacter, on: boolean) {
+  const { body, headMat, face } = ch.userData
+  body.position.y = on ? -0.32 : 0
+  const want = faceTexture(on ? 'pray' : face)
+  if (headMat.map !== want) {
+    headMat.map = want
+    headMat.needsUpdate = true
+  }
+  if (!on) return walkPose(ch, 0, 0)
+  const [ax, az] = POSES.pray
+  for (const [a, h, s] of ch.userData.arms) {
+    armLocal(s, ax, az, _m)
+    a.matrix.copy(_m)
+    h.matrix.copy(_m)
+  }
+  for (const [l, f, s] of ch.userData.legs) {
+    _m.makeTranslation(s * 0.13, 0.62, 0).multiply(_r.makeRotationX(1.2))
+    l.matrix.copy(_m)
+    f.matrix.copy(_m)
+  }
+}

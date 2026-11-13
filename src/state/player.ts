@@ -1,0 +1,53 @@
+import { create } from 'zustand'
+import { CHURCH, type RoomId } from '../config/church'
+import { slide } from '../world/movement'
+
+interface PlayerState {
+  room: RoomId
+  pos: [number, number]
+  /** y축 회전(라디안). 0 = +z를 봄, π = -z(앞쪽 문/제단)를 봄 */
+  facing: number
+  /** 탭으로 찍은 목적지. 조이스틱/키 입력이 들어오면 null */
+  target: [number, number] | null
+  seated: boolean
+  setTarget(p: [number, number] | null): void
+  moveBy(dx: number, dz: number): void
+  changeRoom(to: RoomId): void
+  sit(): void
+  stand(): void
+}
+
+/**
+ * 내 위치의 "거친" 상태. 매 프레임 위치는 Controls의 ref에서 움직이고,
+ * 여기에는 ~10Hz·멈출 때·방 이동 때만 쓴다 (Task 6이 5Hz로 방송).
+ */
+export const usePlayer = create<PlayerState>((set, get) => ({
+  room: 'lobby',
+  pos: [...CHURCH.rooms.lobby.spawn],
+  facing: Math.PI,
+  target: null,
+  seated: false,
+
+  setTarget(p) {
+    set({ target: p })
+  },
+
+  moveBy(dx, dz) {
+    const { room, pos, facing } = get()
+    const next = slide(CHURCH.rooms[room], pos, dx, dz)
+    const moved = next[0] !== pos[0] || next[1] !== pos[1]
+    set({ pos: next, facing: moved ? Math.atan2(dx, dz) : facing })
+  },
+
+  changeRoom(to) {
+    set({ room: to, pos: [...CHURCH.rooms[to].spawn], facing: Math.PI, target: null, seated: false })
+  },
+
+  sit() {
+    set({ seated: true, target: null })
+  },
+
+  stand() {
+    set({ seated: false })
+  },
+}))

@@ -83,3 +83,26 @@ it('보물창고: 단계·진행·메달·횟수', () => {
   expect(container.textContent).toContain('출석 50')
   expect(container.textContent).toContain('기도 5')
 })
+
+it('3D 미리보기는 선택과 상관없이 카드 밖에 딱 하나', () => {
+  render(<OutfitShop onClose={() => {}} />)
+  expect(screen.getAllByTestId('outfit-preview')).toHaveLength(1)
+  for (const c of Array.from(document.querySelectorAll('.outfit'))) expect(c.querySelector('[data-testid="outfit-preview"]')).toBeNull()
+  fireEvent.click(card('white_robe'))
+  expect(card('white_robe').className).toContain(' on')
+  expect(screen.getAllByTestId('outfit-preview')).toHaveLength(1)
+  fireEvent.click(card('shepherd'))
+  expect(screen.getAllByTestId('outfit-preview')).toHaveLength(1)
+})
+
+it('카드 안 버튼을 눌러도 카드 선택은 바뀌지 않는다 (stopPropagation)', () => {
+  setup(20, ['basic', 'white_robe'], 'basic')
+  const rpc = vi.fn(async () => useProfile.getState().profile!)
+  useProfile.setState({ applyRpc: rpc })
+  render(<OutfitShop onClose={() => {}} />)
+  expect(card('basic').className).toContain(' on')
+  fireEvent.click(within(card('white_robe')).getByRole('button', { name: '장착' }))
+  expect(rpc).toHaveBeenCalledWith('equip_outfit', { p_outfit_id: 'white_robe' })
+  expect(card('basic').className).toContain(' on')
+  expect(card('white_robe').className).not.toContain(' on')
+})

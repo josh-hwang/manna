@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { create } from 'zustand'
 import { CHURCH, type RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
+import { anyModalOpen, useUi } from '../state/ui'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
 import { isTypingTarget, keyOf, type KeyAction } from './keys'
 import { followCamera } from './camera'
@@ -39,11 +40,14 @@ export interface ActionSpot {
   radius?: number
 }
 
-const useNear = create<{ spot: ActionSpot | null }>(() => ({ spot: null }))
+export const useNear = create<{ spot: ActionSpot | null }>(() => ({ spot: null }))
+
+/** 테스트용: 지금 눌려 있는 게임 키 */
+export const heldKeys = (): ReadonlySet<KeyAction> => input.keys
 
 function runNear() {
   const spot = useNear.getState().spot
-  if (spot && !usePlayer.getState().seated) spot.run()
+  if (spot && !usePlayer.getState().seated && !anyModalOpen()) spot.run()
 }
 
 // ---------- DOM 오버레이 ----------
@@ -117,6 +121,7 @@ export function useKeyboard() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target as HTMLElement | null)) return
+      if (anyModalOpen()) return // 모달 위에서는 걷기·상호작용 없음
       const k = keyOf(e.code)
       if (!k) return
       input.keys.add(k)
@@ -131,7 +136,12 @@ export function useKeyboard() {
     addEventListener('keydown', down)
     addEventListener('keyup', up)
     addEventListener('blur', clear)
+    // 모달이 열리면 누르고 있던 키를 놓은 것으로
+    const unsub = useUi.subscribe((st, prev) => {
+      if (st.modals > 0 && prev.modals === 0) clear()
+    })
     return () => {
+      unsub()
       removeEventListener('keydown', down)
       removeEventListener('keyup', up)
       removeEventListener('blur', clear)
@@ -246,7 +256,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     room: null as RoomId | null,
     synced: null as [number, number] | null, // 마지막으로 스토어와 맞춘 pos 객체
     x: 0, z: 0, face: Math.PI,
-    walkT: 0, walking: false, dirty: false, syncT: 0,
+    walking: false, dirty: false, syncT: 0,
     armed: false, // 방금 들어온 문 위에서 곧장 되돌아가지 않도록
     seated: false,
   })
@@ -317,7 +327,6 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           input.yaw = turnToward(input.yaw, c.face + Math.PI, Math.min(1, dt * 1.2))
       }
     }
-    if (moved) c.walkT += dt * 11
     if (moved !== c.walking) {
       c.walking = moved
       setWalking(moved)

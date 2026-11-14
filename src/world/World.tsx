@@ -4,6 +4,8 @@ import type * as THREE from 'three'
 import type { RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
+import { useUi } from '../state/ui'
+import { setupRenderer } from './renderer'
 import { defaultLook } from './avatar/blocky'
 import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
 import OtherPlayers from './OtherPlayers'
@@ -89,6 +91,7 @@ export default function World() {
   const profile = useProfile((s) => s.profile)!
   const room = usePlayer((s) => s.room)
   const seated = usePlayer((s) => s.seated)
+  const paused = useUi((s) => s.modals > 0)
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
   const seatCam = useMemo(
@@ -106,11 +109,9 @@ export default function World() {
         dpr={[1, 1.75]}
         camera={{ fov: 62, near: 0.1, far: 140, position: [0, 4.2, 9] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => {
-          // 레퍼런스(three r128)와 같은 밝기: 레거시 조명 단위 + 노출 1.05
-          gl.useLegacyLights = true
-          gl.toneMappingExposure = 1.05
-        }}
+        onCreated={setupRenderer}
+        // 모달(상점·보물창고·설교 선택·말씀)이 열려 있으면 3D를 멈춘다
+        frameloop={paused ? 'never' : 'always'}
       >
         <color attach="background" args={['#15120f']} />
         <view.Scene key={room} />

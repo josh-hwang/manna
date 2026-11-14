@@ -34,6 +34,8 @@ Supabase는 회원·달란트·예배 정보를 보관하는 온라인 저장소
    ```
 5. **Authentication → Providers**(화면에 따라 Sign In / Providers)에서 **Anonymous**(익명 로그인)를 켭니다. 이름과 위치는 Supabase 화면 개편에 따라 조금 다를 수 있습니다. 가입 없이 바로 입장하게 해주는 기능입니다.
 
+6. **Authentication → Rate Limits**에서 익명 로그인(anonymous sign-ins) 한도를 넉넉히 올립니다(예: 시간당 1000). 교회 와이파이에서는 여러 사람이 같은 인터넷 주소(IP)를 함께 쓰기 때문에, 기본값이면 예배 시간에 한꺼번에 들어올 때 일부가 "잠시 후 다시 시도해 주세요"를 보게 됩니다. 그럴 때는 화면의 **다시 시도** 버튼을 누르면 됩니다.
+
 `.env` 파일은 비밀 정보라서 git에 올라가지 않도록 이미 설정되어 있습니다.
 
 ## 유튜브 시청자 수 보이게 하기
@@ -43,8 +45,9 @@ Supabase는 회원·달란트·예배 정보를 보관하는 온라인 저장소
 2. 터미널에서 (Supabase 프로젝트와 연결된 상태로) 입력합니다.
    ```
    supabase secrets set YOUTUBE_API_KEY=발급받은키
-   supabase functions deploy youtube-viewers
+   supabase functions deploy youtube-viewers --no-verify-jwt
    ```
+   `--no-verify-jwt`: 이 함수는 누구나 부르는 공개 주소라 로그인 토큰을 검사하지 않습니다. 그래야 Supabase의 새 publishable 키로 바꿔도 그대로 동작합니다.
 시청자 수는 30초마다 새로 갱신됩니다. 키는 Supabase 안에만 보관되고, 웹사이트 파일에는 들어가지 않습니다.
 
 ## 실시간 예배 등록하기 (매주)

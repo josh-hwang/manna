@@ -17,9 +17,8 @@ export interface Room {
   obstacles?: Box[]
 }
 
-export const CHURCH: { name: string; rooms: Record<RoomId, Room>; liveVideoId: string | null } = {
+export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
   name: '양재 온누리교회',
-  liveVideoId: null,
   rooms: {
     lobby: {
       id: 'lobby',

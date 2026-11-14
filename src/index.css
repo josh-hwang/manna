@@ -20,7 +20,7 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .seatbar button.dark { background: #2a1f1a; color: #fff; }
 /* 말씀 카드 (레퍼런스 #modal/#card/.verse/.ref/.row/.btn) */
 .world .modal { position: fixed; inset: 0; background: rgba(20,16,12,.5); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 10; }
-.world .card { background: #fffdf8; border-radius: 18px; max-width: 420px; width: 100%; padding: 24px 22px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.35); max-height: 86vh; overflow: auto; user-select: text; -webkit-user-select: text; }
+.world .card { background: #fffdf8; border-radius: 18px; max-width: 420px; width: 100%; padding: 24px 22px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.35); max-height: 86vh; max-height: 86dvh; overflow: auto; user-select: text; -webkit-user-select: text; }
 .world .card h2 { font-family: 'Gowun Batang', serif; margin: 0 0 6px; font-size: 21px; }
 .world .card .sub { color: #7d7266; font-size: 13px; margin-bottom: 14px; }
 .world .verse { font-family: 'Gowun Batang', serif; font-size: 19px; line-height: 1.7; padding: 18px 16px; background: #fbf1f4; border-left: 4px solid #c4476e; border-radius: 10px; margin: 8px 0 6px; }
@@ -77,5 +77,4 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .preview canvas { display: block; width: 100% !important; height: 100% !important; }
 .world .preview, .world .swatch { height: 120px; border-radius: 8px; background: #f3ece0; position: relative; overflow: hidden; }
 .world .swatch i { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; }
-.world .outfit b { overflow-wrap: anywhere; }
 .world .outfit b { overflow-wrap: anywhere; }

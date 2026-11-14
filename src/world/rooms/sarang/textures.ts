@@ -146,6 +146,14 @@ export function makeSquares() {
 }
 
 /** 레퍼런스 drawScreens(t): 6초마다 다음 구절 */
+/** LED 스크린 다시 그리는 간격(초) — 최대 2Hz */
+export const SCREEN_REDRAW_S = 0.5
+
+/** 예배 영상 iframe이 스크린 0(SCREEN_ANCHOR)을 덮고 있으면 0번은 그리지 않는다 */
+export function screensToDraw<T>(screens: T[], videoCoversFirst: boolean): T[] {
+  return videoCoversFirst ? screens.slice(1) : screens
+}
+
 export function drawScreens(screens: Screen[], SQ: ReturnType<typeof makeSquares>, t: number) {
   const line = SCREEN[Math.floor(t / 6) % SCREEN.length]
   for (const s of screens) {

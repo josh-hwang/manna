@@ -1,5 +1,6 @@
 /** 설교 선택 카드 (레퍼런스 #modal/#card 스타일). 실시간 예배가 있으면 맨 위. */
 import { useEffect } from 'react'
+import { useModalClose } from '../ui/useModalClose'
 import { useWorship } from './worship'
 
 const fmtDate = (d: string) => d.slice(0, 10).replace(/-/g, '.')
@@ -21,17 +22,8 @@ export default function SermonPicker() {
   // 본당을 떠나면(언마운트) 닫힌 상태로
   useEffect(() => () => closePicker(), [closePicker])
 
-  useEffect(() => {
-    if (!open) return
-    // Esc는 일어나기보다 먼저 모달을 닫는다
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape') return
-      e.stopImmediatePropagation()
-      closePicker()
-    }
-    addEventListener('keydown', onKey, true)
-    return () => removeEventListener('keydown', onKey, true)
-  }, [open, closePicker])
+  // Esc 닫기 + 모달 플래그 (열려 있을 때만)
+  useModalClose(closePicker, open)
 
   if (!open) return null
   return (

@@ -3,16 +3,18 @@
  * 건축은 build.ts, 군중은 crowd.ts, 좌표는 layout.ts. 여기서는 조명·안개·프레임 갱신·정리만.
  */
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { usePlayer } from '../../../state/player'
 import { SermonButton } from '../../../worship/SermonPicker'
+import { useModalClose } from '../../../ui/useModalClose'
 import WorshipScreen from '../../../worship/WorshipScreen'
 import { BaseLights, Door } from '../Lobby'
 import { buildSarangHall } from './build'
 import { buildCrowd, gatherPeople } from './crowd'
 import { PEWS, SEAT_SPOT, isReservedPew, zf } from './layout'
-import { VERSES, drawClock, drawScreens, makeSquares } from './textures'
+import { SCREEN_REDRAW_S, VERSES, drawClock, drawScreens, makeSquares, screensToDraw } from './textures'
+import { useWorship } from '../../../worship/worship'
 
 /** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
 const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 800)
@@ -49,7 +51,7 @@ export default function SarangHall() {
     [],
   )
 
-  // 스크린 0.12초, 시계 0.5초마다 다시 그림 (첫 프레임에 바로 그린다)
+  // 스크린·시계 모두 0.5초마다 다시 그림 (첫 프레임에 바로 그린다)
   const tick = useRef({ scr: 1, clk: 1 })
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime
@@ -57,8 +59,10 @@ export default function SarangHall() {
     crowd.animate(t)
     const k = tick.current
     k.scr += dt
-    if (k.scr > 0.12) {
-      drawScreens(hall.screens, squares, t)
+    if (k.scr > SCREEN_REDRAW_S) {
+      // 서 있을 때 시작한 예배 영상 iframe이 스크린 0을 덮는다 (앉으면 2D 패널로 옮겨 가 0번이 다시 보인다)
+      const covered = useWorship.getState().started && !usePlayer.getState().seated
+      drawScreens(screensToDraw(hall.screens, covered), squares, t)
       k.scr = 0
     }
     k.clk += dt
@@ -100,22 +104,13 @@ export function SarangSeatExtra() {
 /** 앉은 동안 하단 바의 [📖 말씀] + 레퍼런스 openVerse() 카드 */
 export function VerseButton() {
   const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    // Esc는 일어나기보다 먼저 모달을 닫는다 (레퍼런스 keydown)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape') return
-      e.stopImmediatePropagation()
-      setOpen(false)
-    }
-    addEventListener('keydown', onKey, true)
-    return () => removeEventListener('keydown', onKey, true)
-  }, [open])
+  const close = useCallback(() => setOpen(false), [])
+  useModalClose(close, open)
   return (
     <>
       <button onClick={() => setOpen(true)}>📖 말씀</button>
       {open && (
-        <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+        <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && close()}>
           <div className="card">
             <h2>나를 따르라</h2>
             <div className="sub">오늘의 설교 본문</div>
@@ -124,7 +119,7 @@ export function VerseButton() {
             <div className="verse" style={{ fontSize: 16 }}>{VERSES[1][0]}</div>
             <div className="ref">{VERSES[1][1]}</div>
             <div className="row">
-              <button className="btn p" onClick={() => setOpen(false)}>아멘</button>
+              <button className="btn p" onClick={close}>아멘</button>
             </div>
           </div>
         </div>

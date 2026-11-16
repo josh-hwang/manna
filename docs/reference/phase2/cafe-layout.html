@@ -1,0 +1,124 @@
+<style>
+:root{--cream:#f6efe2;--stone:#ddd5c8;--wood:#c29a64;--wood2:#d9bd92;--dark:#5a4a3c;--brown:#6b4a2e;--ink:#3b2f25}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.map{position:relative;width:520px;max-width:100%;aspect-ratio:1/1;background:#efe6d6;border-radius:16px;overflow:hidden;border:1px solid #e2d6c2}
+.circle{position:absolute;left:18%;top:18%;width:64%;height:64%;border-radius:50%;background:var(--stone);box-shadow:inset 0 0 0 10px #e8dfcf}
+.ring{position:absolute;left:24%;top:24%;width:52%;height:52%;border-radius:50%;border:6px solid #fff3d6;box-shadow:0 0 18px #ffe2a8}
+.lbl{position:absolute;font-size:11px;font-weight:700;color:var(--ink);background:var(--cream);padding:3px 8px;border-radius:999px;box-shadow:0 1px 2px #0002;white-space:nowrap}
+.blk{position:absolute;background:#e4d3b6;border:1px solid #cdb895;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--ink)}
+.tbl{position:absolute;width:20px;height:20px;border-radius:50%;background:#fffaf2;border:2px solid #b8ab98}
+.chair{position:absolute;width:8px;height:8px;border-radius:2px;background:var(--wood)}
+.mentor{background:#f3e3c2;border-color:#c29a64}
+.counter{position:absolute;border:7px solid var(--wood);border-color:var(--wood) transparent transparent transparent;border-radius:50%}
+.col{position:absolute;width:12px;height:12px;border-radius:50%;background:#bdb3a4}
+.stairs{position:absolute;background:repeating-linear-gradient(0deg,#d9bd92 0 4px,#c29a64 4px 6px);border-radius:4px}
+.legend{font-size:12px;color:#5b4a3a;line-height:1.7}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.phones{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+.phone{width:230px;height:470px;border-radius:28px;background:#2b2520;padding:10px;box-shadow:0 8px 24px #0003}
+.scr{position:relative;width:100%;height:100%;border-radius:20px;overflow:hidden;background:linear-gradient(#f1e7d6 0 38%,#ddd5c8 38%)}
+.scr .pill{position:absolute;top:10px;left:10px;font-size:10px;font-weight:700;background:var(--cream);color:var(--ink);padding:3px 8px;border-radius:999px}
+.scr .tal{position:absolute;top:10px;right:10px;font-size:10px;font-weight:700;background:var(--cream);color:var(--ink);padding:3px 8px;border-radius:999px}
+.av{position:absolute;width:22px;height:34px;border-radius:4px;background:linear-gradient(#5a4a3c 0 28%,#f1cfa8 28% 50%,#8fa3b8 50%)}
+.cup{position:absolute;width:8px;height:9px;background:#fff;border-radius:0 0 3px 3px;border:1px solid #b8a78f}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fffaf2;border-radius:18px 18px 0 0;padding:12px;box-shadow:0 -4px 14px #0002;font-size:11px;color:var(--ink)}
+.sheet h4{margin:0 0 6px;font-size:13px}
+.btn{display:block;text-align:center;background:var(--brown);color:#fff;border-radius:999px;padding:7px;font-weight:700;margin-top:8px;font-size:11px}
+.verse{font-family:'Gowun Batang',serif;background:#f6efe2;border-radius:8px;padding:8px;line-height:1.55;font-size:10.5px}
+.inp{border:1px solid #d8c8ae;border-radius:8px;padding:6px;color:#a08c74;margin-top:6px;background:#fff}
+.bub{max-width:80%;padding:5px 8px;border-radius:10px;margin:4px 0;font-size:10.5px}
+.me{margin-left:auto;background:#e9d6b4}.you{background:#f1ebe0}
+.tabs{display:flex;gap:6px;margin-bottom:6px}.tabs span{flex:1;text-align:center;padding:4px;border-radius:999px;font-weight:700;font-size:10px;background:#f1ebe0}.tabs .on{background:var(--brown);color:#fff}
+.cap{font-size:12px;text-align:center;margin-top:6px;color:#5b4a3a;font-weight:700}
+.joy{position:absolute;left:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:2px solid #fff9;background:#fff3}
+.act{position:absolute;right:14px;bottom:18px;background:var(--brown);color:#fff;font-size:10px;font-weight:700;padding:7px 10px;border-radius:999px}
+</style>
+
+<h2>B1 원형커피숍 — 미리보기</h2>
+<p class="subtitle">톤: A. 따뜻한 원목 &amp; 크림. 실제 3D 화면이 아니라 배치와 흐름을 보여주는 그림이에요.</p>
+
+<div class="wrap">
+<div>
+<h3>① 위에서 본 배치</h3>
+<div class="map">
+  <div class="circle"></div><div class="ring"></div>
+  <!-- surrounding halls -->
+  <div class="blk" style="left:2%;top:26%;width:15%;height:22%;border-radius:40px 8px 8px 40px">도서관</div>
+  <div class="blk" style="left:2%;top:50%;width:15%;height:20%;border-radius:40px 8px 8px 40px">열람실</div>
+  <div class="blk" style="left:83%;top:30%;width:15%;height:40%">화평홀</div>
+  <div class="blk" style="left:40%;top:2%;width:20%;height:9%">상담실 · 선교동 ↑</div>
+  <div class="blk" style="left:40%;top:89%;width:20%;height:9%">지상주차장 ↓</div>
+  <!-- stairs from 1F -->
+  <div class="stairs" style="left:60%;top:19%;width:13%;height:10%;transform:rotate(35deg)"></div>
+  <div class="lbl" style="left:63%;top:12%">1층 로비로 ↑ 계단</div>
+  <!-- counter -->
+  <div class="counter" style="left:27%;top:27%;width:46%;height:46%;transform:rotate(-140deg)"></div>
+  <div class="lbl" style="left:24%;top:30%">☕ 커피 카운터</div>
+  <!-- columns -->
+  <div class="col" style="left:22%;top:47%"></div><div class="col" style="left:75%;top:47%"></div><div class="col" style="left:48%;top:21%"></div><div class="col" style="left:48%;top:75%"></div>
+  <!-- QT tables -->
+  <div class="tbl" style="left:40%;top:50%"></div><div class="chair" style="left:37%;top:53%"></div><div class="chair" style="left:47%;top:53%"></div>
+  <div class="tbl" style="left:55%;top:50%"></div><div class="chair" style="left:52%;top:53%"></div><div class="chair" style="left:62%;top:53%"></div>
+  <div class="tbl" style="left:33%;top:62%"></div><div class="chair" style="left:30%;top:65%"></div><div class="chair" style="left:40%;top:65%"></div>
+  <div class="lbl" style="left:38%;top:42%">📖 QT 테이블</div>
+  <!-- mentoring tables -->
+  <div class="tbl mentor" style="left:58%;top:64%"></div><div class="chair" style="left:55%;top:67%"></div><div class="chair" style="left:65%;top:67%"></div>
+  <div class="tbl mentor" style="left:47%;top:70%"></div><div class="chair" style="left:44%;top:73%"></div><div class="chair" style="left:54%;top:73%"></div>
+  <div class="lbl" style="left:56%;top:76%">🤝 양육 테이블 (2인)</div>
+  <div class="lbl" style="left:64%;top:40%">선교 포스터 벽</div>
+</div>
+<div class="legend" style="margin-top:8px">
+  <div><b style="background:#fff3d6;box-shadow:0 0 6px #ffe2a8"></b>곡선 빛 천장 (원을 따라)</div>
+  <div><b style="background:#bdb3a4;border-radius:50%"></b>화강암 원기둥</div>
+  <div><b style="background:#e4d3b6"></b>둘레 홀 — 지금은 문과 간판만, 나중에 하나씩 열기</div>
+</div>
+</div>
+
+<div>
+<h3>② 휴대폰에서 이렇게 해요</h3>
+<div class="phones">
+
+<div><div class="phone"><div class="scr">
+  <div class="pill">B1 원형커피숍</div><div class="tal">✦ 42</div>
+  <div class="av" style="left:100px;top:180px"></div><div class="cup" style="left:118px;top:196px"></div>
+  <div class="joy"></div>
+  <div class="sheet" style="height:150px">
+    <h4>☕ 무엇을 마실까요?</h4>
+    <div>아메리카노 · 라떼 · 유자차 · 핫초코</div>
+    <div style="color:#8a7660;margin-top:6px">달란트는 들지 않아요. 컵을 들고 테이블에 앉을 수 있어요.</div>
+    <span class="btn">받기</span>
+  </div>
+</div></div><div class="cap">1. 카운터에서 커피 받기</div></div>
+
+<div><div class="phone"><div class="scr">
+  <div class="pill">QT 중 · 원형커피숍</div><div class="tal">✦ 42</div>
+  <div class="sheet" style="height:330px">
+    <h4>📖 오늘의 QT · 요한복음 3:1-5</h4>
+    <div class="verse">1 바리새인 중에 니고데모라 하는 사람이 있으니 유대인의 관원이라 2 그가 밤에 예수께 와서 가로되 랍비여 우리가 당신은 하나님께로서 오신 선생인 줄 아나이다 …</div>
+    <div style="margin-top:8px;font-weight:700">오늘 마음에 남은 한 줄</div>
+    <div class="inp">거듭난다는 건…</div>
+    <span class="btn">QT 마치기 (+2 달란트)</span>
+    <div style="text-align:center;color:#8a7660;margin-top:4px">하루 1번 · QT왕까지 27번 남음</div>
+  </div>
+</div></div><div class="cap">2. QT 테이블에서 묵상</div></div>
+
+<div><div class="phone"><div class="scr">
+  <div class="pill">양육 중 · 테이블 2</div><div class="tal">✦ 42</div>
+  <div class="sheet" style="height:350px">
+    <div class="tabs"><span class="on">대화</span><span>양육 노트</span></div>
+    <div class="bub you"><b>김양육</b> 이번 주 3과 같이 볼까요?</div>
+    <div class="bub me">네! 기도 제목도 나누고 싶어요</div>
+    <div class="bub you"><b>김양육</b> 좋아요 🙏</div>
+    <div class="inp">메시지 입력…</div>
+    <div style="color:#8a7660;margin-top:6px;font-size:10px">💬 대화는 테이블에서 일어나면 사라져요.<br>📝 노트(배운 과 · 다음 약속 · 기도 제목)만 남아요.</div>
+  </div>
+</div></div><div class="cap">3. 양육 테이블 (코드로 입장)</div></div>
+
+</div>
+</div>
+</div>
+
+<div class="section" style="margin-top:18px">
+<h3>③ 양육 테이블 들어가는 흐름</h3>
+<p>교회가 등록한 <b>양육자</b>가 빈 양육 테이블에서 <b>"양육 테이블 열기"</b> → 4자리 코드(예: <b>4827</b>)가 나와요 → 받는 사람에게 알려줘요 → 받는 사람이 아무 곳에서나 <b>"양육 코드 입력"</b> → 그 테이블 맞은편 자리로 이동해 앉아요 → 대화창 + 노트가 열려요.</p>
+</div>

@@ -38,7 +38,7 @@ import { supabase } from '../lib/supabase'
 import { HEARTBEAT_MS, interpolate, joinRoom, sanitizePeer, usePeers, type PeerState } from './presence'
 
 const P = (o: Partial<PeerState> = {}): PeerState => ({
-  id: 'a', nickname: 'A', outfitId: 'basic', pos: [0, 0], facing: 0, t: 0, badges: '', seated: false, ...o,
+  id: 'a', nickname: 'A', outfitId: 'basic', pos: [0, 0], facing: 0, t: 0, badges: '', seated: false, pose: 'stand', drink: null, ...o,
 })
 const me = () => P({ id: 'me', nickname: 'Me' })
 /** presence join으로 키를 알린 뒤에만 move가 받아들여진다 */
@@ -116,7 +116,7 @@ describe('idle sending (I1)', () => {
     vi.advanceTimersByTime(1)
     expect(ch.send).toHaveBeenCalledTimes(2)
     expect(ch.send.mock.calls[1][0].payload.pos).toEqual([1, 0])
-    for (const k of [{ facing: 1 }, { seated: true }, { outfitId: 'white_robe' }, { badges: '👑' }]) {
+    for (const k of [{ facing: 1 }, { pose: 'sit' as const }, { outfitId: 'white_robe' }, { badges: '👑' }]) {
       st = { ...st, ...k }
       vi.advanceTimersByTime(200)
     }
@@ -165,9 +165,9 @@ describe('sanitizePeer (I4)', () => {
     expect(sanitizePeer(raw({ outfitId: 'hacker_suit' }), known, outfits)!.outfitId).toBe('basic')
     expect(sanitizePeer(raw({ outfitId: { x: 1 } }), known, outfits)!.outfitId).toBe('basic')
   })
-  it('seated is strictly boolean', () => {
-    expect(sanitizePeer(raw({ seated: 'yes' }), known, outfits)!.seated).toBe(false)
-    expect(sanitizePeer(raw({ seated: true }), known, outfits)!.seated).toBe(true)
+  it('seated is derived from pose (pose !== stand)', () => {
+    expect(sanitizePeer(raw({ seated: true }), known, outfits)!.seated).toBe(false)
+    expect(sanitizePeer(raw({ pose: 'sit' }), known, outfits)!.seated).toBe(true)
   })
   it.each([
     ['pos NaN', { pos: [NaN, 0] }],
@@ -320,4 +320,18 @@ it('backoff caps at 10s', () => {
     vi.advanceTimersByTime(1)
     expect(channels).toHaveLength(n + 1)
   }
+})
+
+describe('sanitizePeer pose/drink', () => {
+  const known = new Set(['a'])
+  const raw = (o: object) => ({ id: 'a', pos: [0, 0], facing: 0, ...o })
+  it('pose 허용 값 외는 stand', () => {
+    expect(sanitizePeer(raw({ pose: 'fly' }), known, ['basic'])!.pose).toBe('stand')
+    expect(sanitizePeer(raw({ pose: 'kneel' }), known, ['basic'])!.pose).toBe('kneel')
+    expect(sanitizePeer(raw({ pose: 'kneel' }), known, ['basic'])!.seated).toBe(true)
+  })
+  it('drink 허용 값 외는 null', () => {
+    expect(sanitizePeer(raw({ drink: 'beer' }), known, ['basic'])!.drink).toBeNull()
+    expect(sanitizePeer(raw({ drink: 'latte' }), known, ['basic'])!.drink).toBe('latte')
+  })
 })

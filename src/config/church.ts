@@ -1,6 +1,6 @@
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 
-export type RoomId = 'lobby' | 'sanctuary' | 'prayer'
+export type RoomId = 'lobby' | 'sanctuary' | 'cafe'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -12,8 +12,13 @@ export interface Room {
   id: RoomId
   name: string
   floor: Rect
+  /** 'circle'이면 반지름 floor.w/2 */
+  shape?: 'rect' | 'circle'
+  floorLabel: '1F' | 'B1'
   spawn: [number, number]
   doors: { to: RoomId; at: [number, number] }[]
+  /** 다른 방에서 넘어올 때 도착 지점 (없으면 spawn) */
+  arrivals?: Partial<Record<RoomId, [number, number]>>
   obstacles?: Box[]
 }
 
@@ -23,12 +28,14 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
     lobby: {
       id: 'lobby',
       name: '로비',
+      floorLabel: '1F',
       floor: { x: 0, z: 0, w: 12, d: 12 },
       spawn: [0, 3],
       doors: [
         { to: 'sanctuary', at: [0, -5] },
-        { to: 'prayer', at: [5, 0] },
+        { to: 'cafe', at: [5, 0] },
       ],
+      arrivals: { sanctuary: [0, -3], cafe: [3, 0] },
       obstacles: [
         { x0: -4.6, x1: -2.6, z0: -1.2, z1: 0.2 }, // 안내 데스크
         { x0: -5.4, x1: -4.6, z0: -5.4, z1: -4.6 }, // 화분
@@ -38,19 +45,22 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
     sanctuary: {
       id: 'sanctuary',
       name: '사랑홀',
+      floorLabel: '1F',
       floor: { x: 0, z: 9.05, w: 47, d: 44.7 },
       // 앞으로 당겨 둔 자리: 3인칭 카메라(뒤로 5.4m)가 뒤 벽(z 31.6 클램프)에 눌려 아바타 등에 붙지 않게
       spawn: [0, 26],
       doors: [{ to: 'lobby', at: [0, 30.4] }],
       obstacles: SARANG_OBSTACLES, // 강단·계단·기둥·장의자 섹션 (레퍼런스 block())
     },
-    prayer: {
-      id: 'prayer',
-      name: '기도실',
-      floor: { x: 0, z: 0, w: 8, d: 8 },
-      spawn: [0, 0],
-      doors: [{ to: 'lobby', at: [-3, 0] }],
-      obstacles: [{ x0: -1.4, x1: 1.4, z0: -4, z1: -3.1 }], // 제단
+    cafe: {
+      id: 'cafe',
+      name: '원형커피숍',
+      floorLabel: 'B1',
+      floor: { x: 0, z: 0, w: 30, d: 30 },
+      shape: 'circle',
+      spawn: [6.5, -9.5],
+      // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
+      doors: [{ to: 'lobby', at: [7.9, -11.5] }],
     },
   },
 }
@@ -59,10 +69,12 @@ const MARGIN = 1
 /** 장애물 둘레 여유 (레퍼런스 free()와 같은 0.3m) */
 export const CLEARANCE = 0.3
 
-/** 바닥 경계에서 1m 안쪽이고, 어떤 장애물의 0.3m 여유 안에도 들지 않아야 걸을 수 있다. */
+/** 바닥 경계(원형이면 반지름)에서 1m 안쪽이고, 어떤 장애물의 0.3m 여유 안에도 들지 않아야 걸을 수 있다. */
 export function isWalkable(room: Room, x: number, z: number): boolean {
   const { floor } = room
-  if (
+  if (room.shape === 'circle') {
+    if (Math.hypot(x - floor.x, z - floor.z) > floor.w / 2 - MARGIN) return false
+  } else if (
     Math.abs(x - floor.x) > floor.w / 2 - MARGIN ||
     Math.abs(z - floor.z) > floor.d / 2 - MARGIN
   )

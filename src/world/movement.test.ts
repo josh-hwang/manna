@@ -5,9 +5,10 @@ import { doorAt, joystickToMove, nearestWalkable, slide, step } from './movement
 const room: Room = {
   id: 'lobby',
   name: 'test',
+  floorLabel: '1F',
   floor: { x: 0, z: 0, w: 12, d: 12 },
   spawn: [0, 3],
-  doors: [{ to: 'prayer', at: [5, 0] }],
+  doors: [{ to: 'cafe', at: [5, 0] }],
   obstacles: [{ x0: -1, x1: 1, z0: -1, z1: 1 }],
 }
 
@@ -81,13 +82,13 @@ describe('nearestWalkable', () => {
 
 describe('doorAt', () => {
   it('returns the target room within 0.5m', () => {
-    expect(doorAt(room, 5, 0.5)).toBe('prayer')
+    expect(doorAt(room, 5, 0.5)).toBe('cafe')
   })
   it('returns null 3m away', () => {
     expect(doorAt(room, 2, 0)).toBeNull()
   })
   it('respects a custom radius', () => {
-    expect(doorAt(room, 3, 0, 2.5)).toBe('prayer')
+    expect(doorAt(room, 3, 0, 2.5)).toBe('cafe')
   })
   it('real rooms: a door resolves at its own coordinate', () => {
     for (const r of Object.values(CHURCH.rooms))

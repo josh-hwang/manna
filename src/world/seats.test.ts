@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../config/church'
 import { PEWS, SEATED_CAMERA, SEAT_POS, isReservedPew, seatedCameraAt } from './rooms/sarang/layout'
-import { CUSHIONS_X, KNEEL_Z, PRAYER_SEATS, SANCTUARY_SEATS, SEAT_SPACING, hashId, seatFor } from './seats'
+import { PRAYER_SEATS, SANCTUARY_SEATS, SEAT_SPACING, hashId, prayerSeatFor, seatFor } from './seats'
 
 const ids = Array.from({ length: 300 }, () => randomUUID())
 
@@ -10,7 +10,6 @@ describe('seatFor: 사람마다 정해진 자리', () => {
   it('같은 id는 언제나 같은 자리 (결정적)', () => {
     for (const id of ids.slice(0, 20)) {
       expect(seatFor('sanctuary', id)).toEqual(seatFor('sanctuary', id))
-      expect(seatFor('prayer', id)).toEqual(seatFor('prayer', id))
     }
     expect(hashId('abc')).toBe(hashId('abc'))
     expect(hashId('abc')).not.toBe(hashId('abd'))
@@ -33,13 +32,17 @@ describe('seatFor: 사람마다 정해진 자리', () => {
     for (let i = 1; i < row.length; i++) expect(row[i] - row[i - 1]).toBeCloseTo(0.75)
   })
 
-  it('기도실 자리는 방석 위이고 걸을 수 있는 곳', () => {
-    expect(PRAYER_SEATS).toEqual(CUSHIONS_X.map((x) => [x, KNEEL_Z]))
-    for (const id of ids) {
-      const [x, z] = seatFor('prayer', id)
-      expect(CUSHIONS_X).toContain(x)
-      expect(isWalkable(CHURCH.rooms.prayer, x, z)).toBe(true)
-    }
+  it('기도 자리 6개는 사랑홀 강단 앞이고 걸을 수 있는 곳', () => {
+    expect(PRAYER_SEATS).toEqual([-5, -3, -1, 1, 3, 5].map((x) => [x, 1.0]))
+    for (const [x, z] of PRAYER_SEATS) expect(isWalkable(CHURCH.rooms.sanctuary, x, z)).toBe(true)
+  })
+
+  it('prayerSeatFor: 비어 있는 가장 가까운 자리, 다 차면 6자리 중 하나', () => {
+    const [x] = prayerSeatFor('a', [], [0, 5])
+    expect([-1, 1]).toContain(x)
+    expect(prayerSeatFor('a', [[-1, 1.0], [1, 1.0]], [0, 5])[0]).toSatisfy((v: number) => [-3, 3].includes(v))
+    const full = prayerSeatFor('a', PRAYER_SEATS, [0, 5])
+    expect(PRAYER_SEATS.some(([px, pz]) => px === full[0] && pz === full[1])).toBe(true)
   })
 
   it('서로 다른 두 사람은 보통 다른 자리', () => {
@@ -50,7 +53,6 @@ describe('seatFor: 사람마다 정해진 자리', () => {
     }
     expect(same / n).toBeLessThan(0.1)
     expect(new Set(ids.map((id) => seatFor('sanctuary', id).join())).size).toBeGreaterThan(SANCTUARY_SEATS.length * 0.8)
-    expect(new Set(ids.map((id) => seatFor('prayer', id).join())).size).toBe(PRAYER_SEATS.length)
   })
 
   it('앉은 시점은 자리 기준 (레퍼런스 seat 카메라와 같은 오프셋)', () => {

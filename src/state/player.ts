@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { CHURCH, type RoomId } from '../config/church'
 import { slide } from '../world/movement'
 
+export type Pose = 'stand' | 'sit' | 'kneel'
+
 interface PlayerState {
   room: RoomId
   pos: [number, number]
@@ -9,11 +11,14 @@ interface PlayerState {
   facing: number
   /** 탭으로 찍은 목적지. 조이스틱/키 입력이 들어오면 null */
   target: [number, number] | null
+  pose: Pose
+  /** pose !== 'stand' (기존 호출부 호환용으로 함께 저장) */
   seated: boolean
   setTarget(p: [number, number] | null): void
   moveBy(dx: number, dz: number): void
   changeRoom(to: RoomId): void
   sit(): void
+  kneel(): void
   stand(): void
 }
 
@@ -26,6 +31,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   pos: [...CHURCH.rooms.lobby.spawn],
   facing: Math.PI,
   target: null,
+  pose: 'stand',
   seated: false,
 
   setTarget(p) {
@@ -40,14 +46,21 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   changeRoom(to) {
-    set({ room: to, pos: [...CHURCH.rooms[to].spawn], facing: Math.PI, target: null, seated: false })
+    const from = get().room
+    const dest = CHURCH.rooms[to]
+    const at = dest.arrivals?.[from] ?? dest.spawn
+    set({ room: to, pos: [at[0], at[1]], facing: Math.PI, target: null, pose: 'stand', seated: false })
   },
 
   sit() {
-    set({ seated: true, target: null })
+    set({ pose: 'sit', seated: true, target: null })
+  },
+
+  kneel() {
+    set({ pose: 'kneel', seated: true, target: null })
   },
 
   stand() {
-    set({ seated: false })
+    set({ pose: 'stand', seated: false })
   },
 }))

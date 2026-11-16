@@ -1,4 +1,4 @@
-/** 기도실 60초 원형 타이머. 일어나거나 방을 나가면 취소(RPC 없음). */
+/** 사랑홀 강단 앞 60초 원형 타이머. 일어나거나 방을 나가면 취소(RPC 없음). */
 import { useEffect, useState } from 'react'
 import { usePlayer } from '../state/player'
 import { isPreview } from '../state/previewData'
@@ -10,7 +10,7 @@ const R = 52
 const C = 2 * Math.PI * R
 
 export default function PrayerTimer({ preview = isPreview(import.meta.env) }: { preview?: boolean }) {
-  const kneeling = usePlayer((s) => s.room === 'prayer' && s.seated)
+  const kneeling = usePlayer((s) => s.room === 'sanctuary' && s.pose === 'kneel')
   const [left, setLeft] = useState<number | null>(null) // null = 대기
 
   useEffect(() => {

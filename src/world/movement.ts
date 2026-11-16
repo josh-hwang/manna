@@ -43,8 +43,16 @@ export function nearestWalkable(room: Room, x: number, z: number): Vec2 {
   const { floor } = room
   const hw = floor.w / 2 - 1
   const hd = floor.d / 2 - 1
-  const cx = Math.min(floor.x + hw, Math.max(floor.x - hw, x))
-  const cz = Math.min(floor.z + hd, Math.max(floor.z - hd, z))
+  let cx = Math.min(floor.x + hw, Math.max(floor.x - hw, x))
+  let cz = Math.min(floor.z + hd, Math.max(floor.z - hd, z))
+  if (room.shape === 'circle') {
+    const dx = x - floor.x, dz = z - floor.z
+    const dist = Math.hypot(dx, dz)
+    if (dist > hw) {
+      cx = floor.x + (dx / dist) * hw
+      cz = floor.z + (dz / dist) * hw
+    }
+  }
   if (isWalkable(room, cx, cz)) return [cx, cz]
   const maxR = Math.hypot(floor.w, floor.d)
   for (let r = 0.1; r <= maxR; r += 0.1) {

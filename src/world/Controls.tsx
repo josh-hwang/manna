@@ -241,6 +241,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   const marker = useRef<THREE.Mesh>(null)
   const [walking, setWalking] = useState(false)
   const seated = usePlayer((s) => s.seated)
+  const kneeling = usePlayer((s) => s.pose === 'kneel')
   const camera = useThree((s) => s.camera)
   const spotsRef = useRef(spots)
   spotsRef.current = spots
@@ -425,7 +426,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           walking={walking}
           badges={badges}
           isMe
-          kneeling={seated}
+          kneeling={kneeling}
         />}
       </group>
       <mesh ref={marker} rotation-x={-Math.PI / 2} visible={false}>

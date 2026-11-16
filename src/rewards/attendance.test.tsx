@@ -156,7 +156,7 @@ describe('AttendanceButton 위치·복원·재시도', () => {
 })
 
 describe('PrayerTimer', () => {
-  beforeEach(() => usePlayer.setState({ room: 'prayer', seated: true }))
+  beforeEach(() => usePlayer.setState({ room: 'sanctuary', seated: true, pose: 'kneel' }))
 
   it('60초 후 complete_prayer와 토스트', async () => {
     render(<><PrayerTimer preview={false} /><Toaster /></>)

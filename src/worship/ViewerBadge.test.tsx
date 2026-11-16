@@ -6,7 +6,7 @@ import { usePlayer } from '../state/player'
 import ViewerBadge from './ViewerBadge'
 import { INITIAL, useWorship } from './worship'
 
-const peer = (id: string) => ({ id, nickname: id, outfitId: 'basic', pos: [0, 0] as [number, number], facing: 0, t: Date.now(), badges: '', seated: false })
+const peer = (id: string) => ({ id, nickname: id, outfitId: 'basic', pos: [0, 0] as [number, number], facing: 0, t: Date.now(), badges: '', seated: false, pose: 'stand' as const, drink: null })
 
 afterEach(() => {
   cleanup()

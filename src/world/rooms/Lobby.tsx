@@ -90,7 +90,7 @@ export function BaseLights({ hemi = 0.75, amb = 0.22, keyLight = 0.55 }: { hemi?
 
 const HEIGHT = 5
 
-/** 로비: 따뜻한 조명의 단순한 홀 + 사랑홀(본당) 금색 문 + 기도실 문 */
+/** 로비: 따뜻한 조명의 단순한 홀 + 사랑홀(본당) 금색 문 + 원형커피숍 문 */
 export default function Lobby() {
   const room = CHURCH.rooms.lobby
   const floorTex = useMemo(() => woodFloor(['#d6b88d', '#dcc099', '#cfae80'], [6, 6]), [])
@@ -112,7 +112,7 @@ export default function Lobby() {
         </mesh>
       )))}
       <Door position={[0, floor.z - floor.d / 2]} ry={0} kind="gold" label="사랑홀" />
-      <Door position={[floor.x + floor.w / 2, 0]} ry={-Math.PI / 2} kind="wood" label="기도실" />
+      <Door position={[floor.x + floor.w / 2, 0]} ry={-Math.PI / 2} kind="wood" label="원형커피숍" />
       {desk && (
         <group position={[(desk.x0 + desk.x1) / 2, 0, (desk.z0 + desk.z1) / 2]}>
           <mesh position-y={0.5}>

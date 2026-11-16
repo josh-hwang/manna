@@ -58,7 +58,7 @@ describe('WorshipPanel (앉았을 때 2D 화면)', () => {
 
   it('본당이 아니면 없음', () => {
     useWorship.setState({ videoId: 'dQw4w9WgXcQ', started: true })
-    usePlayer.setState({ seated: true, room: 'prayer' })
+    usePlayer.setState({ seated: true, pose: 'sit', room: 'cafe' })
     const { container } = render(<WorshipPanel />)
     expect(container.innerHTML).toBe('')
   })

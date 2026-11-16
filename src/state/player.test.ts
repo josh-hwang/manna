@@ -13,10 +13,11 @@ it('starts in the lobby at its spawn', () => {
 it('changeRoom moves to the target room spawn and clears target/seated', () => {
   usePlayer.getState().setTarget([1, 1])
   usePlayer.getState().sit()
-  usePlayer.getState().changeRoom('prayer')
+  usePlayer.getState().changeRoom('cafe')
   const s = usePlayer.getState()
-  expect(s.room).toBe('prayer')
-  expect(s.pos).toEqual(CHURCH.rooms.prayer.spawn)
+  expect(s.room).toBe('cafe')
+  expect(s.pos).toEqual(CHURCH.rooms.cafe.spawn)
+  expect(s.pose).toBe('stand')
   expect(s.target).toBeNull()
   expect(s.seated).toBe(false)
 })
@@ -34,5 +35,27 @@ it('sit and stand toggle seated', () => {
   usePlayer.getState().sit()
   expect(usePlayer.getState().seated).toBe(true)
   usePlayer.getState().stand()
+  expect(usePlayer.getState().seated).toBe(false)
+})
+
+it('changeRoom uses the arrival point for the room we came from', () => {
+  usePlayer.getState().changeRoom('sanctuary')
+  usePlayer.getState().changeRoom('lobby')
+  expect(usePlayer.getState().pos).toEqual(CHURCH.rooms.lobby.arrivals!.sanctuary)
+})
+
+it('changeRoom falls back to spawn without an arrival', () => {
+  usePlayer.getState().changeRoom('sanctuary')
+  expect(usePlayer.getState().pos).toEqual(CHURCH.rooms.sanctuary.spawn)
+})
+
+it('kneel sets pose and seated', () => {
+  usePlayer.getState().kneel()
+  expect(usePlayer.getState().pose).toBe('kneel')
+  expect(usePlayer.getState().seated).toBe(true)
+  usePlayer.getState().sit()
+  expect(usePlayer.getState().pose).toBe('sit')
+  usePlayer.getState().stand()
+  expect(usePlayer.getState().pose).toBe('stand')
   expect(usePlayer.getState().seated).toBe(false)
 })

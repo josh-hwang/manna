@@ -8,7 +8,7 @@ import { INITIAL, useWorship } from './worship'
 afterEach(cleanup)
 beforeEach(() => {
   useWorship.setState({ ...INITIAL })
-  usePlayer.setState({ room: 'sanctuary', seated: false })
+  usePlayer.setState({ room: 'sanctuary', seated: false, pose: 'stand' })
 })
 
 describe('ScreenView', () => {
@@ -40,16 +40,23 @@ describe('WorshipPanel (앉았을 때 2D 화면)', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  it('강단 앞에서 무릎 꿇으면 예배 패널 없음', () => {
+    useWorship.setState({ videoId: 'dQw4w9WgXcQ', started: true })
+    usePlayer.setState({ seated: true, pose: 'kneel' })
+    const { container } = render(<WorshipPanel />)
+    expect(container.innerHTML).toBe('')
+  })
+
   it('앉으면 상단 패널에 iframe', () => {
     useWorship.setState({ videoId: 'dQw4w9WgXcQ', started: true })
-    usePlayer.setState({ seated: true })
+    usePlayer.setState({ seated: true, pose: 'sit' })
     const { container } = render(<WorshipPanel />)
     expect(container.querySelectorAll('iframe')).toHaveLength(1)
   })
 
   it('앉았지만 시작 전이면 오버레이, 누르면 시작', () => {
     useWorship.setState({ videoId: 'dQw4w9WgXcQ', started: false })
-    usePlayer.setState({ seated: true })
+    usePlayer.setState({ seated: true, pose: 'sit' })
     const { container } = render(<WorshipPanel />)
     expect(container.querySelector('iframe')).toBeNull()
     fireEvent.click(screen.getByText('▶ 눌러서 예배 참여'))
@@ -78,7 +85,7 @@ describe('embedUrl 검증', () => {
 
   it('앉은 패널도 적대적인 id면 iframe 없음', () => {
     useWorship.setState({ videoId: '../../x?y=', started: true })
-    usePlayer.setState({ seated: true })
+    usePlayer.setState({ seated: true, pose: 'sit' })
     const { container } = render(<WorshipPanel />)
     expect(container.querySelector('iframe')).toBeNull()
   })

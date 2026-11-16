@@ -52,7 +52,7 @@ export function resetAttendance(): void {
 
 export default function AttendanceButton({ preview = isPreview(import.meta.env) }: { preview?: boolean }) {
   const inHall = usePlayer((s) => s.room === 'sanctuary')
-  const seated = usePlayer((s) => s.seated)
+  const seated = usePlayer((s) => s.pose === 'sit')
   const videoId = useWorship((s) => s.live?.video_id ?? null)
   const [now, setNow] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)

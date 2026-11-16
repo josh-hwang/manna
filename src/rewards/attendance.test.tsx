@@ -24,7 +24,7 @@ beforeEach(() => {
   rpc = vi.fn().mockResolvedValue({})
   useProfile.setState({ applyRpc: rpc as never })
   useWorship.setState({ ...INITIAL, live })
-  usePlayer.setState({ room: 'sanctuary', seated: false })
+  usePlayer.setState({ room: 'sanctuary', seated: false, pose: 'stand' })
 })
 afterEach(() => {
   cleanup()
@@ -106,10 +106,18 @@ describe('AttendanceButton 이미 출석', () => {
 
 describe('AttendanceButton 위치·복원·재시도', () => {
   it('앉아 있으면 below-panel', async () => {
-    usePlayer.setState({ seated: true })
+    usePlayer.setState({ seated: true, pose: 'sit' })
     const { container } = render(<AttendanceButton preview={false} />)
     await flush()
     expect(container.querySelector('.attend.below-panel')).toBeTruthy()
+  })
+
+  it('강단 앞에서 무릎 꿇으면 below-panel 아님', async () => {
+    usePlayer.setState({ seated: true, pose: 'kneel' })
+    const { container } = render(<AttendanceButton preview={false} />)
+    await flush()
+    expect(container.querySelector('.attend')).toBeTruthy()
+    expect(container.querySelector('.below-panel')).toBeNull()
   })
 
   it('서 있으면 below-panel 아님', async () => {

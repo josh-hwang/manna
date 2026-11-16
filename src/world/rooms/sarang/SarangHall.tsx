@@ -10,9 +10,10 @@ import { SermonButton } from '../../../worship/SermonPicker'
 import { useModalClose } from '../../../ui/useModalClose'
 import WorshipScreen from '../../../worship/WorshipScreen'
 import { BaseLights, Door } from '../Lobby'
+import { watchStandUp } from './standUp'
 import { buildSarangHall } from './build'
 import { buildCrowd, gatherPeople } from './crowd'
-import { PEWS, SEAT_SPOT, isReservedPew, zf } from './layout'
+import { PEWS, isReservedPew, zf } from './layout'
 import { SCREEN_REDRAW_S, VERSES, drawClock, drawScreens, makeSquares, screensToDraw } from './textures'
 import { useWorship } from '../../../worship/worship'
 
@@ -41,15 +42,8 @@ export default function SarangHall() {
     }
   }, [scene])
 
-  // standUp(): 가로 통로 '자리에 앉아 예배드리기' 지점으로
-  useEffect(
-    () =>
-      usePlayer.subscribe((s, prev) => {
-        if (prev.seated && !s.seated && s.room === 'sanctuary')
-          usePlayer.setState({ pos: [SEAT_SPOT.x, SEAT_SPOT.z], facing: Math.PI })
-      }),
-    [],
-  )
+  // standUp(): 회중석에서 일어나면 가로 통로 지점으로 (기도에서 일어날 때는 제자리)
+  useEffect(() => watchStandUp(), [])
 
   // 스크린·시계 모두 0.5초마다 다시 그림 (첫 프레임에 바로 그린다)
   const tick = useRef({ scr: 1, clk: 1 })
@@ -61,7 +55,7 @@ export default function SarangHall() {
     k.scr += dt
     if (k.scr > SCREEN_REDRAW_S) {
       // 서 있을 때 시작한 예배 영상 iframe이 스크린 0을 덮는다 (앉으면 2D 패널로 옮겨 가 0번이 다시 보인다)
-      const covered = useWorship.getState().started && !usePlayer.getState().seated
+      const covered = useWorship.getState().started && usePlayer.getState().pose !== 'sit'
       drawScreens(screensToDraw(hall.screens, covered), squares, t)
       k.scr = 0
     }

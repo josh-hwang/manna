@@ -102,7 +102,7 @@
 
 **Interfaces:**
 - Consumes: Task 1 `DrinkId`, `PALETTE`, `Room.shape:'circle'`.
-- cafe: `floor {x:0,z:0,w:30,d:30}`, `shape:'circle'`, `floorLabel:'B1'`, name `원형커피숍`, spawn `[6.5,-9.5]`, doors `[{to:'lobby', at:[8.2,-11.6]}]`(계단 아래), `arrivals: { lobby: [6.5,-9.5] }`.
+- cafe: `floor {x:0,z:0,w:30,d:30}`, `shape:'circle'`, `floorLabel:'B1'`, name `원형커피숍`, spawn `[6.5,-9.5]`, doors `[{to:'lobby', at:[7.9,-11.5]}]`(계단 아래 — 원 반지름 14 안쪽이어야 함), `arrivals: { lobby: [6.5,-9.5] }`.
 - `export const QT_TABLES: { id: 1|2|3; x: number; z: number }[]`, `export const MENTOR_TABLES: { id: 1|2; x: number; z: number; seats: [[number,number],[number,number]] }[]` (seats[0]=양육자, seats[1]=동반자, 테이블을 사이에 두고 마주봄), `export const COUNTER_SPOT`, `export const HALL_DOORS: { name: '도서관'|'열람실'|'화평홀'|'상담실 · 선교동'|'지상주차장'; x: number; z: number }[]` — 시안 배치(도서관·열람실 서쪽, 화평홀 동쪽, 상담실·선교동 북쪽, 지상주차장 남쪽).
 - 시각 요소(spec 공간 2): 원 둘레 곡선 빛 천장(발광 링), 베이지 돌타일, 화강암 원기둥 둘레, 둥근 나무 카운터 + 진열장 + TV 2대, "도서관" 금색 글자 둥근 화강암 벽, 선교 포스터 벽(문구 `선교는 교회의 심장입니다`, 사진 대신 단색 그림/블록 실루엣), 세로 안내 화면, 전단 꽂이, 각 HALL_DOORS 문+간판, 계단(위로 올라가는 모양), QT 테이블 3(하얀 원탁+나무 의자 2), 양육 테이블 2(번호 표지 `양육 1`, `양육 2`).
 - spots: COUNTER_SPOT `커피 받기` → `CoffeeMenu` 열기; 각 HALL_DOORS `{name} (준비 중)` → `toast('{name}은(는) 준비 중이에요')`; QT·양육 spot은 Task 5·6이 추가.

@@ -44,7 +44,7 @@ import { PREVIEW_PROFILE } from '../state/previewData'
 import { ERRORS, useProfile } from '../state/profile'
 import { toast } from '../ui/Toast'
 import { MENTOR_TABLES } from '../world/rooms/cafe/layout'
-import { AWAY_MS, HEARTBEAT_MS, MSG_MAX, redeemMentorCode, useMentoring } from './mentoring'
+import { AWAY_MS, DISCONNECTED, HEARTBEAT_MS, MSG_MAX, redeemMentorCode, useMentoring } from './mentoring'
 
 const rpc = vi.mocked(supabase.rpc) as unknown as ReturnType<typeof vi.fn>
 const from = vi.mocked(supabase.from) as unknown as ReturnType<typeof vi.fn>
@@ -232,10 +232,113 @@ describe('chat', () => {
     expect(useMentoring.getState().peerAway).toBe(false)
   })
 
-  it('pings its own presence on the channel', async () => {
+  it('pings its own presence on the channel (no ids: presence only)', async () => {
     const { ch } = await openAsMentor()
     vi.advanceTimersByTime(5000)
-    expect(ch.send).toHaveBeenCalledWith({ type: 'broadcast', event: 'here', payload: { id: 'me' } })
+    expect(ch.send).toHaveBeenCalledWith({ type: 'broadcast', event: 'here', payload: {} })
+  })
+
+  it('send is refused (false, nothing appended) while the channel is not connected', async () => {
+    rpc.mockImplementation((name: string) => (name === 'open_mentoring' ? ok([{ session_id: 's1', code: '4827' }]) : ok(null)))
+    await useMentoring.getState().open(1)
+    const ch = channels[channels.length - 1]
+    expect(useMentoring.getState().connected).toBe(false)
+    expect(useMentoring.getState().send('안녕')).toBe(false)
+    expect(ch.send).not.toHaveBeenCalled()
+    expect(useMentoring.getState().messages).toEqual([])
+    ch.statusCb('SUBSCRIBED')
+    expect(useMentoring.getState().connected).toBe(true)
+    expect(useMentoring.getState().send('안녕')).toBe(true)
+    ch.statusCb('CHANNEL_ERROR')
+    expect(useMentoring.getState().connected).toBe(false)
+  })
+
+  it('chat draft lives in memory and is cleared on leave', async () => {
+    await openAsMentor()
+    useMentoring.getState().setChatDraft('쓰다 만 말')
+    expect(useMentoring.getState().chatDraft).toBe('쓰다 만 말')
+    useMentoring.getState().leave()
+    expect(useMentoring.getState().chatDraft).toBe('')
+  })
+})
+
+describe('connection loss', () => {
+  const setVisible = () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  it.each(['mentor', 'mentee'] as const)('%s: heartbeat every 30s and when the tab becomes visible', async (role) => {
+    if (role === 'mentor') await openAsMentor()
+    else await joinAsMentee()
+    rpc.mockClear()
+    vi.advanceTimersByTime(HEARTBEAT_MS)
+    expect(rpc).toHaveBeenCalledWith('mentoring_heartbeat')
+    rpc.mockClear()
+    setVisible()
+    expect(rpc).toHaveBeenCalledWith('mentoring_heartbeat')
+    useMentoring.getState().leave()
+    rpc.mockClear()
+    setVisible()
+    expect(rpc).not.toHaveBeenCalledWith('mentoring_heartbeat')
+  })
+
+  it.each(['mentor', 'mentee'] as const)('%s: heartbeat false → toast, table closed, standing', async (role) => {
+    if (role === 'mentor') await openAsMentor()
+    else await joinAsMentee()
+    useMentoring.getState().send('안녕')
+    rpc.mockImplementation((name: string) => (name === 'mentoring_heartbeat' ? ok(false) : ok(null)))
+    vi.advanceTimersByTime(HEARTBEAT_MS)
+    await vi.waitFor(() => expect(useMentoring.getState().session).toBeNull())
+    expect(toast).toHaveBeenCalledWith(DISCONNECTED)
+    expect(DISCONNECTED).toBe('연결이 끊겨 양육 테이블이 닫혔어요')
+    expect(useMentoring.getState().messages).toEqual([])
+    expect(usePlayer.getState().pose).toBe('stand')
+  })
+
+  it('heartbeat true or a network error keeps the table', async () => {
+    await openAsMentor()
+    rpc.mockImplementation(() => ok(true))
+    vi.advanceTimersByTime(HEARTBEAT_MS)
+    rpc.mockImplementation(() => Promise.reject(new Error('offline')))
+    vi.advanceTimersByTime(HEARTBEAT_MS)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(useMentoring.getState().session).not.toBeNull()
+    expect(toast).not.toHaveBeenCalledWith(DISCONNECTED)
+  })
+
+  it.each(['mentor', 'mentee'] as const)('%s: 3 failed subscribes in a row → toast and leave', async (role) => {
+    if (role === 'mentor') await openAsMentor()
+    else await joinAsMentee()
+    rpc.mockClear()
+    channels[channels.length - 1].statusCb('CHANNEL_ERROR')
+    vi.advanceTimersByTime(10_000)
+    channels[channels.length - 1].statusCb('TIMED_OUT')
+    vi.advanceTimersByTime(10_000)
+    expect(useMentoring.getState().session).not.toBeNull()
+    channels[channels.length - 1].statusCb('CHANNEL_ERROR')
+    expect(useMentoring.getState().session).toBeNull()
+    expect(toast).toHaveBeenCalledWith(DISCONNECTED)
+    expect(rpc).toHaveBeenCalledWith('leave_mentoring')
+    expect(usePlayer.getState().pose).toBe('stand')
+    const n = channels.length
+    vi.advanceTimersByTime(60_000)
+    expect(channels.length).toBe(n)
+  })
+
+  it('a successful subscribe resets the failure count', async () => {
+    await openAsMentor()
+    for (let i = 0; i < 2; i++) {
+      channels[channels.length - 1].statusCb('CHANNEL_ERROR')
+      vi.advanceTimersByTime(10_000)
+    }
+    channels[channels.length - 1].statusCb('SUBSCRIBED')
+    for (let i = 0; i < 2; i++) {
+      channels[channels.length - 1].statusCb('CHANNEL_ERROR')
+      vi.advanceTimersByTime(10_000)
+    }
+    expect(useMentoring.getState().session).not.toBeNull()
   })
 })
 
@@ -290,38 +393,79 @@ describe('chat is never persisted', () => {
 })
 
 describe('note', () => {
-  it("saveNote calls rpc('save_mentoring_note', {p_lesson,p_next,p_prayer})", async () => {
-    await openAsMentor()
-    rpc.mockImplementation(() => ok({ mentor_id: 'me', mentee_id: PEER, lesson: '3과', next_meeting: '수 7시', prayer: '가족' }))
-    await useMentoring.getState().saveNote({ lesson: '3과', next_meeting: '수 7시', prayer: '가족' })
-    expect(rpc).toHaveBeenCalledWith('save_mentoring_note', { p_lesson: '3과', p_next: '수 7시', p_prayer: '가족' })
-    expect(useMentoring.getState().note).toEqual({ lesson: '3과', next_meeting: '수 7시', prayer: '가족' })
-    expect(toast).toHaveBeenCalledWith('노트를 저장했어요')
-  })
+  const ROW = { mentor_id: 'me', mentee_id: PEER, lesson: '3과', next_meeting: '수 7시', prayer: '가족' }
 
-  it('saveNote error → toMessage (no_session)', async () => {
-    await openAsMentor()
-    rpc.mockImplementation(() => fail('no_session'))
-    await useMentoring.getState().saveNote({ lesson: '', next_meeting: '', prayer: '' })
-    expect(toast).toHaveBeenCalledWith(ERRORS.no_session)
-  })
-
-  it("loads the pair's note once the other person is known", async () => {
-    const eqs: [string, string][] = []
-    from.mockImplementation((t: string) => {
-      expect(t).toBe('mentoring_notes')
-      const q: any = {
-        select: () => q,
-        eq: (k: string, v: string) => { eqs.push([k, v]); return q },
-        maybeSingle: () => ok({ mentor_id: 'me', mentee_id: PEER, lesson: '2과', next_meeting: '', prayer: '건강' }),
-      }
-      return q
-    })
+  it('saveNote sends only the fields I changed (others null) and broadcasts a content-free note event', async () => {
     const { ch } = await openAsMentor()
-    emit(ch, 'here', { id: PEER })
+    useMentoring.getState().editNote('lesson', '3과')
+    rpc.mockImplementation(() => ok(ROW))
+    await useMentoring.getState().saveNote()
+    expect(rpc).toHaveBeenCalledWith('save_mentoring_note', { p_lesson: '3과', p_next: null, p_prayer: null })
+    expect(useMentoring.getState().note).toEqual({ lesson: '3과', next_meeting: '수 7시', prayer: '가족' })
+    expect(useMentoring.getState().noteDraft).toEqual({ lesson: '3과', next_meeting: '수 7시', prayer: '가족' })
+    expect(useMentoring.getState().noteDirty).toEqual({})
+    expect(toast).toHaveBeenCalledWith('노트를 저장했어요')
+    expect(ch.send).toHaveBeenCalledWith({ type: 'broadcast', event: 'note', payload: {} })
+  })
+
+  it('saveNote error → toMessage (no_session), draft kept', async () => {
+    await openAsMentor()
+    useMentoring.getState().editNote('prayer', '건강')
+    rpc.mockImplementation(() => fail('no_session'))
+    await useMentoring.getState().saveNote()
+    expect(toast).toHaveBeenCalledWith(ERRORS.no_session)
+    expect(useMentoring.getState().noteDraft.prayer).toBe('건강')
+    expect(useMentoring.getState().noteDirty).toEqual({ prayer: true })
+  })
+
+  it('loads the note with get_mentoring_note (never a client table query)', async () => {
+    rpc.mockImplementation((name: string) =>
+      name === 'join_mentoring' ? ok([{ session_id: 's1', table_no: 1 }]) : name === 'get_mentoring_note' ? ok(ROW) : ok(null),
+    )
+    await useMentoring.getState().join('4827')
+    expect(rpc).toHaveBeenCalledWith('get_mentoring_note')
+    await vi.waitFor(() => expect(useMentoring.getState().note).toEqual({ lesson: '3과', next_meeting: '수 7시', prayer: '가족' }))
+    expect(useMentoring.getState().noteDraft.lesson).toBe('3과')
+    expect(from).not.toHaveBeenCalled()
+  })
+
+  it('an all-null row (no note yet) is treated as no note', async () => {
+    rpc.mockImplementation((name: string) =>
+      name === 'open_mentoring'
+        ? ok([{ session_id: 's1', code: '4827' }])
+        : name === 'get_mentoring_note'
+          ? ok({ mentor_id: null, mentee_id: null, lesson: null, next_meeting: null, prayer: null })
+          : ok(null),
+    )
+    await useMentoring.getState().open(1)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(useMentoring.getState().note).toBeNull()
+  })
+
+  it('reloads when the other person first appears; the ping id is never used', async () => {
+    const { ch } = await openAsMentor()
+    rpc.mockClear()
+    rpc.mockImplementation((name: string) => (name === 'get_mentoring_note' ? ok(ROW) : ok(null)))
+    emit(ch, 'here', { id: 'someone-else-entirely' })
+    expect(rpc).toHaveBeenCalledWith('get_mentoring_note')
+    expect(rpc.mock.calls.find((c) => c[0] === 'get_mentoring_note')).toEqual(['get_mentoring_note'])
     await vi.waitFor(() => expect(useMentoring.getState().note).not.toBeNull())
-    expect(eqs).toEqual([['mentor_id', 'me'], ['mentee_id', PEER]])
-    expect(useMentoring.getState().note).toEqual({ lesson: '2과', next_meeting: '', prayer: '건강' })
+    rpc.mockClear()
+    emit(ch, 'here', {})
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it("the other person's note event reloads into fields I haven't edited", async () => {
+    const { ch } = await openAsMentor()
+    useMentoring.getState().editNote('prayer', '내가 쓰는 중')
+    rpc.mockImplementation((name: string) =>
+      name === 'get_mentoring_note' ? ok({ ...ROW, lesson: '4과', prayer: '상대가 쓴 것' }) : ok(null),
+    )
+    emit(ch, 'note', {})
+    await vi.waitFor(() => expect(useMentoring.getState().noteDraft.lesson).toBe('4과'))
+    expect(useMentoring.getState().noteDraft).toEqual({ lesson: '4과', next_meeting: '수 7시', prayer: '내가 쓰는 중' })
+    expect(useMentoring.getState().noteDirty).toEqual({ prayer: true })
   })
 })
 

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePlayer } from '../state/player'
 import { useModalClose } from '../ui/useModalClose'
-import { MSG_MAX, NOTE_MAX, useMentoring, type MentoringNote } from './mentoring'
+import { MSG_MAX, NOTE_MAX, useMentoring, type NoteKey } from './mentoring'
 
 const clip = (s: string, n: number) => Array.from(s).slice(0, n).join('')
 const NOTICE = '💬 대화는 테이블에서 일어나면 사라져요. 📝 노트만 남아요.'
@@ -56,7 +56,10 @@ function Chat() {
   const messages = useMentoring((s) => s.messages)
   const role = useMentoring((s) => s.session?.role)
   const send = useMentoring((s) => s.send)
-  const [text, setText] = useState('')
+  const connected = useMentoring((s) => s.connected)
+  // 쓰다 만 메시지는 스토어(메모리)에 둔다 — 탭을 바꾸거나 패널을 닫아도 남는다
+  const text = useMentoring((s) => s.chatDraft)
+  const setText = useMentoring((s) => s.setChatDraft)
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = list.current
@@ -65,9 +68,9 @@ function Chat() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!text.trim()) return
-    send(text)
-    setText('')
+    if (!text.trim() || !connected) return
+    // 못 보냈으면(연결이 끊김) 입력을 그대로 둔다
+    if (send(text)) setText('')
   }
   return (
     <>
@@ -85,6 +88,7 @@ function Chat() {
           ),
         )}
       </div>
+      {!connected && <div className="mt-away" role="status">연결 중…</div>}
       <form className="mt-input" onSubmit={submit}>
         <input
           value={text}
@@ -94,33 +98,30 @@ function Chat() {
           autoComplete="off"
           onChange={(e) => setText(clip(e.target.value, MSG_MAX))}
         />
-        <button className="btn p" type="submit" disabled={!text.trim()}>보내기</button>
+        <button className="btn p" type="submit" disabled={!text.trim() || !connected}>보내기</button>
       </form>
     </>
   )
 }
 
-const FIELDS: { key: keyof MentoringNote; label: string; placeholder: string }[] = [
+const FIELDS: { key: NoteKey; label: string; placeholder: string }[] = [
   { key: 'lesson', label: '오늘 배운 과', placeholder: '예: 3과 구원의 확신' },
   { key: 'next_meeting', label: '다음 약속', placeholder: '예: 다음 주 수요일 저녁 7시' },
   { key: 'prayer', label: '기도 제목', placeholder: '서로 기도할 제목을 적어 보세요' },
 ]
 
 function Note() {
-  const saved = useMentoring((s) => s.note)
+  // 노트 칸 값과 '고친 칸' 은 스토어(메모리)에 있다: 탭을 바꿔도 남고,
+  // 상대가 저장하면 내가 고치지 않은 칸만 새 값으로 바뀐다
+  const draft = useMentoring((s) => s.noteDraft)
+  const editNote = useMentoring((s) => s.editNote)
   const saveNote = useMentoring((s) => s.saveNote)
-  const [draft, setDraft] = useState<MentoringNote>(() => saved ?? { lesson: '', next_meeting: '', prayer: '' })
   const [busy, setBusy] = useState(false)
-  const touched = useRef(false)
-  // 노트가 늦게 불러와지면(상대가 들어온 뒤) 아직 손대지 않은 칸을 채운다
-  useEffect(() => {
-    if (saved && !touched.current) setDraft(saved)
-  }, [saved])
 
   const save = async () => {
     setBusy(true)
     try {
-      await saveNote(draft)
+      await saveNote()
     } finally {
       setBusy(false)
     }
@@ -136,10 +137,7 @@ function Note() {
             rows={2}
             value={draft[f.key]}
             placeholder={f.placeholder}
-            onChange={(e) => {
-              touched.current = true
-              setDraft({ ...draft, [f.key]: clip(e.target.value, NOTE_MAX) })
-            }}
+            onChange={(e) => editNote(f.key, clip(e.target.value, NOTE_MAX))}
           />
         </div>
       ))}

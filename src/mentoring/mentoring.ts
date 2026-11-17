@@ -19,12 +19,16 @@ import { MENTOR_TABLES } from '../world/rooms/cafe/layout'
 export const MSG_MAX = 500
 /** 노트 칸마다 최대 글자 수 (서버 char_length 와 같게 코드 포인트로) */
 export const NOTE_MAX = 500
-/** 양육자 heartbeat 주기 (서버는 2분 끊기면 만료) */
+/** heartbeat 주기 (서버는 2분 끊기면 만료). 양육자·동반자 모두 부른다 */
 export const HEARTBEAT_MS = 30_000
 /** 채널에서 '나 여기 있어요' 를 알리는 주기 */
 export const PING_MS = 5_000
 /** 상대 신호가 이만큼 없으면 '상대가 자리를 떠났어요' */
 export const AWAY_MS = 15_000
+/** 채널 연결이 연달아 이만큼 실패하면 테이블을 떠난다 */
+export const MAX_FAILS = 3
+/** 서버에서 테이블이 사라졌거나 채널이 계속 안 붙을 때 */
+export const DISCONNECTED = '연결이 끊겨 양육 테이블이 닫혔어요'
 /** 화면에 들고 있는 메시지 수 상한 (메모리만) */
 const KEEP = 200
 const RETRY = [1000, 2000, 4000, 10000]
@@ -48,11 +52,23 @@ export interface MentoringNote {
   next_meeting: string
   prayer: string
 }
+export type NoteKey = keyof MentoringNote
+const NOTE_KEYS: NoteKey[] = ['lesson', 'next_meeting', 'prayer']
+const BLANK_NOTE: MentoringNote = { lesson: '', next_meeting: '', prayer: '' }
 
 interface MentoringState {
   session: MentoringSession | null
   messages: ChatMessage[]
+  /** 서버에 마지막으로 저장된(또는 불러온) 노트 */
   note: MentoringNote | null
+  /** 노트 칸에 보이는 값 (메모리만) */
+  noteDraft: MentoringNote
+  /** 내가 고쳤지만 아직 저장하지 않은 칸 — 저장할 때 이 칸만 보내고, 상대 저장이 이 칸은 덮지 않는다 */
+  noteDirty: Partial<Record<NoteKey, true>>
+  /** 쓰다 만 메시지 (메모리만 — 탭을 바꾸거나 패널을 닫아도 남고, 일어나면 사라진다) */
+  chatDraft: string
+  /** 채널이 붙어 있어 메시지를 보낼 수 있는지 */
+  connected: boolean
   /** 상대를 한 번 본 뒤 AWAY_MS 동안 신호가 없거나, 상대가 일어났을 때 */
   peerAway: boolean
   /** 패널이 화면에 떠 있는지 (닫아도 테이블에는 계속 앉아 있다) */
@@ -60,22 +76,23 @@ interface MentoringState {
   open(table: TableNo): Promise<boolean>
   join(code: string): Promise<boolean>
   leave(): void
-  send(text: string): void
-  saveNote(n: MentoringNote): Promise<void>
+  /** 보냈으면 true. 채널이 안 붙어 있으면 false (입력은 그대로 둔다) */
+  send(text: string): boolean
+  setChatDraft(text: string): void
+  editNote(key: NoteKey, value: string): void
+  saveNote(): Promise<void>
   showPanel(): void
   hidePanel(): void
 }
 
 const chars = (s: string) => Array.from(s)
 const clip = (s: string, n: number) => chars(s).slice(0, n).join('')
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** PostgrestBuilder 는 then 될 때만 요청을 보낸다. 결과는 기다리지 않는다 */
 function fire(req: PromiseLike<unknown>): void {
   Promise.resolve(req).then(undefined, () => {})
 }
 
-const myId = () => useProfile.getState().profile?.id ?? ''
 const myNick = () => useProfile.getState().profile?.nickname ?? ''
 
 /** 받은 메시지를 믿지 않고 정리한다. 버릴 것이면 null */
@@ -89,11 +106,23 @@ export function sanitizeMessage(raw: unknown): { nick: string; text: string } | 
   return { nick, text }
 }
 
+/** 서버 행 → 노트. 노트가 아직 없으면 서버는 null 또는 모든 칸이 null 인 행을 준다 → null */
 function toNote(row: unknown): MentoringNote | null {
   if (!row || typeof row !== 'object') return null
   const r = row as Record<string, unknown>
+  if (NOTE_KEYS.every((k) => r[k] == null)) return null
   const s = (v: unknown) => (typeof v === 'string' ? v : '')
   return { lesson: s(r.lesson), next_meeting: s(r.next_meeting), prayer: s(r.prayer) }
+}
+
+/** 서버 노트를 받아 내가 고치지 않은 칸에만 채운다 */
+function applyServerNote(note: MentoringNote | null) {
+  if (!note) return
+  useMentoring.setState((st) => {
+    const draft = { ...st.noteDraft }
+    for (const k of NOTE_KEYS) if (!st.noteDirty[k]) draft[k] = note[k]
+    return { note, noteDraft: draft }
+  })
 }
 
 // ---------- 지금 세션의 채널·타이머 (스토어 밖, 직렬화되지 않는다) ----------
@@ -102,12 +131,15 @@ interface Live {
   channel: ReturnType<typeof supabase.channel> | null
   ready: boolean
   stopped: boolean
+  /** 연달아 실패한 채널 연결 수 (붙으면 0) */
   attempt: number
   timers: ReturnType<typeof setInterval>[]
   retry?: ReturnType<typeof setTimeout>
   /** 상대를 마지막으로 본 시각 (null = 아직 못 봄) */
   lastSeen: number | null
-  peerId: string | null
+  /** 이번에 상대가 와 있는 것을 봤는지 (처음 보면 노트를 다시 불러온다) */
+  peerKnown: boolean
+  onVisible: () => void
 }
 let live: Live | null = null
 
@@ -118,6 +150,7 @@ function stopLive(sayBye: boolean) {
   l.stopped = true
   l.timers.forEach(clearInterval)
   clearTimeout(l.retry)
+  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', l.onVisible)
   if (l.channel) {
     if (sayBye && l.ready) void Promise.resolve(l.channel.send({ type: 'broadcast', event: 'bye', payload: {} })).catch(() => {})
     void supabase.removeChannel(l.channel)
@@ -133,22 +166,32 @@ function sit(table: TableNo, seat: 0 | 1) {
   usePlayer.getState().sit()
 }
 
-async function loadNote(role: MentoringSession['role'], peer: string) {
-  const [mentor, mentee] = role === 'mentor' ? [myId(), peer] : [peer, myId()]
-  const sid = live?.sessionId
+/** 연결이 끊긴 것으로 보고 테이블을 닫는다 (안내 + 일어나기) */
+function lost(l: Live) {
+  if (live !== l || l.stopped) return
+  toast(DISCONNECTED)
+  useMentoring.getState().leave()
+  if (usePlayer.getState().pose !== 'stand') usePlayer.getState().stand()
+}
+
+/** 짝은 서버가 내 세션으로 정한다 (클라이언트가 id 를 고르지 않는다) */
+async function loadNote(l: Live) {
   try {
-    const { data, error } = await supabase
-      .from('mentoring_notes')
-      .select('*')
-      .eq('mentor_id', mentor)
-      .eq('mentee_id', mentee)
-      .maybeSingle()
-    if (error || live?.sessionId !== sid) return
-    const note = toNote(data)
-    // 이미 화면에서 저장한 노트가 있으면 덮지 않는다
-    if (note && !useMentoring.getState().note) useMentoring.setState({ note })
+    const { data, error } = await supabase.rpc('get_mentoring_note')
+    if (error || live !== l || l.stopped) return
+    applyServerNote(toNote(data))
   } catch {
     // 노트를 못 불러와도 대화는 계속한다
+  }
+}
+
+async function heartbeat(l: Live) {
+  try {
+    const { data, error } = await supabase.rpc('mentoring_heartbeat')
+    // 네트워크 오류는 다음 번에 다시 본다. 서버가 '세션 없음' 이라고 답했을 때만 닫는다
+    if (!error && data === false) lost(l)
+  } catch {
+    // 다음 heartbeat 에 다시
   }
 }
 
@@ -158,17 +201,17 @@ function startLive(s: MentoringSession) {
     sessionId: s.id, channel: null, ready: false, stopped: false, attempt: 0, timers: [],
     // 동반자는 양육자가 이미 있다고 보고 시작한다 (15초 안에 신호가 없으면 떠난 것)
     lastSeen: s.role === 'mentee' ? Date.now() : null,
-    peerId: null,
+    peerKnown: false,
+    onVisible: () => {
+      if (document.visibilityState === 'visible' && !l.stopped) void heartbeat(l)
+    },
   }
   live = l
+  useMentoring.setState({ connected: false })
 
-  const seen = (id?: unknown) => {
+  const seen = () => {
     l.lastSeen = Date.now()
     if (useMentoring.getState().peerAway) useMentoring.setState({ peerAway: false })
-    if (typeof id === 'string' && UUID.test(id) && id !== myId() && id !== l.peerId) {
-      l.peerId = id
-      void loadNote(s.role, id)
-    }
   }
 
   const connect = () => {
@@ -181,15 +224,25 @@ function startLive(s: MentoringSession) {
       seen()
       useMentoring.setState((st) => ({ messages: [...st.messages, { from: 'them' as const, ...m, at: Date.now() }].slice(-KEEP) }))
     })
-    ch.on('broadcast', { event: 'here' }, ({ payload }: { payload: unknown }) => {
+    // 'here' 는 상대가 살아 있다는 신호일 뿐이다 (내용은 보지 않는다)
+    ch.on('broadcast', { event: 'here' }, () => {
       if (l.stopped) return
-      seen((payload as { id?: unknown } | null)?.id)
+      seen()
+      if (!l.peerKnown) {
+        l.peerKnown = true
+        void loadNote(l)
+      }
+    })
+    // 상대가 노트를 저장했다 (내용 없음) → 서버에서 다시 읽는다
+    ch.on('broadcast', { event: 'note' }, () => {
+      if (l.stopped) return
+      void loadNote(l)
     })
     ch.on('broadcast', { event: 'bye' }, () => {
       if (l.stopped) return
       // 상대가 일어났다: 대화는 사라지고 자리를 비운 것으로 본다
       l.lastSeen = null
-      l.peerId = null
+      l.peerKnown = false
       useMentoring.setState({ messages: [], peerAway: true })
     })
     ch.subscribe((status: string) => {
@@ -197,14 +250,20 @@ function startLive(s: MentoringSession) {
       if (status === 'SUBSCRIBED') {
         l.ready = true
         l.attempt = 0
-        void Promise.resolve(ch.send({ type: 'broadcast', event: 'here', payload: { id: myId() } })).catch(() => {})
+        useMentoring.setState({ connected: true })
+        void Promise.resolve(ch.send({ type: 'broadcast', event: 'here', payload: {} })).catch(() => {})
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         l.ready = false
         l.channel = null
+        useMentoring.setState({ connected: false })
         void supabase.removeChannel(ch)
-        const delay = RETRY[Math.min(l.attempt, RETRY.length - 1)]
         l.attempt++
         clearTimeout(l.retry)
+        if (l.attempt >= MAX_FAILS) {
+          lost(l)
+          return
+        }
+        const delay = RETRY[Math.min(l.attempt - 1, RETRY.length - 1)]
         l.retry = setTimeout(() => !l.stopped && connect(), delay)
       }
     })
@@ -213,17 +272,23 @@ function startLive(s: MentoringSession) {
 
   l.timers.push(
     setInterval(() => {
-      if (l.ready && l.channel) void Promise.resolve(l.channel.send({ type: 'broadcast', event: 'here', payload: { id: myId() } })).catch(() => {})
+      if (l.ready && l.channel) void Promise.resolve(l.channel.send({ type: 'broadcast', event: 'here', payload: {} })).catch(() => {})
     }, PING_MS),
     setInterval(() => {
       const away = l.lastSeen != null && Date.now() - l.lastSeen > AWAY_MS
       if (away && !useMentoring.getState().peerAway) useMentoring.setState({ peerAway: true })
     }, 1000),
+    setInterval(() => void heartbeat(l), HEARTBEAT_MS),
   )
-  if (s.role === 'mentor') l.timers.push(setInterval(() => fire(supabase.rpc('mentoring_heartbeat')), HEARTBEAT_MS))
+  // 탭이 잠들었다 돌아오면 바로 확인한다 (그동안 테이블이 닫혔을 수 있다)
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', l.onVisible)
+  void loadNote(l)
 }
 
-const EMPTY = { session: null, messages: [], note: null, peerAway: false, panelOpen: false }
+const EMPTY = {
+  session: null, messages: [], note: null, noteDraft: BLANK_NOTE, noteDirty: {}, chatDraft: '',
+  connected: false, peerAway: false, panelOpen: false,
+}
 
 /** persist 미들웨어를 쓰지 않는다 — 새로고침하면 대화는 없다 */
 export const useMentoring = create<MentoringState>((set, get) => ({
@@ -283,21 +348,43 @@ export const useMentoring = create<MentoringState>((set, get) => ({
   send(text) {
     const t = clip(text.trim(), MSG_MAX)
     const ch = live?.channel
-    if (!t || !get().session || !ch) return
+    if (!t || !get().session || !ch || !live?.ready) return false
     const nick = myNick()
     void Promise.resolve(ch.send({ type: 'broadcast', event: 'msg', payload: { nick, text: t } })).catch(() => {})
     set((st) => ({ messages: [...st.messages, { from: 'me' as const, nick, text: t, at: Date.now() }].slice(-KEEP) }))
+    return true
   },
 
-  async saveNote(n) {
-    const p_lesson = clip(n.lesson, NOTE_MAX)
-    const p_next = clip(n.next_meeting, NOTE_MAX)
-    const p_prayer = clip(n.prayer, NOTE_MAX)
+  setChatDraft: (text) => set({ chatDraft: clip(text, MSG_MAX) }),
+
+  editNote: (key, value) =>
+    set((st) => ({ noteDraft: { ...st.noteDraft, [key]: clip(value, NOTE_MAX) }, noteDirty: { ...st.noteDirty, [key]: true } })),
+
+  async saveNote() {
+    const { noteDraft, noteDirty } = get()
+    // 내가 고친 칸만 보낸다. null = 그대로 두기 (상대가 고친 칸을 덮지 않는다)
+    const sent: Partial<MentoringNote> = {}
+    for (const k of NOTE_KEYS) if (noteDirty[k]) sent[k] = clip(noteDraft[k], NOTE_MAX)
+    const l = live
     try {
-      const { data, error } = await supabase.rpc('save_mentoring_note', { p_lesson, p_next, p_prayer })
+      const { data, error } = await supabase.rpc('save_mentoring_note', {
+        p_lesson: sent.lesson ?? null,
+        p_next: sent.next_meeting ?? null,
+        p_prayer: sent.prayer ?? null,
+      })
       if (error) throw error
-      set({ note: toNote(data) ?? { lesson: p_lesson, next_meeting: p_next, prayer: p_prayer } })
+      // 저장하는 동안 또 고친 칸은 계속 '고친 칸' 으로 둔다
+      set((st) => {
+        const dirty = { ...st.noteDirty }
+        for (const k of NOTE_KEYS) if (k in sent && st.noteDraft[k] === sent[k]) delete dirty[k]
+        return { noteDirty: dirty }
+      })
+      applyServerNote(toNote(data) ?? { ...BLANK_NOTE, ...get().note, ...sent })
       toast('노트를 저장했어요')
+      // 상대에게 '노트가 바뀌었어요' 만 알린다 (내용은 보내지 않는다 — 상대가 서버에서 다시 읽는다)
+      if (l && live === l && l.ready && l.channel) {
+        void Promise.resolve(l.channel.send({ type: 'broadcast', event: 'note', payload: {} })).catch(() => {})
+      }
     } catch (e) {
       toast(toMessage(e as { message?: string }))
     }

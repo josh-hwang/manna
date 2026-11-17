@@ -17,6 +17,8 @@ export const GRANITE_M = { w: 1.2, h: 1.1 }
 
 export interface CafeTextures {
   floor: THREE.CanvasTexture
+  /** 빛 천장 띠 턱: 아래(밝은 크림) → 위(호박빛) 세로 그라데이션 */
+  cove: THREE.CanvasTexture
   granite: THREE.CanvasTexture
   libLetters: THREE.CanvasTexture
   counter: THREE.CanvasTexture
@@ -49,9 +51,22 @@ export function makeCafeTextures(): CafeTextures {
     return t
   }
 
+  // ---- 빛 천장 띠 턱 (코브 조명) ----
+  const cove = keep(tex(4, 64, (g, _W, H) => {
+    const grd = g.createLinearGradient(0, 0, 0, H)
+    grd.addColorStop(0, P.glow)
+    grd.addColorStop(0.55, P.glowSoft)
+    grd.addColorStop(1, P.white)
+    g.fillStyle = grd
+    g.fillRect(0, 0, 4, H)
+  }))
+
   // ---- 바닥: 반짝이는 베이지 화강암 (마름모 없음) ----
   const floor = keep(tex(512, 512, (g, W, H) => {
     g.fillStyle = P.stone
+    g.fillRect(0, 0, W, H)
+    // 2차 Task 7: 원목빛을 살짝 얹어 회색기를 뺀다
+    g.fillStyle = 'rgba(217,189,146,.2)'
     g.fillRect(0, 0, W, H)
     const tones = ['rgba(255,250,240,.10)', 'rgba(120,100,80,.07)', 'rgba(110,95,80,.05)', 'rgba(255,245,230,.08)']
     for (let i = 0; i < 4; i++) {
@@ -367,7 +382,7 @@ export function makeCafeTextures(): CafeTextures {
   }
 
   return {
-    floor, granite, libLetters, counter, fridge, menu, poster, signage, brochures,
+    floor, cove, granite, libLetters, counter, fridge, menu, poster, signage, brochures,
     door: { glass: glassDoor, wood: woodDoor, corridor }, tv, sign,
     dispose: () => {
       disposed = true

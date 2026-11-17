@@ -89,6 +89,10 @@ export const PALETTE = {
   soffit: '#2e2925',
   /** 커피 머신 */
   espresso: '#3a3632',
+  /** 빛 천장 띠 턱(코브)·내려온 빛 고리 — 따뜻한 호박빛 */
+  glow: '#ffcf8a',
+  /** 빛 천장 유리 조명판 — 따뜻한 크림빛 */
+  glowSoft: '#fff0d2',
 } as const
 
 /** three 재질용 숫자 색 */

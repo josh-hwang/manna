@@ -1,6 +1,6 @@
 /**
  * 사랑홀 건축 — docs/reference/sarang_hall.html 의 build() 이식 (사람들 제외: crowd.ts).
- * 좌표·크기·색은 레퍼런스 그대로. 정적 메시는 마지막에 재질별로 합쳐 draw call 을 줄인다.
+ * 좌표·크기는 레퍼런스 그대로. 2차 Task 7: 흰색·천장·몰딩 색만 크림(palette.ts) 쪽으로 살짝 데움. 정적 메시는 마지막에 재질별로 합쳐 draw call 을 줄인다.
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -58,15 +58,15 @@ export function buildSarangHall(): SarangHallScene {
     return m
   }
 
-  const white = M(0xf3efe8), dark = M(0x1a1714)
+  const white = M(0xf6eee0), dark = M(0x1a1714)
   // 바닥
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(48, 46), new THREE.MeshStandardMaterial({ map: T.carpet, roughness: 0.95 }))
   fl.rotation.x = -Math.PI / 2
   fl.position.set(0, 0, 9)
   S.add(fl)
   // 메인 천장 & 벽
-  box(48, 0.3, 46, M(0x3a332c), 0, 17, 9)
-  for (let i = 0; i < 5; i++) box(40 - i * 4, 0.15, 0.6, M(0xd9cfbf), 0, 16.8, -6 + i * 4) // 천장 몰딩
+  box(48, 0.3, 46, M(0x40342a), 0, 17, 9)
+  for (let i = 0; i < 5; i++) box(40 - i * 4, 0.15, 0.6, M(0xdfd0b6), 0, 16.8, -6 + i * 4) // 천장 몰딩
   plane(48, 17, T.facet(16, true), 0, 8.5, -13.9) // 강단 뒤 파셋벽
   for (const s of [-1, 1]) {
     plane(46, 10.6, T.facet(18, true), s * 23.9, 11.7, 9, (-s * Math.PI) / 2)
@@ -221,7 +221,7 @@ export function buildSarangHall(): SarangHallScene {
   for (const off of [3, 6.5]) {
     const pts: [number, number][] = []
     for (let x = -17; x <= 17; x += 1) { const zz = zf(x) + off; if (zz < 31) pts.push([x, zz]) }
-    polyline(pts, (x, z, len, a) => box(0.6, 0.18, len + 0.05, M(0xfaf8f4), x, BAL - 0.1, z, { ry: a }))
+    polyline(pts, (x, z, len, a) => box(0.6, 0.18, len + 0.05, M(0xf8f0e2), x, BAL - 0.1, z, { ry: a }))
   }
   // 다운라이트 & 원형 디퓨저
   const dl: [number, number][] = [], df: [number, number][] = []
@@ -232,7 +232,7 @@ export function buildSarangHall(): SarangHallScene {
     ;(Math.random() < 0.7 ? dl : df).push([x, z])
   }
   const dlm = inst(new THREE.CircleGeometry(0.07, 10), Bm(0xfff4d6), dl.length)
-  const dfm = inst(new THREE.RingGeometry(0.12, 0.24, 16), M(0xb9b4ac, { side: THREE.DoubleSide }), df.length)
+  const dfm = inst(new THREE.RingGeometry(0.12, 0.24, 16), M(0xc4b7a2, { side: THREE.DoubleSide }), df.length)
   o3.rotation.set(Math.PI / 2, 0, 0)
   o3.scale.set(1, 1, 1)
   dl.forEach(([x, z], i) => { o3.position.set(x, BAL - 0.005, z); o3.updateMatrix(); dlm.setMatrixAt(i, o3.matrix) })
@@ -244,14 +244,14 @@ export function buildSarangHall(): SarangHallScene {
   S.add(ml)
 
   // ===== 양쪽 흰 사선 계단 (강단 옆 → 측면 발코니) =====
-  const stairM = M(0xf1ede6, { roughness: 0.6 }), railGold = M(0xc79a4a, { metalness: 0.55, roughness: 0.35 })
+  const stairM = M(0xf4ecdd, { roughness: 0.6 }), railGold = M(0xc79a4a, { metalness: 0.55, roughness: 0.35 })
   const glassM = new THREE.MeshStandardMaterial({ color: 0xe8f0f2, transparent: true, opacity: 0.22, depthWrite: false })
   for (const s of [-1, 1]) {
     const N = 16, x = s * STAIR_X
     for (let i = 0; i < N; i++) {
       const y = 1.1 + (i + 1) * (4.9 / N), z = -1.2 + i * 0.6
       box(2.6, 1.15, 0.62, stairM, x, y - 0.55, z)
-      box(2.6, 0.04, 0.62, M(0xdedad2), x, y + 0.01, z)
+      box(2.6, 0.04, 0.62, M(0xe2d6c2), x, y + 0.01, z)
     }
     box(4.2, 0.6, 2.4, stairM, s * 18.1, 5.7, 9.6) // 상단 참
     const len = Math.hypot(9.6, 4.9), ang = Math.atan2(4.9, 9.6)

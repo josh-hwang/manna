@@ -63,12 +63,13 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floorLabel: 'B1',
       floor: { x: 0, z: 0, w: 30, d: 30 },
       shape: 'circle',
-      spawn: [6.5, -9.5],
+      // 계단에서 원 안쪽으로 조금 들어온 자리: 3인칭 카메라(뒤로 5.6m)가 둘레 벽에 눌려 아바타가 화면 절반을 덮지 않게
+      spawn: [5, -7.3],
       // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
       doors: [{ to: 'lobby', at: [7.9, -11.5] }],
-      arrivals: { lobby: [6.5, -9.5] },
+      arrivals: { lobby: [5, -7.3] },
       // 계단에서 내려오면 원 가운데(테이블·카운터 쪽)를 본다
-      arriveFacing: Math.atan2(-6.5, 9.5),
+      arriveFacing: Math.atan2(-5, 7.3),
       // 둥근 카운터·테이블·둘레 기둥 등 (배치는 rooms/cafe/layout.ts)
       obstacles: CAFE_OBSTACLES,
     },

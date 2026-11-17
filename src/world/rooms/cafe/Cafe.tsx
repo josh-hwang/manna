@@ -9,10 +9,10 @@ import { polar } from './layout'
 
 const LIGHTS: [number, number, number, number, number][] = [
   // x, y, z, 세기, 거리 — 가운데 하나 + 빛 천장 띠 아래 넷
-  [0, 3.2, 0, 0.32, 14],
+  [0, 3.2, 0, 0.36, 14],
   ...[45, 135, 225, 315].map((b): [number, number, number, number, number] => {
     const [x, z] = polar(b, 9.2)
-    return [x, 3.3, z, 0.3, 13]
+    return [x, 3.3, z, 0.34, 13]
   }),
 ]
 
@@ -22,8 +22,8 @@ export default function Cafe() {
   const lamp = hex(PALETTE.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(PALETTE.hemiSky), hex(PALETTE.ground), 0.42]} />
-      <ambientLight args={[hex(PALETTE.ambient), 0.1]} />
+      <hemisphereLight args={[hex(PALETTE.hemiSky), hex(PALETTE.ground), 0.58]} />
+      <ambientLight args={[hex(PALETTE.ambient), 0.18]} />
       {LIGHTS.map(([x, y, z, i, d]) => (
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}

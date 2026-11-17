@@ -17,6 +17,9 @@ export interface CafeScene {
   dispose(): void
 }
 
+/** 빛 고리 높이 (카메라 최고 높이 CEIL.out-0.35 보다 위) · 매다는 천장 높이 */
+const HALO_Y = 3.08
+const HALO_HANG_TOP = CEIL.ring
 const rad = (d: number) => (d * Math.PI) / 180
 /** 방위 b 에 서서 원 중심을 보는 물체의 y 회전 (평면 +z 가 중심을 향함) */
 const faceIn = (b: number) => -rad(b)
@@ -117,9 +120,10 @@ export function buildCafe(): CafeScene {
   const sector = (r0: number, r1: number, b0: number, b1: number, y: number, mat: THREE.Material, up: boolean) =>
     add(new THREE.Mesh(sectorGeo(r0, r1, b0, b1, y, up), mat))
 
-  const cream = M(P.cream, { roughness: 0.92 })
+  /** 둘레 벽: 크림에 원목빛을 은은히 스스로 밝혀 그늘에서도 회색으로 가라앉지 않게 */
+  const wallCream = M(P.cream, { roughness: 0.92, emissive: hex(P.woodLight), emissiveIntensity: 0.2, toneMapped: false })
   /** 천장(아래를 보는 면)은 반구광 땅 색만 받아 칙칙해지므로 은은히 스스로 밝힌다 */
-  const ceilMat = M(P.cream, { roughness: 0.95, emissive: hex(P.cream), emissiveIntensity: 0.22 })
+  const ceilMat = M(P.cream, { roughness: 0.95, emissive: hex(P.glowSoft), emissiveIntensity: 0.3, toneMapped: false })
   const wood = M(P.wood, { roughness: 0.55 })
   const gold = M(P.gold, { metalness: 0.6, roughness: 0.35 })
   const steel = M(P.steel, { metalness: 0.7, roughness: 0.3 })
@@ -139,11 +143,14 @@ export function buildCafe(): CafeScene {
   // ===== 둘레 벽: 크림 + 화강암 걸레받이 (계단 자리만 비움) =====
   const wallSpans: [number, number][] = [[STAIR_GAP.b1, STAIR_GAP.b0 + 360]]
   for (const [b0, b1] of wallSpans) {
-    arc(FLOOR_R, b0, b1, 0, CEIL.out, cream)
+    arc(FLOOR_R, b0, b1, 0, CEIL.out, wallCream)
     arc(FLOOR_R - 0.02, b0, b1, 0, 0.14, M(P.granite, { roughness: 0.4 }))
+    // 원목 징두리 판넬 (허리 높이) + 윗단 몰딩 — 둘레를 따뜻하게 감싼다
+    arc(FLOOR_R - 0.01, b0, b1, 0.14, 1.0, M(P.woodLight, { roughness: 0.6 }))
+    arc(FLOOR_R - 0.03, b0, b1, 1.0, 1.06, M(P.wood, { roughness: 0.5 }))
   }
   // 계단 입구 위 인방
-  arc(FLOOR_R, STAIR_GAP.b0, STAIR_GAP.b1, 2.75, CEIL.out, cream)
+  arc(FLOOR_R, STAIR_GAP.b0, STAIR_GAP.b1, 2.75, CEIL.out, wallCream)
 
   // ===== 천장: 둘레(낮음) · 빛 천장 띠(유리 조명판, 높음) · 가운데 원 =====
   {
@@ -151,10 +158,13 @@ export function buildCafe(): CafeScene {
     sector(r1, FLOOR_R, 0, 360, CEIL.out, ceilMat, false)
     sector(0.001, r0, 0, 360, CEIL.inner, ceilMat, false)
     // 띠 턱: 바깥쪽 턱은 중심을, 안쪽 턱은 바깥을 본다
-    arc(r1, 0, 360, CEIL.out, CEIL.ring + 0.03, ceilMat)
-    arc(r0, 0, 360, CEIL.inner, CEIL.ring + 0.03, ceilMat, true)
+    // 빛나는 재질은 톤매핑을 끄고 색 그대로 (ACES 가 호박빛을 회백색으로 빼지 않게)
+    // 2차 Task 7: 띠 턱을 코브 조명처럼 따뜻하게 빛내 들어오자마자 '둥근 빛'이 읽히게
+    const cove = basic({ map: T.cove, toneMapped: false })
+    arc(r1, 0, 360, CEIL.out, CEIL.ring + 0.03, cove)
+    arc(r0, 0, 360, CEIL.inner, CEIL.ring + 0.03, cove, true)
     // 조명판 뒤 판 + 조명판 2줄 × 36칸 (사이 틈이 프레임처럼 보인다)
-    sector(r0, r1, 0, 360, CEIL.ring + 0.03, M(P.stone, { roughness: 0.9 }), false)
+    sector(r0, r1, 0, 360, CEIL.ring + 0.03, basic({ color: hex(P.glow), toneMapped: false }), false)
     const panels: THREE.BufferGeometry[] = []
     const rm = (r0 + r1) / 2
     for (let i = 0; i < 36; i++) {
@@ -162,7 +172,7 @@ export function buildCafe(): CafeScene {
       panels.push(sectorGeo(r0 + 0.06, rm - 0.04, b + 0.25, b + 9.75, CEIL.ring, false))
       panels.push(sectorGeo(rm + 0.04, r1 - 0.06, b + 0.18, b + 9.82, CEIL.ring, false))
     }
-    add(new THREE.Mesh(mergeGeometries(panels)!, basic({ color: hex(P.light) })))
+    add(new THREE.Mesh(mergeGeometries(panels)!, basic({ color: hex(P.glowSoft), toneMapped: false })))
     panels.forEach((g) => g.dispose())
     // 띠 가장자리 하얀 둥근 보 (영상의 곡선 몰딩)
     for (const [r, y] of [[r1, CEIL.out], [r0, CEIL.inner]] as const) {
@@ -170,6 +180,22 @@ export function buildCafe(): CafeScene {
       t.rotation.x = Math.PI / 2
       t.position.y = y - 0.02
       add(t)
+    }
+    // 띠 아래로 내려온 빛 고리 (눈높이 카메라에서도 원형이 보이게) + 가는 매달기 줄
+    {
+      const rm2 = (r0 + r1) / 2
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(rm2, 0.055, 8, 160), basic({ color: hex(P.glow), toneMapped: false }))
+      halo.rotation.x = Math.PI / 2
+      halo.position.y = HALO_Y
+      add(halo)
+      const hang = HALO_HANG_TOP - HALO_Y
+      const wire = new THREE.CylinderGeometry(0.008, 0.008, hang, 4).translate(0, hang / 2, 0)
+      const wires: Item[] = []
+      for (let b = 15; b < 360; b += 30) {
+        const [x, z] = polar(b, rm2)
+        wires.push({ p: [x, HALO_Y, z] })
+      }
+      instanced(wire, steel, wires)
     }
     // 동그란 매입등
     const dl = new THREE.CircleGeometry(0.14, 14).rotateX(Math.PI / 2)

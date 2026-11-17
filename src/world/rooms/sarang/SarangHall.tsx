@@ -10,6 +10,7 @@ import { SermonButton } from '../../../worship/SermonPicker'
 import { useModalClose } from '../../../ui/useModalClose'
 import WorshipScreen from '../../../worship/WorshipScreen'
 import { BaseLights, Door } from '../Lobby'
+import { PALETTE, hex } from '../../palette'
 import { watchStandUp } from './standUp'
 import { buildSarangHall } from './build'
 import { buildCrowd, gatherPeople } from './crowd'
@@ -21,6 +22,9 @@ import { useWorship } from '../../../worship/worship'
 const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 800)
 
 const STAGE_LIGHTS: [number, number, number, number][] = [[-10, 8, -4, 0.9], [10, 8, -4, 0.9], [0, 9, -2, 1.1], [0, 4, -6, 0.6]]
+/** 2차 톤: 강단은 따뜻한 흰빛(sun), 회중석은 아이보리 조명(lamp) */
+const STAGE_LAMP = hex(PALETTE.sun)
+const HALL_LAMP = hex(PALETTE.lamp)
 const HALL_LIGHTS: [number, number, number][] = [[-12, 4.6, 22], [12, 4.6, 22], [0, 4.6, 24], [0, 4.6, 16], [-20, 4.6, 8], [20, 4.6, 8]]
 
 export default function SarangHall() {
@@ -36,7 +40,7 @@ export default function SarangHall() {
   // 레퍼런스 S.fog
   useEffect(() => {
     const prev = scene.fog
-    scene.fog = new THREE.Fog(0x2a241e, 40, 90)
+    scene.fog = new THREE.Fog(0x2e2419, 40, 90)
     return () => {
       scene.fog = prev
     }
@@ -70,10 +74,10 @@ export default function SarangHall() {
     <group>
       <BaseLights />
       {STAGE_LIGHTS.map(([x, y, z, i]) => (
-        <pointLight key={`${x},${y},${z}`} args={[0xfff2dc, i, 24, 1.6]} position={[x, y, z]} />
+        <pointLight key={`${x},${y},${z}`} args={[STAGE_LAMP, i, 24, 1.6]} position={[x, y, z]} />
       ))}
       {HALL_LIGHTS.map(([x, y, z]) => (
-        <pointLight key={`${x},${y},${z}`} args={[0xffe7c2, 0.45, 14, 1.8]} position={[x, y, z]} />
+        <pointLight key={`${x},${y},${z}`} args={[HALL_LAMP, 0.5, 14, 1.8]} position={[x, y, z]} />
       ))}
       <primitive object={hall.root} />
       <primitive object={crowd.group} />

@@ -15,10 +15,10 @@ describe('B1 원형커피숍 배치', () => {
     expect(cafe.shape).toBe('circle')
     expect(cafe.floor).toEqual({ x: 0, z: 0, w: 30, d: 30 })
     expect(FLOOR_R).toBe(15)
-    expect(cafe.spawn).toEqual([6.5, -9.5])
+    expect(cafe.spawn).toEqual([5, -7.3])
     expect(cafe.doors).toEqual([{ to: 'lobby', at: [7.9, -11.5] }])
     expect(STAIR_DOOR).toEqual([7.9, -11.5])
-    expect(cafe.arrivals).toEqual({ lobby: [6.5, -9.5] })
+    expect(cafe.arrivals).toEqual({ lobby: [5, -7.3] })
     expect(cafe.obstacles).toBe(CAFE_OBSTACLES)
   })
 

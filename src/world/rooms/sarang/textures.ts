@@ -1,6 +1,6 @@
 /**
  * 사랑홀 캔버스 텍스처 — 레퍼런스 makeTextures · makeScreen/drawScreens · 시계 이식.
- * 색·크기·반복 수치는 레퍼런스 그대로.
+ * 크기·반복 수치는 레퍼런스 그대로. 2차 Task 7: 벽·바닥 색만 "따뜻한 원목 & 크림"(palette.ts) 쪽으로 살짝 데움.
  */
 import * as THREE from 'three'
 import { canvasTex as tex } from '../tex'
@@ -68,21 +68,21 @@ export function makeTextures(): SarangTextures {
     }
   })
   const stone = tex(512, 256, (g, W, H) => {
-    g.fillStyle = '#d8cbb4'; g.fillRect(0, 0, W, H)
+    g.fillStyle = '#dccdb2'; g.fillRect(0, 0, W, H)
     for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(${pick(['120,100,70', '255,250,240', '160,140,110'])},.12)`; g.fillRect(rnd(0, W), rnd(0, H), rnd(2, 8), rnd(1, 3)) }
     g.strokeStyle = 'rgba(120,100,70,.35)'; g.lineWidth = 2
     for (let x = 0; x <= W; x += 128) { g.strokeRect(x, 0, 128, H / 2); g.strokeRect(x, H / 2, 128, H / 2) }
   }, [6, 2])
   const lavender = tex(512, 256, (g, W, H) => {
-    g.fillStyle = '#b7aab6'; g.fillRect(0, 0, W, H)
+    g.fillStyle = '#c3ae98'; g.fillRect(0, 0, W, H)
     for (let x = 0; x < W; x += 64) {
-      const gr = g.createLinearGradient(x, 0, x + 64, 0); gr.addColorStop(0, '#bfb2be'); gr.addColorStop(1, '#ab9eab')
-      g.fillStyle = gr; g.fillRect(x, 0, 62, H); g.fillStyle = '#8d808d'; g.fillRect(x + 62, 0, 2, H)
+      const gr = g.createLinearGradient(x, 0, x + 64, 0); gr.addColorStop(0, '#cbb7a0'); gr.addColorStop(1, '#b39d86')
+      g.fillStyle = gr; g.fillRect(x, 0, 62, H); g.fillStyle = '#8f7a64'; g.fillRect(x + 62, 0, 2, H)
     }
   }, [8, 1])
   const carpet = tex(256, 256, (g, W, H) => {
-    g.fillStyle = '#5b4a3e'; g.fillRect(0, 0, W, H)
-    for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${pick(['80,60,48', '110,92,76', '70,55,45'])},.5)`; g.fillRect(rnd(0, W), rnd(0, H), 2, 2) }
+    g.fillStyle = '#604837'; g.fillRect(0, 0, W, H)
+    for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${pick(['84,62,46', '116,94,72', '72,56,42'])},.5)`; g.fillRect(rnd(0, W), rnd(0, H), 2, 2) }
   }, [24, 24])
   const stageWood = tex(512, 256, (g, W, H) => {
     for (let y = 0; y < H; y += 32) {
@@ -120,7 +120,7 @@ export function makeTextures(): SarangTextures {
     drawBanner(c.getContext('2d')!, c.width, c.height)
     banner.needsUpdate = true
   }).catch(() => {})
-  const ceil = tex(256, 256, (g, W, H) => { g.fillStyle = '#ebe6dd'; g.fillRect(0, 0, W, H) }, [1, 1])
+  const ceil = tex(256, 256, (g, W, H) => { g.fillStyle = '#f3e9d8'; g.fillRect(0, 0, W, H) }, [1, 1])
   return { facet, stone, lavender, carpet, stageWood, lightWood, lattice, panels, banner, ceil }
 }
 

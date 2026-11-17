@@ -154,8 +154,8 @@ export default function World() {
         frameloop={paused ? 'never' : 'always'}
       >
         <color attach="background" args={['#15120f']} />
-        <view.Scene key={room} />
-        <OtherPlayers key={room} />
+        <view.Scene key={`scene-${room}`} />
+        <OtherPlayers key={`peers-${room}`} />
         <PlayerController
           nickname={profile.nickname ?? ''}
           outfitId={profile.equipped_outfit}

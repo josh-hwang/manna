@@ -60,3 +60,16 @@ it('kneel sets pose and seated', () => {
   expect(usePlayer.getState().pose).toBe('stand')
   expect(usePlayer.getState().seated).toBe(false)
 })
+
+it('커피숍에 들어오면 원 가운데를 보고, 음료는 방을 옮기면 사라진다', () => {
+  usePlayer.getState().changeRoom('cafe')
+  const s = usePlayer.getState()
+  expect(s.facing).toBeCloseTo(CHURCH.rooms.cafe.arriveFacing!)
+  // spawn에서 바라보는 방향으로 가면 원 중심에 가까워진다
+  const [x, z] = s.pos
+  expect(Math.hypot(x + Math.sin(s.facing), z + Math.cos(s.facing))).toBeLessThan(Math.hypot(x, z) - 0.9)
+  usePlayer.getState().setDrink('latte')
+  usePlayer.getState().changeRoom('lobby')
+  expect(usePlayer.getState().drink).toBeNull()
+  expect(usePlayer.getState().facing).toBe(Math.PI)
+})

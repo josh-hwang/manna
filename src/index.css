@@ -78,3 +78,10 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .preview, .world .swatch { height: 120px; border-radius: 8px; background: #f3ece0; position: relative; overflow: hidden; }
 .world .swatch i { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; }
 .world .outfit b { overflow-wrap: anywhere; }
+/* ---- 2차 Task 3: 원형커피숍 커피 받기 시트 (아래에서 올라오는 카드) ---- */
+.world .modal.sheet { align-items: flex-end; padding: 0; }
+.world .modal.sheet .card { max-width: 480px; border-radius: 18px 18px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: #fffaf2; }
+.world .drinks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.world .drink { display: flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 14px 12px; background: #f6efe2; color: #2a1f1a; font-family: inherit; font-size: 15px; cursor: pointer; }
+.world .drink span { font-size: 22px; }
+.world .drink.on { outline: 2px solid #6b4a2e; background: #e9d6b4; }

@@ -13,6 +13,9 @@ import { placeLabel } from './place'
 import LobbyHall from './rooms/lobby/LobbyHall'
 import { WEST_H, constrainLobbyCamera } from './rooms/lobby/layout'
 import Cafe from './rooms/cafe/Cafe'
+import { CEIL as CAFE_CEIL, constrainCafeCamera } from './rooms/cafe/layout'
+import CoffeeMenu from '../cafe/CoffeeMenu'
+import { CAFE_SPOTS } from '../cafe/spots'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
 import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
 import { usePeers } from '../net/presence'
@@ -91,7 +94,13 @@ const ROOMS: Record<RoomId, RoomView> = {
     constrainCamera: constrainSarangCamera,
     SeatExtra: SanctuarySeatExtra,
   },
-  cafe: { ceiling: 6, Scene: Cafe, spots: [] },
+  cafe: {
+    ceiling: CAFE_CEIL.out,
+    Scene: Cafe,
+    // QT·양육 테이블 spot 은 Task 5·6
+    spots: CAFE_SPOTS,
+    constrainCamera: constrainCafeCamera,
+  },
 }
 
 /** 3D 교회: 지금 방 + 내 캐릭터 + 조작 UI */
@@ -151,6 +160,7 @@ export default function World() {
           <SermonPicker />
         </>
       )}
+      {room === 'cafe' && <CoffeeMenu />}
       {seated ? (
         <SeatBar>{view.SeatExtra && <view.SeatExtra />}</SeatBar>
       ) : (

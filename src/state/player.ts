@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { DrinkId } from '../cafe/drinks'
 import { CHURCH, type RoomId } from '../config/church'
 import { slide } from '../world/movement'
 
@@ -14,6 +15,9 @@ interface PlayerState {
   pose: Pose
   /** pose !== 'stand' (기존 호출부 호환용으로 함께 저장) */
   seated: boolean
+  /** 원형커피숍에서 받은 음료 (손에 든 컵). 다른 방으로 가면 null, 서버에 저장하지 않는다 */
+  drink: DrinkId | null
+  setDrink(d: DrinkId | null): void
   setTarget(p: [number, number] | null): void
   moveBy(dx: number, dz: number): void
   changeRoom(to: RoomId): void
@@ -33,6 +37,11 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   target: null,
   pose: 'stand',
   seated: false,
+  drink: null,
+
+  setDrink(d) {
+    set({ drink: d })
+  },
 
   setTarget(p) {
     set({ target: p })
@@ -49,7 +58,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const from = get().room
     const dest = CHURCH.rooms[to]
     const at = dest.arrivals?.[from] ?? dest.spawn
-    set({ room: to, pos: [at[0], at[1]], facing: Math.PI, target: null, pose: 'stand', seated: false })
+    set({ room: to, pos: [at[0], at[1]], facing: dest.arriveFacing ?? Math.PI, target: null, pose: 'stand', seated: false, drink: null })
   },
 
   sit() {

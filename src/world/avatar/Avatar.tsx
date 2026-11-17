@@ -1,8 +1,10 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
+import type { DrinkId } from '../../cafe/drinks'
 import { useProfile } from '../../state/profile'
 import { blockyCharacter, disposeCharacter, kneelPose, walkPose, type AvatarLook } from './blocky'
+import { holdArm, holdCup } from './cup'
 
 export type { AvatarLook } from './blocky'
 export { defaultLook } from './blocky'
@@ -31,10 +33,12 @@ export interface AvatarProps {
   isMe?: boolean
   /** 기도실 방석 위 무릎 꿇기 자세 */
   kneeling?: boolean
+  /** 원형커피숍에서 받은 음료 → 오른손에 컵 */
+  drink?: DrinkId | null
 }
 
 /** 블록 캐릭터 하나 (레퍼런스 player 그룹: 캐릭터 + 내 것은 발밑 금색 링) */
-export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling }: AvatarProps) {
+export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, drink }: AvatarProps) {
   const outfit = useProfile((s) => s.outfits.find((o) => o.id === outfitId))
   const body = outfit?.body_color ?? FALLBACK.body
   const accent = outfit?.accent_color ?? FALLBACK.accent
@@ -48,7 +52,11 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
   const anim = useRef({ walkT: 0, amt: 0 })
   useEffect(() => {
     kneelPose(ch, !!kneeling)
-  }, [ch, kneeling])
+    if (drink && !kneeling) holdArm(ch)
+  }, [ch, kneeling, drink])
+  useEffect(() => {
+    holdCup(ch, drink ?? null)
+  }, [ch, drink])
 
   useFrame((_, delta) => {
     if (kneeling) return
@@ -58,6 +66,7 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
     a.amt = walking ? 1 : 0
     ch.userData.body.position.y = walking ? Math.abs(Math.sin(a.walkT)) * 0.03 : 0
     walkPose(ch, a.walkT * 0.55, a.amt)
+    if (drink) holdArm(ch) // 컵 든 팔은 흔들지 않는다
   })
 
   return (

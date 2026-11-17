@@ -76,6 +76,19 @@ export const PALETTE = {
   tvTealDeep: '#1f3a44',
   /** TV 글씨 */
   tvText: '#ffffff',
+  // ---- B1 원형커피숍 ----
+  /** 화강암 원기둥·도서관 둥근 벽 (회색에 베이지를 섞은 톤) */
+  graniteLight: '#bdb4a7',
+  /** 노란 원목 의자 */
+  honey: '#d7a957',
+  /** 양육 테이블 상판 (QT 하얀 테이블과 구분) */
+  mentorTop: '#f3e3c2',
+  /** 선교 포스터 띠 */
+  maroon: '#7a2e3a',
+  /** 카운터 위 검은 띠·TV 가림판 */
+  soffit: '#2e2925',
+  /** 커피 머신 */
+  espresso: '#3a3632',
 } as const
 
 /** three 재질용 숫자 색 */

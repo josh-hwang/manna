@@ -13,3 +13,8 @@ export function followCamera(px: number, pz: number, yaw: number, pitch: number,
     z: pz + Math.cos(yaw) * dist * cp,
   }
 }
+
+/** 방에 들어올 때 카메라 yaw: 내가 보는 방향(facing)의 등 뒤. facing π(북쪽)이면 0 */
+export function arrivalYaw(facing: number): number {
+  return facing - Math.PI
+}

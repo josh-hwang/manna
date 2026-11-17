@@ -1,3 +1,4 @@
+import { CAFE_OBSTACLES } from '../world/rooms/cafe/layout'
 import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 
@@ -20,6 +21,8 @@ export interface Room {
   doors: { to: RoomId; at: [number, number] }[]
   /** 다른 방에서 넘어올 때 도착 지점 (없으면 spawn) */
   arrivals?: Partial<Record<RoomId, [number, number]>>
+  /** 들어왔을 때(spawn·arrivals) 보는 방향 (y축 라디안, 없으면 π = 북쪽). 3인칭 카메라도 그 등 뒤에서 시작 */
+  arriveFacing?: number
   obstacles?: Box[]
 }
 
@@ -63,6 +66,11 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       spawn: [6.5, -9.5],
       // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
       doors: [{ to: 'lobby', at: [7.9, -11.5] }],
+      arrivals: { lobby: [6.5, -9.5] },
+      // 계단에서 내려오면 원 가운데(테이블·카운터 쪽)를 본다
+      arriveFacing: Math.atan2(-6.5, 9.5),
+      // 둥근 카운터·테이블·둘레 기둥 등 (배치는 rooms/cafe/layout.ts)
+      obstacles: CAFE_OBSTACLES,
     },
   },
 }

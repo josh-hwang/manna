@@ -13,7 +13,7 @@ import { usePlayer } from '../state/player'
 import { anyModalOpen, useUi } from '../state/ui'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
 import { isTypingTarget, keyOf, type KeyAction } from './keys'
-import { followCamera } from './camera'
+import { arrivalYaw, followCamera } from './camera'
 import { WALK_SPEED, doorAt, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
@@ -242,6 +242,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   const [walking, setWalking] = useState(false)
   const seated = usePlayer((s) => s.seated)
   const kneeling = usePlayer((s) => s.pose === 'kneel')
+  const drink = usePlayer((s) => s.drink)
   const camera = useThree((s) => s.camera)
   const spotsRef = useRef(spots)
   spotsRef.current = spots
@@ -284,7 +285,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       if (roomChanged) {
         c.room = s.room
         c.armed = false
-        input.yaw = 0
+        input.yaw = arrivalYaw(s.facing) // 들어올 때 내 등 뒤에서 (방마다 arriveFacing)
         input.pitch = 0.25
       }
     }
@@ -427,6 +428,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           badges={badges}
           isMe
           kneeling={kneeling}
+          drink={drink}
         />}
       </group>
       <mesh ref={marker} rotation-x={-Math.PI / 2} visible={false}>

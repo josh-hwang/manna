@@ -8,7 +8,7 @@ import { canvasTex as tex } from '../tex'
 import { SANS, SERIF } from '../sarang/textures'
 
 /** 결정적 난수 (같은 무늬가 매번 같게) */
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed >>> 0
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0
@@ -19,7 +19,7 @@ function rng(seed: number) {
 /** 바닥 한 장 = 1.6m (0.8m 돌 4장, 모서리마다 고동 마름모 1/4 → 이어 붙이면 1.6m 격자 마름모) */
 export const FLOOR_TILE_M = 1.6
 
-function speckle(g: CanvasRenderingContext2D, W: number, H: number, n: number, seed: number) {
+export function speckle(g: CanvasRenderingContext2D, W: number, H: number, n: number, seed: number) {
   const r = rng(seed)
   const cols = ['120,108,92', '255,252,246', '150,138,120', '90,80,70', '235,226,210']
   for (let i = 0; i < n; i++) {
@@ -29,7 +29,7 @@ function speckle(g: CanvasRenderingContext2D, W: number, H: number, n: number, s
   }
 }
 
-function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, weight: number, size: number, family: string) {
+export function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, weight: number, size: number, family: string) {
   let s = size
   g.font = `${weight} ${s}px ${family}`
   while (g.measureText(text).width > maxW && s > 10) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH } from '../config/church'
-import { CAM_DIST, followCamera } from './camera'
+import { CAM_DIST, arrivalYaw, followCamera } from './camera'
 import { constrainSarangCamera } from './rooms/sarang/layout'
 
 const hall = CHURCH.rooms.sanctuary
@@ -28,5 +28,15 @@ describe('followCamera (레퍼런스 3인칭 카메라 공식)', () => {
     constrainSarangCamera(c, px, pz)
     expect(flat(c, px, pz)).toBeGreaterThanOrEqual(4.5)
     expect(c.z).toBeGreaterThan(pz) // 카메라가 뒤(+z)에 있으니 -z(강단)를 본다
+  })
+})
+
+describe('arrivalYaw', () => {
+  it('들어올 때 카메라는 내 등 뒤: 북쪽(π)을 보면 yaw 0, 그 밖에는 facing - π', () => {
+    expect(arrivalYaw(Math.PI)).toBeCloseTo(0)
+    const f = -0.6
+    const c = followCamera(0, 0, arrivalYaw(f), 0)
+    // 카메라 → 나 방향이 내가 보는 방향과 같다
+    expect(Math.atan2(-c.x, -c.z)).toBeCloseTo(f)
   })
 })

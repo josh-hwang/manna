@@ -91,7 +91,12 @@ function QtSheet({ preview }: { preview: boolean }) {
         {view.status === 'loading' && <div className="sub">말씀을 불러오는 중…</div>}
         {view.status === 'error' && (
           <div className="sub">
-            본문을 불러오지 못했어요{view.passage ? ` (${passageRef(view.passage)})` : ''}. 잠시 후 다시 열어 주세요.
+            본문을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.
+            {view.retry && (
+              <div className="row">
+                <button className="btn s" onClick={view.retry}>다시 시도</button>
+              </div>
+            )}
           </div>
         )}
         {view.status === 'ready' && (

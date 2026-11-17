@@ -16,7 +16,7 @@ it('불러오기 실패 시 다시 시도 버튼이 load를 다시 부른다', a
   useProfile.setState({ profile: null })
   boot.mockRejectedValueOnce(new Error('잠시 후 다시 시도해 주세요'))
   boot.mockImplementationOnce(async () => {
-    useProfile.setState({ profile: { id: 'u', nickname: '나', talents: 0, lifetime_talents: 0, attendance_count: 0, prayer_count: 0, equipped_outfit: 'basic' } })
+    useProfile.setState({ profile: { id: 'u', nickname: '나', talents: 0, lifetime_talents: 0, attendance_count: 0, prayer_count: 0, qt_count: 0, equipped_outfit: 'basic' } })
   })
   render(<App />)
   await screen.findByText('잠시 후 다시 시도해 주세요')

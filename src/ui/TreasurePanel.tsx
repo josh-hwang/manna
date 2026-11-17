@@ -1,5 +1,5 @@
 /** 하늘 보물창고: 상급 단계 + 진행 바, 예배왕/기도왕 칭호 메달 */
-import { heavenStage, prayerTitle, worshipTitle, type Tier } from '../rewards/rewards'
+import { heavenStage, prayerTitle, qtTitle, worshipTitle, type Tier } from '../rewards/rewards'
 import { useProfile } from '../state/profile'
 import { useModalClose } from './useModalClose'
 
@@ -34,6 +34,7 @@ export default function TreasurePanel({ onClose }: { onClose: () => void }) {
         <div className="medals">
           <Medal icon="👑" name="예배왕" tier={worshipTitle(profile.attendance_count)} count={profile.attendance_count} unit="출석" />
           <Medal icon="🙏" name="기도왕" tier={prayerTitle(profile.prayer_count)} count={profile.prayer_count} unit="기도" />
+          <Medal icon="📖" name="QT왕" tier={qtTitle(profile.qt_count)} count={profile.qt_count} unit="QT" />
         </div>
         <div className="row">
           <button className="btn s" onClick={onClose}>닫기</button>

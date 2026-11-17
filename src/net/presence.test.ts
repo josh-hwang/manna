@@ -156,6 +156,10 @@ describe('sanitizePeer (I4)', () => {
     expect(sanitizePeer(raw({ nickname: '가나다라마바사아자차카타파하' }), known, outfits)!.nickname).toBe('가나다라마바사아자차카타')
     expect(sanitizePeer(raw({ nickname: 42 }), known, outfits)!.nickname).toBe('')
   })
+  it('keeps 📖 after 👑🙏', () => {
+    expect(sanitizePeer(raw({ badges: '📖👑💀🙏' }), known, outfits)!.badges).toBe('👑🙏📖')
+    expect(sanitizePeer(raw({ badges: '📖' }), known, outfits)!.badges).toBe('📖')
+  })
   it('keeps only 👑 and 🙏 badges', () => {
     expect(sanitizePeer(raw({ badges: '👑<b>x</b>🙏💀' }), known, outfits)!.badges).toBe('👑🙏')
     expect(sanitizePeer(raw({ badges: '🙏🙏🙏👑' }), known, outfits)!.badges).toBe('👑🙏')

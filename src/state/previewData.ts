@@ -16,6 +16,7 @@ export const PREVIEW_PROFILE: Profile = {
   lifetime_talents: 0,
   attendance_count: 0,
   prayer_count: 0,
+  qt_count: 0,
   equipped_outfit: 'basic',
 }
 

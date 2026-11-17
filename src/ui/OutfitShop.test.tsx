@@ -72,6 +72,14 @@ it('badgesFor: 👑 출석 10+, 🙏 기도 30+', () => {
   expect(badgesFor({ ...p, attendance_count: 50, prayer_count: 150 })).toBe('👑🙏')
 })
 
+it('badgesFor: 📖 QT 30+, 👑🙏📖 순서', () => {
+  const p = { ...PREVIEW_PROFILE }
+  expect(badgesFor({ ...p, qt_count: 29 })).toBe('')
+  expect(badgesFor({ ...p, qt_count: 30 })).toBe('📖')
+  expect(badgesFor({ ...p, prayer_count: 30, qt_count: 300 })).toBe('🙏📖')
+  expect(badgesFor({ ...p, attendance_count: 10, prayer_count: 30, qt_count: 30 })).toBe('👑🙏📖')
+})
+
 it('보물창고: 단계·진행·메달·횟수', () => {
   useProfile.setState({
     profile: { ...PREVIEW_PROFILE, lifetime_talents: 250, attendance_count: 50, prayer_count: 5 },
@@ -82,6 +90,14 @@ it('보물창고: 단계·진행·메달·횟수', () => {
   expect(screen.getByText('은')).toBeTruthy()
   expect(container.textContent).toContain('출석 50')
   expect(container.textContent).toContain('기도 5')
+})
+
+it('보물창고: QT왕 메달·횟수', () => {
+  useProfile.setState({ profile: { ...PREVIEW_PROFILE, qt_count: 150 } })
+  const { container } = render(<TreasurePanel onClose={() => {}} />)
+  expect(container.textContent).toContain('QT왕')
+  expect(container.textContent).toContain('QT 150')
+  expect(screen.getByText('은')).toBeTruthy()
 })
 
 it('3D 미리보기는 선택과 상관없이 카드 밖에 딱 하나', () => {

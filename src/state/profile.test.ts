@@ -9,11 +9,11 @@ vi.mock('../lib/supabase', () => ({
 }))
 
 import { supabase } from '../lib/supabase'
-import { useProfile, validateNickname } from './profile'
+import { ERRORS, toMessage, useProfile, validateNickname } from './profile'
 
 const base = {
   id: 'u1', nickname: '만나', talents: 5, lifetime_talents: 5,
-  attendance_count: 0, prayer_count: 0, equipped_outfit: 'basic',
+  attendance_count: 0, prayer_count: 0, qt_count: 0, equipped_outfit: 'basic',
 }
 const rpc = supabase.rpc as unknown as ReturnType<typeof vi.fn>
 
@@ -52,6 +52,16 @@ describe('applyRpc', () => {
     ['not_authenticated', '다시 접속해 주세요'],
     ['unknown_outfit', '없는 의복이에요'],
     ['not_live', '지금은 실시간 예배 시간이 아니에요'],
+    ['empty_note', '묵상 한 줄을 적어 주세요'],
+    ['already_done', '오늘 QT는 이미 마쳤어요'],
+    ['not_mentor', '양육자로 등록된 분만 열 수 있어요'],
+    ['already_open', '이미 다른 테이블을 열었어요'],
+    ['table_busy', '다른 양육자가 쓰고 있는 테이블이에요'],
+    ['invalid_code', '코드가 맞지 않아요'],
+    ['too_many_attempts', '잠시 후 다시 시도해 주세요 (10분)'],
+    ['own_table', '내가 연 테이블이에요'],
+    ['table_full', '이미 다른 분이 앉아 있어요'],
+    ['no_session', '양육 중일 때만 저장할 수 있어요'],
     ['weird', '잠시 후 다시 시도해 주세요'],
   ])('maps %s', async (code, msg) => {
     rpc.mockResolvedValue({ data: null, error: { message: code } })
@@ -164,5 +174,17 @@ describe('setNickname', () => {
   it('rejects invalid nickname without calling update', async () => {
     await expect(useProfile.getState().setNickname('a')).rejects.toThrow(validateNickname('a')!)
     expect(from).not.toHaveBeenCalled()
+  })
+})
+
+describe('error codes', () => {
+  it('no code is a substring of another (first-match mapping stays unambiguous)', () => {
+    const codes = Object.keys(ERRORS)
+    for (const a of codes) for (const b of codes) if (a !== b) expect(a.includes(b), `${a} ⊃ ${b}`).toBe(false)
+  })
+  it('toMessage maps a Postgres-style message and falls back', () => {
+    expect(toMessage({ message: 'too_many_attempts' })).toBe('잠시 후 다시 시도해 주세요 (10분)')
+    expect(toMessage({ message: 'P0001: own_table' })).toBe('내가 연 테이블이에요')
+    expect(toMessage(null)).toBe('잠시 후 다시 시도해 주세요')
   })
 })

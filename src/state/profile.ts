@@ -8,6 +8,7 @@ export interface Profile {
   lifetime_talents: number
   attendance_count: number
   prayer_count: number
+  qt_count: number
   equipped_outfit: string
 }
 
@@ -38,10 +39,23 @@ export const ERRORS: Record<string, string> = {
   not_authenticated: '다시 접속해 주세요',
   unknown_outfit: '없는 의복이에요',
   not_live: '지금은 실시간 예배 시간이 아니에요',
+  empty_note: '묵상 한 줄을 적어 주세요',
+  already_done: '오늘 QT는 이미 마쳤어요',
+  not_mentor: '양육자로 등록된 분만 열 수 있어요',
+  already_open: '이미 다른 테이블을 열었어요',
+  table_busy: '다른 양육자가 쓰고 있는 테이블이에요',
+  // 서버는 틀린 코드를 예외가 아니라 결과로 알린다(실패 기록이 롤백되지 않게):
+  // redeem_mentor_code → false, join_mentoring → 빈 결과. 그때 이 문구를 쓴다.
+  invalid_code: '코드가 맞지 않아요',
+  too_many_attempts: '잠시 후 다시 시도해 주세요 (10분)',
+  own_table: '내가 연 테이블이에요',
+  table_full: '이미 다른 분이 앉아 있어요',
+  no_session: '양육 중일 때만 저장할 수 있어요',
 }
 const FALLBACK = '잠시 후 다시 시도해 주세요'
 
-function toMessage(err: { message?: string } | null | undefined): string {
+/** 서버 오류 코드 → 한국어 문구 (프로필을 돌려주지 않는 RPC에서도 쓴다) */
+export function toMessage(err: { message?: string } | null | undefined): string {
   const text = err?.message ?? ''
   for (const code of Object.keys(ERRORS)) {
     if (text.includes(code)) return ERRORS[code]

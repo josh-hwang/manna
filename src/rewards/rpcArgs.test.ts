@@ -8,7 +8,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
-const SQL = readFileSync(join(ROOT, 'supabase/migrations/20261113000000_init.sql'), 'utf8')
+const MIGRATIONS = join(ROOT, 'supabase/migrations')
+const SQL = readdirSync(MIGRATIONS)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => readFileSync(join(MIGRATIONS, f), 'utf8'))
+  .join('\n')
 
 /** create function public.name(p_a text, p_b int) → { name: ['p_a','p_b'] } */
 function sqlSignatures(sql: string): Record<string, string[]> {
@@ -41,13 +46,21 @@ describe('applyRpc 인자 ↔ SQL 시그니처', () => {
     .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/applyRpc\((?!name)[^)]*\)/g)].map((m) => m[0].replace(/\s+/g, ' ')))
     .filter((c) => !c.startsWith('applyRpc(name'))
 
-  it('마이그레이션에서 RPC 5개를 읽는다', () => {
+  it('모든 마이그레이션 파일에서 RPC를 읽는다', () => {
     expect(sigs).toMatchObject({
       enter_service: ['p_video_id'],
       claim_attendance: ['p_video_id'],
       complete_prayer: [],
       buy_outfit: ['p_outfit_id'],
       equip_outfit: ['p_outfit_id'],
+      complete_qt: ['p_note'],
+      redeem_mentor_code: ['p_code'],
+      open_mentoring: ['p_table'],
+      join_mentoring: ['p_code'],
+      mentoring_heartbeat: [],
+      leave_mentoring: [],
+      is_mentoring_member: ['p_topic'],
+      save_mentoring_note: ['p_lesson', 'p_next', 'p_prayer'],
     })
   })
 

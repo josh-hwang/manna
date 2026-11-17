@@ -1,11 +1,16 @@
 import { PGlite } from '@electric-sql/pglite'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const MIGRATION = fileURLToPath(
-  new URL('../migrations/20261113000000_init.sql', import.meta.url),
-)
+const MIGRATIONS_DIR = fileURLToPath(new URL('../migrations', import.meta.url))
+
+/** Every migration file, applied in name (timestamp) order like the Supabase CLI. */
+export const MIGRATIONS = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => join(MIGRATIONS_DIR, f))
 
 // Minimal stand-in for what Supabase provides before user migrations run.
 // Not part of the migration: real Supabase already has these.
@@ -25,12 +30,30 @@ const SUPABASE_STUB = `
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
   alter default privileges in schema public grant all on functions to anon, authenticated;
+
+  -- Supabase Realtime: private broadcast channels are authorised by RLS on
+  -- realtime.messages, with realtime.topic() returning the channel topic.
+  create schema realtime;
+  create table realtime.messages (
+    id bigserial primary key,
+    topic text not null,
+    extension text not null,
+    payload jsonb,
+    inserted_at timestamptz default now()
+  );
+  create function realtime.topic() returns text language sql stable as $$
+    select current_setting('realtime.topic', true)
+  $$;
+  grant usage on schema realtime to authenticated;
+  grant select, insert on realtime.messages to authenticated;
+  grant usage on sequence realtime.messages_id_seq to authenticated;
+  grant execute on function realtime.topic() to authenticated;
 `
 
 export async function createDb(): Promise<PGlite> {
   const db = new PGlite()
   await db.exec(SUPABASE_STUB)
-  await db.exec(readFileSync(MIGRATION, 'utf8'))
+  for (const file of MIGRATIONS) await db.exec(readFileSync(file, 'utf8'))
   return db
 }
 
@@ -58,6 +81,7 @@ export interface Profile {
   lifetime_talents: number
   attendance_count: number
   prayer_count: number
+  qt_count: number
   equipped_outfit: string
 }
 

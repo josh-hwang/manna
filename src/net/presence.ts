@@ -27,14 +27,14 @@ export const HEARTBEAT_MS = 5000
 export const GHOST_MS = 15000
 export const NICK_MAX = 12
 const POSES = ['stand', 'sit', 'kneel'] as const
-const BADGES = ['👑', '🙏']
+const BADGES = ['👑', '🙏', '📖']
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /**
  * 받은 presence/move 페이로드를 믿지 않고 정리한다. 버릴 메시지면 null.
  * - id: 이미 presence로 본 키만 / pos·facing: 유한한 숫자만
- * - nickname 12자 자르기 / badges 👑·🙏만 / outfitId 카탈로그에 없으면 basic
+ * - nickname 12자 자르기 / badges 👑·🙏·📖만 / outfitId 카탈로그에 없으면 basic
  */
 export function sanitizePeer(raw: unknown, knownIds: ReadonlySet<string>, outfitIds: readonly string[]): PeerState | null {
   if (!raw || typeof raw !== 'object') return null

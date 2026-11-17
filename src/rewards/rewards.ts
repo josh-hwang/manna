@@ -25,6 +25,11 @@ export function prayerTitle(prayers: number): Tier {
   return tierFor(prayers, 30, 150, 300);
 }
 
+/** QT왕 칭호: QT 30 / 150 / 300 */
+export function qtTitle(qts: number): Tier {
+  return tierFor(qts, 30, 150, 300);
+}
+
 const HEAVEN_STAGES: { stage: HeavenStageName; from: number }[] = [
   { stage: '씨앗', from: 0 },
   { stage: '새싹', from: 100 },

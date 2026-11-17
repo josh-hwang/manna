@@ -253,6 +253,43 @@ describe('mentoring sessions', () => {
     await expect(join(mentee, a.code)).rejects.toThrow('too_many_attempts')
   })
 
+  it('global cap: 30 failed table codes from 6 users → a 7th user is too_many_attempts until 10 min pass', async () => {
+    const a = await open(mentor, 1)
+    const wrong = a.code === '0000' ? '0001' : '0000'
+    const users = await Promise.all(Array.from({ length: 6 }, () => newUser(db)))
+    for (const u of users) for (let i = 0; i < 5; i++) expect(await join(u, wrong)).toEqual([])
+    const seventh = await newUser(db)
+    await expect(join(seventh, a.code)).rejects.toThrow('too_many_attempts')
+    await db.query(`update public.code_attempts set at = now() - interval '11 minutes'`)
+    expect(await join(seventh, a.code)).toEqual([{ session_id: a.session_id, table_no: 1 }])
+  })
+
+  it('global cap ignores mentor invite code failures', async () => {
+    const a = await open(mentor, 1)
+    const users = await Promise.all(Array.from({ length: 6 }, () => newUser(db)))
+    for (const u of users) for (let i = 0; i < 5; i++) expect(await redeem(u, `NOPE${i}`)).toBe(false)
+    const kinds = await db.query<{ kind: string }>('select distinct kind from public.code_attempts')
+    expect(kinds.rows).toEqual([{ kind: 'invite' }])
+    expect(await join(mentee, a.code)).toHaveLength(1)
+  })
+
+  it('a mentor with a live table cannot join another as mentee: own_table', async () => {
+    await open(mentor, 1)
+    const b = await open(mentor2, 2)
+    await expect(join(mentor, b.code)).rejects.toThrow('own_table')
+    expect((await db.query('select mentee_id from public.mentoring_sessions where id = $1', [b.session_id])).rows).toEqual([
+      { mentee_id: null },
+    ])
+  })
+
+  it('a seated mentee cannot open a table: already_open; after leaving they can', async () => {
+    const a = await open(mentor, 1)
+    await join(mentor2, a.code)
+    await expect(open(mentor2, 2)).rejects.toThrow('already_open')
+    await leave(mentor2)
+    expect((await open(mentor2, 2)).code).toMatch(/^\d{4}$/)
+  })
+
   it('leave: mentee leaving frees the seat; mentor leaving ends the session', async () => {
     const a = await open(mentor, 1)
     await join(mentee, a.code)
@@ -376,5 +413,15 @@ describe('grants', () => {
          and has_function_privilege('authenticated', p.oid, 'execute')`,
     )
     expect(all.rows[0].n).toBe(8)
+  })
+
+  it('internal helper check_code_attempts is executable by neither anon nor authenticated', async () => {
+    const res = await db.query<{ anon: boolean; auth: boolean }>(
+      `select has_function_privilege('anon', 'public.check_code_attempts(uuid)', 'execute') as anon,
+              has_function_privilege('authenticated', 'public.check_code_attempts(uuid)', 'execute') as auth`,
+    )
+    expect(res.rows).toEqual([{ anon: false, auth: false }])
+    const uid = await newUser(db)
+    await expect(rows(uid, 'select public.check_code_attempts($1)', [uid])).rejects.toThrow(/permission denied/)
   })
 })

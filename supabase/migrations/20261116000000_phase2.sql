@@ -41,12 +41,15 @@ create table public.mentor_invites (
 );
 
 -- Failed code attempts (mentor invite codes and table codes alike).
--- Only failures are recorded; successes never reset the count.
+-- Only failures are recorded; successes never reset the count. `kind` keeps
+-- table-code failures apart for the global cap in join_mentoring.
 create table public.code_attempts (
   user_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null check (kind in ('invite', 'table')),
   at timestamptz not null default now()
 );
 create index code_attempts_user_at_idx on public.code_attempts (user_id, at);
+create index code_attempts_kind_at_idx on public.code_attempts (kind, at);
 
 -- A session is live while heartbeat_at >= now() - 2 minutes. Expired rows are
 -- ignored everywhere and swept by open_mentoring.
@@ -163,7 +166,7 @@ $$;
 -- ---------------------------------------------------------------------------
 
 -- Locks the caller's profile row (serializing their attempts) and raises
--- too_many_attempts after 5 failures within 10 minutes.
+-- too_many_attempts after 5 failures (either kind) within 10 minutes.
 create function public.check_code_attempts(p_uid uuid)
 returns void
 language plpgsql
@@ -203,7 +206,7 @@ begin
   select * into v_invite from public.mentor_invites where code = p_code for update;
 
   if not found or v_invite.used_by is not null then
-    insert into public.code_attempts (user_id) values (v_uid);
+    insert into public.code_attempts (user_id, kind) values (v_uid, 'invite');
     return false; -- invalid_code (see note above)
   end if;
 
@@ -247,6 +250,11 @@ begin
 
   delete from public.mentoring_sessions s
   where s.heartbeat_at < now() - interval '2 minutes';
+
+  -- One session per person: a seated mentee can't also open a table.
+  if exists (select 1 from public.mentoring_sessions s where s.mentee_id = v_uid) then
+    raise exception 'already_open';
+  end if;
 
   select * into v_mine from public.mentoring_sessions s where s.mentor_id = v_uid;
   if found then
@@ -295,11 +303,29 @@ begin
   perform public.check_code_attempts(v_uid);
   perform pg_advisory_xact_lock(hashtext('public.mentoring_sessions'));
 
+  -- Global cap: table codes have only 10,000 values and fresh anonymous
+  -- accounts bypass the per-user limit, so 30 failed table codes across
+  -- everyone in 10 minutes closes joining for all until the window passes.
+  if (
+    select count(*) from public.code_attempts a
+    where a.kind = 'table' and a.at > now() - interval '10 minutes'
+  ) >= 30 then
+    raise exception 'too_many_attempts';
+  end if;
+
+  -- One session per person: a mentor with a live table can't also join one.
+  if exists (
+    select 1 from public.mentoring_sessions s
+    where s.mentor_id = v_uid and s.heartbeat_at >= now() - interval '2 minutes'
+  ) then
+    raise exception 'own_table';
+  end if;
+
   select * into v_session from public.mentoring_sessions s
   where s.code = p_code and s.heartbeat_at >= now() - interval '2 minutes';
 
   if not found then
-    insert into public.code_attempts (user_id) values (v_uid);
+    insert into public.code_attempts (user_id, kind) values (v_uid, 'table');
     return; -- no row = invalid_code (see note above)
   end if;
 

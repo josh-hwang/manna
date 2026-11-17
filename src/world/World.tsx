@@ -16,6 +16,8 @@ import Cafe from './rooms/cafe/Cafe'
 import { CEIL as CAFE_CEIL, constrainCafeCamera } from './rooms/cafe/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import { CAFE_SPOTS } from '../cafe/spots'
+import QtPanel, { useQtPanel } from '../qt/QtPanel'
+import { QT_SPOTS } from '../qt/spots'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
 import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
 import { usePeers } from '../net/presence'
@@ -45,6 +47,12 @@ interface RoomView {
 function SanctuarySeatExtra() {
   const kneeling = usePlayer((s) => s.pose === 'kneel')
   return kneeling ? <PrayerTimer /> : <SarangSeatExtra />
+}
+
+/** 커피숍 하단 바: QT 중이면 패널 다시 열기 */
+function CafeSeatExtra() {
+  const qt = usePlayer((s) => s.qt)
+  return qt ? <button onClick={() => useQtPanel.getState().show()}>📖 QT</button> : <></>
 }
 
 const myId = () => useProfile.getState().profile?.id ?? ''
@@ -97,9 +105,10 @@ const ROOMS: Record<RoomId, RoomView> = {
   cafe: {
     ceiling: CAFE_CEIL.out,
     Scene: Cafe,
-    // QT·양육 테이블 spot 은 Task 5·6
-    spots: CAFE_SPOTS,
+    // 양육 테이블 spot 은 Task 6
+    spots: [...CAFE_SPOTS, ...QT_SPOTS],
     constrainCamera: constrainCafeCamera,
+    SeatExtra: CafeSeatExtra,
   },
 }
 
@@ -109,6 +118,7 @@ export default function World() {
   const room = usePlayer((s) => s.room)
   const seated = usePlayer((s) => s.seated)
   const pose = usePlayer((s) => s.pose)
+  const qt = usePlayer((s) => s.qt)
   const paused = useUi((s) => s.modals > 0)
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
@@ -117,7 +127,7 @@ export default function World() {
     () => (view.seatedCamera && pose === 'sit' ? view.seatedCamera(seatFor('sanctuary', profile.id)) : undefined),
     [view, profile.id, pose],
   )
-  const place = placeLabel(room, pose)
+  const place = placeLabel(room, pose, { qt })
   useKeyboard()
 
   return (
@@ -160,7 +170,12 @@ export default function World() {
           <SermonPicker />
         </>
       )}
-      {room === 'cafe' && <CoffeeMenu />}
+      {room === 'cafe' && (
+        <>
+          <CoffeeMenu />
+          <QtPanel />
+        </>
+      )}
       {seated ? (
         <SeatBar>{view.SeatExtra && <view.SeatExtra />}</SeatBar>
       ) : (

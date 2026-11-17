@@ -17,11 +17,14 @@ interface PlayerState {
   seated: boolean
   /** 원형커피숍에서 받은 음료 (손에 든 컵). 다른 방으로 가면 null, 서버에 저장하지 않는다 */
   drink: DrinkId | null
+  /** 원형커피숍 QT 테이블에 앉아 QT 중 (장소 라벨 'QT 중'). 일어나거나 방을 옮기면 false */
+  qt: boolean
   setDrink(d: DrinkId | null): void
   setTarget(p: [number, number] | null): void
   moveBy(dx: number, dz: number): void
   changeRoom(to: RoomId): void
-  sit(): void
+  /** qt: QT 테이블에 앉을 때 true */
+  sit(opts?: { qt?: boolean }): void
   kneel(): void
   stand(): void
 }
@@ -38,6 +41,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   pose: 'stand',
   seated: false,
   drink: null,
+  qt: false,
 
   setDrink(d) {
     set({ drink: d })
@@ -58,18 +62,18 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const from = get().room
     const dest = CHURCH.rooms[to]
     const at = dest.arrivals?.[from] ?? dest.spawn
-    set({ room: to, pos: [at[0], at[1]], facing: dest.arriveFacing ?? Math.PI, target: null, pose: 'stand', seated: false, drink: null })
+    set({ room: to, pos: [at[0], at[1]], facing: dest.arriveFacing ?? Math.PI, target: null, pose: 'stand', seated: false, drink: null, qt: false })
   },
 
-  sit() {
-    set({ pose: 'sit', seated: true, target: null })
+  sit(opts) {
+    set({ pose: 'sit', seated: true, target: null, qt: !!opts?.qt })
   },
 
   kneel() {
-    set({ pose: 'kneel', seated: true, target: null })
+    set({ pose: 'kneel', seated: true, target: null, qt: false })
   },
 
   stand() {
-    set({ pose: 'stand', seated: false })
+    set({ pose: 'stand', seated: false, qt: false })
   },
 }))

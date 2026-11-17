@@ -85,3 +85,15 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .drink { display: flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 14px 12px; background: #f6efe2; color: #2a1f1a; font-family: inherit; font-size: 15px; cursor: pointer; }
 .world .drink span { font-size: 22px; }
 .world .drink.on { outline: 2px solid #6b4a2e; background: #e9d6b4; }
+/* QT 패널 (시안 cafe-layout.html 2번): 본문은 Gowun Batang, 절 번호 작게 */
+.world .card.qt h2 { font-size: 19px; }
+.world .qt-verses { font-size: 16px; line-height: 1.75; background: #f6efe2; border-left-color: #c29a64; max-height: 38vh; max-height: 38dvh; overflow: auto; }
+.world .qt-verses .vn { font-family: system-ui, sans-serif; font-size: 10px; font-weight: 700; color: #a08c74; margin-right: 3px; }
+.world .qt-label { display: block; font-weight: 700; font-size: 14px; margin-top: 12px; }
+.world .qt-note { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; border: 1px solid #d8c8ae; border-radius: 10px; padding: 10px; font: inherit; font-size: 15px; resize: none; background: #fff; color: #2a1f1a; }
+.world .qt-note:focus { outline: 2px solid #c29a64; border-color: transparent; }
+.world .qt-count { text-align: right; font-size: 11px; color: #a08c74; margin-top: 2px; }
+.world .qt-done { display: block; width: 100%; margin-top: 6px; border-radius: 999px; background: #6b4a2e; }
+.world .qt-done:disabled { opacity: .5; cursor: default; }
+.world .qt-progress { text-align: center; color: #8a7660; font-size: 12px; margin-top: 6px; }
+.world .card.qt .row { margin-top: 10px; }

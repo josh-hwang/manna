@@ -37,6 +37,7 @@ const CALLS: Record<string, { names: string[]; keys: string[] }> = {
   "applyRpc('enter_service', { p_video_id: videoId })": { names: ['enter_service'], keys: ['p_video_id'] },
   "applyRpc('claim_attendance', { p_video_id: videoId })": { names: ['claim_attendance'], keys: ['p_video_id'] },
   "applyRpc('complete_prayer')": { names: ['complete_prayer'], keys: [] },
+  "applyRpc('complete_qt', { p_note })": { names: ['complete_qt'], keys: ['p_note'] },
   'applyRpc(rpc, { p_outfit_id: id })': { names: ['buy_outfit', 'equip_outfit'], keys: ['p_outfit_id'] },
 }
 

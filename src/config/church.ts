@@ -1,3 +1,4 @@
+import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 
 export type RoomId = 'lobby' | 'sanctuary' | 'cafe'
@@ -29,18 +30,19 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'lobby',
       name: '로비',
       floorLabel: '1F',
-      floor: { x: 0, z: 0, w: 12, d: 12 },
-      spawn: [0, 3],
+      // 1층 로비 (docs/reference/phase2/lobby-layout.html) — 배치는 rooms/lobby/layout.ts
+      floor: { x: 0, z: 0, w: 36, d: 28 },
+      spawn: [-8, 11], // 회전문 안쪽
       doors: [
-        { to: 'sanctuary', at: [0, -5] },
-        { to: 'cafe', at: [5, 0] },
+        // 북벽 사랑홀 나무 양문 3개 (어느 문이든 사랑홀 뒤쪽 출입구로)
+        { to: 'sanctuary', at: [-10, -13.2] },
+        { to: 'sanctuary', at: [0, -13.2] },
+        { to: 'sanctuary', at: [10, -13.2] },
+        // 동쪽 곡선 계단 → B1 원형커피숍
+        { to: 'cafe', at: [15.2, 2] },
       ],
-      arrivals: { sanctuary: [0, -3], cafe: [3, 0] },
-      obstacles: [
-        { x0: -4.6, x1: -2.6, z0: -1.2, z1: 0.2 }, // 안내 데스크
-        { x0: -5.4, x1: -4.6, z0: -5.4, z1: -4.6 }, // 화분
-        { x0: 4.6, x1: 5.4, z0: -5.4, z1: -4.6 }, // 화분
-      ],
+      arrivals: { sanctuary: [0, -10.2], cafe: [12.6, 2] },
+      obstacles: LOBBY_OBSTACLES,
     },
     sanctuary: {
       id: 'sanctuary',

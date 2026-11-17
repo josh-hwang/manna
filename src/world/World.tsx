@@ -10,7 +10,8 @@ import { defaultLook } from './avatar/blocky'
 import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
 import OtherPlayers from './OtherPlayers'
 import { placeLabel } from './place'
-import Lobby from './rooms/Lobby'
+import LobbyHall from './rooms/lobby/LobbyHall'
+import { constrainLobbyCamera } from './rooms/lobby/layout'
 import Cafe from './rooms/cafe/Cafe'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
 import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
@@ -46,7 +47,8 @@ function SanctuarySeatExtra() {
 const myId = () => useProfile.getState().profile?.id ?? ''
 
 const ROOMS: Record<RoomId, RoomView> = {
-  lobby: { ceiling: 5, Scene: Lobby, spots: [] },
+  // 천장 4.4 = 발코니 밑 기준. 복층(서쪽) 쪽은 constrainLobbyCamera 가 위치별로 9m까지 연다
+  lobby: { ceiling: 4.4, Scene: LobbyHall, spots: [], constrainCamera: constrainLobbyCamera },
   sanctuary: {
     ceiling: 17,
     Scene: SarangHall,

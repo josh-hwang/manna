@@ -1,7 +1,8 @@
+/** 방 공용 조각: 바닥·벽 껍데기(Shell), 벽 문(Door), 기본 조명(BaseLights). 1층 로비는 rooms/lobby/LobbyHall. */
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { CHURCH, type Rect } from '../../config/church'
-import { signTex, woodFloor } from './tex'
+import type { Rect } from '../../config/church'
+import { signTex } from './tex'
 
 /** 바닥·네 벽(아래 징두리 띠)·천장. 벽은 바닥 경계에 선다. */
 export function Shell({ floor, height, wall, base, ceiling, floorTex }: {
@@ -85,58 +86,5 @@ export function BaseLights({ hemi = 0.75, amb = 0.22, keyLight = 0.55 }: { hemi?
       <ambientLight args={[0xffe9cf, amb]} />
       <directionalLight args={[0xfff0d8, keyLight]} position={[0, 20, 20]} />
     </>
-  )
-}
-
-const HEIGHT = 5
-
-/** 로비: 따뜻한 조명의 단순한 홀 + 사랑홀(본당) 금색 문 + 원형커피숍 문 */
-export default function Lobby() {
-  const room = CHURCH.rooms.lobby
-  const floorTex = useMemo(() => woodFloor(['#d6b88d', '#dcc099', '#cfae80'], [6, 6]), [])
-  useEffect(() => () => floorTex.dispose(), [floorTex])
-  const { floor } = room
-  const [desk, ...planters] = room.obstacles ?? []
-  return (
-    <group>
-      <BaseLights hemi={0.55} amb={0.16} keyLight={0.4} />
-      {[[-3, 3], [3, 3], [0, -3]].map(([x, z], i) => (
-        <pointLight key={i} args={[0xffd9a8, 0.35, 12, 1.8]} position={[x, HEIGHT - 0.4, z]} />
-      ))}
-      <Shell floor={floor} height={HEIGHT} wall={0xdccbb0} base={0xb89a72} ceiling={0xebe6dd} floorTex={floorTex} />
-      {/* 천장 다운라이트 */}
-      {[-3, 0, 3].flatMap((x) => [-3, 0, 3].map((z) => (
-        <mesh key={`${x},${z}`} rotation-x={Math.PI / 2} position={[x, HEIGHT - 0.005, z]}>
-          <circleGeometry args={[0.12, 10]} />
-          <meshBasicMaterial color={0xfff4d6} />
-        </mesh>
-      )))}
-      <Door position={[0, floor.z - floor.d / 2]} ry={0} kind="gold" label="사랑홀" />
-      <Door position={[floor.x + floor.w / 2, 0]} ry={-Math.PI / 2} kind="wood" label="원형커피숍" />
-      {desk && (
-        <group position={[(desk.x0 + desk.x1) / 2, 0, (desk.z0 + desk.z1) / 2]}>
-          <mesh position-y={0.5}>
-            <boxGeometry args={[desk.x1 - desk.x0, 1, desk.z1 - desk.z0]} />
-            <meshStandardMaterial color={0xcfae80} roughness={0.6} />
-          </mesh>
-          <mesh position-y={1.03}>
-            <boxGeometry args={[desk.x1 - desk.x0 + 0.1, 0.06, desk.z1 - desk.z0 + 0.1]} />
-            <meshStandardMaterial color={0xe8dcc6} roughness={0.5} />
-          </mesh>
-        </group>
-      )}
-      {planters.map((p, i) => (
-        <group key={i} position={[(p.x0 + p.x1) / 2, 0, (p.z0 + p.z1) / 2]}>
-          <mesh position-y={0.3}>
-            <cylinderGeometry args={[0.32, 0.26, 0.6, 16]} />
-            <meshStandardMaterial color={0xa8652e} roughness={0.55} />
-          </mesh>
-          <mesh position-y={1.0}>
-            <sphereGeometry args={[0.45, 12, 10]} />
-            <meshStandardMaterial color={0x6f9a4e} roughness={0.8} />
-          </mesh>
-        </group>
-      ))}
-    </group>
   )
 }

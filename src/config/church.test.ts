@@ -31,9 +31,16 @@ test('장애물 0.3m 여유 안쪽도 막힌다', () => {
   expect(isWalkable(boxed, 1.2, 0)).toBe(false)
   expect(isWalkable(boxed, 1.4, 0)).toBe(true)
 })
-test('모든 방의 모든 문 좌표는 걸을 수 있다', () => {
+test('모든 방의 모든 문은 걸어서 닿을 수 있다 (문 반경 1m 안에 걸을 수 있는 지점)', () => {
+  // 벽에 붙은 문(로비 사랑홀 문 z=-13.2)은 벽 여유 1m 바깥이라 문 좌표 자체가 아니라 반경 1m 안을 본다
   for (const r of Object.values(CHURCH.rooms))
-    for (const d of r.doors) expect(isWalkable(r, ...d.at)).toBe(true)
+    for (const d of r.doors) {
+      let ok = false
+      for (let i = 0; i < 32 && !ok; i++)
+        for (const s of [0, 0.4, 0.8])
+          if (isWalkable(r, d.at[0] + Math.cos((i / 32) * Math.PI * 2) * s, d.at[1] + Math.sin((i / 32) * Math.PI * 2) * s)) ok = true
+      expect(ok, `${r.id} ${d.at}`).toBe(true)
+    }
 })
 test('spawn은 장애물과 겹치지 않는다', () => {
   for (const r of Object.values(CHURCH.rooms))

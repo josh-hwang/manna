@@ -1,46 +1,6 @@
-/** 방 공용 조각: 바닥·벽 껍데기(Shell), 벽 문(Door), 기본 조명(BaseLights). 1층 로비는 rooms/lobby/LobbyHall. */
+/** 방 공용 조각: 벽 문(Door), 기본 조명(BaseLights). 1층 로비는 rooms/lobby/LobbyHall. */
 import { useEffect, useMemo } from 'react'
-import * as THREE from 'three'
-import type { Rect } from '../../config/church'
 import { signTex } from './tex'
-
-/** 바닥·네 벽(아래 징두리 띠)·천장. 벽은 바닥 경계에 선다. */
-export function Shell({ floor, height, wall, base, ceiling, floorTex }: {
-  floor: Rect; height: number; wall: number; base: number; ceiling: number; floorTex: THREE.Texture
-}) {
-  const { x, z, w, d } = floor
-  const walls: [number, number, number, number][] = [
-    // [x, z, ry, length]
-    [x, z - d / 2, 0, w],
-    [x, z + d / 2, Math.PI, w],
-    [x - w / 2, z, Math.PI / 2, d],
-    [x + w / 2, z, -Math.PI / 2, d],
-  ]
-  return (
-    <group>
-      <mesh rotation-x={-Math.PI / 2} position={[x, 0, z]}>
-        <planeGeometry args={[w, d]} />
-        <meshStandardMaterial map={floorTex} roughness={0.75} />
-      </mesh>
-      <mesh rotation-x={Math.PI / 2} position={[x, height, z]}>
-        <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color={ceiling} roughness={0.9} />
-      </mesh>
-      {walls.map(([wx, wz, ry, len], i) => (
-        <group key={i} position={[wx, 0, wz]} rotation-y={ry}>
-          <mesh position-y={height / 2}>
-            <planeGeometry args={[len, height]} />
-            <meshStandardMaterial color={wall} roughness={0.85} />
-          </mesh>
-          <mesh position={[0, 0.55, 0.01]}>
-            <planeGeometry args={[len, 1.1]} />
-            <meshStandardMaterial color={base} roughness={0.7} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  )
-}
 
 /** 벽에 붙은 문 (로컬 +z가 방 안쪽). gold = 레퍼런스 뒤쪽 금색 문 */
 export function Door({ position, ry, kind, label }: {

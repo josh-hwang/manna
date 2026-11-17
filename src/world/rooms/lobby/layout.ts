@@ -50,8 +50,8 @@ export const MEDALLION = { x: -2, z: 0.5, r: 3.5 }
 
 /** 세로 홈 나무 원기둥 [x, z] */
 export const COLUMNS: [number, number][] = [
-  [-10.5, 1.5],
-  [-3.5, 8.5],
+  [-12.5, 2],
+  [-2, 9.5],
   [3.4, -7.5],
   [5.2, 0.6],
   [11, -6],
@@ -83,13 +83,15 @@ export const CHAIR_Z = 12.1
 /** 회전문 (남쪽 유리벽에 반쯤 걸친 원통) */
 export const REVOLVING = { x: -8, z: 14, r: 1.3 }
 /** 회전문 자리만 유리벽을 터 둔다 (x 범위, 높이) */
-export const REVOLVING_GAP = { x0: -9.4, x1: -6.6, h: 2.75 }
+export const REVOLVING_GAP = { x0: -9.4, x1: -6.6, h: 3.75 }
 
-/** 위로 올라가는 큰 곡선 계단: 중심 (cx,cz), 반지름 rIn..rOut, 각도 a0(바닥) → a1(2층), 점 = (cx + r·cos a, cz + r·sin a) */
-export const SPIRAL = { cx: 13, cz: 7.5, rIn: 2.1, rOut: 4.2, a0: (150 * Math.PI) / 180, a1: -Math.PI / 2, steps: 30 }
+/** 위로 올라가는 큰 곡선 계단 (꼭대기 바깥 가장자리가 발코니 앞선 z=3 에 닿는다): 중심 (cx,cz), 반지름 rIn..rOut, 각도 a0(바닥) → a1(2층), 점 = (cx + r·cos a, cz + r·sin a) */
+export const SPIRAL = { cx: 13, cz: 7.2, rIn: 2.1, rOut: 4.2, a0: (150 * Math.PI) / 180, a1: -Math.PI / 2, steps: 30 }
 
 /** 아래(B1 원형커피숍)로 내려가는 계단 입구: 바닥에 뚫린 계단실 */
-export const DOWN = { x0: 14.4, x1: 17.9, z0: 0.8, z1: 3.2, steps: 7, rise: 0.27 }
+export const DOWN = { x0: 14.5, x1: 17.9, z0: 1.1, z1: 2.9, steps: 7, rise: 0.27 }
+/** 계단실 안 걸을 수 있는 끝 x (이보다 깊은 계단은 막음): 구멍 위 걸을 수 있는 곳이 모두 문 반경 1m 안 */
+const DOWN_WALK_X1 = 15.9
 /** 계단 입구 표지 위치 */
 export const STAIR_DOOR: [number, number] = [15.2, 2]
 
@@ -111,25 +113,24 @@ export const LOBBY_OBSTACLES: Box[] = [
   box(REVOLVING.x - REVOLVING.r, REVOLVING.x + REVOLVING.r, REVOLVING.z - REVOLVING.r, HALF_D),
   // 올라가는 곡선 계단 몸체 (밑이 낮아 지나갈 수 없다; '2층은 준비 중')
   box(SPIRAL.cx - SPIRAL.rOut, HALF_W, SPIRAL.cz - SPIRAL.rOut, SPIRAL.cz + SPIRAL.rOut),
-  // 내려가는 계단실: 북쪽 유리 난간 + 깊은 쪽 계단 (입구 [15.2, 2] 둘레 1m는 열어 둔다)
-  box(DOWN.x0, HALF_W, DOWN.z0 - 0.2, DOWN.z0 - 0.1),
-  box(16.5, HALF_W, DOWN.z0 - 0.1, DOWN.z1 + 0.1),
+  // 내려가는 계단실: 양옆 유리 난간 + 깊은 쪽 계단. 구멍 위에서 걸을 수 있는 띠(x 14.5–15.9, z 1.4–2.6)는
+  // 모두 계단 문 [15.2, 2] 반경 1m 안이라 구멍 위에 서면 바로 B1 로 내려간다
+  box(DOWN.x0, HALF_W, DOWN.z0 - 0.2, DOWN.z0),
+  box(DOWN.x0, HALF_W, DOWN.z1, SPIRAL.cz - SPIRAL.rOut),
+  box(DOWN_WALK_X1 + 0.3, HALF_W, DOWN.z0, DOWN.z1),
 ]
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
-/** 카메라가 남쪽 유리벽 밖으로 나갈 수 있는 거리: 유리 너머(회전문 위)에서 들여다보는 셈. 회전문 안쪽 시작 위치가 답답하지 않게 */
-export const CAM_GLASS_OUT = 2.4
-
 /**
- * 로비 카메라: 나무 벽 안쪽(남쪽 유리벽만 CAM_GLASS_OUT 밖까지)으로 클램프.
+ * 로비 카메라: 네 벽 안쪽 0.4m 로 클램프.
  * 벽에 막혀 뒤로 못 간 만큼의 절반쯤 위로 올라가 벽 가까이 서도 내 캐릭터 등에 붙지 않는다.
  * 높이는 발코니 밑(카메라든 나든)이면 4.6 아래, 아니면 복층 9 아래.
  */
 export function constrainLobbyCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
   const h0 = Math.hypot(cam.x - px, cam.z - pz)
   cam.x = clamp(cam.x, -HALF_W + 0.4, HALF_W - 0.4)
-  cam.z = clamp(cam.z, -HALF_D + 0.4, HALF_D + CAM_GLASS_OUT)
+  cam.z = clamp(cam.z, -HALF_D + 0.4, HALF_D - 0.4)
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.6
   const low = underBalcony(cam.x, cam.z) || underBalcony(px, pz)

@@ -29,17 +29,6 @@ function speckle(g: CanvasRenderingContext2D, W: number, H: number, n: number, s
   }
 }
 
-/** 텍스트를 그리고, 웹폰트가 늦게 오면 한 번 다시 그린다 */
-function textTex(w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, font: string) {
-  const t = tex(w, h, draw)
-  document.fonts?.load(font).then(() => {
-    const c = t.image as HTMLCanvasElement
-    draw(c.getContext('2d')!, c.width, c.height)
-    t.needsUpdate = true
-  }).catch(() => {})
-  return t
-}
-
 function fitText(g: CanvasRenderingContext2D, text: string, maxW: number, weight: number, size: number, family: string) {
   let s = size
   g.font = `${weight} ${s}px ${family}`
@@ -66,6 +55,18 @@ export interface LobbyTextures {
 export function makeLobbyTextures(): LobbyTextures {
   const made: THREE.Texture[] = []
   const keep = <T extends THREE.Texture>(t: T) => (made.push(t), t)
+  let disposed = false
+  /** 텍스트를 그리고, 웹폰트가 늦게 오면 한 번 다시 그린다 (그 사이 로비가 사라졌으면 건드리지 않는다) */
+  const textTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, font: string) => {
+    const t = tex(w, h, draw)
+    document.fonts?.load(font).then(() => {
+      if (disposed) return
+      const c = t.image as HTMLCanvasElement
+      draw(c.getContext('2d')!, c.width, c.height)
+      t.needsUpdate = true
+    }).catch(() => {})
+    return t
+  }
 
   // ---- 바닥: 베이지 화강암 + 줄눈 + 고동 마름모 ----
   const floor = keep(tex(512, 512, (g, W, H) => {
@@ -161,7 +162,7 @@ export function makeLobbyTextures(): LobbyTextures {
     const cw = W / n
     for (let i = 0; i < n; i++) {
       const grd = g.createLinearGradient(i * cw, 0, (i + 1) * cw, 0)
-      grd.addColorStop(0, '#a37a3e'); grd.addColorStop(0.35, P.woodLight); grd.addColorStop(0.7, P.wood); grd.addColorStop(1, '#8c6634')
+      grd.addColorStop(0, P.fluteMid); grd.addColorStop(0.35, P.woodLight); grd.addColorStop(0.7, P.wood); grd.addColorStop(1, P.fluteDark)
       g.fillStyle = grd
       g.fillRect(i * cw, 0, cw, H)
     }
@@ -171,7 +172,7 @@ export function makeLobbyTextures(): LobbyTextures {
   // ---- 남쪽 유리 커튼월 (밖은 낮 하늘·건물·나무) ----
   const curtain = keep(tex(1024, 256, (g, W, H) => {
     const sky = g.createLinearGradient(0, 0, 0, H)
-    sky.addColorStop(0, '#dfeaf0'); sky.addColorStop(0.6, P.sky); sky.addColorStop(1, '#d9e4e2')
+    sky.addColorStop(0, P.skyTop); sky.addColorStop(0.6, P.sky); sky.addColorStop(1, P.skyLow)
     g.fillStyle = sky
     g.fillRect(0, 0, W, H)
     const r = rng(5)
@@ -227,7 +228,7 @@ export function makeLobbyTextures(): LobbyTextures {
   // ---- 문 위 금색 장식 판넬 (작은 네모 점 무늬) ----
   const goldPanel = keep(tex(256, 160, (g, W, H) => {
     const grd = g.createLinearGradient(0, 0, W, H)
-    grd.addColorStop(0, '#e2c37a'); grd.addColorStop(0.5, P.goldLight); grd.addColorStop(1, '#c9a24a')
+    grd.addColorStop(0, P.goldWarm); grd.addColorStop(0.5, P.goldLight); grd.addColorStop(1, P.gold)
     g.fillStyle = grd
     g.fillRect(0, 0, W, H)
     g.strokeStyle = 'rgba(140,100,40,.6)'
@@ -246,7 +247,7 @@ export function makeLobbyTextures(): LobbyTextures {
   const brochures = keep(tex(128, 256, (g, W, H) => {
     g.fillStyle = P.woodDeep
     g.fillRect(0, 0, W, H)
-    const cols = ['#e57a8a', '#5d9bd1', '#f3c95a', '#7cbf8a', '#f6efe2', '#c98fd8', '#f19a5b']
+    const cols = [P.flyerPink, P.flyerBlue, P.flyerYellow, P.flyerGreen, P.cream, P.flyerPurple, P.flyerOrange]
     const r = rng(17)
     for (let row = 0; row < 5; row++) {
       for (let k = 0; k < 2; k++) {
@@ -272,7 +273,7 @@ export function makeLobbyTextures(): LobbyTextures {
       g.fillRect(0, 0, W, H)
       g.fillStyle = 'rgba(255,255,255,.12)'
       g.beginPath(); g.arc(W * 0.85, H * 0.15, 90, 0, Math.PI * 2); g.fill()
-      g.fillStyle = '#fff'
+      g.fillStyle = P.tvText
       g.textAlign = 'center'
       g.textBaseline = 'middle'
       fitText(g, title, W - 50, 700, 54, SANS)
@@ -283,10 +284,10 @@ export function makeLobbyTextures(): LobbyTextures {
     }, font))
   }
   const tv = [
-    tvScreen('만나에 오신 걸 환영해요', '1층 로비 · 사랑홀', '#3b5b8f', P.screen),
-    tvScreen('주일 예배 안내', '사랑홀에서 함께 예배해요', '#6a4a8c', '#2f2a52'),
-    tvScreen('원형커피숍', '계단으로 B1에 내려가요', '#8a5a3a', '#4a3020'),
-    tvScreen('오늘도 평안하세요', '함께 걷는 믿음의 길', '#2f6f6a', '#1f3a44'),
+    tvScreen('만나에 오신 걸 환영해요', '1층 로비 · 사랑홀', P.tvBlue, P.screen),
+    tvScreen('주일 예배 안내', '사랑홀에서 함께 예배해요', P.tvPurple, P.tvPurpleDeep),
+    tvScreen('원형커피숍', '계단으로 B1에 내려가요', P.tvBrown, P.tvBrownDeep),
+    tvScreen('오늘도 평안하세요', '함께 걷는 믿음의 길', P.tvTeal, P.tvTealDeep),
   ]
 
   const sign: LobbyTextures['sign'] = (text, o = {}) => {
@@ -305,6 +306,9 @@ export function makeLobbyTextures(): LobbyTextures {
 
   return {
     floor, medallion, panel, column, curtain, door, goldPanel, brochures, tv, sign,
-    dispose: () => made.forEach((t) => t.dispose()),
+    dispose: () => {
+      disposed = true
+      made.forEach((t) => t.dispose())
+    },
   }
 }

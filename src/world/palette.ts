@@ -37,6 +37,45 @@ export const PALETTE = {
   lamp: '#ffe2b0',
   /** 반구광 땅 쪽 */
   ground: '#6b5a48',
+  /** 반구광 하늘 쪽 · 환경광 · 유리벽 낮빛 */
+  hemiSky: '#fff1dc',
+  ambient: '#ffe9cf',
+  sun: '#fff4e2',
+  /** TV 검은 테두리 */
+  tvBezel: '#1c1a18',
+  /** 차단봉·스탠드 스테인리스 */
+  steel: '#b8b2a6',
+  /** 안내 테이블 다리 */
+  tableLeg: '#8d8780',
+  /** 주보 종이 */
+  paper: '#e8eef6',
+  /** 회전문 청동 */
+  bronze: '#6d5638',
+  /** 세로 홈 기둥 홈 그늘 / 밝은 쪽 */
+  fluteDark: '#8c6634',
+  fluteMid: '#a37a3e',
+  /** 금색 판넬 그라데이션 */
+  goldWarm: '#e2c37a',
+  /** 유리벽 밖 하늘 위/아래 */
+  skyTop: '#dfeaf0',
+  skyLow: '#d9e4e2',
+  /** 전단 표지 색 */
+  flyerPink: '#e57a8a',
+  flyerBlue: '#5d9bd1',
+  flyerYellow: '#f3c95a',
+  flyerGreen: '#7cbf8a',
+  flyerPurple: '#c98fd8',
+  flyerOrange: '#f19a5b',
+  /** TV 안내 화면 그라데이션 */
+  tvBlue: '#3b5b8f',
+  tvPurple: '#6a4a8c',
+  tvPurpleDeep: '#2f2a52',
+  tvBrown: '#8a5a3a',
+  tvBrownDeep: '#4a3020',
+  tvTeal: '#2f6f6a',
+  tvTealDeep: '#1f3a44',
+  /** TV 글씨 */
+  tvText: '#ffffff',
 } as const
 
 /** three 재질용 숫자 색 */

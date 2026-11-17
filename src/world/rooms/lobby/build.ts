@@ -14,8 +14,6 @@ import { FLOOR_TILE_M, makeLobbyTextures } from './textures'
 
 export interface LobbyScene {
   root: THREE.Group
-  /** 회전문 묶음: 카메라가 남쪽 유리벽 밖이면 숨긴다 */
-  revolving: THREE.Group
   dispose(): void
 }
 
@@ -219,11 +217,11 @@ export function buildLobby(): LobbyScene {
     instanced(new THREE.PlaneGeometry(w - 0.2, h - 0.25), doorMat, CABINETS_X.map((x) => ({ p: [x, h / 2 + 0.03, z + d / 2 + 0.005] })))
     // TV: 받침 + 검은 테두리 + 화면 (화면마다 다른 안내 글씨)
     instanced(new THREE.BoxGeometry(0.3, 0.06, 0.22), dark, CABINETS_X.map((x) => ({ p: [x, h + 0.09, z] })))
-    instanced(new THREE.BoxGeometry(1.46, 0.86, 0.06), M('#1c1a18', { roughness: 0.4 }), CABINETS_X.map((x) => ({ p: [x, h + 0.56, z] })))
+    instanced(new THREE.BoxGeometry(1.46, 0.86, 0.06), M(P.tvBezel, { roughness: 0.4 }), CABINETS_X.map((x) => ({ p: [x, h + 0.56, z] })))
     CABINETS_X.forEach((x, i) => plane(1.36, 0.765, basic({ map: T.tv[i % T.tv.length] }), x, h + 0.56, z + 0.035))
   }
   // 서쪽 벽 걸이 TV
-  box(0.06, 1.0, 1.7, M('#1c1a18', { roughness: 0.4 }), -HALF_W + 0.04, 2.7, -6)
+  box(0.06, 1.0, 1.7, M(P.tvBezel, { roughness: 0.4 }), -HALF_W + 0.04, 2.7, -6)
   plane(1.6, 0.9, basic({ map: T.tv[3] }), -HALF_W + 0.08, 2.7, -6, Math.PI / 2)
 
   // ===== 빨간 줄 차단봉 (장식) =====
@@ -234,7 +232,7 @@ export function buildLobby(): LobbyScene {
       new THREE.SphereGeometry(0.05, 10, 8).translate(0, 0.96, 0),
     ])!
     const posts = STANCHION_LINES.flatMap(([x0, x1, z]) => [{ p: [x0, 0, z] as [number, number, number] }, { p: [x1, 0, z] as [number, number, number] }])
-    instanced(post, M('#b8b2a6', { metalness: 0.8, roughness: 0.25 }), posts)
+    instanced(post, M(P.steel, { metalness: 0.8, roughness: 0.25 }), posts)
     const rope = M(P.rope, { roughness: 0.6 })
     for (const [x0, x1, z] of STANCHION_LINES) {
       const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x0, 0.9, z), new THREE.Vector3((x0 + x1) / 2, 0.62, z), new THREE.Vector3(x1, 0.9, z))
@@ -259,10 +257,10 @@ export function buildLobby(): LobbyScene {
     instanced(new THREE.BoxGeometry(w, 0.05, d), white, INFO_TABLES.map(([x, z]) => ({ p: [x, h, z] })))
     instanced(new THREE.BoxGeometry(w - 0.1, 0.4, 0.03), white, INFO_TABLES.map(([x, z]) => ({ p: [x, h - 0.25, z - d / 2 + 0.05] })))
     const legs = INFO_TABLES.flatMap(([x, z]) => [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ p: [x + sx * (w / 2 - 0.08), h / 2, z + sz * (d / 2 - 0.08)] as [number, number, number] }))))
-    instanced(new THREE.CylinderGeometry(0.02, 0.02, h, 6), M('#8d8780', { metalness: 0.6, roughness: 0.4 }), legs)
+    instanced(new THREE.CylinderGeometry(0.02, 0.02, h, 6), M(P.tableLeg, { metalness: 0.6, roughness: 0.4 }), legs)
     // 주보 더미
     const stacks = INFO_TABLES.flatMap(([x, z]) => [-0.6, -0.1, 0.45].map((dx, i) => ({ p: [x + dx, h + 0.04 + i * 0.005, z] as [number, number, number], ry: (i - 1) * 0.08 })))
-    instanced(new THREE.BoxGeometry(0.32, 0.04, 0.45), M('#e8eef6', { roughness: 0.8 }), stacks)
+    instanced(new THREE.BoxGeometry(0.32, 0.04, 0.45), M(P.paper, { roughness: 0.8 }), stacks)
   }
 
   // ===== 세로 홈 나무 원기둥 =====
@@ -288,23 +286,26 @@ export function buildLobby(): LobbyScene {
     instanced(chair, M(P.chair, { roughness: 0.8 }), CHAIRS_X.map((x) => ({ p: [x, 0, CHAIR_Z] })))
   }
 
-  // ===== 회전문 (유리벽 밖에서 카메라가 들여다볼 땐 LobbyHall 이 숨긴다) =====
+  // ===== 회전문 =====
   const revolving = add(new THREE.Group())
   revolving.name = 'revolving-door'
   {
     const { x, z, r } = REVOLVING
-    const bronze = M('#6d5638', { metalness: 0.5, roughness: 0.4 })
+    const bronze = M(P.bronze, { metalness: 0.5, roughness: 0.4 })
     const R = revolving
-    add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 2.4, 40, 1, true), glass), R).position.set(x, 1.2, z)
-    add(new THREE.Mesh(new THREE.CylinderGeometry(r + 0.12, r + 0.12, 0.3, 40), bronze), R).position.set(x, 2.55, z)
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.4, 0.1), bronze), R).position.set(x, 1.2, z)
+    add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 3.5, 40, 1, true), glass), R).position.set(x, 1.75, z)
+    // 높은 원통 + 얇은 청동 고리 지붕: 시작 위치 카메라(약 3.3m)보다 높아 내려다보는 시야를 가리지 않는다
+    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(r + 0.04, 0.06, 6, 48), bronze), R)
+    ring.rotation.x = Math.PI / 2
+    ring.position.set(x, 3.52, z)
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.5, 0.1), bronze), R).position.set(x, 1.75, z)
     for (let i = 0; i < 4; i++) {
       const g = add(new THREE.Group(), R)
       g.position.set(x, 0, z)
       g.rotation.y = Math.PI / 4 + (i * Math.PI) / 2
-      add(new THREE.Mesh(new THREE.BoxGeometry(r - 0.08, 2.2, 0.03), glass), g).position.set((r - 0.08) / 2, 1.15, 0)
+      add(new THREE.Mesh(new THREE.BoxGeometry(r - 0.08, 3.3, 0.03), glass), g).position.set((r - 0.08) / 2, 1.7, 0)
       add(new THREE.Mesh(new THREE.BoxGeometry(r - 0.08, 0.06, 0.06), bronze), g).position.set((r - 0.08) / 2, 0.12, 0)
-      add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.2, 0.05), bronze), g).position.set(r - 0.1, 1.15, 0)
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.3, 0.05), bronze), g).position.set(r - 0.1, 1.7, 0)
     }
     const base = new THREE.Mesh(new THREE.CircleGeometry(r, 40), M(P.dark, { roughness: 0.6 }))
     base.rotation.x = -Math.PI / 2
@@ -361,7 +362,7 @@ export function buildLobby(): LobbyScene {
     const tf = -0.03
     const p1 = at(rIn - 0.1, tf, 0), p2 = at(rOut + 0.1, tf, 0)
     const post = new THREE.CylinderGeometry(0.03, 0.03, 0.95, 8)
-    const steel = M('#b8b2a6', { metalness: 0.8, roughness: 0.25 })
+    const steel = M(P.steel, { metalness: 0.8, roughness: 0.25 })
     for (const p of [p1, p2]) mesh(post, steel, p.x, 0.475, p.z)
     const mid = p1.clone().add(p2).multiplyScalar(0.5)
     add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p1.clone().setY(0.9), mid.clone().setY(0.66), p2.clone().setY(0.9)), 12, 0.025, 6), M(P.rope)))
@@ -407,7 +408,6 @@ export function buildLobby(): LobbyScene {
 
   return {
     root: S,
-    revolving,
     dispose() {
       S.traverse((o) => {
         const m = o as THREE.Mesh

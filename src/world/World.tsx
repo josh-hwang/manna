@@ -11,7 +11,7 @@ import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type Ac
 import OtherPlayers from './OtherPlayers'
 import { placeLabel } from './place'
 import LobbyHall from './rooms/lobby/LobbyHall'
-import { constrainLobbyCamera } from './rooms/lobby/layout'
+import { WEST_H, constrainLobbyCamera } from './rooms/lobby/layout'
 import Cafe from './rooms/cafe/Cafe'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
 import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
@@ -47,8 +47,8 @@ function SanctuarySeatExtra() {
 const myId = () => useProfile.getState().profile?.id ?? ''
 
 const ROOMS: Record<RoomId, RoomView> = {
-  // 천장 4.4 = 발코니 밑 기준. 복층(서쪽) 쪽은 constrainLobbyCamera 가 위치별로 9m까지 연다
-  lobby: { ceiling: 4.4, Scene: LobbyHall, spots: [], constrainCamera: constrainLobbyCamera },
+  // 카메라 높이 제한은 constrainLobbyCamera 가 위치별로 한다(발코니 밑 4.6 / 복층 9). ceiling 은 기본 클램프 전용이라 쓰이지 않는다 — 복층 높이로 둔다
+  lobby: { ceiling: WEST_H, Scene: LobbyHall, spots: [], constrainCamera: constrainLobbyCamera },
   sanctuary: {
     ceiling: 17,
     Scene: SarangHall,

@@ -32,7 +32,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floorLabel: '1F',
       // 1층 로비 (docs/reference/phase2/lobby-layout.html) — 배치는 rooms/lobby/layout.ts
       floor: { x: 0, z: 0, w: 36, d: 28 },
-      spawn: [-8, 11], // 회전문 안쪽
+      spawn: [-8, 9], // 회전문 안쪽 (유리벽에서 5m: 3인칭 카메라가 벽 안에서 물러설 자리)
       doors: [
         // 북벽 사랑홀 나무 양문 3개 (어느 문이든 사랑홀 뒤쪽 출입구로)
         { to: 'sanctuary', at: [-10, -13.2] },

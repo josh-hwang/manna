@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, CLEARANCE, isWalkable } from '../../../config/church'
 import { PALETTE } from '../../palette'
-import { BALCONY_H, LOBBY_OBSTACLES, MEDALLION, WEST_H, constrainLobbyCamera, underBalcony } from './layout'
+import { BALCONY, BALCONY_H, BALCONY_TOP, COLUMNS, COLUMN_R, DOWN, LOBBY_OBSTACLES, MEDALLION, SPIRAL, WEST_H, constrainLobbyCamera, underBalcony } from './layout'
 
 const lobby = CHURCH.rooms.lobby
 
@@ -16,7 +16,7 @@ describe('1층 로비 배치', () => {
       { to: 'sanctuary', at: [10, -13.2] },
       { to: 'cafe', at: [15.2, 2] },
     ])
-    expect(lobby.spawn).toEqual([-8, 11])
+    expect(lobby.spawn).toEqual([-8, 9])
     expect(lobby.arrivals).toEqual({ sanctuary: [0, -10.2], cafe: [12.6, 2] })
     expect(lobby.obstacles).toBe(LOBBY_OBSTACLES)
   })
@@ -48,14 +48,47 @@ describe('1층 로비 배치', () => {
     }
   })
 
-  it('어떤 장애물(+여유)도 문 지점 반경 1m와 겹치지 않는다', () => {
-    for (const d of lobby.doors)
+  it('어떤 장애물(+여유)도 사랑홀 문 지점 반경 1m와 겹치지 않는다', () => {
+    for (const d of lobby.doors.filter((d) => d.to === 'sanctuary'))
       for (const o of LOBBY_OBSTACLES) {
         const nx = Math.max(o.x0 - CLEARANCE, Math.min(o.x1 + CLEARANCE, d.at[0]))
         const nz = Math.max(o.z0 - CLEARANCE, Math.min(o.z1 + CLEARANCE, d.at[1]))
         const dist = Math.hypot(nx - d.at[0], nz - d.at[1])
         expect(dist, `${d.at} vs ${JSON.stringify(o)}`).toBeGreaterThanOrEqual(1)
       }
+  })
+
+  it('계단실 구멍 위 걸을 수 있는 곳은 모두 계단 문 반경 1m 안 (문이 안 열린 채 구멍 위에 설 수 없다)', () => {
+    const door = lobby.doors.find((d) => d.to === 'cafe')!.at
+    let n = 0
+    for (let x = DOWN.x0; x <= DOWN.x1; x += 0.05)
+      for (let z = DOWN.z0; z <= DOWN.z1; z += 0.05)
+        if (isWalkable(lobby, x, z)) {
+          n++
+          expect(Math.hypot(x - door[0], z - door[1]), `${x},${z}`).toBeLessThan(1)
+        }
+    expect(n).toBeGreaterThan(0)
+  })
+
+  it('올라가는 곡선 계단 꼭대기는 2층 발코니 높이·앞선(z=3)에 닿는다', () => {
+    const topOuterZ = SPIRAL.cz + Math.sin(SPIRAL.a1) * SPIRAL.rOut
+    expect(topOuterZ).toBeCloseTo(BALCONY.z, 5)
+    const topX = SPIRAL.cx + Math.cos(SPIRAL.a1) * SPIRAL.rOut
+    expect(underBalcony(topX, BALCONY.z - 0.01)).toBe(true)
+    expect(BALCONY_TOP).toBeCloseTo(5.4)
+  })
+
+  it('시작 화면(회전문 안쪽에서 북쪽을 봄)에서 기둥이 사랑홀 문 3개 쪽 시야를 가리지 않는다', () => {
+    const cam: [number, number] = [lobby.spawn[0], 13.6]
+    for (const dx of [-10, 0, 10]) {
+      // 카메라→문 직선과 기둥 중심 거리
+      const [ax, az] = cam, bx = dx, bz = -14
+      for (const [cx, cz] of COLUMNS) {
+        const t = Math.max(0, Math.min(1, ((cx - ax) * (bx - ax) + (cz - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
+        const d = Math.hypot(ax + t * (bx - ax) - cx, az + t * (bz - az) - cz)
+        expect(d, `door ${dx} column ${cx},${cz}`).toBeGreaterThan(COLUMN_R + 0.3)
+      }
+    }
   })
 
   it('중앙 원형 무늬(지름 ~7m) 둘레는 걸을 수 있다', () => {
@@ -117,18 +150,13 @@ describe('1층 로비 배치', () => {
     expect(c.x).toBeGreaterThan(-18)
     expect(c.y).toBeGreaterThan(4.5)
     expect(c.y).toBeLessThan(WEST_H)
-    // 회전문 안쪽 시작 위치 (-8, 11): 카메라는 유리벽 너머 (회전문 위) 까지 물러설 수 있다
-    const s = { x: -8, y: 2.8, z: 16.3 }
-    constrainLobbyCamera(s, -8, 11)
-    expect(s.z).toBe(16.3)
-    expect(s.y).toBe(2.8)
   })
 
   it('카메라: 벽 안쪽, 발코니 밑이면 4.6 아래, 복층이면 9 아래', () => {
     const c = { x: 30, y: 20, z: 30 }
     constrainLobbyCamera(c, -10, 5)
     expect(c.x).toBeLessThan(18)
-    expect(c.z).toBeLessThanOrEqual(14 + 2.4)
+    expect(c.z).toBeLessThanOrEqual(14 - 0.4)
     const n = { x: 0, y: 3, z: -30 }
     constrainLobbyCamera(n, 0, -10)
     expect(n.z).toBeGreaterThan(-14)

@@ -18,6 +18,10 @@ import CoffeeMenu from '../cafe/CoffeeMenu'
 import { CAFE_SPOTS } from '../cafe/spots'
 import QtPanel, { useQtPanel } from '../qt/QtPanel'
 import { QT_SPOTS } from '../qt/spots'
+import MentoringPanel from '../mentoring/MentoringPanel'
+import { useMentoring } from '../mentoring/mentoring'
+import { mentorSpots } from '../mentoring/spots'
+import { isPreview } from '../state/previewData'
 import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
 import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
 import { usePeers } from '../net/presence'
@@ -49,9 +53,11 @@ function SanctuarySeatExtra() {
   return kneeling ? <PrayerTimer /> : <SarangSeatExtra />
 }
 
-/** 커피숍 하단 바: QT 중이면 패널 다시 열기 */
+/** 커피숍 하단 바: QT 중이면 QT 패널, 양육 중이면 양육 패널 다시 열기 */
 function CafeSeatExtra() {
   const qt = usePlayer((s) => s.qt)
+  const mentoring = useMentoring((s) => !!s.session)
+  if (mentoring) return <button onClick={() => useMentoring.getState().showPanel()}>🤝 양육</button>
   return qt ? <button onClick={() => useQtPanel.getState().show()}>📖 QT</button> : <></>
 }
 
@@ -105,7 +111,7 @@ const ROOMS: Record<RoomId, RoomView> = {
   cafe: {
     ceiling: CAFE_CEIL.out,
     Scene: Cafe,
-    // 양육 테이블 spot 은 Task 6
+    // 양육 테이블 spot 은 양육자 여부에 따라 World 에서 더한다 (mentorSpots)
     spots: [...CAFE_SPOTS, ...QT_SPOTS],
     constrainCamera: constrainCafeCamera,
     SeatExtra: CafeSeatExtra,
@@ -120,14 +126,20 @@ export default function World() {
   const pose = usePlayer((s) => s.pose)
   const qt = usePlayer((s) => s.qt)
   const paused = useUi((s) => s.modals > 0)
+  const isMentor = useProfile((s) => s.isMentor)
+  const table = useMentoring((s) => s.session?.table)
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
+  const spots = useMemo(
+    () => (room === 'cafe' ? [...view.spots, ...mentorSpots(isMentor, isPreview(import.meta.env))] : view.spots),
+    [room, view, isMentor],
+  )
   const seatCam = useMemo(
     // 고정 시점은 사랑홀에 앉았을 때만 (무릎 꿇고 기도할 때는 3인칭으로 내 모습을 본다)
     () => (view.seatedCamera && pose === 'sit' ? view.seatedCamera(seatFor('sanctuary', profile.id)) : undefined),
     [view, profile.id, pose],
   )
-  const place = placeLabel(room, pose, { qt })
+  const place = placeLabel(room, pose, { qt, table: pose === 'sit' ? table : undefined })
   useKeyboard()
 
   return (
@@ -149,7 +161,7 @@ export default function World() {
           outfitId={profile.equipped_outfit}
           badges={badgesFor(profile)}
           look={look}
-          spots={view.spots}
+          spots={spots}
           ceiling={view.ceiling}
           seatedCamera={seatCam}
           constrainCamera={view.constrainCamera}
@@ -174,6 +186,7 @@ export default function World() {
         <>
           <CoffeeMenu />
           <QtPanel />
+          <MentoringPanel />
         </>
       )}
       {seated ? (

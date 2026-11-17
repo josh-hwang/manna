@@ -33,6 +33,7 @@ export function boot(env: Env = import.meta.env): Promise<void> {
       profile: { ...PREVIEW_PROFILE },
       owned: ['basic'],
       outfits: PREVIEW_OUTFITS.map((o) => ({ ...o })),
+      isMentor: false,
     })
     return Promise.resolve()
   }

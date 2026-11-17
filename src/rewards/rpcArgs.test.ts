@@ -70,6 +70,24 @@ describe('applyRpc 인자 ↔ SQL 시그니처', () => {
     for (const c of found) expect(Object.keys(CALLS), c).toContain(c)
   })
 
+  // 프로필을 돌려주지 않는 RPC(양육 등)는 supabase.rpc 를 바로 부른다 — 이름은 문자열, 인자는 객체 리터럴이어야 한다
+  const direct = sourceFiles(join(ROOT, 'src'))
+    .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/supabase\.rpc\(([^)]*)\)/g)].map((m) => m[1].replace(/\s+/g, ' ').trim()))
+    .filter((a) => a !== 'name, args') // applyRpc 내부
+
+  it('소스의 모든 supabase.rpc 직접 호출이 SQL 시그니처와 맞다', () => {
+    expect(direct.length).toBeGreaterThan(0)
+    for (const a of direct) {
+      const m = a.match(/^'(\w+)'(?:, \{([^}]*)\})?$/)
+      expect(m, `supabase.rpc(${a})`).toBeTruthy()
+      const keys = m![2] ? m![2].split(',').map((k) => k.split(':')[0].trim()).filter(Boolean) : []
+      expect(sigs[m![1]], m![1]).toEqual(keys)
+    }
+    expect(new Set(direct.map((a) => a.match(/^'(\w+)'/)![1]))).toEqual(
+      new Set(['redeem_mentor_code', 'open_mentoring', 'join_mentoring', 'mentoring_heartbeat', 'leave_mentoring', 'save_mentoring_note']),
+    )
+  })
+
   it.each(Object.entries(CALLS))('%s 의 인자가 SQL 매개변수와 같다', (_, { names, keys }) => {
     for (const n of names) expect(sigs[n], n).toEqual(keys)
   })

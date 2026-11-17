@@ -78,8 +78,19 @@ describe('load', () => {
   const session = { data: { session: { user: { id: 'u1' } } } }
   const noSession = { data: { session: null } }
 
-  function mockTables(opts: { ownedError?: boolean } = {}) {
+  function mockTables(opts: { ownedError?: boolean; mentor?: boolean | 'error' } = {}) {
     from.mockImplementation((t: string) => {
+      if (t === 'mentors')
+        return {
+          select: () => ({
+            eq: (_k: string, v: string) => ({
+              maybeSingle: async () =>
+                opts.mentor === 'error'
+                  ? { data: null, error: { message: 'x' } }
+                  : { data: opts.mentor ? { user_id: v } : null, error: null },
+            }),
+          }),
+        }
       if (t === 'profiles')
         return { select: () => ({ eq: () => ({ single: async () => ({ data: base, error: null }) }) }) }
       if (t === 'owned_outfits')
@@ -131,6 +142,20 @@ describe('load', () => {
     expect(s.profile?.id).toBe('u1')
     expect(s.owned).toEqual(['basic'])
     expect(s.outfits).toHaveLength(1)
+  })
+
+  it('isMentor from my own mentors row (missing or error → false)', async () => {
+    auth.getSession.mockResolvedValue(session)
+    mockTables({ mentor: true })
+    await useProfile.getState().load()
+    expect(useProfile.getState().isMentor).toBe(true)
+    mockTables()
+    await useProfile.getState().load()
+    expect(useProfile.getState().isMentor).toBe(false)
+    mockTables({ mentor: 'error' })
+    await useProfile.getState().load()
+    expect(useProfile.getState().profile?.id).toBe('u1')
+    expect(useProfile.getState().isMentor).toBe(false)
   })
 
   it('dedupes concurrent loads', async () => {

@@ -24,6 +24,8 @@ interface ProfileState {
   profile: Profile | null
   owned: string[]
   outfits: Outfit[]
+  /** 양육자(mentors 표에 내 행이 있음). 미리보기는 항상 false */
+  isMentor: boolean
   load(): Promise<void>
   setNickname(n: string): Promise<void>
   applyRpc(name: string, args?: object): Promise<Profile>
@@ -82,16 +84,19 @@ async function doLoad(): Promise<void> {
   const uid = sessionData.session?.user.id
   if (!uid) throw new Error(FALLBACK)
 
-  const [p, o, c] = await Promise.all([
+  const [p, o, c, m] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', uid).single(),
     supabase.from('owned_outfits').select('outfit_id').eq('user_id', uid),
     supabase.from('outfits').select('*').order('price'),
+    // RLS: 본인 행만 보인다. 실패해도 앱은 뜨고 양육자 기능만 숨는다
+    supabase.from('mentors').select('user_id').eq('user_id', uid).maybeSingle(),
   ])
   if (p.error || !p.data || o.error || c.error) throw new Error(FALLBACK)
   useProfile.setState({
     profile: p.data as Profile,
     owned: (o.data ?? []).map((r: { outfit_id: string }) => r.outfit_id),
     outfits: (c.data ?? []) as Outfit[],
+    isMentor: !m.error && !!m.data,
   })
 }
 
@@ -99,6 +104,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
   profile: null,
   owned: [],
   outfits: [],
+  isMentor: false,
 
   load() {
     if (!inflight) {

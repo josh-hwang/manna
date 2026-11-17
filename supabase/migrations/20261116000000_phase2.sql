@@ -39,6 +39,9 @@ create table public.mentor_invites (
   used_by uuid references public.profiles (id) on delete set null,
   used_at timestamptz
 );
+-- Codes are compared case-insensitively, so 'ab12cd34' and 'AB12CD34' are
+-- the same code and can't both exist.
+create unique index mentor_invites_code_upper_idx on public.mentor_invites (upper(code));
 
 -- Failed code attempts (mentor invite codes and table codes alike).
 -- Only failures are recorded; successes never reset the count. `kind` keeps
@@ -167,6 +170,7 @@ $$;
 
 -- Locks the caller's profile row (serializing their attempts) and raises
 -- too_many_attempts after 5 failures (either kind) within 10 minutes.
+-- Also sweeps failures older than a day (nothing reads them any more).
 create function public.check_code_attempts(p_uid uuid)
 returns void
 language plpgsql
@@ -175,6 +179,8 @@ set search_path = ''
 as $$
 begin
   perform 1 from public.profiles where id = p_uid for update;
+
+  delete from public.code_attempts where at < now() - interval '1 day';
 
   if (
     select count(*) from public.code_attempts
@@ -203,14 +209,16 @@ begin
 
   perform public.check_code_attempts(v_uid);
 
-  select * into v_invite from public.mentor_invites where code = p_code for update;
+  select * into v_invite from public.mentor_invites
+  where upper(code) = upper(trim(p_code))
+  for update;
 
   if not found or v_invite.used_by is not null then
     insert into public.code_attempts (user_id, kind) values (v_uid, 'invite');
     return false; -- invalid_code (see note above)
   end if;
 
-  update public.mentor_invites set used_by = v_uid, used_at = now() where code = p_code;
+  update public.mentor_invites set used_by = v_uid, used_at = now() where code = v_invite.code;
   insert into public.mentors (user_id) values (v_uid) on conflict (user_id) do nothing;
   return true;
 end;
@@ -322,7 +330,7 @@ begin
   end if;
 
   select * into v_session from public.mentoring_sessions s
-  where s.code = p_code and s.heartbeat_at >= now() - interval '2 minutes';
+  where s.code = trim(p_code) and s.heartbeat_at >= now() - interval '2 minutes';
 
   if not found then
     insert into public.code_attempts (user_id, kind) values (v_uid, 'table');
@@ -347,8 +355,12 @@ begin
 end;
 $$;
 
+-- Called every 30 s by both people at a table. Returns true while the caller
+-- still has a live session: the mentor's call refreshes it; the mentee's call
+-- only checks it (the table belongs to the mentor, so a mentee alone must not
+-- keep it open). false tells the client the table is gone and to close it.
 create function public.mentoring_heartbeat()
-returns void
+returns boolean
 language plpgsql
 security definer
 set search_path = ''
@@ -364,6 +376,14 @@ begin
   update public.mentoring_sessions
   set heartbeat_at = now()
   where mentor_id = v_uid and heartbeat_at >= now() - interval '2 minutes';
+  if found then
+    return true;
+  end if;
+
+  return exists (
+    select 1 from public.mentoring_sessions
+    where mentee_id = v_uid and heartbeat_at >= now() - interval '2 minutes'
+  );
 end;
 $$;
 
@@ -403,6 +423,8 @@ as $$
   )
 $$;
 
+-- A null field means "not changed by me": the saved value is kept, so two
+-- people editing different fields don't overwrite each other.
 create function public.save_mentoring_note(p_lesson text, p_next text, p_prayer text)
 returns public.mentoring_notes
 language plpgsql
@@ -431,11 +453,45 @@ begin
   values (v_session.mentor_id, v_session.mentee_id,
           coalesce(p_lesson, ''), coalesce(p_next, ''), coalesce(p_prayer, ''), now())
   on conflict (mentor_id, mentee_id) do update
-  set lesson = excluded.lesson,
-      next_meeting = excluded.next_meeting,
-      prayer = excluded.prayer,
+  set lesson = coalesce(p_lesson, public.mentoring_notes.lesson),
+      next_meeting = coalesce(p_next, public.mentoring_notes.next_meeting),
+      prayer = coalesce(p_prayer, public.mentoring_notes.prayer),
       updated_at = excluded.updated_at
   returning * into v_note;
+
+  return v_note;
+end;
+$$;
+
+-- The note of the caller's current pair (from their live session with a
+-- mentee), or null. The pair is never taken from the client.
+create function public.get_mentoring_note()
+returns public.mentoring_notes
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_session public.mentoring_sessions;
+  v_note public.mentoring_notes;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+
+  select * into v_session from public.mentoring_sessions
+  where v_uid in (mentor_id, mentee_id)
+    and mentee_id is not null
+    and heartbeat_at >= now() - interval '2 minutes';
+
+  if not found then
+    return null;
+  end if;
+
+  select * into v_note from public.mentoring_notes n
+  where n.mentor_id = v_session.mentor_id and n.mentee_id = v_session.mentee_id;
 
   return v_note;
 end;
@@ -449,6 +505,7 @@ revoke all on function public.mentoring_heartbeat() from public, anon;
 revoke all on function public.leave_mentoring() from public, anon;
 revoke all on function public.is_mentoring_member(text) from public, anon;
 revoke all on function public.save_mentoring_note(text, text, text) from public, anon;
+revoke all on function public.get_mentoring_note() from public, anon;
 
 grant execute on function public.complete_qt(text) to authenticated;
 grant execute on function public.redeem_mentor_code(text) to authenticated;
@@ -458,6 +515,7 @@ grant execute on function public.mentoring_heartbeat() to authenticated;
 grant execute on function public.leave_mentoring() to authenticated;
 grant execute on function public.is_mentoring_member(text) to authenticated;
 grant execute on function public.save_mentoring_note(text, text, text) to authenticated;
+grant execute on function public.get_mentoring_note() to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Realtime: private 'mentoring:<session id>' broadcast channels.

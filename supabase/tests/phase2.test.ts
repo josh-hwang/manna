@@ -24,6 +24,10 @@ const redeem = async (uid: string, code: string) =>
 const isMember = async (uid: string, topic: string) =>
   (await rows<{ ok: boolean }>(uid, 'select public.is_mentoring_member($1) as ok', [topic]))[0].ok
 const leave = (uid: string) => rows(uid, 'select public.leave_mentoring()')
+const heartbeat = async (uid: string) =>
+  (await rows<{ ok: boolean }>(uid, 'select public.mentoring_heartbeat() as ok'))[0].ok
+type NoteRow = { mentor_id: string | null; mentee_id: string | null; lesson: string | null; next_meeting: string | null; prayer: string | null }
+const getNote = async (uid: string) => (await rows<NoteRow>(uid, 'select * from public.get_mentoring_note()'))[0]
 
 describe('complete_qt', () => {
   let uid: string
@@ -147,6 +151,18 @@ describe('redeem_mentor_code', () => {
     expect(await redeem(uid, 'LATER001')).toBe(true)
   })
 
+  it('codes are compared case-insensitively and trimmed', async () => {
+    await invite('CASE0001')
+    expect(await redeem(uid, '  case0001 ')).toBe(true)
+  })
+
+  it('code_attempts older than a day are cleaned up on the next attempt', async () => {
+    await db.query(`insert into public.code_attempts (user_id, kind, at) values ($1, 'invite', now() - interval '2 days')`, [uid])
+    await redeem(uid, 'NOSUCH01')
+    const left = await db.query(`select 1 from public.code_attempts where at < now() - interval '1 day'`)
+    expect(left.rows).toHaveLength(0)
+  })
+
   it('clients cannot read invites, attempts or other mentors', async () => {
     await invite('SECRET01')
     const m = await newUser(db)
@@ -209,8 +225,34 @@ describe('mentoring sessions', () => {
   it('heartbeat does not revive an expired session', async () => {
     const a = await open(mentor, 1)
     await db.query(`update public.mentoring_sessions set heartbeat_at = now() - interval '3 minutes'`)
-    await rows(mentor, 'select public.mentoring_heartbeat()')
+    expect(await heartbeat(mentor)).toBe(false)
     expect(await join(mentee, a.code)).toEqual([])
+  })
+
+  it('heartbeat returns true only while the caller has a live session (both roles)', async () => {
+    expect(await heartbeat(mentor)).toBe(false)
+    const a = await open(mentor, 1)
+    expect(await heartbeat(mentor)).toBe(true)
+    expect(await heartbeat(mentee)).toBe(false)
+    await join(mentee, a.code)
+    expect(await heartbeat(mentee)).toBe(true)
+    expect(await heartbeat(third)).toBe(false)
+    await leave(mentor)
+    expect(await heartbeat(mentee)).toBe(false)
+    expect(await heartbeat(mentor)).toBe(false)
+  })
+
+  it("a mentee's heartbeat does not keep the mentor's session alive", async () => {
+    const a = await open(mentor, 1)
+    await join(mentee, a.code)
+    await db.query(`update public.mentoring_sessions set heartbeat_at = now() - interval '3 minutes'`)
+    expect(await heartbeat(mentee)).toBe(false)
+    expect(await isMember(mentor, `mentoring:${a.session_id}`)).toBe(false)
+  })
+
+  it('join trims the table code', async () => {
+    const a = await open(mentor, 1)
+    expect(await join(mentee, ` ${a.code} `)).toEqual([{ session_id: a.session_id, table_no: 1 }])
   })
 
   it('codes of live sessions are distinct', async () => {
@@ -355,7 +397,7 @@ describe('mentoring sessions', () => {
   })
 
   describe('mentoring notes', () => {
-    const save = (uid: string, lesson: string, next = '', prayer = '') =>
+    const save = (uid: string, lesson: string | null, next: string | null = '', prayer: string | null = '') =>
       asUser(db, uid, async () =>
         (await db.query<Record<string, string>>('select * from public.save_mentoring_note($1, $2, $3)', [lesson, next, prayer])).rows[0],
       )
@@ -385,6 +427,34 @@ describe('mentoring sessions', () => {
       expect(await rows(mentee, 'select lesson from public.mentoring_notes')).toEqual([{ lesson: '2과 믿음' }])
     })
 
+    it('a null field keeps the saved value (no overwriting the other person)', async () => {
+      const a = await open(mentor, 1)
+      await join(mentee, a.code)
+      await save(mentor, '3과 성령', null, null)
+      const n = await save(mentee, null, null, '취업')
+      expect(n).toMatchObject({ lesson: '3과 성령', next_meeting: '', prayer: '취업' })
+      expect(await getNote(mentor)).toMatchObject({ lesson: '3과 성령', next_meeting: '', prayer: '취업' })
+    })
+
+    it('get_mentoring_note: both members get their pair note; third party and lone mentor get nothing', async () => {
+      const a = await open(mentor, 1)
+      expect((await getNote(mentor)).mentor_id).toBeNull()
+      await join(mentee, a.code)
+      expect((await getNote(mentee)).mentor_id).toBeNull() // no note saved yet
+      await save(mentor, '1과', '수요일', '가족')
+      const want = { mentor_id: mentor, mentee_id: mentee, lesson: '1과', next_meeting: '수요일', prayer: '가족' }
+      expect(await getNote(mentor)).toMatchObject(want)
+      expect(await getNote(mentee)).toMatchObject(want)
+      expect((await getNote(third)).mentor_id).toBeNull()
+      // another pair's note is never returned
+      const b = await open(mentor2, 2)
+      await join(third, b.code)
+      expect((await getNote(third)).mentor_id).toBeNull()
+      expect((await getNote(mentor2)).mentor_id).toBeNull()
+      await leave(mentee)
+      expect((await getNote(mentee)).mentor_id).toBeNull()
+    })
+
     it('rejects a field over 500 chars', async () => {
       const a = await open(mentor, 1)
       await join(mentee, a.code)
@@ -401,7 +471,7 @@ describe('grants', () => {
       `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname in (
          'complete_qt','redeem_mentor_code','open_mentoring','join_mentoring','mentoring_heartbeat',
-         'leave_mentoring','is_mentoring_member','save_mentoring_note')
+         'leave_mentoring','is_mentoring_member','save_mentoring_note','get_mentoring_note')
          and has_function_privilege('anon', p.oid, 'execute')`,
     )
     expect(res.rows).toEqual([])
@@ -409,10 +479,10 @@ describe('grants', () => {
       `select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname in (
          'complete_qt','redeem_mentor_code','open_mentoring','join_mentoring','mentoring_heartbeat',
-         'leave_mentoring','is_mentoring_member','save_mentoring_note')
+         'leave_mentoring','is_mentoring_member','save_mentoring_note','get_mentoring_note')
          and has_function_privilege('authenticated', p.oid, 'execute')`,
     )
-    expect(all.rows[0].n).toBe(8)
+    expect(all.rows[0].n).toBe(9)
   })
 
   it('internal helper check_code_attempts is executable by neither anon nor authenticated', async () => {

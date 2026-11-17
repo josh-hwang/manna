@@ -62,6 +62,7 @@ describe('applyRpc 인자 ↔ SQL 시그니처', () => {
       leave_mentoring: [],
       is_mentoring_member: ['p_topic'],
       save_mentoring_note: ['p_lesson', 'p_next', 'p_prayer'],
+      get_mentoring_note: [],
     })
   })
 

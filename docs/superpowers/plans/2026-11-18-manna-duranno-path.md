@@ -51,3 +51,22 @@
 - [ ] FAIL → 구현(`docs/reference/duranno.html` + HANDOFF 4절의 1F/계단/2F 요소를 배치·재질·사인 그대로 포팅; 시안 캐릭터·조작·HUD·기능은 버림; 상호작용 없음) → PASS + build
 - [ ] 스크린샷(서점 입구 들어선 화면, 진열대·계산대, 계단, 2F 카페, 세미나실) → `.superpowers/shots-duranno/duranno-*.png`
 - [ ] Commit `feat: Duranno bookstore 1F and 2F ported from the user's prototype`
+
+---
+
+## 추가: 약도 맞춤 (Spec `docs/superpowers/specs/2026-11-18-manna-floor-map-alignment-design.md`)
+
+### Task 4: 문 짝(pair) 도착 장치
+**Files:** Modify `src/config/church.ts`(`Door.pair?: string`, `Room.landings?: Record<string,{at:[number,number];facing:number}>`), `src/state/player.ts`(`changeRoom(to, pair?)`: `dest.landings?.[pair]` → `arrivals[from]` → `spawn`; facing은 landing 것을 먼저), `src/world/Controls.tsx`(문 밟으면 그 문의 pair 넘김) + 테스트.
+- [ ] 실패하는 테스트: pair가 있으면 landing 위치와 방향, 없으면 지금처럼 동작(HUD 🚪, 양육 이동); 각 방 landings가 걷기 가능이고 그 방 모든 문에서 1.5 m 이상(공통 검사 함수)
+- [ ] 구현 → PASS + build → Commit `feat: door pairs pick the matching arrival point`
+
+### Task 5: 1F 둥근 로비 + 2F 링 로비 (보조 세션 sojeong-64, 브랜치 feat/lobby-2f)
+Spec 2·3절. pair `lobby-up-n/s`, `b1-stair-n/s`, `foyer-1f` 쪽 landing은 로비가 정한다.
+- [ ] 실패하는 테스트: 문 개수·라벨(사랑홀 6, 2F 사랑홀 2), 대칭, landings 규칙, BFS(입구→모든 문), 점광원 ≤6
+- [ ] 구현 → PASS + build → 스크린샷 → Commit `feat: round 1F lobby and 2F balcony ring from the church floor map`
+
+### Task 6: B1 커피숍 둘레 + foyer 복도 약도 맞춤
+Spec 4·5절. pair `b1-stair-n/s`, `cafe-foyer-n/s`, `foyer-1f` 쪽 landing은 커피숍/foyer가 정한다.
+- [ ] 실패하는 테스트: 커피숍 문 목록(북서·남서 → lobby, 북동·남동 → foyer, 준비 중 문 라벨), foyer 문 목록(커피숍 계단 2, 1F 계단, plaza 유리문, 준비 중 문들), landings 규칙, BFS, 커피·QT·양육 자리 그대로
+- [ ] 구현 → PASS + build → 스크린샷 → Commit `feat: B1 cafe ring and foyer corridor follow the church floor map`

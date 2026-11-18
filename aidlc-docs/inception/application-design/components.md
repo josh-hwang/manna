@@ -1,56 +1,62 @@
-# 공통 약속 — 만나
+# 공통 약속 — 만나 (온라인 교회 메타버스)
 
-## 뼈대가 제공하는 공통 표와 함수 (고치지 않음)
+## 여러 유닛이 같이 쓰는 표
 
-| 표/함수 | 마이그레이션 | 용도 | 쓰는 유닛 |
-| --- | --- | --- | --- |
-| `events` | 0001 | 행사 정보 | 전체 (읽기) |
-| `sessions` | 0001 | 순서표 | 전체 (읽기) |
-| `invitees` | 0003 | 참가자 명단·토큰 | 전체 |
-| `invitee_by_token(event_id, token)` | 0003 | 토큰으로 참가자 조회 | 전체 (참가자 화면) |
-| `invitee_rsvp(event_id, token, ...)` | 0003 | 참석 응답 | signup |
-| `invitee_join(event_id, name, ...)` | 0003 | 당일 등록(명단에 추가) | signup |
-| `private.invitee_id(event_id, token)` | 0003 | 토큰→invitee_id (security definer) | 전체 (참가자 쓰기) |
+| 표 이름 | 만드는 유닛 | 읽는 유닛 | 설명 |
+|---------|-----------|----------|------|
+| `invitees` (뼈대 0003) | (뼈대) | 전체 | 초대 명단, 토큰, 이름, 구분 |
+| `talents` | lobby | worship, quiz, prayer, bible, gallery | 달란트 잔액·내역 |
+| `talent_log` | lobby | worship, quiz, prayer, bible, gallery | 달란트 적립/사용 이력 |
+| `registrations` | lobby | worship, entry 확인 | 신청·등록 정보 |
+| `checkins` | worship | 전체 (입장 확인) | 예배 입장 기록 |
+| `quiz_scores` | quiz | quiz | 퀴즈 점수·순위 |
+| `prayer_matches` | prayer | prayer | 마니또 기도 매칭 |
+| `prayer_notes` | prayer | prayer | 익명 기도 쪽지 |
+| `bible_progress` | bible | bible | 성경통독·큐티 진행 |
+| `messages` | gallery | gallery | 응원·감사 메시지 |
+| `photos` | gallery | gallery | 사진·영상·큐티 인증 |
+| `contacts` | connect | connect | 연락처 교환 요청·동의 |
+| `votes` | praise | praise | 곡 투표 |
+| `reactions` | worship | worship | 예배 리액션 |
 
-## 유닛이 만드는 표 (각 유닛 마이그레이션에서)
+## 공통 함수
 
-| 유닛 | 새 표 | 용도 | 다른 유닛이 읽는가 |
-| --- | --- | --- | --- |
-| signup | `ticket_registrations` | 사전 신청·당일 등록 기록 | checkin이 읽음 |
-| checkin | `attendance` | 입장 체크인 기록 | wrapup이 읽음 |
-| worship | `song_votes`, `word_cloud_entries` | 곡 투표, 단어 구름 | wrapup이 읽음 |
-| quiz | `quiz_questions`, `quiz_answers`, `quiz_scores` | 문제·응답·점수 | wrapup이 읽음 |
-| live | `cheer_messages`, `photo_submissions`, `contact_exchanges` | 메시지·사진·연락처 | wrapup이 읽음 |
-| wrapup | `thank_letters`, `prayer_requests`, `media_uploads`, `page_analytics` | 감사편지·기도제목·미디어·분석 | 없음 |
+| 함수 | 위치 | 설명 |
+|------|------|------|
+| `inviteeFromToken()` | `src/lib/invitee.ts` (뼈대) | 토큰에서 참가자 정보 가져오기 |
+| `addTalent(inviteeId, amount, reason)` | `src/lib/talent.ts` (lobby 유닛이 만듦) | 달란트 적립 |
+| `getTalentBalance(inviteeId)` | `src/lib/talent.ts` | 달란트 잔액 조회 |
 
 ## 화면 목록
 
-### 참가자 화면 (로그인 없음, ?t=토큰)
+### 참가자 화면 (`?t=토큰`)
 
-| 주소 | 화면 | 유닛 |
-| --- | --- | --- |
-| `/events/[id]?t=토큰` | 초대장·행사 안내 | invite |
-| `/tickets/[eventId]?t=토큰` | 내 신청 확인 | signup |
-| `/tickets/register/[eventId]` | 당일 등록 (누구나) | signup |
-| `/onsite/[eventId]/checkin-self?t=토큰` | 온라인 입장 (셀프 체크인) | checkin |
-| `/onsite/[eventId]/vote?t=토큰` | 다음 곡 투표·단어 보내기 | worship |
-| `/onsite/[eventId]/light?t=토큰` | 불빛 화면 | worship |
-| `/onsite/[eventId]/quiz?t=토큰` | 퀴즈 답하기 | quiz |
-| `/onsite/[eventId]/message?t=토큰` | 응원·감사 메시지 보내기 | live |
-| `/onsite/[eventId]/photo?t=토큰` | 사진 올리기 | live |
-| `/onsite/[eventId]/contact?t=토큰` | 연락처 교환 | live |
-| `/insights/survey/[eventId]?t=토큰` | 감사 편지·기도 제목 | wrapup |
+| 장소 | 경로 | 유닛 | 설명 |
+|------|------|------|------|
+| 로비 | `/` | lobby | 행사 안내, 장소 지도/메뉴, 내 달란트, 신청 |
+| 예배당 | `/worship` | worship | 실시간 예배, 유튜브 임베드, 리액션, 출석 |
+| 찬양 무대 | `/praise` | praise | 곡 투표, 단어 구름, 불빛 화면 |
+| 퀴즈 광장 | `/quiz` | quiz | 퀴즈 답하기, 내 점수, 명예의전당 |
+| 기도실 | `/prayer` | prayer | 내 마니또, 기도 쪽지 보내기/받기 |
+| 말씀방 | `/bible` | bible | 큐티, 오늘의 말씀, 성경통독, 릴레이 타이핑 |
+| 교제 광장 | `/connect` | connect | 참가자 목록, 연락처 교환, 1대1 채팅, MBTI |
+| 갤러리 | `/gallery` | gallery | 메시지 벽, 사진 올리기, 감사 편지, 모음 |
 
-### 주최자·무대 화면 (로그인)
+### 주최자 화면 (로그인)
 
-| 주소 | 화면 | 유닛 |
-| --- | --- | --- |
-| `/events/[id]/manage` | 행사 관리·바로가기 | invite |
-| `/onsite/[eventId]/checkin` | 입장 현황판 | checkin |
-| `/onsite/[eventId]/vote/stage` | 투표 결과·단어 구름 송출 | worship |
-| `/onsite/[eventId]/light/stage` | 불빛 인원 송출 | worship |
-| `/onsite/[eventId]/quiz/manage` | 퀴즈 문제 관리 | quiz |
-| `/onsite/[eventId]/quiz/stage` | 퀴즈 순위판 송출 | quiz |
-| `/onsite/[eventId]/message/stage` | 메시지 벽 송출 | live |
-| `/onsite/[eventId]/photo/stage` | 사진 슬라이드 송출 | live |
-| `/insights/[eventId]` | 결과 대시보드 | wrapup |
+| 경로 | 유닛 | 설명 |
+|------|------|------|
+| `/admin` | lobby | 대시보드: 신청 현황, 입장 현황, 달란트 통계 |
+| `/admin/worship` | worship | 예배 관리, 리액션 현황 |
+| `/admin/quiz` | quiz | 문제 관리, 점수판 |
+| `/admin/prayer` | prayer | 마니또 매칭 실행, 기도 쪽지 관리 |
+| `/admin/gallery` | gallery | 메시지 숨기기, 사진 관리 |
+
+### 송출(무대) 화면
+
+| 경로 | 유닛 | 설명 |
+|------|------|------|
+| `/stage/quiz` | quiz | 문제·정답·순위판 |
+| `/stage/praise` | praise | 투표 막대, 단어 구름 |
+| `/stage/gallery` | gallery | 메시지 벽, 사진 슬라이드 |
+| `/stage/worship` | worship | 리액션 집계, 입장 인원 |

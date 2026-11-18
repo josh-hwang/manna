@@ -455,5 +455,75 @@
     }
   },
   "roster": [],
-  "assignments": {}
+  "assignments": {
+    "로비·안내 (lobby)": {
+      "slug": "lobby",
+      "lead": "오지수",
+      "pair": "",
+      "leadItems": [
+        "concert-1ksnbpn",
+        "concert-1lr9i1c",
+        "concert-1x4sltp"
+      ],
+      "pairItems": []
+    },
+    "예배당 (worship)": {
+      "slug": "worship",
+      "lead": "심소정",
+      "pair": "",
+      "leadItems": [
+        "concert-1dcrqoe",
+        "concert-og8m1b"
+      ],
+      "pairItems": []
+    },
+    "찬양 무대 (praise)": {
+      "slug": "praise",
+      "lead": "최지수",
+      "pair": "",
+      "leadItems": [
+        "concert-1ah29vc",
+        "concert-c9lt4l"
+      ],
+      "pairItems": []
+    },
+    "퀴즈 광장 (quiz)": {
+      "slug": "quiz",
+      "lead": "김지혜",
+      "pair": "",
+      "leadItems": [
+        "concert-11azh23"
+      ],
+      "pairItems": []
+    },
+    "기도실 (prayer)": {
+      "slug": "prayer",
+      "lead": "이은성",
+      "pair": "",
+      "leadItems": [
+        "concert-12ev4c"
+      ],
+      "pairItems": []
+    },
+    "갤러리 (gallery)": {
+      "slug": "gallery",
+      "lead": "임재필",
+      "pair": "",
+      "leadItems": [
+        "concert-1sf5y94",
+        "concert-fzd6wu",
+        "concert-orzs0p"
+      ],
+      "pairItems": []
+    },
+    "교제 광장 (connect)": {
+      "slug": "connect",
+      "lead": "황평강",
+      "pair": "",
+      "leadItems": [
+        "concert-b2dcoe"
+      ],
+      "pairItems": []
+    }
+  }
 }

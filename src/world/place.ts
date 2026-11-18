@@ -1,20 +1,27 @@
 import { CHURCH, type RoomId } from '../config/church'
 import type { Pose } from '../state/player'
+import { inSeminar } from './rooms/duranno/layout'
+
+/** 방 안의 영역 이름 (HUD 라벨을 바꾼다). 지금은 2F 카페 안의 41 세미나실만 */
+export function areaOf(room: RoomId, pos: [number, number]): string | undefined {
+  if (room === 'duranno2f' && inSeminar(pos[0], pos[1])) return '41 세미나실'
+  return undefined
+}
 
 /**
  * 왼쪽 위 장소 표시 (<b>tag</b>name).
  * 사랑홀 앉음 '예배 중·사랑홀 회중석', 강단 앞 무릎 '기도 중·사랑홀 강단 앞',
- * 커피숍 QT '<b>QT 중</b>원형커피숍' / 양육 '<b>양육 중</b>테이블 n', 그 밖에는 '<b>층</b>방 이름'.
+ * 커피숍 QT '<b>QT 중</b>원형커피숍' / 양육 '<b>양육 중</b>테이블 n', 영역(areaOf)이 있으면 '<b>층</b>영역', 그 밖에는 '<b>층</b>방 이름'.
  */
 export function placeLabel(
   room: RoomId,
   pose: Pose,
-  extra?: { table?: number; qt?: boolean },
+  extra?: { table?: number; qt?: boolean; area?: string },
 ): { tag: string; name: string } {
   const r = CHURCH.rooms[room]
   if (room === 'sanctuary' && pose === 'sit') return { tag: '예배 중', name: '사랑홀 회중석' }
   if (room === 'sanctuary' && pose === 'kneel') return { tag: '기도 중', name: '사랑홀 강단 앞' }
   if (room === 'cafe' && extra?.table) return { tag: '양육 중', name: `테이블 ${extra.table}` }
   if (room === 'cafe' && extra?.qt) return { tag: 'QT 중', name: r.name }
-  return { tag: r.floorLabel, name: r.name }
+  return { tag: r.floorLabel, name: extra?.area ?? r.name }
 }

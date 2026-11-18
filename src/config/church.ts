@@ -5,6 +5,10 @@ import {
   BOOK_ARRIVAL, BOOK_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
 } from '../world/rooms/plaza/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
+import {
+  DURANNO_1F_OBSTACLES, DURANNO_2F_OBSTACLES, ENTRY_ARRIVAL, ENTRY_DOOR, FLOOR_1F, FLOOR_2F, STAIR_DOWN_DOOR, STAIR_FOOT, STAIR_HEAD,
+  STAIR_UP_DOOR, duranno1FFloorY,
+} from '../world/rooms/duranno/layout'
 
 export type RoomId = 'lobby' | 'sanctuary' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
 
@@ -124,27 +128,37 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       arriveFacings: { duranno: 0 },
       obstacles: PLAZA_OBSTACLES,
     },
-    // ---- 임시 방: Task 3(duranno·duranno2f)이 실제 공간으로 바꾼다 ----
     duranno: {
       id: 'duranno',
       name: '두란노 서점',
       floorLabel: '1F',
-      floor: { x: 0, z: 0, w: 16, d: 16 },
-      spawn: [0, 4.4],
+      // 사용자 시안 docs/reference/duranno.html 1F 그대로 (배치는 rooms/duranno/layout.ts)
+      floor: FLOOR_1F,
+      spawn: ENTRY_ARRIVAL,
       doors: [
-        { to: 'plaza', at: [0, 6.8] },
-        { to: 'duranno2f', at: [0, -6.8] },
+        { to: 'plaza', at: ENTRY_DOOR }, // 앞벽 유리문 → 두란노 서점 앞
+        { to: 'duranno2f', at: STAIR_UP_DOOR }, // WHY JESUS 계단참에서 직선 계단 첫 단 → 2F
       ],
-      arrivals: { plaza: [0, 4.4], duranno2f: [0, -4.4] },
+      arrivals: { plaza: ENTRY_ARRIVAL, duranno2f: STAIR_FOOT },
+      // 입구에서 매장 안쪽(북쪽)을 본다
+      arriveFacing: Math.PI,
+      // 계단을 내려오면 매장(입구 쪽)을 본다
+      arriveFacings: { duranno2f: 0 },
+      obstacles: DURANNO_1F_OBSTACLES,
+      floorY: duranno1FFloorY,
     },
     duranno2f: {
       id: 'duranno2f',
       name: '카페 · Coffee & Tea & Bread',
       floorLabel: '2F',
-      floor: { x: 0, z: 0, w: 16, d: 16 },
-      spawn: [0, 4.4],
-      doors: [{ to: 'duranno', at: [0, 6.8] }],
-      arrivals: { duranno: [0, 4.4] },
+      // 시안 2F (y 만 4.5 내림) — 카페 + 계단 도착 로비 + 41 세미나실
+      floor: FLOOR_2F,
+      spawn: STAIR_HEAD,
+      doors: [{ to: 'duranno', at: STAIR_DOWN_DOOR }], // 계단 꼭대기 → 1F
+      arrivals: { duranno: STAIR_HEAD },
+      // 계단을 올라와 카페(입구 쪽 +z)를 본다
+      arriveFacing: 0,
+      obstacles: DURANNO_2F_OBSTACLES,
     },
   },
 }

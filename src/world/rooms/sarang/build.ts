@@ -327,7 +327,7 @@ export function buildSarangHall(): SarangHallScene {
  * 같은 재질을 쓰는 정적 메시를 하나로 합친다 (수백 개 box → 재질 수만큼의 draw call).
  * 모양·위치는 그대로(월드 행렬을 기하에 굽는다). 배열 재질·투명·인스턴스·비인덱스 기하는 그대로 둔다.
  */
-function mergeStatic(root: THREE.Group, skip: Set<THREE.Object3D>) {
+export function mergeStatic(root: THREE.Group, skip: Set<THREE.Object3D>) {
   root.updateMatrixWorld(true)
   const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>()
   const merged: THREE.Mesh[] = []
@@ -359,7 +359,7 @@ function mergeStatic(root: THREE.Group, skip: Set<THREE.Object3D>) {
 }
 
 /** 그룹 아래 모든 기하·재질·텍스처 정리 */
-function disposeTree(root: THREE.Object3D) {
+export function disposeTree(root: THREE.Object3D) {
   const geos = new Set<THREE.BufferGeometry>(), mats = new Set<THREE.Material>(), texs = new Set<THREE.Texture>()
   root.traverse((o) => {
     if (o instanceof THREE.InstancedMesh) o.dispose()

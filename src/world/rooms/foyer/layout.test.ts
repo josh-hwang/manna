@@ -197,7 +197,7 @@ describe('원형커피숍 동쪽 통로 → foyer', () => {
   })
 })
 
-describe('임시 방 (Task 2·3 이 바꾼다): plaza · duranno · duranno2f', () => {
+describe('로비 너머 방들: plaza · duranno · duranno2f', () => {
   it('라벨과 층', () => {
     expect(placeLabel('plaza', 'stand')).toEqual({ tag: '1F', name: '두란노 서점 앞' })
     expect(placeLabel('duranno', 'stand')).toEqual({ tag: '1F', name: '두란노 서점' })

@@ -9,7 +9,7 @@ import { setupRenderer } from './renderer'
 import { defaultLook } from './avatar/blocky'
 import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
 import OtherPlayers from './OtherPlayers'
-import { placeLabel } from './place'
+import { areaOf, placeLabel } from './place'
 import LobbyHall from './rooms/lobby/LobbyHall'
 import { WEST_H, constrainLobbyCamera } from './rooms/lobby/layout'
 import Cafe from './rooms/cafe/Cafe'
@@ -19,7 +19,9 @@ import { CEIL as FOYER_CEIL, constrainFoyerCamera } from './rooms/foyer/layout'
 import { FOYER_SPOTS } from './rooms/foyer/spots'
 import Plaza from './rooms/plaza/Plaza'
 import { constrainPlazaCamera } from './rooms/plaza/layout'
-import { Duranno2FTemp, DurannoTemp } from './rooms/TempRoom'
+import Duranno1F from './rooms/duranno/Duranno1F'
+import Duranno2F from './rooms/duranno/Duranno2F'
+import { CEIL_1F as DURANNO_CEIL, H2 as DURANNO2F_CEIL, constrainDuranno1FCamera, constrainDuranno2FCamera } from './rooms/duranno/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import { CAFE_SPOTS } from '../cafe/spots'
 import QtPanel, { useQtPanel } from '../qt/QtPanel'
@@ -125,9 +127,9 @@ const ROOMS: Record<RoomId, RoomView> = {
   foyer: { ceiling: FOYER_CEIL, Scene: FoyerHall, spots: FOYER_SPOTS, constrainCamera: constrainFoyerCamera },
   // 바깥: 카메라 높이는 constrainPlazaCamera 가 지붕 밑/광장 위로 나눠 제한한다. ceiling 은 기본 클램프 전용 — 광장 위 높이로
   plaza: { ceiling: 9, Scene: Plaza, spots: [], constrainCamera: constrainPlazaCamera },
-  // 임시 방 (Task 3 이 바꾼다)
-  duranno: { ceiling: 6, Scene: DurannoTemp, spots: [] },
-  duranno2f: { ceiling: 6, Scene: Duranno2FTemp, spots: [] },
+  // 두란노 서점 1F · 2F 카페 (사용자 시안 포팅, 상호작용 없음). 카메라 높이는 constrain 함수가 구역별로 제한한다
+  duranno: { ceiling: DURANNO_CEIL, Scene: Duranno1F, spots: [], constrainCamera: constrainDuranno1FCamera },
+  duranno2f: { ceiling: DURANNO2F_CEIL, Scene: Duranno2F, spots: [], constrainCamera: constrainDuranno2FCamera },
 }
 
 /** 3D 교회: 지금 방 + 내 캐릭터 + 조작 UI */
@@ -151,7 +153,9 @@ export default function World() {
     () => (view.seatedCamera && pose === 'sit' ? view.seatedCamera(seatFor('sanctuary', profile.id)) : undefined),
     [view, profile.id, pose],
   )
-  const place = placeLabel(room, pose, { qt, table: pose === 'sit' ? table : undefined })
+  // 방 안 영역(2F 41 세미나실)은 문자열로 골라 걸을 때마다 다시 그리지 않는다
+  const area = usePlayer((s) => areaOf(s.room, s.pos))
+  const place = placeLabel(room, pose, { qt, table: pose === 'sit' ? table : undefined, area })
   useKeyboard()
 
   return (

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { create } from 'zustand'
 import { CHURCH, type RoomId } from '../config/church'
+import { useMentoring } from '../mentoring/mentoring'
 import { usePlayer } from '../state/player'
 import { anyModalOpen, useUi } from '../state/ui'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
@@ -116,7 +117,7 @@ export function SeatBar({ children }: { children?: React.ReactNode }) {
   )
 }
 
-/** WASD/방향키 · E: 상호작용 · Esc: 일어나기 — e.code 기준이라 한글 IME에서도 동작 (R10) */
+/** WASD/방향키 · E: 상호작용 · Esc: 일어나기(양육 중 제외) — e.code 기준이라 한글 IME에서도 동작 (R10) */
 export function useKeyboard() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -126,7 +127,8 @@ export function useKeyboard() {
       if (!k) return
       input.keys.add(k)
       if (k === 'act') runNear()
-      if (k === 'escape' && usePlayer.getState().seated) usePlayer.getState().stand()
+      // 양육 중에는 Esc로 일어나지 않는다 (일어나면 대화가 사라진다 — '양육 마치기'·'일어나기' 버튼으로만)
+      if (k === 'escape' && usePlayer.getState().seated && !useMentoring.getState().session) usePlayer.getState().stand()
     }
     const up = (e: KeyboardEvent) => {
       const k = keyOf(e.code)

@@ -40,3 +40,26 @@ it('active=false면 등록하지 않고 Esc도 무시', () => {
   fireEvent.keyDown(window, { code: 'Escape' })
   expect(onClose).toHaveBeenCalledTimes(1)
 })
+
+it('겹친 모달에서 Esc는 맨 위(마지막에 열린) 모달만 닫는다', () => {
+  const bottom = vi.fn()
+  const top = vi.fn()
+  render(<M onClose={bottom} />)
+  const t = render(<M onClose={top} />)
+  fireEvent.keyDown(window, { code: 'Escape' })
+  expect(top).toHaveBeenCalledTimes(1)
+  expect(bottom).not.toHaveBeenCalled()
+  t.unmount()
+  fireEvent.keyDown(window, { code: 'Escape' })
+  expect(bottom).toHaveBeenCalledTimes(1)
+  expect(top).toHaveBeenCalledTimes(1)
+})
+
+it('Esc는 게임(일어나기) 리스너까지 가지 않는다', () => {
+  const game = vi.fn()
+  addEventListener('keydown', game)
+  render(<M onClose={() => {}} />)
+  fireEvent.keyDown(window, { code: 'Escape' })
+  expect(game).not.toHaveBeenCalled()
+  removeEventListener('keydown', game)
+})

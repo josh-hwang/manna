@@ -26,7 +26,10 @@ export interface Room {
   shape?: 'rect' | 'circle'
   floorLabel: '1F' | 'B1' | '2F'
   spawn: [number, number]
-  doors: { to: RoomId; at: [number, number] }[]
+  /** pair: 서로 이어진 두 문이 같은 이름을 쓴다 → 건너편 방의 landings[pair] 에 도착 */
+  doors: { to: RoomId; at: [number, number]; pair?: string }[]
+  /** 이 방에 있는 pair 문의 이 방 쪽 도착 지점·방향 */
+  landings?: Record<string, { at: [number, number]; facing: number }>
   /** 다른 방에서 넘어올 때 도착 지점 (없으면 spawn) */
   arrivals?: Partial<Record<RoomId, [number, number]>>
   /** 들어왔을 때(spawn·arrivals) 보는 방향 (y축 라디안, 없으면 π = 북쪽). 3인칭 카메라도 그 등 뒤에서 시작 */

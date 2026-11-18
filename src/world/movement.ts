@@ -67,6 +67,28 @@ export function nearestWalkable(room: Room, x: number, z: number): Vec2 {
   return [room.spawn[0], room.spawn[1]]
 }
 
+/** (x,z)에서 radius 미만인 가장 가까운 문 (to + pair) */
+export function doorHit(room: Room, x: number, z: number, radius = 1): Room['doors'][number] | null {
+  let best: Room['doors'][number] | null = null
+  let bd = radius
+  for (const d of room.doors) {
+    const dist = Math.hypot(d.at[0] - x, d.at[1] - z)
+    if (dist < bd) {
+      bd = dist
+      best = d
+    }
+  }
+  return best
+}
+
+/** 도착 지점·방향: landings[pair] → arrivals[from] → spawn, 방향은 landing → arriveFacings[from] → arriveFacing → π */
+export function pickArrival(dest: Room, from: RoomId, pair?: string): { at: Vec2; facing: number } {
+  const l = pair ? dest.landings?.[pair] : undefined
+  if (l) return { at: [l.at[0], l.at[1]], facing: l.facing }
+  const at = dest.arrivals?.[from] ?? dest.spawn
+  return { at: [at[0], at[1]], facing: dest.arriveFacings?.[from] ?? dest.arriveFacing ?? Math.PI }
+}
+
 /** (x,z)가 문 좌표에서 radius 미만이면 그 문이 이어지는 방. 여러 개면 가장 가까운 문. */
 export function doorAt(room: Room, x: number, z: number, radius = 1): RoomId | null {
   let best: RoomId | null = null

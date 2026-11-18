@@ -15,7 +15,7 @@ import { anyModalOpen, useUi } from '../state/ui'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
 import { isTypingTarget, keyOf, type KeyAction } from './keys'
 import { arrivalYaw, followCamera } from './camera'
-import { WALK_SPEED, doorAt, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
+import { WALK_SPEED, doorAt, doorHit, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
 const input = {
@@ -353,8 +353,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     if (!c.armed) {
       if (!doorAt(room, c.x, c.z, 1.5)) c.armed = true
     } else if (moved) {
-      const to = doorAt(room, c.x, c.z)
-      if (to) s.changeRoom(to)
+      const d = doorHit(room, c.x, c.z)
+      if (d) s.changeRoom(d.to, d.pair)
     }
 
     // ----- 상호작용 지점 -----

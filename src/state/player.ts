@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { DrinkId } from '../cafe/drinks'
 import { CHURCH, type RoomId } from '../config/church'
-import { slide } from '../world/movement'
+import { pickArrival, slide } from '../world/movement'
 
 export type Pose = 'stand' | 'sit' | 'kneel'
 
@@ -22,7 +22,8 @@ interface PlayerState {
   setDrink(d: DrinkId | null): void
   setTarget(p: [number, number] | null): void
   moveBy(dx: number, dz: number): void
-  changeRoom(to: RoomId): void
+  /** pair: 밟은 문의 짝 이름 (있으면 건너편 방 landings[pair] 에 도착) */
+  changeRoom(to: RoomId, pair?: string): void
   /** qt: QT 테이블에 앉을 때 true */
   sit(opts?: { qt?: boolean }): void
   kneel(): void
@@ -58,11 +59,9 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ pos: next, facing: moved ? Math.atan2(dx, dz) : facing })
   },
 
-  changeRoom(to) {
-    const from = get().room
-    const dest = CHURCH.rooms[to]
-    const at = dest.arrivals?.[from] ?? dest.spawn
-    set({ room: to, pos: [at[0], at[1]], facing: dest.arriveFacings?.[from] ?? dest.arriveFacing ?? Math.PI, target: null, pose: 'stand', seated: false, drink: null, qt: false })
+  changeRoom(to, pair) {
+    const { at, facing } = pickArrival(CHURCH.rooms[to], get().room, pair)
+    set({ room: to, pos: at, facing, target: null, pose: 'stand', seated: false, drink: null, qt: false })
   },
 
   sit(opts) {

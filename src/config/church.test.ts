@@ -73,3 +73,14 @@ test('층 라벨', () => {
   expect(CHURCH.rooms.duranno.floorLabel).toBe('1F')
   expect(CHURCH.rooms.duranno2f.floorLabel).toBe('2F')
 })
+
+test('모든 방의 landings 는 걸을 수 있고 그 방 모든 문에서 1.5m 이상, pair 문은 건너편 방에 같은 이름 landing 이 있다', async () => {
+  const { CHURCH, isWalkable } = await import('./church')
+  for (const r of Object.values(CHURCH.rooms)) {
+    for (const [k, l] of Object.entries(r.landings ?? {})) {
+      expect(isWalkable(r, ...l.at), `${r.id} ${k}`).toBe(true)
+      for (const d of r.doors) expect(Math.hypot(d.at[0] - l.at[0], d.at[1] - l.at[1]), `${r.id} ${k}`).toBeGreaterThanOrEqual(1.5)
+    }
+    for (const d of r.doors) if (d.pair) expect(CHURCH.rooms[d.to].landings?.[d.pair], `${r.id}→${d.to} ${d.pair}`).toBeDefined()
+  }
+})

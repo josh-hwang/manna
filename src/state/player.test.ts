@@ -100,3 +100,20 @@ it('changeRoom: arriveFacings 에 온 방이 있으면 그 방향을 본다 (없
   usePlayer.getState().changeRoom('cafe')
   expect(usePlayer.getState().facing).toBeCloseTo(CHURCH.rooms.cafe.arriveFacing!)
 })
+
+it('changeRoom(to, pair): 건너편 방 landings[pair] 위치·방향, 없는 pair 면 지금처럼 arrivals → spawn', () => {
+  const lobby = CHURCH.rooms.lobby
+  const saved = lobby.landings
+  lobby.landings = { 'test-pair': { at: [1, 2], facing: 0.7 } }
+  try {
+    usePlayer.getState().changeRoom('sanctuary')
+    usePlayer.getState().changeRoom('lobby', 'test-pair')
+    expect(usePlayer.getState().pos).toEqual([1, 2])
+    expect(usePlayer.getState().facing).toBe(0.7)
+    usePlayer.getState().changeRoom('sanctuary')
+    usePlayer.getState().changeRoom('lobby', 'nope')
+    expect(usePlayer.getState().pos).toEqual(lobby.arrivals!.sanctuary)
+  } finally {
+    lobby.landings = saved
+  }
+})

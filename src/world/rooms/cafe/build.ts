@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   CAFE_TABLES, CEIL, COLUMNS, COLUMN_R, COUNTER, DOOR_R, DRUM, FLOOR_R, HALL_DOORS, HALL_DOOR_KIND, HALL_DOOR_W, LIB_CABINET, LIB_WALL,
-  LIGHT_RING, MENTOR_TABLES, PILLARS, PILLAR_R, PLATFORM, POSTER, QT_TABLES, RACK, RAIL, SIGNAGE, STAIRS, STAIR_GAP, TABLE_H, TABLE_R,
+  LIGHT_RING, MENTOR_TABLES, PASSAGE_BEARING, PASSAGE_LABEL, PILLARS, PILLAR_R, PLATFORM, POSTER, QT_TABLES, RACK, RAIL, SIGNAGE, STAIRS, STAIR_GAP, TABLE_H, TABLE_R,
   bearingOf, polar, qtSeats, railSpans,
 } from './layout'
 import { FLOOR_TILE_M, GRANITE_M, PLANK_M, makeCafeTextures } from './textures'
@@ -359,6 +359,22 @@ export function buildCafe(): CafeScene {
       const th = sectorGeo(DOOR_R - 0.3, FLOOR_R, b - half, b + half, 0.006, true)
       add(new THREE.Mesh(th, M(P.granite, { roughness: 0.5 })))
     }
+  }
+
+  // ===== 동쪽 통로 (B1 화평홀·기쁨홀 로비로): 복도 입구 + 긴 간판 =====
+  {
+    const doorH = 2.5
+    const b = PASSAGE_BEARING
+    const w = HALL_DOOR_W
+    const r = FLOOR_R - 0.04
+    const half = deg(w / 2)
+    arc(r, b - deg(w / 2 + 0.12), b + deg(w / 2 + 0.12), 0, doorH + 0.12, M(P.woodDeep, { roughness: 0.6 }))
+    arc(r - 0.02, b - half, b + half, 0, doorH, basic({ map: T.door.corridor })).name = 'foyer-passage'
+    const sign = T.sign(PASSAGE_LABEL, { bg: P.dark, fg: P.goldLight, w: 1024, h: 128, serif: false })
+    const sh = deg(1.75)
+    arc(r - 0.04, b - sh, b + sh, doorH + 0.2, doorH + 0.64, basic({ map: sign })).name = 'foyer-passage-sign'
+    const th = sectorGeo(DOOR_R - 0.3, FLOOR_R, b - half, b + half, 0.006, true)
+    add(new THREE.Mesh(th, M(P.woodDeep, { roughness: 0.5 })))
   }
 
   // ===== 계단 (1층 로비로 올라감): 벽을 뚫고 바깥으로 =====

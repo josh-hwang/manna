@@ -68,4 +68,8 @@ test('층 라벨', () => {
   expect(CHURCH.rooms.lobby.floorLabel).toBe('1F')
   expect(CHURCH.rooms.sanctuary.floorLabel).toBe('1F')
   expect(CHURCH.rooms.cafe.floorLabel).toBe('B1')
+  expect(CHURCH.rooms.foyer.floorLabel).toBe('B1')
+  expect(CHURCH.rooms.plaza.floorLabel).toBe('1F')
+  expect(CHURCH.rooms.duranno.floorLabel).toBe('1F')
+  expect(CHURCH.rooms.duranno2f.floorLabel).toBe('2F')
 })

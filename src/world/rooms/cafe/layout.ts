@@ -55,11 +55,11 @@ export const STAIR_GAP = { b0: STAIRS.bearing - 5.6, b1: STAIRS.bearing + 5.6 }
 
 /** 둘레 홀 문 (지금은 문 + 간판만, 다가가면 '준비 중'). 벽 바로 안쪽 반지름 */
 export const DOOR_R = 14.6
-export type HallName = '도서관' | '열람실' | '화평홀' | '상담실 · 선교동' | '지상주차장'
+export type HallName = '도서관' | '열람실' | '상담실 · 선교동' | '지상주차장'
 export interface HallDoor { name: HallName; x: number; z: number }
 /** 문 모양: 유리문 / 나무 양문 / 복도 입구(문 없음) */
 export const HALL_DOOR_KIND: Record<HallName, 'glass' | 'wood' | 'corridor'> = {
-  도서관: 'glass', 열람실: 'glass', 화평홀: 'wood', '상담실 · 선교동': 'corridor', 지상주차장: 'glass',
+  도서관: 'glass', 열람실: 'glass', '상담실 · 선교동': 'corridor', 지상주차장: 'glass',
 }
 const hall = (name: HallName, bearing: number): HallDoor => {
   const [x, z] = polar(bearing, DOOR_R)
@@ -67,13 +67,22 @@ const hall = (name: HallName, bearing: number): HallDoor => {
 }
 export const HALL_DOORS: HallDoor[] = [
   hall('상담실 · 선교동', 0),
-  hall('화평홀', 90),
   hall('지상주차장', 180),
   hall('열람실', 252),
   hall('도서관', 292),
 ]
 /** 문 폭 (벽을 따라) */
 export const HALL_DOOR_W = 2.6
+
+/**
+ * 동쪽 통로 (예전 '화평홀 준비 중' 자리): 복도 입구 + 간판, 들어가면 B1 화평홀·기쁨홀 로비(foyer).
+ * 문 지점은 원 반지름 14 안쪽 (걸을 수 있는 곳 바로 끝)
+ */
+export const PASSAGE_BEARING = 90
+export const PASSAGE_LABEL = '화평홀 · 기쁨홀 · 두란노 서점'
+export const FOYER_DOOR: [number, number] = [13.8, 0]
+/** foyer 에서 돌아왔을 때 서는 곳 (통로 문에서 1.8m 안쪽, 원 가운데를 본다) */
+export const FOYER_ARRIVAL: [number, number] = [12, 0]
 
 /** 문에서 원 중심 쪽으로 m 만큼 들어온 지점 */
 export function doorFront(d: { x: number; z: number }, m: number): [number, number] {

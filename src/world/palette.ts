@@ -105,6 +105,29 @@ export const PALETTE = {
   chairHoney: '#a05e1c',
   /** 하얀 원기둥 */
   pillarWhite: '#f5f1e8',
+  // ---- B1 화평홀·기쁨홀 로비 ----
+  /** 회색 카펫 (따뜻한 회색) / 결 */
+  carpetGrey: '#9a958c',
+  carpetFleck: '#7f7a72',
+  /** 유리문 앞 짙은 회색 매트 */
+  carpetDark: '#5e5a55',
+  /** 노출콘크리트 판넬 (베이지 회색) / 이음새·폼타이 구멍 */
+  concrete: '#cbc4b7',
+  concreteSeam: '#a39b8e',
+  /** 원기둥 아래 짙은 갈색 / 위 금빛 */
+  columnBrown: '#3e291c',
+  columnGold: '#c48a36',
+  /** 화평홀 가로 나무 띠 / 띠 사이 그늘 */
+  slatWood: '#c28d4f',
+  slatShadow: '#7d5532',
+  /** 검은 철제 계단 */
+  steelDark: '#2a2622',
+  /** 대기 의자 회색 천 */
+  chairGrey: '#7c776e',
+  /** 계단 발치 테이블 초록 덮개 */
+  greenCloth: '#55784a',
+  /** 금속 글자 (화평홀 / Hwapyeong Hall) */
+  letterMetal: '#3b3631',
 } as const
 
 /** three 재질용 숫자 색 */

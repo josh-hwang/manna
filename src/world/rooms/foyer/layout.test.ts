@@ -1,0 +1,212 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CHURCH, isWalkable, type Room } from '../../../config/church'
+import { CAFE_SPOTS } from '../../../cafe/spots'
+import * as Toast from '../../../ui/Toast'
+import { usePlayer } from '../../../state/player'
+import { placeLabel } from '../../place'
+import { FOYER_DOOR as CAFE_FOYER_DOOR, HALL_DOORS as CAFE_HALL_DOORS, PASSAGE_LABEL } from '../cafe/layout'
+import {
+  CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
+  STAIR_DOOR, STEEL_STAIR, chairSeats, constrainFoyerCamera,
+} from './layout'
+import { FOYER_SPOTS } from './spots'
+
+afterEach(() => vi.restoreAllMocks())
+
+const foyer = CHURCH.rooms.foyer
+const cafe = CHURCH.rooms.cafe
+const dist = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1])
+
+/** 0.25m 격자 BFS: from 에서 to 의 0.4m 안까지 걸어갈 수 있나 */
+function reach(room: Room, from: [number, number], to: [number, number]) {
+  const S = 0.25
+  const key = (i: number, j: number) => `${i},${j}`
+  const i0 = Math.round(from[0] / S), j0 = Math.round(from[1] / S)
+  const q: [number, number][] = [[i0, j0]]
+  const seen = new Set([key(i0, j0)])
+  while (q.length) {
+    const [i, j] = q.shift()!
+    if (Math.hypot(i * S - to[0], j * S - to[1]) < 0.4) return true
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n: [number, number] = [i + di, j + dj]
+      if (seen.has(key(...n)) || !isWalkable(room, n[0] * S, n[1] * S)) continue
+      seen.add(key(...n))
+      q.push(n)
+    }
+  }
+  return false
+}
+
+describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
+  it('이름·층·바닥·문 2개(계단 위 커피숍, 유리 양문 바깥)·장애물', () => {
+    expect(foyer.id).toBe('foyer')
+    expect(foyer.name).toBe('화평홀 · 기쁨홀 로비')
+    expect(foyer.floorLabel).toBe('B1')
+    expect(foyer.floor).toEqual({ x: 0, z: 0, w: HALF_W * 2, d: HALF_D * 2 })
+    expect(foyer.doors).toEqual([
+      { to: 'cafe', at: STAIR_DOOR },
+      { to: 'plaza', at: GLASS_DOOR },
+    ])
+    expect(foyer.obstacles).toBe(FOYER_OBSTACLES)
+    expect(foyer.spawn).toEqual(foyer.arrivals!.cafe)
+  })
+
+  it('HUD 라벨 <b>B1</b>화평홀 · 기쁨홀 로비', () => {
+    expect(placeLabel('foyer', 'stand')).toEqual({ tag: 'B1', name: '화평홀 · 기쁨홀 로비' })
+  })
+
+  it('도착 지점: 걸을 수 있고, 모든 문에서 1.5m 이상, 자기 문에서 3.5m 안 (막 들어온 자리)', () => {
+    const pairs: [string, [number, number], [number, number]][] = [
+      ['cafe', foyer.arrivals!.cafe!, STAIR_DOOR],
+      ['plaza', foyer.arrivals!.plaza!, GLASS_DOOR],
+    ]
+    for (const [name, p, own] of pairs) {
+      expect(isWalkable(foyer, ...p), name).toBe(true)
+      for (const d of foyer.doors) expect(dist(p, d.at), `${name} → ${d.to}`).toBeGreaterThanOrEqual(1.5)
+      expect(dist(p, own)).toBeLessThanOrEqual(3.5)
+    }
+  })
+
+  it('계단을 내려오면 홀(북쪽)을, 바깥에서 들어오면 홀(남쪽)을 본다', () => {
+    usePlayer.getState().changeRoom('cafe')
+    usePlayer.getState().changeRoom('foyer')
+    expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.cafe)
+    expect(usePlayer.getState().facing).toBeCloseTo(Math.PI)
+    usePlayer.setState({ room: 'plaza' })
+    usePlayer.getState().changeRoom('foyer')
+    expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.plaza)
+    expect(usePlayer.getState().facing).toBeCloseTo(0)
+  })
+
+  it('문 지점은 걸을 수 있는 곳에서 1m 안', () => {
+    for (const d of foyer.doors) {
+      let ok = false
+      for (let a = 0; a < 32 && !ok; a++)
+        for (const r of [0, 0.4, 0.8]) if (isWalkable(foyer, d.at[0] + Math.cos(a) * r, d.at[1] + Math.sin(a) * r)) ok = true
+      expect(ok, d.to).toBe(true)
+    }
+  })
+
+  it('계단 문은 남쪽 벽(커피숍 쪽 계단 발치), 유리 양문은 북쪽 벽', () => {
+    expect(STAIR_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
+    expect(GLASS_DOOR[1]).toBeLessThan(-HALF_D + 1.5)
+  })
+
+  it('카메라: 벽 안·천장 아래로 붙잡고, 벽에 밀린 만큼 위로 든다', () => {
+    const c = { x: 0, y: 2, z: 30 }
+    constrainFoyerCamera(c, 0, HALF_D - 2)
+    expect(c.z).toBeLessThanOrEqual(HALF_D - 0.4 + 1e-6)
+    expect(c.y).toBeGreaterThan(2)
+    expect(c.y).toBeLessThanOrEqual(CEIL - 0.35)
+    const free = { x: 0, y: 2.2, z: 3 }
+    constrainFoyerCamera(free, 0, 0)
+    expect(free).toEqual({ x: 0, y: 2.2, z: 3 })
+  })
+
+  it('점광원 6개 이하, 둥근 우물천장은 천장보다 높다', () => {
+    expect(FOYER_LIGHTS.length).toBeGreaterThan(0)
+    expect(FOYER_LIGHTS.length).toBeLessThanOrEqual(6)
+    expect(COVES.length).toBeGreaterThanOrEqual(1)
+    for (const c of COVES) expect(c.h).toBeGreaterThan(CEIL)
+  })
+})
+
+describe('화평홀·기쁨홀 문 (다가가면 준비 중)', () => {
+  it('화평홀·기쁨홀이 같은 벽(서쪽)에 있고, 앞 지점은 걸을 수 있다', () => {
+    expect(HALLS.map((h) => h.name)).toEqual(['화평홀', '기쁨홀'])
+    for (const h of HALLS) {
+      expect(h.wallX).toBe(-HALF_W)
+      expect(isWalkable(foyer, h.spot[0], h.spot[1]), h.name).toBe(true)
+      expect(h.spot[0] - h.wallX).toBeLessThanOrEqual(1.6)
+    }
+    expect(Math.abs(HALLS[0].z - HALLS[1].z)).toBeGreaterThan(6)
+  })
+
+  it('spot "{이름} (준비 중)" → 토스트 "{이름}은(는) 준비 중이에요"', () => {
+    const spy = vi.spyOn(Toast, 'toast')
+    for (const h of HALLS) {
+      const s = FOYER_SPOTS.find((x) => x.label === `${h.name} (준비 중)`)!
+      expect([s.x, s.z]).toEqual(h.spot)
+      s.run()
+      expect(spy).toHaveBeenLastCalledWith(`${h.name}은(는) 준비 중이에요`)
+    }
+  })
+
+  it('hall spot 은 문(방 이동)과 겹치지 않는다', () => {
+    for (const h of HALLS) for (const d of foyer.doors) expect(dist(h.spot, d.at)).toBeGreaterThan(3)
+  })
+})
+
+describe('대기 의자·기둥·데스크·철제 계단', () => {
+  it('물체들이 장애물이다 (기둥 4+, 의자 줄 3+, Information 데스크, 철제 계단)', () => {
+    expect(COLUMNS.length).toBeGreaterThanOrEqual(4)
+    for (const c of COLUMNS) expect(isWalkable(foyer, ...c)).toBe(false)
+    expect(COLUMN_R).toBeGreaterThan(0.3)
+    expect(CHAIR_ROWS.length).toBeGreaterThanOrEqual(3)
+    for (const r of CHAIR_ROWS) for (const s of chairSeats(r)) expect(isWalkable(foyer, ...s), `chair ${s}`).toBe(false)
+    expect(isWalkable(foyer, (DESK.x0 + DESK.x1) / 2, (DESK.z0 + DESK.z1) / 2)).toBe(false)
+    expect(isWalkable(foyer, (STEEL_STAIR.x0 + STEEL_STAIR.x1) / 2, (STEEL_STAIR.z0 + STEEL_STAIR.z1) / 2)).toBe(false)
+  })
+
+  it('문·홀 문 앞 접근로(문 앞 1.6m 띠)는 막히지 않는다', () => {
+    // 계단 문: 북쪽으로, 유리 양문: 남쪽으로, 홀 문: 동쪽으로 1.6m
+    const lanes: { from: [number, number]; dir: [number, number] }[] = [
+      { from: [STAIR_DOOR[0], Math.min(STAIR_DOOR[1], HALF_D - 1)], dir: [0, -1] },
+      { from: [GLASS_DOOR[0], Math.max(GLASS_DOOR[1], -HALF_D + 1)], dir: [0, 1] },
+      ...HALLS.map((h) => ({ from: [-HALF_W + 1, h.z] as [number, number], dir: [1, 0] as [number, number] })),
+    ]
+    for (const { from, dir } of lanes)
+      for (let t = 0; t <= 1.6; t += 0.1)
+        for (const side of [-0.5, 0, 0.5]) {
+          const p: [number, number] = [from[0] + dir[0] * t + dir[1] * side, from[1] + dir[1] * t + dir[0] * side]
+          expect(isWalkable(foyer, ...p), `lane ${from} ${p}`).toBe(true)
+        }
+  })
+
+  it('계단에서 내려와 화평홀·기쁨홀 앞을 지나 유리 양문까지 걸어갈 수 있다', () => {
+    const start = foyer.arrivals!.cafe!
+    for (const h of HALLS) expect(reach(foyer, start, h.spot), h.name).toBe(true)
+    expect(reach(foyer, start, GLASS_DOOR)).toBe(true)
+    expect(reach(foyer, foyer.arrivals!.plaza!, STAIR_DOOR)).toBe(true)
+  })
+})
+
+describe('원형커피숍 동쪽 통로 → foyer', () => {
+  it('화평홀 자리 문은 통로 문(to foyer)이 되고, 둘레 준비 중 문에서 빠진다', () => {
+    expect(PASSAGE_LABEL).toBe('화평홀 · 기쁨홀 · 두란노 서점')
+    expect(cafe.doors).toContainEqual({ to: 'foyer', at: CAFE_FOYER_DOOR })
+    expect(CAFE_FOYER_DOOR[0]).toBeGreaterThan(12) // 동쪽
+    expect(Math.abs(CAFE_FOYER_DOOR[1])).toBeLessThan(1)
+    expect(CAFE_HALL_DOORS.map((d) => d.name)).not.toContain('화평홀')
+    expect(CAFE_SPOTS.some((s) => s.label.includes('화평홀'))).toBe(false)
+  })
+
+  it('커피숍 arrivals.foyer: 통로 문 바로 안쪽, 걸을 수 있고 모든 문에서 1.5m 이상, 원 가운데(서쪽)를 본다', () => {
+    const p = cafe.arrivals!.foyer!
+    expect(isWalkable(cafe, ...p)).toBe(true)
+    for (const d of cafe.doors) expect(dist(p, d.at), d.to).toBeGreaterThanOrEqual(1.5)
+    expect(dist(p, CAFE_FOYER_DOOR)).toBeLessThanOrEqual(3)
+    usePlayer.setState({ room: 'foyer' })
+    usePlayer.getState().changeRoom('cafe')
+    expect(usePlayer.getState().pos).toEqual(p)
+    expect(usePlayer.getState().facing).toBeCloseTo(-Math.PI / 2)
+  })
+
+  it('커피숍 통로 문에서 계단(로비) 쪽까지 걸어갈 수 있다', () => {
+    expect(reach(cafe, cafe.arrivals!.foyer!, cafe.arrivals!.lobby!)).toBe(true)
+  })
+})
+
+describe('임시 방 (Task 2·3 이 바꾼다): plaza · duranno · duranno2f', () => {
+  it('라벨과 층', () => {
+    expect(placeLabel('plaza', 'stand')).toEqual({ tag: '1F', name: '두란노 서점 앞' })
+    expect(placeLabel('duranno', 'stand')).toEqual({ tag: '1F', name: '두란노 서점' })
+    expect(placeLabel('duranno2f', 'stand')).toEqual({ tag: '2F', name: '카페 · Coffee & Tea & Bread' })
+  })
+  it('foyer ↔ plaza ↔ duranno ↔ duranno2f 로 이어진다', () => {
+    const to = (id: keyof typeof CHURCH.rooms) => CHURCH.rooms[id].doors.map((d) => d.to).sort()
+    expect(to('plaza')).toEqual(['duranno', 'foyer'])
+    expect(to('duranno')).toEqual(['duranno2f', 'plaza'])
+    expect(to('duranno2f')).toEqual(['duranno'])
+  })
+})

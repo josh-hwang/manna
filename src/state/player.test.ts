@@ -91,3 +91,12 @@ it('QT 모드: sit({qt:true})만 qt=true, 일어나기·무릎·방 이동·보�
   p().changeRoom('lobby')
   expect(p().qt).toBe(false)
 })
+
+it('changeRoom: arriveFacings 에 온 방이 있으면 그 방향을 본다 (없으면 arriveFacing)', () => {
+  usePlayer.setState({ room: 'foyer' })
+  usePlayer.getState().changeRoom('cafe')
+  expect(usePlayer.getState().facing).toBeCloseTo(CHURCH.rooms.cafe.arriveFacings!.foyer!)
+  usePlayer.getState().changeRoom('lobby')
+  usePlayer.getState().changeRoom('cafe')
+  expect(usePlayer.getState().facing).toBeCloseTo(CHURCH.rooms.cafe.arriveFacing!)
+})

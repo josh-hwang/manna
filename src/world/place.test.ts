@@ -15,6 +15,12 @@ describe('placeLabel (왼쪽 위 장소 표시)', () => {
     expect(placeLabel('lobby', 'stand')).toEqual({ tag: '1F', name: '로비' })
     expect(placeLabel('cafe', 'stand')).toEqual({ tag: 'B1', name: '원형커피숍' })
   })
+  it('화평홀·기쁨홀 로비는 B1, 두란노 서점 앞·1F 서점은 1F, 2F 카페는 2F', () => {
+    expect(placeLabel('foyer', 'stand')).toEqual({ tag: 'B1', name: '화평홀 · 기쁨홀 로비' })
+    expect(placeLabel('plaza', 'stand')).toEqual({ tag: '1F', name: '두란노 서점 앞' })
+    expect(placeLabel('duranno', 'stand')).toEqual({ tag: '1F', name: '두란노 서점' })
+    expect(placeLabel('duranno2f', 'sit')).toEqual({ tag: '2F', name: '카페 · Coffee & Tea & Bread' })
+  })
   it('커피숍 양육/QT', () => {
     expect(placeLabel('cafe', 'sit', { table: 2 })).toEqual({ tag: '양육 중', name: '테이블 2' })
     expect(placeLabel('cafe', 'sit', { qt: true })).toEqual({ tag: 'QT 중', name: '원형커피숍' })

@@ -14,6 +14,10 @@ import LobbyHall from './rooms/lobby/LobbyHall'
 import { WEST_H, constrainLobbyCamera } from './rooms/lobby/layout'
 import Cafe from './rooms/cafe/Cafe'
 import { CEIL as CAFE_CEIL, constrainCafeCamera } from './rooms/cafe/layout'
+import FoyerHall from './rooms/foyer/FoyerHall'
+import { CEIL as FOYER_CEIL, constrainFoyerCamera } from './rooms/foyer/layout'
+import { FOYER_SPOTS } from './rooms/foyer/spots'
+import { Duranno2FTemp, DurannoTemp, PlazaTemp } from './rooms/TempRoom'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import { CAFE_SPOTS } from '../cafe/spots'
 import QtPanel, { useQtPanel } from '../qt/QtPanel'
@@ -116,6 +120,11 @@ const ROOMS: Record<RoomId, RoomView> = {
     constrainCamera: constrainCafeCamera,
     SeatExtra: CafeSeatExtra,
   },
+  foyer: { ceiling: FOYER_CEIL, Scene: FoyerHall, spots: FOYER_SPOTS, constrainCamera: constrainFoyerCamera },
+  // 임시 방 (Task 2·3 이 바꾼다)
+  plaza: { ceiling: 6, Scene: PlazaTemp, spots: [] },
+  duranno: { ceiling: 6, Scene: DurannoTemp, spots: [] },
+  duranno2f: { ceiling: 6, Scene: Duranno2FTemp, spots: [] },
 }
 
 /** 3D 교회: 지금 방 + 내 캐릭터 + 조작 UI */

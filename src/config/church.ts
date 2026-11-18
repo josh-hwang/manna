@@ -1,8 +1,9 @@
-import { CAFE_OBSTACLES, cafeFloorY } from '../world/rooms/cafe/layout'
+import { CAFE_OBSTACLES, FOYER_ARRIVAL, FOYER_DOOR, cafeFloorY } from '../world/rooms/cafe/layout'
+import { FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, STAIR_DOOR as FOYER_STAIR_DOOR } from '../world/rooms/foyer/layout'
 import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 
-export type RoomId = 'lobby' | 'sanctuary' | 'cafe'
+export type RoomId = 'lobby' | 'sanctuary' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -16,13 +17,15 @@ export interface Room {
   floor: Rect
   /** 'circle'이면 반지름 floor.w/2 */
   shape?: 'rect' | 'circle'
-  floorLabel: '1F' | 'B1'
+  floorLabel: '1F' | 'B1' | '2F'
   spawn: [number, number]
   doors: { to: RoomId; at: [number, number] }[]
   /** 다른 방에서 넘어올 때 도착 지점 (없으면 spawn) */
   arrivals?: Partial<Record<RoomId, [number, number]>>
   /** 들어왔을 때(spawn·arrivals) 보는 방향 (y축 라디안, 없으면 π = 북쪽). 3인칭 카메라도 그 등 뒤에서 시작 */
   arriveFacing?: number
+  /** 특정 방에서 넘어왔을 때만 다르게 보는 방향 (없으면 arriveFacing) */
+  arriveFacings?: Partial<Record<RoomId, number>>
   obstacles?: Box[]
   /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳 */
   floorY?: (x: number, z: number) => number
@@ -68,13 +71,71 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       // 계단에서 원 안쪽으로 들어온 둘레 길 (가운데 단 난간 입구 바로 앞, 계단 문에서 2.7m) — 들어오자마자 테이블 가득한 단이 보인다
       spawn: [6.4, -9.3],
       // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
-      doors: [{ to: 'lobby', at: [7.9, -11.5] }],
-      arrivals: { lobby: [6.4, -9.3] },
+      doors: [
+        { to: 'lobby', at: [7.9, -11.5] },
+        // 동쪽 통로 (예전 화평홀 자리) → B1 화평홀·기쁨홀 로비
+        { to: 'foyer', at: FOYER_DOOR },
+      ],
+      arrivals: { lobby: [6.4, -9.3], foyer: FOYER_ARRIVAL },
       // 계단에서 내려오면 원 가운데(테이블 가득한 단)를 본다
       arriveFacing: Math.atan2(-6.4, 9.3),
+      // 동쪽 통로로 돌아오면 서쪽(원 가운데)을 본다
+      arriveFacings: { foyer: -Math.PI / 2 },
       // 둥근 카운터·테이블·둘레 기둥 등 (배치는 rooms/cafe/layout.ts)
       obstacles: CAFE_OBSTACLES,
       floorY: cafeFloorY,
+    },
+    foyer: {
+      id: 'foyer',
+      name: '화평홀 · 기쁨홀 로비',
+      floorLabel: 'B1',
+      // 커피숍에서 계단을 내려와 화평홀·기쁨홀 앞을 지나 바깥 유리 양문까지 (배치는 rooms/foyer/layout.ts)
+      floor: FOYER_FLOOR,
+      spawn: [-4, 9.3],
+      doors: [
+        { to: 'cafe', at: FOYER_STAIR_DOOR }, // 남쪽 계단 위 → 원형커피숍
+        { to: 'plaza', at: GLASS_DOOR }, // 북쪽 유리 양문 → 두란노 서점 앞 지붕길
+      ],
+      arrivals: { cafe: [-4, 9.3], plaza: [7, -9.3] },
+      // 계단을 막 내려와 홀(북쪽)을 본다
+      arriveFacing: Math.PI,
+      // 바깥에서 들어오면 홀(남쪽)을 본다
+      arriveFacings: { plaza: 0 },
+      obstacles: FOYER_OBSTACLES,
+    },
+    // ---- 임시 방: Task 2(plaza)·Task 3(duranno·duranno2f)이 실제 공간으로 바꾼다 ----
+    plaza: {
+      id: 'plaza',
+      name: '두란노 서점 앞',
+      floorLabel: '1F',
+      floor: { x: 0, z: 0, w: 16, d: 16 },
+      spawn: [0, 4.4],
+      doors: [
+        { to: 'foyer', at: [0, 6.8] },
+        { to: 'duranno', at: [0, -6.8] },
+      ],
+      arrivals: { foyer: [0, 4.4], duranno: [0, -4.4] },
+    },
+    duranno: {
+      id: 'duranno',
+      name: '두란노 서점',
+      floorLabel: '1F',
+      floor: { x: 0, z: 0, w: 16, d: 16 },
+      spawn: [0, 4.4],
+      doors: [
+        { to: 'plaza', at: [0, 6.8] },
+        { to: 'duranno2f', at: [0, -6.8] },
+      ],
+      arrivals: { plaza: [0, 4.4], duranno2f: [0, -4.4] },
+    },
+    duranno2f: {
+      id: 'duranno2f',
+      name: '카페 · Coffee & Tea & Bread',
+      floorLabel: '2F',
+      floor: { x: 0, z: 0, w: 16, d: 16 },
+      spawn: [0, 4.4],
+      doors: [{ to: 'duranno', at: [0, 6.8] }],
+      arrivals: { duranno: [0, 4.4] },
     },
   },
 }

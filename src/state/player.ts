@@ -62,7 +62,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const from = get().room
     const dest = CHURCH.rooms[to]
     const at = dest.arrivals?.[from] ?? dest.spawn
-    set({ room: to, pos: [at[0], at[1]], facing: dest.arriveFacing ?? Math.PI, target: null, pose: 'stand', seated: false, drink: null, qt: false })
+    set({ room: to, pos: [at[0], at[1]], facing: dest.arriveFacings?.[from] ?? dest.arriveFacing ?? Math.PI, target: null, pose: 'stand', seated: false, drink: null, qt: false })
   },
 
   sit(opts) {

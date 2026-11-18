@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import {
-  CAFE_OBSTACLES, CAFE_TABLES, CEIL, COUNTER, COUNTER_SPOT, DRUM, FLOOR_R, HALL_DOORS, LIGHT_RING, MENTOR_TABLES, OPENINGS, OPENING_W,
+  CAFE_OBSTACLES, CAFE_TABLES, CEIL, COUNTER, COUNTER_SPOT, DRUM, FLOOR_R, FOYER_ARRIVAL, FOYER_DOOR, HALL_DOORS, LIGHT_RING, MENTOR_TABLES, OPENINGS, OPENING_W,
   PILLARS, PILLAR_R, PLATFORM, QT_TABLES, STAIRS, STAIR_DOOR,
   bearingOf, cafeFloorY, constrainCafeCamera, doorFront, polar, qtSeats,
 } from './layout'
@@ -17,9 +17,13 @@ describe('B1 원형커피숍 배치', () => {
     expect(cafe.floor).toEqual({ x: 0, z: 0, w: 30, d: 30 })
     expect(FLOOR_R).toBe(15)
     expect(cafe.spawn).toEqual([6.4, -9.3])
-    expect(cafe.doors).toEqual([{ to: 'lobby', at: [7.9, -11.5] }])
+    expect(cafe.doors).toEqual([
+      { to: 'lobby', at: [7.9, -11.5] },
+      { to: 'foyer', at: FOYER_DOOR },
+    ])
     expect(STAIR_DOOR).toEqual([7.9, -11.5])
-    expect(cafe.arrivals).toEqual({ lobby: [6.4, -9.3] })
+    expect(cafe.arrivals).toEqual({ lobby: [6.4, -9.3], foyer: FOYER_ARRIVAL })
+    expect(cafe.arriveFacings).toEqual({ foyer: -Math.PI / 2 })
     expect(cafe.obstacles).toBe(CAFE_OBSTACLES)
   })
 
@@ -81,13 +85,14 @@ describe('B1 원형커피숍 배치', () => {
     for (const s of seats) expect(dist(s, [COUNTER_SPOT.x, COUNTER_SPOT.z])).toBeGreaterThan(1.5)
   })
 
-  it('둘레 문 5개: 도서관·열람실 서쪽, 화평홀 동쪽, 상담실·선교동 북쪽, 지상주차장 남쪽', () => {
-    expect(HALL_DOORS.map((d) => d.name).sort()).toEqual(['도서관', '상담실 · 선교동', '열람실', '지상주차장', '화평홀'].sort())
+  it('둘레 준비 중 문 4개: 도서관·열람실 서쪽, 상담실·선교동 북쪽, 지상주차장 남쪽 (동쪽 화평홀 자리는 foyer 통로)', () => {
+    expect(HALL_DOORS.map((d) => d.name).sort()).toEqual(['도서관', '상담실 · 선교동', '열람실', '지상주차장'].sort())
     const d = Object.fromEntries(HALL_DOORS.map((h) => [h.name, h]))
     expect(d['도서관'].x).toBeLessThan(-10)
     expect(d['열람실'].x).toBeLessThan(-10)
     expect(d['도서관'].z).toBeLessThan(d['열람실'].z) // 도서관이 북쪽
-    expect(d['화평홀'].x).toBeGreaterThan(10)
+    expect(FOYER_DOOR[0]).toBeGreaterThan(10)
+    for (const h of HALL_DOORS) expect(dist([h.x, h.z], FOYER_DOOR)).toBeGreaterThan(4.5)
     expect(d['상담실 · 선교동'].z).toBeLessThan(-10)
     expect(d['지상주차장'].z).toBeGreaterThan(10)
   })

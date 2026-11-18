@@ -128,6 +128,39 @@ export const PALETTE = {
   greenCloth: '#55784a',
   /** 금속 글자 (화평홀 / Hwapyeong Hall) */
   letterMetal: '#3b3631',
+  // ---- 1F 두란노 서점 앞 (바깥 지붕길 · 주차 광장) ----
+  /** 맑은 낮 하늘 (위 / 지평선) */
+  daySky: '#a9c8de',
+  daySkyLow: '#e4ecef',
+  /** 부채꼴 석재 돌바닥 / 밝은 돌 / 줄눈 */
+  paver: '#a8a29a',
+  paverLight: '#c6c0b6',
+  paverJoint: '#7c766e',
+  /** 지붕 끝 데크 (비바람에 바랜 짙은 원목) */
+  deckWood: '#7a6656',
+  /** 데크 끝·차단기·관리소 노란색 */
+  safetyYellow: '#e3b23c',
+  boothYellow: '#dc9c3e',
+  /** 라바콘 검은 몸통 */
+  coneBlack: '#2b2724',
+  /** 짙은 유리 커튼월 / 비친 하늘 */
+  curtainGlass: '#3e4c57',
+  curtainGlassLight: '#7d909c',
+  /** 서점 외벽 세로 나무 띠 / 띠 사이 그늘 */
+  slatOak: '#c9a273',
+  slatGap: '#5e4632',
+  /** 아이스크림 냉장고 유리 뚜껑 */
+  freezerLid: '#dfe7e8',
+  /** 택배 상자 */
+  cardboard: '#c49a68',
+  /** 배경 주택: 벽돌 벽 / 짙은 슬레이트 지붕 */
+  brick: '#8c5f4a',
+  roofSlate: '#4b4541',
+  /** 단풍 (빨강 / 주황) · 상록 잎 · 줄기 */
+  mapleRed: '#b9492f',
+  mapleOrange: '#d98d3c',
+  leafGreen: '#6f8650',
+  trunk: '#5a4434',
 } as const
 
 /** three 재질용 숫자 색 */

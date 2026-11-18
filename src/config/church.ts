@@ -1,6 +1,9 @@
 import { CAFE_OBSTACLES, FOYER_ARRIVAL, FOYER_DOOR, cafeFloorY } from '../world/rooms/cafe/layout'
 import { FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, STAIR_DOOR as FOYER_STAIR_DOOR } from '../world/rooms/foyer/layout'
 import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
+import {
+  BOOK_ARRIVAL, BOOK_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
+} from '../world/rooms/plaza/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 
 export type RoomId = 'lobby' | 'sanctuary' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
@@ -103,19 +106,25 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       arriveFacings: { plaza: 0 },
       obstacles: FOYER_OBSTACLES,
     },
-    // ---- 임시 방: Task 2(plaza)·Task 3(duranno·duranno2f)이 실제 공간으로 바꾼다 ----
     plaza: {
       id: 'plaza',
       name: '두란노 서점 앞',
       floorLabel: '1F',
-      floor: { x: 0, z: 0, w: 16, d: 16 },
-      spawn: [0, 4.4],
+      // 바깥 지붕길 + 광장 가장자리 띠만 걷는다 (광장·주택가는 보이기만) — 배치는 rooms/plaza/layout.ts
+      floor: PLAZA_FLOOR,
+      spawn: PLAZA_FOYER_ARRIVAL,
       doors: [
-        { to: 'foyer', at: [0, 6.8] },
-        { to: 'duranno', at: [0, -6.8] },
+        { to: 'foyer', at: PLAZA_FOYER_DOOR }, // 남쪽 유리 양문 → B1 로비
+        { to: 'duranno', at: BOOK_DOOR }, // 북쪽 세로 나무 띠 외벽의 서점 입구
       ],
-      arrivals: { foyer: [0, 4.4], duranno: [0, -4.4] },
+      arrivals: { foyer: PLAZA_FOYER_ARRIVAL, duranno: BOOK_ARRIVAL },
+      // 로비에서 나오면 길 끝 서점(북쪽)을 본다
+      arriveFacing: Math.PI,
+      // 서점에서 나오면 로비 쪽(남쪽)을 본다
+      arriveFacings: { duranno: 0 },
+      obstacles: PLAZA_OBSTACLES,
     },
+    // ---- 임시 방: Task 3(duranno·duranno2f)이 실제 공간으로 바꾼다 ----
     duranno: {
       id: 'duranno',
       name: '두란노 서점',

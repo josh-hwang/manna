@@ -1,6 +1,6 @@
 /**
- * 임시 방 (두란노 서점 앞 · 1F 서점 · 2F 카페): 바닥 + 기본 조명 + 돌아가는 문만.
- * Task 2(plaza)·Task 3(duranno·duranno2f)이 실제 공간으로 바꾼다.
+ * 임시 방 (1F 서점 · 2F 카페): 바닥 + 기본 조명 + 돌아가는 문만.
+ * Task 3(duranno·duranno2f)이 실제 공간으로 바꾼다.
  */
 import { CHURCH, type RoomId } from '../../config/church'
 import { PALETTE, hex } from '../palette'
@@ -32,6 +32,5 @@ function TempRoom({ id }: { id: RoomId }) {
   )
 }
 
-export const PlazaTemp = () => <TempRoom id="plaza" />
 export const DurannoTemp = () => <TempRoom id="duranno" />
 export const Duranno2FTemp = () => <TempRoom id="duranno2f" />

@@ -458,7 +458,7 @@
   "assignments": {
     "로비·안내 (lobby)": {
       "slug": "lobby",
-      "lead": "오지수",
+      "lead": "이은성",
       "pair": "",
       "leadItems": [
         "concert-1ksnbpn",
@@ -498,7 +498,7 @@
     },
     "기도실 (prayer)": {
       "slug": "prayer",
-      "lead": "이은성",
+      "lead": "오지수",
       "pair": "",
       "leadItems": [
         "concert-12ev4c"

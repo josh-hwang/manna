@@ -11,8 +11,20 @@ export const FLOOR_R = 15
 
 /** 천장 높이: 둘레(벽 쪽) / 빛 천장 띠 / 가운데 원 */
 export const CEIL = { out: 3.3, ring: 3.75, inner: 3.5 }
-/** 원을 따라 도는 빛 천장 띠 (유리 조명판) 반지름 범위 */
-export const LIGHT_RING = { r0: 7.5, r1: 11 }
+/** 원을 따라 도는 빛 천장 띠 (유리 조명판) 반지름 범위 — 영상처럼 가운데 단 바깥 둘레 길 위 */
+export const LIGHT_RING = { r0: 9.3, r1: 11.8 }
+
+/**
+ * 가운데 원목 단 (cafe-center.jpg): 둘레 화강암 길보다 한 칸(h) 높은 짙은 원목 바닥, 가장자리에 짙은 철 난간.
+ * 난간 입구는 OPENINGS 방위 (계단 쪽·화평홀 쪽·카운터 쪽·도서관 쪽).
+ */
+export const PLATFORM = { r: 9, h: 0.15 }
+/** 난간: 단 가장자리 바로 안쪽, 가로대 두 줄 */
+export const RAIL = { r: PLATFORM.r - 0.08, h: 0.92 }
+/** 난간 입구 폭 (m, 단 가장자리를 따라) */
+export const OPENING_W = 2
+/** 단 위 천장의 오목한 둥근 드럼 (가장자리에 호박빛 코브 조명) */
+export const DRUM = { r: 5.4, h: 3.95 }
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 /** 방위각(도)·반지름 → [x, z] */
@@ -28,6 +40,16 @@ export function bearingOf(x: number, z: number): number {
 export const STAIR_DOOR: [number, number] = [7.9, -11.5]
 /** 계단: 문 방위 그대로 벽을 뚫고 바깥으로 올라간다 (width m, run 한 칸 깊이, rise 한 칸 높이) */
 export const STAIRS = { bearing: bearingOf(...STAIR_DOOR), width: 2.6, r0: 14.55, steps: 12, run: 0.42, rise: 0.3 }
+/** 난간 입구 방위: 계단에서 곧장 / 화평홀 쪽 / 카운터 쪽 / 도서관 쪽 */
+export const OPENINGS = [STAIRS.bearing, 125, 218, 310]
+/** 단 가장자리 하얀 원기둥 (아래 1/3 원목 감싸기) — 입구를 피해 45° 간격 */
+export const PILLAR_R = 0.45
+export const PILLAR_RING = PLATFORM.r - 0.6
+export const PILLARS: [number, number][] = [10, 55, 100, 145, 190, 235, 280, 325].map((b) => polar(b, PILLAR_RING))
+/** 서 있는 곳의 바닥 높이: 가운데 단 위면 한 칸 위 */
+export function cafeFloorY(x: number, z: number): number {
+  return Math.hypot(x, z) < PLATFORM.r ? PLATFORM.h : 0
+}
 /** 벽에서 계단 자리만 비워 두는 방위 범위 */
 export const STAIR_GAP = { b0: STAIRS.bearing - 5.6, b1: STAIRS.bearing + 5.6 }
 
@@ -87,24 +109,69 @@ export const TABLE_R = 0.42
 export const TABLE_H = 0.74
 export const SEAT_DX = 0.82
 
-/** QT 테이블 3개 (하얀 둥근 테이블 + 나무 의자 2) — 가운데 빛 천장 아래 */
-export const QT_TABLES: { id: 1 | 2 | 3; x: number; z: number }[] = [
-  { id: 1, x: -3.6, z: 0.6 },
-  { id: 2, x: 3.4, z: 0.6 },
-  { id: 3, x: -7, z: 4.6 },
-]
+/**
+ * 가운데 단 테이블 배치 (cafe-center.jpg 처럼 빽빽하게):
+ *  - 한가운데 1 (의자 4)
+ *  - 안쪽 고리 반지름 RING_B 에 7 (QT 3 = 의자 서·동 2, 나머지 의자 4)
+ *  - 바깥 고리 반지름 RING_C 에 11 (양육 2 = 의자 서·동 2, 나머지는 고리를 따라 의자 2 + 안쪽 1). 난간 입구 앞은 비운다.
+ * 의자는 테이블 중심에서 SEAT_DX, 테이블마다 조금씩(±15° 안) 돌려 놓는다 — 테이블 장애물 상자(0.42+여유 0.3)에 걸리지 않는 범위.
+ */
+const RING_B = 3.6
+const RING_C = 6.9
+const r2 = (v: number) => Math.round(v * 100) / 100
+type Dir = 'N' | 'E' | 'S' | 'W'
+const DIR_DEG: Record<Dir, number> = { S: 0, E: 90, N: 180, W: 270 }
+/** 테이블 (x,z) 의 dirs 방향 의자 자리 (rot 도만큼 돌림). S = +z 쪽 */
+function seatsAround(x: number, z: number, dirs: Dir[], rot = 0): [number, number][] {
+  return dirs.map((d) => {
+    const a = rad(DIR_DEG[d] + rot)
+    return [x + SEAT_DX * Math.sin(a), z + SEAT_DX * Math.cos(a)]
+  })
+}
+const at = (b: number, r: number): [number, number] => {
+  const [x, z] = polar(b, r)
+  return [r2(x), r2(z)]
+}
+const RING_B_BEARINGS = Array.from({ length: 7 }, (_, k) => 8 + (k * 360) / 7)
+const RING_C_BEARINGS = [52.5, 79.75, 107, 143, 171.5, 200, 236, 264, 292, 330, 358]
+
+/** QT 테이블 3개 (하얀 둥근 테이블 + 나무 의자 2) — 단 안쪽 고리, 가운데 드럼 조명 아래 */
+export const QT_TABLES: { id: 1 | 2 | 3; x: number; z: number }[] = ([1, 3, 5] as const).map((k, i) => {
+  const [x, z] = at(RING_B_BEARINGS[k], RING_B)
+  return { id: (i + 1) as 1 | 2 | 3, x, z }
+})
 /** QT 테이블 의자 자리 (테이블 서·동) */
 export function qtSeats(t: { x: number; z: number }): [[number, number], [number, number]] {
   return [[t.x - SEAT_DX, t.z], [t.x + SEAT_DX, t.z]]
 }
 
 /** 양육 테이블 2개 (2인). seats[0]=양육자, seats[1]=동반자 — 테이블을 사이에 두고 마주본다 */
-const mentor = (id: 1 | 2, x: number, z: number) => ({
+const mentor = (id: 1 | 2, [x, z]: [number, number]) => ({
   id, x, z, seats: [[x - SEAT_DX, z], [x + SEAT_DX, z]] as [[number, number], [number, number]],
 })
+/** 단 바깥 고리의 남쪽·북쪽 (고리를 따라 서·동으로 마주앉는 자리) */
 export const MENTOR_TABLES: { id: 1 | 2; x: number; z: number; seats: [[number, number], [number, number]] }[] = [
-  mentor(1, 4.6, 7.4),
-  mentor(2, -0.6, 10),
+  mentor(1, at(171.5, RING_C)),
+  mentor(2, at(358, RING_C)),
+]
+
+/** 그냥 앉아 커피 마시고 이야기하는 하얀 원탁 (의자 2–4) */
+export interface CafeTable { x: number; z: number; seats: [number, number][] }
+export const CAFE_TABLES: CafeTable[] = [
+  { x: 0, z: 0, seats: seatsAround(0, 0, ['N', 'E', 'S', 'W'], 10) },
+  ...RING_B_BEARINGS.flatMap((b, k): CafeTable[] => {
+    if (k % 2 === 1) return [] // QT 자리
+    const [x, z] = at(b, RING_B)
+    return [{ x, z, seats: seatsAround(x, z, ['N', 'E', 'S', 'W'], k * 5 - 8) }]
+  }),
+  ...RING_C_BEARINGS.flatMap((b): CafeTable[] => {
+    if (b === 171.5 || b === 358) return [] // 양육 자리
+    const [x, z] = at(b, RING_C)
+    const ns = Math.abs(Math.cos(rad(b))) > Math.SQRT1_2 // 남·북쪽이면 고리가 동서로 흐른다
+    const pair: Dir[] = ns ? ['W', 'E'] : ['N', 'S']
+    const inward: Dir = ns ? (Math.cos(rad(b)) > 0 ? 'S' : 'N') : Math.sin(rad(b)) > 0 ? 'W' : 'E'
+    return [{ x, z, seats: seatsAround(x, z, [...pair, inward]) }]
+  }),
 ]
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
@@ -131,13 +198,23 @@ function standing(bearing: number, r: number, w: number, d: number): Box {
   return box(x - hx, x + hx, z - hz, z + hz)
 }
 
+/** 난간이 이어지는 방위 구간들 (입구 사이) */
+export function railSpans(): [number, number][] {
+  const half = (OPENING_W / 2 / RAIL.r) * (180 / Math.PI)
+  const o = [...OPENINGS].sort((a, b) => a - b)
+  return o.map((b, i) => [b + half, (i + 1 < o.length ? o[i + 1] : o[0] + 360) - half])
+}
+
 export const CAFE_OBSTACLES: Box[] = [
   // 카운터 + 진열 냉장고 + 안쪽 일하는 자리
   ...arcBoxes(COUNTER.r0 - 0.05, DOOR_R, COUNTER.b0, COUNTER.b1),
   // 테이블 (의자는 앉는 자리라 막지 않는다)
-  ...[...QT_TABLES, ...MENTOR_TABLES].map((t) => centered(t.x, t.z, TABLE_R * 2, TABLE_R * 2)),
-  // 둘레 원기둥
+  ...[...QT_TABLES, ...MENTOR_TABLES, ...CAFE_TABLES].map((t) => centered(t.x, t.z, TABLE_R * 2, TABLE_R * 2)),
+  // 둘레 원기둥 · 단 가장자리 하얀 기둥
   ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),
+  ...PILLARS.map(([x, z]) => centered(x, z, PILLAR_R * 2, PILLAR_R * 2)),
+  // 단 난간 (입구만 비움)
+  ...railSpans().flatMap(([b0, b1]) => arcBoxes(RAIL.r - 0.04, RAIL.r + 0.04, b0, b1, 2)),
   // 도서관 앞 나무 장 · 세로 안내 화면 · 전단 꽂이
   standing(LIB_CABINET.bearing, LIB_CABINET.r, LIB_CABINET.w, LIB_CABINET.d),
   standing(SIGNAGE.bearing, SIGNAGE.r, SIGNAGE.w + 0.1, 0.4),

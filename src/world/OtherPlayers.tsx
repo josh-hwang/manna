@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { CHURCH } from '../config/church'
 import { BROADCAST_MS, interpolate, joinRoom, usePeers, type PeerState } from '../net/presence'
 import { isPreview } from '../state/previewData'
 import { usePlayer } from '../state/player'
@@ -25,7 +26,9 @@ function Peer({ id }: { id: string }) {
     // 한 간격만큼 늦춰 그려서 항상 두 샘플 사이를 보간
     const now = Date.now()
     const [x, z] = next.seated ? next.pos : interpolate(prev, next, now - BROADCAST_MS)
-    group.current.position.set(x, 0, z)
+    // 커피숍 가운데 단처럼 한 칸 높은 바닥
+    const room = CHURCH.rooms[usePlayer.getState().room]
+    group.current.position.set(x, room.floorY?.(x, z) ?? 0, z)
     group.current.rotation.y = next.facing
     const w = !next.seated && now - (movedAt[id] ?? 0) < WALK_MS
     if (w !== walkRef.current) {

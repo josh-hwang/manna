@@ -7,19 +7,19 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  CEIL, COLUMNS, COLUMN_R, COUNTER, DOOR_R, FLOOR_R, HALL_DOORS, HALL_DOOR_KIND, HALL_DOOR_W, LIB_CABINET, LIB_WALL, LIGHT_RING,
-  MENTOR_TABLES, POSTER, QT_TABLES, RACK, SIGNAGE, STAIRS, STAIR_GAP, TABLE_H, TABLE_R, bearingOf, polar, qtSeats,
+  CAFE_TABLES, CEIL, COLUMNS, COLUMN_R, COUNTER, DOOR_R, DRUM, FLOOR_R, HALL_DOORS, HALL_DOOR_KIND, HALL_DOOR_W, LIB_CABINET, LIB_WALL,
+  LIGHT_RING, MENTOR_TABLES, PILLARS, PILLAR_R, PLATFORM, POSTER, QT_TABLES, RACK, RAIL, SIGNAGE, STAIRS, STAIR_GAP, TABLE_H, TABLE_R,
+  bearingOf, polar, qtSeats, railSpans,
 } from './layout'
-import { FLOOR_TILE_M, GRANITE_M, makeCafeTextures } from './textures'
+import { FLOOR_TILE_M, GRANITE_M, PLANK_M, makeCafeTextures } from './textures'
 
 export interface CafeScene {
   root: THREE.Group
   dispose(): void
 }
 
-/** 빛 고리 높이 (카메라 최고 높이 CEIL.out-0.35 보다 위) · 매다는 천장 높이 */
+/** 빛 고리 높이 (카메라 최고 높이 CEIL.out-0.35 보다 위) */
 const HALO_Y = 3.08
-const HALO_HANG_TOP = CEIL.ring
 const rad = (d: number) => (d * Math.PI) / 180
 /** 방위 b 에 서서 원 중심을 보는 물체의 y 회전 (평면 +z 가 중심을 향함) */
 const faceIn = (b: number) => -rad(b)
@@ -156,13 +156,23 @@ export function buildCafe(): CafeScene {
   {
     const { r0, r1 } = LIGHT_RING
     sector(r1, FLOOR_R, 0, 360, CEIL.out, ceilMat, false)
-    sector(0.001, r0, 0, 360, CEIL.inner, ceilMat, false)
+    // 단 위: 낮은 고리 천장 + 가운데 오목한 둥근 드럼 (가장자리 호박빛 코브 — 영상의 파란 빛 고리를 승인된 따뜻한 톤으로)
+    sector(DRUM.r, r0, 0, 360, CEIL.inner, ceilMat, false)
+    sector(0.001, DRUM.r, 0, 360, DRUM.h, ceilMat, false)
     // 띠 턱: 바깥쪽 턱은 중심을, 안쪽 턱은 바깥을 본다
     // 빛나는 재질은 톤매핑을 끄고 색 그대로 (ACES 가 호박빛을 회백색으로 빼지 않게)
     // 2차 Task 7: 띠 턱을 코브 조명처럼 따뜻하게 빛내 들어오자마자 '둥근 빛'이 읽히게
     const cove = basic({ map: T.cove, toneMapped: false })
     arc(r1, 0, 360, CEIL.out, CEIL.ring + 0.03, cove)
     arc(r0, 0, 360, CEIL.inner, CEIL.ring + 0.03, cove, true)
+    arc(DRUM.r, 0, 360, CEIL.inner, DRUM.h + 0.01, cove)
+    // 드럼 안쪽 위 가장자리를 따라 빛나는 띠 (코브 조명 자체)
+    {
+      const strip = new THREE.Mesh(new THREE.TorusGeometry(DRUM.r - 0.12, 0.05, 6, 128), basic({ color: hex(P.glow), toneMapped: false }))
+      strip.rotation.x = Math.PI / 2
+      strip.position.y = DRUM.h - 0.08
+      add(strip)
+    }
     // 조명판 뒤 판 + 조명판 2줄 × 36칸 (사이 틈이 프레임처럼 보인다)
     sector(r0, r1, 0, 360, CEIL.ring + 0.03, basic({ color: hex(P.glow), toneMapped: false }), false)
     const panels: THREE.BufferGeometry[] = []
@@ -175,20 +185,20 @@ export function buildCafe(): CafeScene {
     add(new THREE.Mesh(mergeGeometries(panels)!, basic({ color: hex(P.glowSoft), toneMapped: false })))
     panels.forEach((g) => g.dispose())
     // 띠 가장자리 하얀 둥근 보 (영상의 곡선 몰딩)
-    for (const [r, y] of [[r1, CEIL.out], [r0, CEIL.inner]] as const) {
+    for (const [r, y] of [[r1, CEIL.out], [r0, CEIL.inner], [DRUM.r, CEIL.inner]] as const) {
       const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 8, 128), M(P.white, { roughness: 0.5 }))
       t.rotation.x = Math.PI / 2
       t.position.y = y - 0.02
       add(t)
     }
-    // 띠 아래로 내려온 빛 고리 (눈높이 카메라에서도 원형이 보이게) + 가는 매달기 줄
+    // 드럼 둘레 아래로 내려온 빛 고리 (단 위, 눈높이 카메라에서도 원형이 보이게) + 가는 매달기 줄
     {
-      const rm2 = (r0 + r1) / 2
+      const rm2 = DRUM.r + 0.35
       const halo = new THREE.Mesh(new THREE.TorusGeometry(rm2, 0.055, 8, 160), basic({ color: hex(P.glow), toneMapped: false }))
       halo.rotation.x = Math.PI / 2
       halo.position.y = HALO_Y
       add(halo)
-      const hang = HALO_HANG_TOP - HALO_Y
+      const hang = CEIL.inner - HALO_Y
       const wire = new THREE.CylinderGeometry(0.008, 0.008, hang, 4).translate(0, hang / 2, 0)
       const wires: Item[] = []
       for (let b = 15; b < 360; b += 30) {
@@ -205,13 +215,64 @@ export function buildCafe(): CafeScene {
       const [x, z] = polar(b, 13)
       out.push({ p: [x, CEIL.out - 0.005, z] })
     }
-    const inner: Item[] = [{ p: [0, CEIL.inner - 0.005, 0] }]
-    for (let b = 0; b < 360; b += 45) {
-      const [x, z] = polar(b, 4.4)
+    const inner: Item[] = [{ p: [0, DRUM.h - 0.005, 0] }]
+    for (let b = 0; b < 360; b += 60) {
+      const [x, z] = polar(b, 2.9)
+      inner.push({ p: [x, DRUM.h - 0.005, z] })
+    }
+    for (let b = 32.5; b < 360; b += 45) {
+      const [x, z] = polar(b, 7.2)
       inner.push({ p: [x, CEIL.inner - 0.005, z] })
     }
     instanced(dl, lamp, out)
     instanced(dl, lamp, inner)
+  }
+
+  // ===== 가운데 원목 단: 한 칸 높은 짙은 마루 + 철 난간 + 하얀 원기둥 =====
+  const FY = PLATFORM.h
+  {
+    const { r, h } = PLATFORM
+    const top = new THREE.CircleGeometry(r, 96).rotateX(-Math.PI / 2).translate(0, h, 0)
+    const t = T.plank
+    t.repeat.set((2 * r) / PLANK_M, (2 * r) / PLANK_M)
+    add(new THREE.Mesh(top, new THREE.MeshStandardMaterial({ map: t, roughness: 0.28, metalness: 0.06 }))).name = 'cafe-platform'
+    // 단 옆면 (짙은 원목 띠)
+    arc(r, 0, 360, 0, h, M(P.darkWoodGrain, { roughness: 0.4 }), true)
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(r - 0.01, 0.02, 4, 160), M(P.darkWoodSheen, { roughness: 0.3 }))
+    lip.rotation.x = Math.PI / 2
+    lip.position.y = h
+    add(lip)
+  }
+  {
+    // 난간: 입구 사이 구간마다 기둥(약 1.3m 간격) + 가로대 두 줄 (영상처럼 짙은 철)
+    const iron = M(P.railing, { metalness: 0.55, roughness: 0.4 })
+    const posts: Item[] = []
+    const bars: THREE.BufferGeometry[] = []
+    const stepDeg = (1.3 / RAIL.r) * (180 / Math.PI)
+    for (const [b0, b1] of railSpans()) {
+      const n = Math.max(1, Math.round((b1 - b0) / stepDeg))
+      for (let i = 0; i <= n; i++) {
+        const [x, z] = polar(b0 + ((b1 - b0) * i) / n, RAIL.r)
+        posts.push({ p: [x, FY, z] })
+      }
+      // 토러스 호: 로컬 xy 평면 t=0..arc → 바닥 평면에서 방위 90-t
+      for (const [y, tube] of [[RAIL.h, 0.028], [RAIL.h * 0.52, 0.02]] as const)
+        bars.push(new THREE.TorusGeometry(RAIL.r, tube, 6, Math.ceil((b1 - b0) / 2), rad(b1 - b0)).rotateZ(rad(90 - b1)).rotateX(-Math.PI / 2).translate(0, FY + y, 0))
+    }
+    instanced(new THREE.CylinderGeometry(0.022, 0.022, RAIL.h, 6).translate(0, RAIL.h / 2, 0), iron, posts).name = 'platform-rail'
+    add(new THREE.Mesh(mergeGeometries(bars)!, iron))
+    bars.forEach((g) => g.dispose())
+  }
+  {
+    // 하얀 원기둥 + 아래 1/3 꿀빛 원목 감싸기 (cafe-center.jpg)
+    const h = CEIL.inner - FY
+    const g = new THREE.CylinderGeometry(PILLAR_R, PILLAR_R, h, 32, 1, true).translate(0, h / 2, 0)
+    instanced(g, M(P.pillarWhite, { roughness: 0.6, emissive: hex(P.woodLight), emissiveIntensity: 0.12 }), PILLARS.map(([x, z]) => ({ p: [x, FY, z] }))).name = 'platform-pillars'
+    const wh = h * 0.36
+    const wrap = new THREE.CylinderGeometry(PILLAR_R + 0.02, PILLAR_R + 0.02, wh, 32, 1, true).translate(0, wh / 2, 0)
+    instanced(wrap, texMat(rep(T.woodWrap, 3, 1), { roughness: 0.5 }), PILLARS.map(([x, z]) => ({ p: [x, FY, z] })))
+    const cap = new THREE.CylinderGeometry(PILLAR_R + 0.035, PILLAR_R + 0.035, 0.03, 32)
+    instanced(cap, M(P.woodDeep, { roughness: 0.5 }), PILLARS.map(([x, z]) => ({ p: [x, FY + wh, z] })))
   }
 
   // ===== 화강암 원기둥 (둘레) =====
@@ -410,17 +471,18 @@ export function buildCafe(): CafeScene {
     }
   }
 
-  // ===== 테이블: QT 3 (하얀 원탁 + 원목 의자 2) · 양육 2 (크림 상판 + 번호 표지) =====
+  // ===== 테이블 (모두 가운데 단 위): 일반 하얀 원탁 (의자 2–4) · QT 3 (의자 2) · 양육 2 (크림 상판 + 번호 표지) =====
   {
-    const tables = [
+    const tables: { x: number; z: number; mentor: boolean; seats: [number, number][] }[] = [
+      ...CAFE_TABLES.map((t) => ({ x: t.x, z: t.z, mentor: false, seats: t.seats })),
       ...QT_TABLES.map((t) => ({ x: t.x, z: t.z, mentor: false, seats: qtSeats(t) })),
       ...MENTOR_TABLES.map((t) => ({ x: t.x, z: t.z, mentor: true, seats: t.seats })),
     ]
     const top = new THREE.CylinderGeometry(TABLE_R, TABLE_R, 0.035, 32)
-    instanced(top, M(P.white, { roughness: 0.35 }), tables.filter((t) => !t.mentor).map((t) => ({ p: [t.x, TABLE_H, t.z] })))
-    instanced(top, M(P.mentorTop, { roughness: 0.35 }), tables.filter((t) => t.mentor).map((t) => ({ p: [t.x, TABLE_H, t.z] })))
-    instanced(new THREE.CylinderGeometry(0.035, 0.035, TABLE_H, 10), steel, tables.map((t) => ({ p: [t.x, TABLE_H / 2, t.z] })))
-    instanced(new THREE.CylinderGeometry(0.24, 0.27, 0.03, 24), steel, tables.map((t) => ({ p: [t.x, 0.015, t.z] })))
+    instanced(top, M(P.white, { roughness: 0.35 }), tables.filter((t) => !t.mentor).map((t) => ({ p: [t.x, FY + TABLE_H, t.z] })))
+    instanced(top, M(P.mentorTop, { roughness: 0.35 }), tables.filter((t) => t.mentor).map((t) => ({ p: [t.x, FY + TABLE_H, t.z] })))
+    instanced(new THREE.CylinderGeometry(0.035, 0.035, TABLE_H, 10), steel, tables.map((t) => ({ p: [t.x, FY + TABLE_H / 2, t.z] })))
+    instanced(new THREE.CylinderGeometry(0.24, 0.27, 0.03, 24), steel, tables.map((t) => ({ p: [t.x, FY + 0.015, t.z] })))
     // 의자: 노란 원목 등받이·좌판 + 짙은 방석 + 철 다리 (로컬 +z 가 테이블 쪽)
     const frame = mergeGeometries([
       new THREE.BoxGeometry(0.44, 0.035, 0.42).translate(0, 0.45, 0),
@@ -430,20 +492,20 @@ export function buildCafe(): CafeScene {
     const legs = mergeGeometries([-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.CylinderGeometry(0.014, 0.014, 0.45, 6).translate(sx * 0.19, 0.225, sz * 0.18))))!
     const chairs: Item[] = []
     for (const t of tables) {
-      for (const [sx, sz] of t.seats) chairs.push({ p: [sx, 0, sz], ry: Math.atan2(t.x - sx, t.z - sz) })
+      for (const [sx, sz] of t.seats) chairs.push({ p: [sx, FY, sz], ry: Math.atan2(t.x - sx, t.z - sz) })
     }
-    instanced(frame, M(P.honey, { roughness: 0.5 }), chairs)
-    instanced(pad, dark, chairs)
+    instanced(frame, M(P.chairHoney, { roughness: 0.45 }), chairs)
+    instanced(pad, M(P.chairHoney, { roughness: 0.6 }), chairs)
     instanced(legs, steel, chairs)
     // QT 테이블 위 성경책
-    instanced(new THREE.BoxGeometry(0.2, 0.04, 0.26), M(P.woodDeep, { roughness: 0.6 }), QT_TABLES.map((t) => ({ p: [t.x + 0.08, TABLE_H + 0.035, t.z - 0.05], ry: 0.3 })))
+    instanced(new THREE.BoxGeometry(0.2, 0.04, 0.26), M(P.woodDeep, { roughness: 0.6 }), QT_TABLES.map((t) => ({ p: [t.x + 0.08, FY + TABLE_H + 0.035, t.z - 0.05], ry: 0.3 })))
     // 양육 테이블 번호 표지: 테이블 북쪽 스탠드 + 상판 위 삼각 명패
     for (const t of MENTOR_TABLES) {
       const label = `양육 ${t.id}`
       const tx = T.sign(label, { bg: P.cream, fg: P.dark, w: 384, h: 160, serif: false })
       const g = add(new THREE.Group())
       g.name = `mentor-sign-${t.id}`
-      g.position.set(t.x, 0, t.z - 0.6)
+      g.position.set(t.x, FY, t.z - 0.6)
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.25, 8), gold), g).position.y = 0.625
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.03, 16), gold), g).position.y = 0.015
       add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.025), M(P.woodDeep, { roughness: 0.5 })), g).position.y = 1.4
@@ -454,7 +516,7 @@ export function buildCafe(): CafeScene {
       }
       // 상판 위 명패
       for (const s of [1, -1]) {
-        const f = mesh(new THREE.PlaneGeometry(0.24, 0.1), basic({ map: tx, side: THREE.DoubleSide }), t.x, TABLE_H + 0.07, t.z + s * 0.025, s > 0 ? 0 : Math.PI)
+        const f = mesh(new THREE.PlaneGeometry(0.24, 0.1), basic({ map: tx, side: THREE.DoubleSide }), t.x, FY + TABLE_H + 0.07, t.z + s * 0.025, s > 0 ? 0 : Math.PI)
         f.rotation.x = -s * 0.35
       }
     }

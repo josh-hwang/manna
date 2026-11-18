@@ -93,6 +93,18 @@ export const PALETTE = {
   glow: '#ffcf8a',
   /** 빛 천장 유리 조명판 — 따뜻한 크림빛 */
   glowSoft: '#fff0d2',
+  // ---- B1 가운데 원목 단 ----
+  /** 짙게 윤나는 원목 마루 / 결·이음새 */
+  darkWoodFloor: '#5b3622',
+  darkWoodGrain: '#3d2416',
+  /** 마루 결 위 따뜻한 윤기 */
+  darkWoodSheen: '#8a5634',
+  /** 짙은 철 난간 */
+  railing: '#2f2925',
+  /** 단 위 꿀빛 성형합판 의자 (honey 보다 짙게 — 조명 아래서 노랗게 읽히게) */
+  chairHoney: '#a05e1c',
+  /** 하얀 원기둥 */
+  pillarWhite: '#f5f1e8',
 } as const
 
 /** three 재질용 숫자 색 */

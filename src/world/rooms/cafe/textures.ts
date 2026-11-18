@@ -15,8 +15,15 @@ export const FLOOR_TILE_M = 1.6
 /** 화강암 텍스처 한 장 = 가로 1.2m × 세로 1.1m (돌 블록 2×2) */
 export const GRANITE_M = { w: 1.2, h: 1.1 }
 
+/** 원목 마루 텍스처 한 장 = 2.4m (판 8줄 × 0.3m) */
+export const PLANK_M = 2.4
+
 export interface CafeTextures {
   floor: THREE.CanvasTexture
+  /** 가운데 단: 짙게 윤나는 원목 마루 */
+  plank: THREE.CanvasTexture
+  /** 하얀 기둥 아래 1/3 을 감싼 꿀빛 원목 (세로 판) */
+  woodWrap: THREE.CanvasTexture
   /** 빛 천장 띠 턱: 아래(밝은 크림) → 위(호박빛) 세로 그라데이션 */
   cove: THREE.CanvasTexture
   granite: THREE.CanvasTexture
@@ -83,6 +90,52 @@ export function makeCafeTextures(): CafeTextures {
   }))
   floor.wrapS = floor.wrapT = THREE.RepeatWrapping
   floor.anisotropy = 8
+
+  // ---- 가운데 단 원목 마루: 짙은 판 8줄, 판마다 톤·결·엇갈린 이음새 ----
+  const plank = keep(tex(512, 512, (g, W, H) => {
+    g.fillStyle = P.darkWoodFloor
+    g.fillRect(0, 0, W, H)
+    const r = rng(61)
+    const rows = 8, rh = H / rows
+    for (let i = 0; i < rows; i++) {
+      const y = i * rh
+      g.fillStyle = `rgba(${r() < 0.5 ? '61,36,22' : '138,86,52'},${0.12 + r() * 0.22})`
+      g.fillRect(0, y, W, rh)
+      for (let k = 0; k < 14; k++) {
+        g.strokeStyle = `rgba(${r() < 0.6 ? '61,36,22' : '160,104,64'},${0.15 + r() * 0.25})`
+        g.lineWidth = 0.6 + r() * 1.4
+        const yy = y + 3 + r() * (rh - 6)
+        g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(W * 0.3, yy + (r() - 0.5) * 4, W * 0.7, yy + (r() - 0.5) * 4, W, yy + (r() - 0.5) * 3); g.stroke()
+      }
+      g.fillStyle = P.darkWoodGrain
+      g.fillRect(0, y, W, 2)
+      const off = r() * W
+      for (const x of [off % W, (off + W / 2) % W]) g.fillRect(x, y, 2, rh)
+    }
+    // 윤기: 은은한 밝은 사선
+    const grd = g.createLinearGradient(0, 0, W, H)
+    grd.addColorStop(0, 'rgba(255,220,170,0)'); grd.addColorStop(0.5, 'rgba(255,220,170,.07)'); grd.addColorStop(1, 'rgba(255,220,170,0)')
+    g.fillStyle = grd
+    g.fillRect(0, 0, W, H)
+  }))
+  plank.wrapS = plank.wrapT = THREE.RepeatWrapping
+  plank.anisotropy = 8
+
+  // ---- 기둥 원목 감싸기: 꿀빛 세로 판 ----
+  const woodWrap = keep(tex(256, 128, (g, W, H) => {
+    g.fillStyle = P.honey
+    g.fillRect(0, 0, W, H)
+    const r = rng(67)
+    for (let i = 0; i < 40; i++) {
+      g.strokeStyle = `rgba(${r() < 0.5 ? '154,114,70' : '245,222,180'},${0.12 + r() * 0.15})`
+      g.lineWidth = 1 + r() * 1.5
+      const x = r() * W
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (r() - 0.5) * 6, H); g.stroke()
+    }
+    g.fillStyle = 'rgba(120,80,40,.35)'
+    for (let x = 0; x < W; x += W / 8) g.fillRect(x, 0, 2, H)
+  }))
+  woodWrap.wrapS = woodWrap.wrapT = THREE.RepeatWrapping
 
   // ---- 화강암: 회베이지 + 굵은 점 + 돌 블록 줄눈 ----
   const granite = keep(tex(256, 256, (g, W, H) => {
@@ -382,7 +435,7 @@ export function makeCafeTextures(): CafeTextures {
   }
 
   return {
-    floor, cove, granite, libLetters, counter, fridge, menu, poster, signage, brochures,
+    floor, plank, woodWrap, cove, granite, libLetters, counter, fridge, menu, poster, signage, brochures,
     door: { glass: glassDoor, wood: woodDoor, corridor }, tv, sign,
     dispose: () => {
       disposed = true

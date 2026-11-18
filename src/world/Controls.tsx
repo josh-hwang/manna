@@ -260,6 +260,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     room: null as RoomId | null,
     synced: null as [number, number] | null, // 마지막으로 스토어와 맞춘 pos 객체
     x: 0, z: 0, face: Math.PI,
+    y: 0, // 발 높이 (가운데 단처럼 한 칸 높은 바닥이면 부드럽게 올라선다)
     walking: false, dirty: false, syncT: 0,
     armed: false, // 방금 들어온 문 위에서 곧장 되돌아가지 않도록
     seated: false,
@@ -371,14 +372,16 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     if (best !== useNear.getState().spot) useNear.setState({ spot: best })
 
     // ----- 내 캐릭터 -----
+    const fy = room.floorY?.(c.x, c.z) ?? 0
+    c.y = roomChanged || s.seated ? fy : c.y + (fy - c.y) * Math.min(1, dt * 14)
     if (rig.current) {
-      rig.current.position.set(c.x, 0, c.z)
+      rig.current.position.set(c.x, c.y, c.z)
       rig.current.rotation.y = c.face
     }
     if (marker.current) {
       const t = usePlayer.getState().target
       marker.current.visible = !!t
-      if (t) marker.current.position.set(t[0], 0.02, t[1])
+      if (t) marker.current.position.set(t[0], (room.floorY?.(t[0], t[1]) ?? 0) + 0.02, t[1])
     }
 
     // ----- 앉기 시점 (레퍼런스 sitDown/standUp) -----

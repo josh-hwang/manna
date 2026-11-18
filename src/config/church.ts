@@ -1,4 +1,4 @@
-import { CAFE_OBSTACLES } from '../world/rooms/cafe/layout'
+import { CAFE_OBSTACLES, cafeFloorY } from '../world/rooms/cafe/layout'
 import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 
@@ -24,6 +24,8 @@ export interface Room {
   /** 들어왔을 때(spawn·arrivals) 보는 방향 (y축 라디안, 없으면 π = 북쪽). 3인칭 카메라도 그 등 뒤에서 시작 */
   arriveFacing?: number
   obstacles?: Box[]
+  /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳 */
+  floorY?: (x: number, z: number) => number
 }
 
 export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
@@ -63,15 +65,16 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floorLabel: 'B1',
       floor: { x: 0, z: 0, w: 30, d: 30 },
       shape: 'circle',
-      // 계단에서 원 안쪽으로 조금 들어온 자리: 3인칭 카메라(뒤로 5.6m)가 둘레 벽에 눌려 아바타가 화면 절반을 덮지 않게
-      spawn: [5, -7.3],
+      // 계단에서 원 안쪽으로 들어온 둘레 길 (가운데 단 난간 입구 바로 앞, 계단 문에서 2.7m) — 들어오자마자 테이블 가득한 단이 보인다
+      spawn: [6.4, -9.3],
       // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
       doors: [{ to: 'lobby', at: [7.9, -11.5] }],
-      arrivals: { lobby: [5, -7.3] },
-      // 계단에서 내려오면 원 가운데(테이블·카운터 쪽)를 본다
-      arriveFacing: Math.atan2(-5, 7.3),
+      arrivals: { lobby: [6.4, -9.3] },
+      // 계단에서 내려오면 원 가운데(테이블 가득한 단)를 본다
+      arriveFacing: Math.atan2(-6.4, 9.3),
       // 둥근 카운터·테이블·둘레 기둥 등 (배치는 rooms/cafe/layout.ts)
       obstacles: CAFE_OBSTACLES,
+      floorY: cafeFloorY,
     },
   },
 }

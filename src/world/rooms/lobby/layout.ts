@@ -19,12 +19,12 @@ export function facadeX(z: number): number {
 export const FLOOR = { x: -3.5, z: 0, w: 23, d: END_Z * 2 }
 export const HALF_D = END_Z
 
-/** 건물 천장 높이 (2F 로비 천장) */
-export const WEST_H = 9
+/** 건물 천장 높이 (2F 로비 천장) — 사용자 요청으로 층고를 높였다 (1F 6m, 2F 4.8m) */
+export const WEST_H = 11.6
 /** 1F 천장 = 2F 바닥 밑면 */
-export const BALCONY_H = 4.6
+export const BALCONY_H = 6
 /** 2층 바닥 윗면 */
-export const BALCONY_TOP = 5.4
+export const BALCONY_TOP = 6.8
 /** 2F 바닥은 로비 전체를 덮는다 (사용자 요청: 뚫린 곳 없이). 남북 끝 곡선 계단 자리만 반원으로 비운다 */
 export function underBalcony(_x: number, _z: number): boolean {
   return true
@@ -47,8 +47,8 @@ export const CABINET = { w: 1.4, d: 0.6, h: 1.05 }
  * 남북 끝 대칭 곡선 계단 (2F 로): 중심 (cx, cz), 반지름 rIn..rOut, 각도 a0(발치, 로비 가운데 쪽) → a1(꼭대기, 끝 벽 쪽).
  * 점 = (cx + r·cos a, cz + r·sin a). 남쪽은 북쪽의 z 거울상 (cz → -cz, a → -a).
  */
-export const SPIRAL_N = { cx: -3, cz: -14, rIn: 1.4, rOut: 3.6, a0: deg(90), a1: deg(270), steps: 30 }
-export const SPIRAL_S = { cx: -3, cz: 14, rIn: 1.4, rOut: 3.6, a0: deg(-90), a1: deg(-270), steps: 30 }
+export const SPIRAL_N = { cx: -3, cz: -14, rIn: 1.4, rOut: 3.6, a0: deg(90), a1: deg(270), steps: 36 }
+export const SPIRAL_S = { cx: -3, cz: 14, rIn: 1.4, rOut: 3.6, a0: deg(-90), a1: deg(-270), steps: 36 }
 export type Spiral = typeof SPIRAL_N
 export const SPIRALS = [SPIRAL_N, SPIRAL_S]
 /** 걸어 올라설 수 있는 첫 단: 발치에서 FIRST_DEG 까지, 반지름 FIRST_R0..FIRST_R1 */
@@ -167,7 +167,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /**
  * 로비 카메라: 유리문 줄·벽 안쪽 0.4m 로 붙잡고, 막혀서 뒤로 못 간 만큼 위로.
- * 높이는 1F 천장(2F 바닥 밑면 4.6) 아래.
+ * 높이는 1F 천장(2F 바닥 밑면) 아래.
  */
 export function constrainLobbyCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
   const h0 = Math.hypot(cam.x - px, cam.z - pz)

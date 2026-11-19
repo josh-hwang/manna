@@ -188,9 +188,9 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('천장: 1F 는 어디나 2F 바닥 밑(4.6), 건물 천장 9 / 카메라 클램프', () => {
-    expect(WEST_H).toBe(9)
-    expect(BALCONY_H).toBe(4.6)
+  it('천장(층고를 높임): 1F 는 어디나 2F 바닥 밑(6m), 건물 천장 11.6 / 카메라 클램프', () => {
+    expect(WEST_H).toBe(11.6)
+    expect(BALCONY_H).toBe(6)
     for (const [x, z] of [[-4, 0], [5, 0], [-4, -15]] as const) expect(underBalcony(x, z)).toBe(true)
     const c = { x: -30, y: 20, z: 0 }
     constrainLobbyCamera(c, -3, 0)

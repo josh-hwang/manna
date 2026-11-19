@@ -43,8 +43,8 @@ describe('2F 로비 — 1F 사랑홀 로비 바로 위, 바닥이 전부 덮인 
   })
 
   it('바닥 높이는 1F 위층 바닥 윗면, 뚫린 곳 없이 유리벽 안쪽 어디나 걸을 수 있다 (계단 자리만 빼고)', () => {
-    expect(BALCONY_TOP).toBeCloseTo(5.4)
-    expect(H).toBeCloseTo(3.6)
+    expect(BALCONY_TOP).toBeCloseTo(6.8)
+    expect(H).toBeCloseTo(4.8)
     for (let x = -14; x <= 8; x += 0.25)
       for (let z = -18; z <= 18; z += 0.25) if (isWalkable(room, x, z)) expect(underBalcony(x, z), `${x},${z}`).toBe(true)
     for (let z = -16.9; z <= 16.9; z += 0.5)

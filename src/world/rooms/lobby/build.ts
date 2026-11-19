@@ -150,7 +150,7 @@ export function buildLobby(): LobbyScene {
     for (const s of [-1, 1]) box(endLen, 0.14, 0.04, woodDeep, (EAST_X + xW) / 2, BALCONY_TOP + 0.07, s * (zEnd - 0.02))
   }
 
-  // ===== 천장 9m (2F) + 매입등 (2F 천장 9m · 1F 천장 4.6m) =====
+  // ===== 건물 천장 (2F) + 매입등 (2F 천장 · 1F 천장) =====
   {
     const cg = new THREE.PlaneGeometry(EAST_X - xW + 1, 2 * zEnd)
     cg.rotateX(Math.PI / 2)
@@ -341,7 +341,7 @@ export function buildLobby(): LobbyScene {
   // 2F 남북 끝 사랑홀 입구
   for (const z of [-15.5, 15.5]) hallDoor(z, BALCONY_TOP, false)
   // 두 정문 사이 위 '사랑홀' (발코니 밑) / 2F 가운데 '사랑홀 2층'
-  plane(2.4, 0.6, basic({ map: T.sign('사랑홀', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.1, 4.05, 0, -Math.PI / 2)
+  plane(2.4, 0.6, basic({ map: T.sign('사랑홀', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.1, 4.9, 0, -Math.PI / 2)
   plane(2.4, 0.6, basic({ map: T.sign('사랑홀 2층', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.1, BALCONY_TOP + 2.7, 0, -Math.PI / 2)
 
   // ===== 문 사이 나무 장 + TV + 차단봉 =====

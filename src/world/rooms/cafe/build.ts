@@ -8,7 +8,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   CAFE_TABLES, CEIL, COLUMNS, COLUMN_R, COUNTER, DOOR_R, DRUM, FLOOR_R, HALL_DOORS, HALL_DOOR_KIND, HALL_DOOR_W, LIB_CABINET, LIB_WALL,
-  LIGHT_RING, MENTOR_TABLES, PASSAGES, PASSAGE_LABEL, PILLARS, PILLAR_R, PLATFORM, POSTER, QT_TABLES, RACK, RAIL, SIGNAGE, STAIRS, STAIR_GAP, TABLE_H, TABLE_R,
+  LIGHT_RING, MENTOR_TABLES, CAFE_STAIRS, HWAPYEONG_WALL, PILLARS, PILLAR_R, PLATFORM, POSTER, QT_TABLES, RACK, RAIL, SIGNAGE, STAIR_GAP_HALF, STAIR_SHAPE, TABLE_H, TABLE_R,
+  type CafeStair,
   bearingOf, polar, qtSeats, railSpans,
 } from './layout'
 import { FLOOR_TILE_M, GRANITE_M, PLANK_M, makeCafeTextures } from './textures'
@@ -140,8 +141,9 @@ export function buildCafe(): CafeScene {
     add(floor)
   }
 
-  // ===== 둘레 벽: 크림 + 화강암 걸레받이 (계단 자리만 비움) =====
-  const wallSpans: [number, number][] = [[STAIR_GAP.b1, STAIR_GAP.b0 + 360]]
+  // ===== 둘레 벽: 크림 + 화강암 걸레받이 (계단 4곳만 비움) =====
+  const gaps = CAFE_STAIRS.map((st) => st.bearing).sort((a, b) => a - b)
+  const wallSpans: [number, number][] = gaps.map((b, i) => [b + STAIR_GAP_HALF, (i + 1 < gaps.length ? gaps[i + 1] : gaps[0] + 360) - STAIR_GAP_HALF])
   for (const [b0, b1] of wallSpans) {
     arc(FLOOR_R, b0, b1, 0, CEIL.out, wallCream)
     arc(FLOOR_R - 0.02, b0, b1, 0, 0.14, M(P.granite, { roughness: 0.4 }))
@@ -150,7 +152,7 @@ export function buildCafe(): CafeScene {
     arc(FLOOR_R - 0.03, b0, b1, 1.0, 1.06, M(P.wood, { roughness: 0.5 }))
   }
   // 계단 입구 위 인방
-  arc(FLOOR_R, STAIR_GAP.b0, STAIR_GAP.b1, 2.75, CEIL.out, wallCream)
+  for (const b of gaps) arc(FLOOR_R, b - STAIR_GAP_HALF, b + STAIR_GAP_HALF, 2.75, CEIL.out, wallCream)
 
   // ===== 천장: 둘레(낮음) · 빛 천장 띠(유리 조명판, 높음) · 가운데 원 =====
   {
@@ -361,39 +363,45 @@ export function buildCafe(): CafeScene {
     }
   }
 
-  // ===== 카운터 양옆 통로 2개 (B1 화평홀·기쁨홀 로비로): 복도 입구 + 긴 간판 =====
-  for (const p of PASSAGES) {
-    const doorH = 2.5
-    const b = p.bearing
-    const w = HALL_DOOR_W
-    const r = FLOOR_R - 0.04
-    const half = deg(w / 2)
-    arc(r, b - deg(w / 2 + 0.12), b + deg(w / 2 + 0.12), 0, doorH + 0.12, M(P.woodDeep, { roughness: 0.6 }))
-    arc(r - 0.02, b - half, b + half, 0, doorH, basic({ map: T.door.corridor })).name = `foyer-passage-${p.side}`
-    const sign = T.sign(PASSAGE_LABEL, { bg: P.dark, fg: P.goldLight, w: 1024, h: 128, serif: false })
-    const sh = deg(1.75)
-    arc(r - 0.04, b - sh, b + sh, doorH + 0.2, doorH + 0.64, basic({ map: sign })).name = 'foyer-passage-sign'
-    const th = sectorGeo(DOOR_R - 0.3, FLOOR_R, b - half, b + half, 0.006, true)
-    add(new THREE.Mesh(th, M(P.woodDeep, { roughness: 0.5 })))
+  // ===== 동쪽 화평홀 회색 둥근 벽 (약도의 회색 호) — 가운데 화평홀 나무 문 =====
+  {
+    const { b0, b1, r } = HWAPYEONG_WALL
+    const len = rad(b1 - b0) * r
+    arc(r, b0, b1, 0, CEIL.out, texMat(rep(T.granite, len / GRANITE_M.w, CEIL.out / GRANITE_M.h), { roughness: 0.5 })).name = 'hwapyeong-wall'
+    for (const b of [b0, b1]) {
+      const [x, z] = polar(b, (r + FLOOR_R) / 2)
+      plane(FLOOR_R - r, CEIL.out, granite, x, CEIL.out / 2, z, faceIn(b) + Math.PI / 2 * (b === b0 ? 1 : -1))
+    }
   }
 
-  // ===== 계단 (1층 로비로 올라감): 벽을 뚫고 바깥으로 =====
-  {
-    const { bearing: b, width, r0, steps, run, rise } = STAIRS
+  // ===== 둘레 계단 4개: 북서·남서는 1층 로비로 올라가고, 북동·남동은 화평홀·기쁨홀 로비로 내려간다 =====
+  const stair = (st: CafeStair) => {
+    const { bearing: b, dir } = st
+    const { width, steps, run, rise } = STAIR_SHAPE
+    const r0 = dir > 0 ? STAIR_SHAPE.r0 : FLOOR_R
     const ry = Math.PI - rad(b) // 상자 로컬 z = 바깥(반지름) 방향
     const stone = M(P.stone, { roughness: 0.4 })
     const stepItems: Item[] = [], noseItems: Item[] = []
+    const depth = 4
     for (let i = 0; i < steps; i++) {
-      const h = (i + 1) * rise
       const [x, z] = polar(b, r0 + run * (i + 0.5))
-      stepItems.push({ p: [x, h / 2, z], ry, s: [1, h, 1] })
       const [ex, ez] = polar(b, r0 + run * i + 0.02)
-      noseItems.push({ p: [ex, h + 0.015, ez], ry }) // 디딤판 앞 금색 줄
+      if (dir > 0) {
+        const h = (i + 1) * rise
+        stepItems.push({ p: [x, h / 2, z], ry, s: [1, h, 1] })
+        noseItems.push({ p: [ex, h + 0.015, ez], ry }) // 디딤판 앞 금색 줄
+      } else {
+        const yTop = -(i + 1) * rise
+        const h = depth + yTop
+        stepItems.push({ p: [x, -depth + h / 2, z], ry, s: [1, h, 1] })
+        noseItems.push({ p: [ex, yTop + 0.015, ez], ry })
+      }
     }
-    instanced(new THREE.BoxGeometry(width, 1, run), stone, stepItems).name = 'stairs-up'
+    instanced(new THREE.BoxGeometry(width, 1, run), stone, stepItems).name = dir > 0 ? 'stairs-up' : 'stairs-down'
     instanced(new THREE.BoxGeometry(width, 0.03, 0.04), gold, noseItems)
     const r1 = r0 + run * steps
-    const top = steps * rise
+    const top = dir * steps * rise
+    const yLo = Math.min(0, top), yHi = Math.max(0, top) + 2.6
     // 계단실: 양옆 벽 · 끝 벽 · 천장
     const t = [Math.cos(rad(b)), Math.sin(rad(b))] // 접선(방위 증가 방향)
     const mid = (r0 + r1) / 2 + 0.2
@@ -402,8 +410,7 @@ export function buildCafe(): CafeScene {
     const [wx, wz] = polar(b, FLOOR_R - 0.2 + wallLen / 2)
     for (const s of [-1, 1]) {
       const px = wx + t[0] * s * (width / 2 + 0.02), pz = wz + t[1] * s * (width / 2 + 0.02)
-      const wall = plane(wallLen, top + 2.6, M(P.woodLight, { roughness: 0.6, side: THREE.DoubleSide }), px, (top + 2.6) / 2, pz, ry + Math.PI / 2)
-      wall.name = 'stair-wall'
+      plane(wallLen, yHi - yLo, M(P.woodLight, { roughness: 0.6, side: THREE.DoubleSide }), px, (yHi + yLo) / 2, pz, ry + Math.PI / 2).name = 'stair-wall'
       // 금색 손잡이 (계단 기울기를 따라)
       const hx = mx + t[0] * s * (width / 2 - 0.08), hz = mz + t[1] * s * (width / 2 - 0.08)
       const len = Math.hypot(r1 - r0, top)
@@ -414,16 +421,17 @@ export function buildCafe(): CafeScene {
       add(rail)
     }
     const [ex, ez] = polar(b, r1 + 0.6)
-    plane(width + 0.1, top + 2.6, M(P.cream, { roughness: 0.9 }), ex, (top + 2.6) / 2, ez, faceIn(b))
-    // 계단 위 밝은 1층 (빛)
+    plane(width + 0.1, yHi - yLo, M(P.cream, { roughness: 0.9 }), ex, (yHi + yLo) / 2, ez, faceIn(b))
+    // 계단 끝 밝은 빛 (위층 로비 / 아래 화평홀 복도)
     const [lx, lz] = polar(b, r1 + 0.58)
     plane(width - 0.3, 1.6, basic({ color: hex(P.light) }), lx, top + 1.1, lz, faceIn(b))
-    mesh(new THREE.PlaneGeometry(width + 0.1, wallLen + 0.6).rotateX(Math.PI / 2), M(P.cream, { roughness: 0.9 }), wx, top + 2.6, wz, ry)
+    mesh(new THREE.PlaneGeometry(width + 0.1, wallLen + 0.6).rotateX(Math.PI / 2), M(P.cream, { roughness: 0.9 }), wx, Math.max(CEIL.out, top + 2.6), wz, ry)
     // 입구 위 표지
-    const sign = T.sign('↑ 1층 로비', { bg: P.dark, fg: P.light, w: 512, h: 128, serif: false })
-    const half = deg(1)
+    const sign = T.sign(st.label, { bg: P.dark, fg: P.light, w: 640, h: 128, serif: false })
+    const half = deg(1.25)
     arc(FLOOR_R - 0.04, b - half, b + half, 2.8, 3.2, basic({ map: sign })).name = 'stair-sign'
   }
+  CAFE_STAIRS.forEach(stair)
 
   // ===== 둥근 나무 커피 카운터 + 진열 냉장고 + 뒤 벽 + 위 검은 띠·TV 2대 =====
   {

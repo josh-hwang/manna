@@ -1,6 +1,7 @@
-import { CAFE_OBSTACLES, FOYER_ARRIVAL, PASSAGES, cafeFloorY } from '../world/rooms/cafe/layout'
+import { CAFE_OBSTACLES, CAFE_STAIRS, cafeFloorY, stairDoor as cafeStairDoorAt, stairLanding as cafeLanding } from '../world/rooms/cafe/layout'
 import {
-  CAFE_ARRIVAL as FOYER_CAFE_ARRIVAL, CAFE_STAIRS, STEEL_STAIR, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, PLAZA_ARRIVAL as FOYER_PLAZA_ARRIVAL,
+  CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
+  STAIR_DOOR as FOYER_STAIR_DOOR, cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
 import {
   B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, FOOT_S, HALL_DOORS, LOBBY_OBSTACLES,
@@ -150,27 +151,18 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floorLabel: 'B1',
       floor: { x: 0, z: 0, w: 30, d: 30 },
       shape: 'circle',
-      // 계단에서 원 안쪽으로 들어온 둘레 길 (가운데 단 난간 입구 바로 앞, 계단 문에서 2.7m) — 들어오자마자 테이블 가득한 단이 보인다
-      spawn: [6.4, -9.3],
-      // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
-      doors: [
-        // 1F 사랑홀 로비 북쪽 끝 계단실로 (pair b1-stair-n)
-        { to: 'lobby', at: [7.9, -11.5], pair: 'b1-stair-n' },
-        // 커피 카운터 양옆 통로 2개 → B1 화평홀·기쁨홀 로비 (오른편 = 남쪽 계단, 왼편 = 북쪽 계단)
-        ...PASSAGES.map((p) => ({ to: 'foyer' as const, at: p.door, pair: p.pair })),
-      ],
-      arrivals: { lobby: [6.4, -9.3], foyer: FOYER_ARRIVAL },
-      // 로비에서 어느 계단으로 올라왔는지에 따라 그 통로 앞 (원 가운데를 본다)
-      landings: {
-        ...Object.fromEntries(PASSAGES.map((p) => [p.pair, { at: p.arrival, facing: Math.atan2(-p.arrival[0], -p.arrival[1]) }])),
-        // 1F 사랑홀 로비 북쪽 계단실에서 내려오면 계단 아래
-        'b1-stair-n': { at: [6.4, -9.3] as [number, number], facing: Math.atan2(-6.4, 9.3) },
-      },
-      // 계단에서 내려오면 원 가운데(테이블 가득한 단)를 본다
-      arriveFacing: Math.atan2(-6.4, 9.3),
-      // 화평홀·기쁨홀 통로(카운터 오른편)로 돌아오면 원 가운데를 본다
-      arriveFacings: { foyer: Math.atan2(-FOYER_ARRIVAL[0], -FOYER_ARRIVAL[1]) },
-      // 둥근 카운터·테이블·둘레 기둥 등 (배치는 rooms/cafe/layout.ts)
+      // 교회 약도 B1: 북서·남서 계단 → 1F 로비, 북동·남동 계단 → 화평홀·기쁨홀 로비 (배치는 rooms/cafe/layout.ts)
+      doors: CAFE_STAIRS.map((s) => ({ to: s.to, at: cafeStairDoorAt(s), pair: s.pair })),
+      // 계단에서 원 안쪽으로 들어온 둘레 길, 원 가운데(테이블 가득한 단)를 본다
+      landings: Object.fromEntries(CAFE_STAIRS.map((s) => {
+        const at = cafeLanding(s)
+        return [s.pair, { at, facing: Math.atan2(-at[0], -at[1]) }]
+      })),
+      spawn: cafeLanding(CAFE_STAIRS[0]),
+      arrivals: { lobby: cafeLanding(CAFE_STAIRS[0]), foyer: cafeLanding(CAFE_STAIRS[2]) },
+      arriveFacing: Math.atan2(-cafeLanding(CAFE_STAIRS[0])[0], -cafeLanding(CAFE_STAIRS[0])[1]),
+      arriveFacings: { foyer: Math.atan2(-cafeLanding(CAFE_STAIRS[2])[0], -cafeLanding(CAFE_STAIRS[2])[1]) },
+      // 둥근 카운터·테이블·둘레 기둥 등
       obstacles: CAFE_OBSTACLES,
       floorY: cafeFloorY,
     },
@@ -178,27 +170,26 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'foyer',
       name: '화평홀 · 기쁨홀 로비',
       floorLabel: 'B1',
-      // 커피숍에서 계단을 내려와 화평홀·기쁨홀 앞을 지나 바깥 유리 양문까지 (배치는 rooms/foyer/layout.ts)
+      // 교회 약도 B1: 화평홀 동쪽 남북 복도 (배치는 rooms/foyer/layout.ts)
       floor: FOYER_FLOOR,
-      spawn: FOYER_CAFE_ARRIVAL,
+      spawn: cafeStairArrival(FOYER_CAFE_STAIRS[0].z),
       doors: [
-        // 서쪽 벽 계단 2개 위 → 원형커피숍 카운터 양옆 통로 (남쪽 계단 = 카운터 오른편, 북쪽 계단 = 왼편)
-        ...CAFE_STAIRS.map((c) => ({ to: 'cafe' as const, at: c.door, pair: c.pair })),
-        { to: 'plaza', at: GLASS_DOOR }, // 남동 로비 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길 (약도)
-        // 남쪽 벽 철제 계단 발치 → 1F 사랑홀 로비 남쪽 끝 계단실 (약도: 사랑홀 남쪽 계단 → 화평홀·기쁨홀)
-        { to: 'lobby', at: [STEEL_STAIR.x1 + 0.7, 11.9], pair: 'foyer-1f' },
+        // 서쪽 북서·남서 계단 → 원형커피숍 북동·남동 계단
+        ...FOYER_CAFE_STAIRS.map((c) => ({ to: 'cafe' as const, at: cafeStairDoor(c.z), pair: c.pair })),
+        // 남쪽 계단 → 1F 로비 (사랑홀 남동 계단)
+        { to: 'lobby', at: FOYER_STAIR_DOOR, pair: 'foyer-1f' },
+        // 남동 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길
+        { to: 'plaza', at: GLASS_DOOR },
       ],
-      arrivals: { cafe: FOYER_CAFE_ARRIVAL, plaza: FOYER_PLAZA_ARRIVAL, lobby: [STEEL_STAIR.x1 + 0.7, 9.4] },
-      // 커피숍 어느 통로로 내려왔는지에 따라 그 계단 발치 (복도 동쪽을 본다)
       landings: {
-        ...Object.fromEntries(CAFE_STAIRS.map((c) => [c.pair, { at: c.arrival, facing: Math.PI / 2 }])),
-        // 1F 사랑홀 로비에서 철제 계단으로 내려오면 계단 발치, 복도(북쪽)를 본다
-        'foyer-1f': { at: [STEEL_STAIR.x1 + 0.7, 9.4] as [number, number], facing: Math.PI },
+        ...Object.fromEntries(FOYER_CAFE_STAIRS.map((c) => [c.pair, { at: cafeStairArrival(c.z), facing: Math.PI / 2 }])),
+        'foyer-1f': { at: FOYER_1F_ARRIVAL, facing: Math.PI },
       },
-      // 계단을 막 내려오면 복도 동쪽(화평홀·기쁨홀·유리 양문 쪽)을 본다 — 약도 노란 길
+      arrivals: { cafe: cafeStairArrival(FOYER_CAFE_STAIRS[0].z), lobby: FOYER_1F_ARRIVAL, plaza: GLASS_ARRIVAL },
+      // 커피숍 계단을 내려오면 복도(동쪽)를 본다
       arriveFacing: Math.PI / 2,
-      // 바깥에서 남동 유리 양문으로 들어오면 홀(북쪽)을 본다
-      arriveFacings: { plaza: Math.PI, lobby: Math.PI },
+      // 1F 에서 내려오거나 바깥에서 들어오면 복도(북쪽)를 본다
+      arriveFacings: { lobby: Math.PI, plaza: Math.PI },
       obstacles: FOYER_OBSTACLES,
     },
     plaza: {

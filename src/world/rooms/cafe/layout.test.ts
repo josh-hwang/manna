@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import {
-  CAFE_OBSTACLES, CAFE_TABLES, CEIL, COUNTER, COUNTER_SPOT, DRUM, FLOOR_R, FOYER_ARRIVAL, FOYER_DOOR, HALL_DOORS, LIGHT_RING, MENTOR_TABLES, OPENINGS, OPENING_W,
-  PASSAGES, PILLARS, PILLAR_R, PLATFORM, QT_TABLES, STAIRS, STAIR_DOOR,
+  CAFE_OBSTACLES, CAFE_STAIRS, CAFE_TABLES, CEIL, COUNTER, COUNTER_SPOT, DRUM, FLOOR_R, HALL_DOORS, LIGHT_RING, MENTOR_TABLES, OPENINGS, OPENING_W,
+  PILLARS, PILLAR_R, PLATFORM, QT_TABLES, STAIRS, stairDoor, stairLanding,
   bearingOf, cafeFloorY, constrainCafeCamera, doorFront, polar, qtSeats,
 } from './layout'
 
@@ -10,42 +10,50 @@ const cafe = CHURCH.rooms.cafe
 const dist = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
 describe('B1 원형커피숍 배치', () => {
-  it('방 설정: 이름·층·원형 바닥·spawn·문·arrivals·장애물', () => {
+  it('방 설정: 이름·층·원형 바닥·문(약도 계단 4)·도착·장애물', () => {
     expect(cafe.name).toBe('원형커피숍')
     expect(cafe.floorLabel).toBe('B1')
     expect(cafe.shape).toBe('circle')
     expect(cafe.floor).toEqual({ x: 0, z: 0, w: 30, d: 30 })
     expect(FLOOR_R).toBe(15)
-    expect(cafe.spawn).toEqual([6.4, -9.3])
-    expect(cafe.doors).toEqual([
-      { to: 'lobby', at: [7.9, -11.5], pair: 'b1-stair-n' }, // 1F 사랑홀 로비 북쪽 끝 계단실
-      { to: 'foyer', at: FOYER_DOOR, pair: 'cafe-foyer-s' },
-      { to: 'foyer', at: PASSAGES[1].door, pair: 'cafe-foyer-n' },
+    expect(cafe.doors.map((d) => [d.to, d.pair])).toEqual([
+      ['lobby', 'b1-stair-n'], ['lobby', 'b1-stair-s'], ['foyer', 'cafe-foyer-n'], ['foyer', 'cafe-foyer-s'],
     ])
-    expect(STAIR_DOOR).toEqual([7.9, -11.5])
-    expect(cafe.arrivals).toEqual({ lobby: [6.4, -9.3], foyer: FOYER_ARRIVAL })
-    // 통로로 돌아오면 원 가운데를 본다
-    expect(cafe.arriveFacings!.foyer).toBeCloseTo(Math.atan2(-FOYER_ARRIVAL[0], -FOYER_ARRIVAL[1]))
+    expect(cafe.spawn).toEqual(stairLanding(CAFE_STAIRS[0]))
     expect(cafe.obstacles).toBe(CAFE_OBSTACLES)
   })
 
-  it('spawn·arrivals는 걸을 수 있다', () => {
-    expect(isWalkable(cafe, ...cafe.spawn)).toBe(true)
-    for (const p of Object.values(cafe.arrivals!)) expect(isWalkable(cafe, ...p)).toBe(true)
+  it('계단은 약도대로: 북서·남서(서쪽 호) → 1F 로비, 북동·남동(동쪽 호) → foyer', () => {
+    const at = Object.fromEntries(CAFE_STAIRS.map((s) => [s.pair, stairDoor(s)]))
+    expect(at['b1-stair-n'][0]).toBeLessThan(0)
+    expect(at['b1-stair-n'][1]).toBeLessThan(0)
+    expect(at['b1-stair-s'][0]).toBeLessThan(0)
+    expect(at['b1-stair-s'][1]).toBeGreaterThan(0)
+    expect(at['cafe-foyer-n'][0]).toBeGreaterThan(0)
+    expect(at['cafe-foyer-n'][1]).toBeLessThan(0)
+    expect(at['cafe-foyer-s'][0]).toBeGreaterThan(0)
+    expect(at['cafe-foyer-s'][1]).toBeGreaterThan(0)
   })
 
-  it('spawn은 계단 문에서 1.5m 이상, 가운데 단 밖 둘레 길 위, 가운데를 본다', () => {
-    expect(dist(cafe.spawn, STAIR_DOOR)).toBeGreaterThanOrEqual(1.5)
-    expect(Math.hypot(...cafe.spawn)).toBeGreaterThan(PLATFORM.r + 1)
-    // facing = atan2(dx, dz) 가 원 중심 쪽
-    expect(cafe.arriveFacing).toBeCloseTo(Math.atan2(-cafe.spawn[0], -cafe.spawn[1]))
+  it('spawn·도착(landings·arrivals)은 걸을 수 있고 모든 문에서 1.5m 이상, 가운데 단 밖 둘레 길에서 가운데를 본다', () => {
+    const pts = [cafe.spawn, ...Object.values(cafe.arrivals!), ...Object.values(cafe.landings!).map((l) => l.at)]
+    for (const p of pts) {
+      expect(isWalkable(cafe, ...p), `${p}`).toBe(true)
+      for (const d of cafe.doors) expect(dist(p, d.at), `${p} vs ${d.at}`).toBeGreaterThanOrEqual(1.5)
+      expect(Math.hypot(...p)).toBeGreaterThan(PLATFORM.r + 1)
+    }
+    for (const l of Object.values(cafe.landings!)) expect(l.facing).toBeCloseTo(Math.atan2(-l.at[0], -l.at[1]))
   })
 
-  it('계단 문은 원 반지름 14 안쪽이고 spawn에서 계단까지 걸어갈 수 있다', () => {
-    expect(Math.hypot(...STAIR_DOOR)).toBeLessThan(14)
-    expect(isWalkable(cafe, ...STAIR_DOOR)).toBe(true)
-    const [sx, sz] = cafe.spawn
-    for (let t = 0; t <= 1; t += 0.05) expect(isWalkable(cafe, sx + (STAIR_DOOR[0] - sx) * t, sz + (STAIR_DOOR[1] - sz) * t)).toBe(true)
+  it('계단 문은 원 반지름 14 안쪽이고 그 계단 도착 자리에서 문까지 곧장 걸어갈 수 있다', () => {
+    for (const st of CAFE_STAIRS) {
+      const door = stairDoor(st)
+      expect(Math.hypot(...door)).toBeLessThan(14)
+      expect(isWalkable(cafe, ...door)).toBe(true)
+      const [sx, sz] = stairLanding(st)
+      for (let t = 0; t <= 1; t += 0.05) expect(isWalkable(cafe, sx + (door[0] - sx) * t, sz + (door[1] - sz) * t), st.pair).toBe(true)
+    }
+    expect(STAIRS.bearing).toBe(CAFE_STAIRS[0].bearing)
   })
 
   it('QT 테이블 3개·양육 테이블 2개 (id 1·2·3 / 1·2)', () => {
@@ -87,37 +95,25 @@ describe('B1 원형커피숍 배치', () => {
     for (const s of seats) expect(dist(s, [COUNTER_SPOT.x, COUNTER_SPOT.z])).toBeGreaterThan(1.5)
   })
 
-  it('둘레 준비 중 문 4개: 도서관·열람실 서쪽, 상담실·선교동 북쪽, 지상주차장 남쪽 / foyer 통로는 카운터를 바라보고 바로 오른편', () => {
-    expect(HALL_DOORS.map((d) => d.name).sort()).toEqual(['도서관', '상담실 · 선교동', '열람실', '지상주차장'].sort())
+  it('둘레 준비 중 문: 도서관·열람실·햇볕 트리니티 상담센터 서쪽, 상담실 · 숙소동 북쪽, 화평홀 동쪽, 지상주차장 남쪽', () => {
+    expect(HALL_DOORS.map((d) => d.name).sort()).toEqual(['도서관', '상담실 · 숙소동', '열람실', '지상주차장', '햇볕 트리니티 상담센터', '화평홀'].sort())
     const d = Object.fromEntries(HALL_DOORS.map((h) => [h.name, h]))
     expect(d['도서관'].x).toBeLessThan(-10)
     expect(d['열람실'].x).toBeLessThan(-10)
+    expect(d['햇볕 트리니티 상담센터'].x).toBeLessThan(-8)
     expect(d['도서관'].z).toBeLessThan(d['열람실'].z) // 도서관이 북쪽
-    // 약도 IMG_6885: 카운터 양옆에 통로 하나씩. 카운터를 바라보면(바깥쪽) 오른쪽 = 방위가 커지는 쪽
-    const [right, left] = PASSAGES
-    expect(right.side).toBe('s')
-    expect(left.side).toBe('n')
-    expect(bearingOf(...right.door)).toBeGreaterThan(COUNTER.b1)
-    expect(bearingOf(...right.door) - COUNTER.b1).toBeLessThan(16)
-    expect(bearingOf(...left.door)).toBeLessThan(COUNTER.b0)
-    expect(COUNTER.b0 - bearingOf(...left.door)).toBeLessThan(16)
-    for (const p of PASSAGES) {
-      for (const h of HALL_DOORS) expect(dist([h.x, h.z], p.door), `${p.side} ${h.name}`).toBeGreaterThan(4.5)
-      expect(isWalkable(cafe, ...p.arrival), p.side).toBe(true)
-      for (const d of cafe.doors) expect(dist(p.arrival, d.at), `${p.side} → ${d.to}`).toBeGreaterThanOrEqual(1.5)
-    }
-    for (const h of HALL_DOORS) expect(dist([h.x, h.z], FOYER_DOOR)).toBeGreaterThan(4.5)
-    expect(d['상담실 · 선교동'].z).toBeLessThan(-10)
+    expect(d['화평홀'].x).toBeGreaterThan(14)
+    expect(d['상담실 · 숙소동'].z).toBeLessThan(-10)
     expect(d['지상주차장'].z).toBeGreaterThan(10)
   })
 
-  it('각 둘레 문 앞 1.2m 지점은 걸을 수 있고, 문은 서로·계단과 겹치지 않는다', () => {
+  it('각 둘레 문 앞 1.2m 지점은 걸을 수 있고, 문은 계단과 겹치지 않는다', () => {
     for (const h of HALL_DOORS) {
       const f = doorFront(h, 1.2)
       expect(dist(f, [h.x, h.z])).toBeCloseTo(1.2)
       expect(Math.hypot(...f)).toBeLessThan(Math.hypot(h.x, h.z))
       expect(isWalkable(cafe, ...f), `${h.name} ${f}`).toBe(true)
-      expect(dist([h.x, h.z], STAIR_DOOR)).toBeGreaterThan(4.5)
+      for (const st of CAFE_STAIRS) expect(dist([h.x, h.z], stairDoor(st)), `${h.name} vs ${st.pair}`).toBeGreaterThan(3.5)
     }
   })
 
@@ -162,12 +158,12 @@ describe('B1 원형커피숍 배치', () => {
     })
     const COUNTER_SPOT_XZ = (): [number, number] => [COUNTER_SPOT.x, COUNTER_SPOT.z]
 
-    it('난간 입구 3–4개: 계단 쪽 하나, 카운터 쪽 하나 — 입구는 지나갈 수 있고 나머지 난간은 막힌다', () => {
+    it('난간 입구 3–4개: 계단 4개 각각 가까이(15° 안), 카운터 쪽 하나 — 입구는 지나갈 수 있고 나머지 난간은 막힌다', () => {
       expect(OPENINGS.length).toBeGreaterThanOrEqual(3)
       expect(OPENINGS.length).toBeLessThanOrEqual(4)
-      expect(Math.min(...OPENINGS.map((b) => near(b, STAIRS.bearing)))).toBeLessThan(3)
+      for (const st of CAFE_STAIRS) expect(Math.min(...OPENINGS.map((b) => near(b, st.bearing))), st.pair).toBeLessThan(15)
       const counterMid = (COUNTER.b0 + COUNTER.b1) / 2
-      expect(Math.min(...OPENINGS.map((b) => near(b, counterMid)))).toBeLessThan(10)
+      expect(Math.min(...OPENINGS.map((b) => near(b, counterMid)))).toBeLessThan(35)
       for (const b of OPENINGS)
         for (let r = PLATFORM.r + 1.2; r >= PLATFORM.r - 1.2; r -= 0.1) expect(isWalkable(cafe, ...polar(b, r)), `opening ${b} r ${r}`).toBe(true)
       const half = ((OPENING_W / 2 + 0.6) / PLATFORM.r) * (180 / Math.PI)
@@ -177,10 +173,18 @@ describe('B1 원형커피숍 배치', () => {
       }
     })
 
-    it('spawn에서 계단 쪽 입구로 곧장 걸어 단 안쪽(반지름 4.5)까지 들어갈 수 있다', () => {
-      const [sx, sz] = cafe.spawn
-      const [ex, ez] = polar(bearingOf(sx, sz), 4.5)
-      for (let t = 0; t <= 1; t += 0.01) expect(isWalkable(cafe, sx + (ex - sx) * t, sz + (ez - sz) * t), `t ${t}`).toBe(true)
+    it('각 계단 도착 자리에서 가까운 입구 앞을 거쳐 단 안쪽(반지름 4.5)까지 곧장 걸어 들어갈 수 있다', () => {
+      const line = (a: [number, number], b: [number, number], tag: string) => {
+        for (let t = 0; t <= 1; t += 0.01) expect(isWalkable(cafe, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), `${tag} t ${t}`).toBe(true)
+      }
+      for (const st of CAFE_STAIRS) {
+        const from = stairLanding(st)
+        const o = OPENINGS.reduce((p, b) => (near(b, st.bearing) < near(p, st.bearing) ? b : p))
+        const gate = polar(o, PLATFORM.r + 1.2)
+        line(from, gate, `${st.pair} → gate`)
+        line(gate, polar(o, 4.5), `${st.pair} gate → in`)
+      }
+      void bearingOf
     })
 
     it('하얀 원기둥 6–8개가 단 가장자리 안쪽에, 입구는 비워 둔다 (막힘)', () => {

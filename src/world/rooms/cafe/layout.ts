@@ -36,12 +36,29 @@ export function bearingOf(x: number, z: number): number {
   return ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360
 }
 
-/** 1층 로비로 올라가는 계단 문 (원 반지름 14 안쪽 — Task 1 판단 P3) */
-export const STAIR_DOOR: [number, number] = [7.9, -11.5]
-/** 계단: 문 방위 그대로 벽을 뚫고 바깥으로 올라간다 (width m, run 한 칸 깊이, rise 한 칸 높이) */
-export const STAIRS = { bearing: bearingOf(...STAIR_DOOR), width: 2.6, r0: 14.55, steps: 12, run: 0.42, rise: 0.3 }
-/** 난간 입구 방위: 계단에서 곧장 / 카운터 쪽 / 화평홀·기쁨홀 통로 쪽 (카운터 오른편) / 도서관 쪽 */
-export const OPENINGS = [STAIRS.bearing, 218, 249, 310]
+/**
+ * 둘레 계단 4개 (교회 약도 B1): 북서·남서 → 1층 로비 곡선 계단 밑 계단실(위로),
+ * 북동·남동 → 화평홀 옆 화평홀·기쁨홀 로비(foyer, 아래로). 벽을 뚫고 바깥으로 이어진다.
+ * pair 는 건너편 방 문과 같은 이름 (church.ts 문 짝)
+ */
+export interface CafeStair { bearing: number; to: 'lobby' | 'foyer'; pair: string; dir: 1 | -1; label: string }
+export const CAFE_STAIRS: CafeStair[] = [
+  { bearing: 322, to: 'lobby', pair: 'b1-stair-n', dir: 1, label: '↑ 1층 로비' },
+  { bearing: 214, to: 'lobby', pair: 'b1-stair-s', dir: 1, label: '↑ 1층 로비' },
+  { bearing: 45, to: 'foyer', pair: 'cafe-foyer-n', dir: -1, label: '↓ 화평홀 · 기쁨홀' },
+  { bearing: 135, to: 'foyer', pair: 'cafe-foyer-s', dir: -1, label: '↓ 화평홀 · 기쁨홀' },
+]
+/** 계단 모양 (width m, run 한 칸 깊이, rise 한 칸 높이). 위로 가는 계단은 r0 에서, 아래로 가는 계단은 벽(FLOOR_R)에서 시작 */
+export const STAIR_SHAPE = { width: 2.6, r0: 14.55, steps: 12, run: 0.42, rise: 0.3 }
+/** 계단 문 (원 반지름 14 안쪽) / 들어오면 서는 곳 (둘레 길, 원 가운데를 본다) */
+export const stairDoor = (s: CafeStair) => polar(s.bearing, 13.9)
+export const stairLanding = (s: CafeStair) => polar(s.bearing, 11.8)
+/** 벽에서 계단 자리를 비우는 방위 반폭 */
+export const STAIR_GAP_HALF = 5.6
+/** (예전 이름) 북서 계단 */
+export const STAIRS = { ...STAIR_SHAPE, bearing: CAFE_STAIRS[0].bearing }
+/** 난간 입구 방위 (가운데 단 테이블 배치가 이 사이를 비워 둔다) */
+export const OPENINGS = [34.5, 125, 218, 310]
 /** 단 가장자리 하얀 원기둥 (아래 1/3 원목 감싸기) — 입구를 피해 45° 간격 */
 export const PILLAR_R = 0.45
 export const PILLAR_RING = PLATFORM.r - 0.6
@@ -50,46 +67,32 @@ export const PILLARS: [number, number][] = [10, 55, 100, 145, 190, 235, 280, 325
 export function cafeFloorY(x: number, z: number): number {
   return Math.hypot(x, z) < PLATFORM.r ? PLATFORM.h : 0
 }
-/** 벽에서 계단 자리만 비워 두는 방위 범위 */
-export const STAIR_GAP = { b0: STAIRS.bearing - 5.6, b1: STAIRS.bearing + 5.6 }
 
 /** 둘레 홀 문 (지금은 문 + 간판만, 다가가면 '준비 중'). 벽 바로 안쪽 반지름 */
 export const DOOR_R = 14.6
-export type HallName = '도서관' | '열람실' | '상담실 · 선교동' | '지상주차장'
+export type HallName = '도서관' | '열람실' | '상담실 · 숙소동' | '지상주차장' | '햇볕 트리니티 상담센터' | '화평홀'
 export interface HallDoor { name: HallName; x: number; z: number }
 /** 문 모양: 유리문 / 나무 양문 / 복도 입구(문 없음) */
 export const HALL_DOOR_KIND: Record<HallName, 'glass' | 'wood' | 'corridor'> = {
-  도서관: 'glass', 열람실: 'glass', '상담실 · 선교동': 'corridor', 지상주차장: 'glass',
+  도서관: 'glass', 열람실: 'glass', '상담실 · 숙소동': 'corridor', 지상주차장: 'glass', '햇볕 트리니티 상담센터': 'glass', 화평홀: 'wood',
 }
 const hall = (name: HallName, bearing: number): HallDoor => {
   const [x, z] = polar(bearing, DOOR_R)
   return { name, x, z }
 }
 export const HALL_DOORS: HallDoor[] = [
-  hall('상담실 · 선교동', 0),
-  hall('지상주차장', 168),
-  hall('열람실', 268),
+  hall('상담실 · 숙소동', 0),
+  hall('화평홀', 90),
+  hall('지상주차장', 180),
+  hall('햇볕 트리니티 상담센터', 234),
+  hall('열람실', 256),
   hall('도서관', 292),
 ]
 /** 문 폭 (벽을 따라) */
 export const HALL_DOOR_W = 2.6
 
-/**
- * 화평홀·기쁨홀 로비로 내려가는 통로 2개: 커피 주문 카운터 양옆 (약도 IMG_6885 — 카운터 양쪽 계단, 영상 IMG_6785 첫 장면).
- * 카운터를 바라보면 오른편(진열 냉장고 끝 다음, 방위가 큰 쪽) = 남쪽 길 's' → foyer 남쪽 계단 (화평홀 옆문 → 기쁨홀 → 유리 양문),
- * 왼편(나무 카운터 시작 앞, 방위가 작은 쪽) = 북쪽 길 'n' → foyer 북쪽 계단.
- * 문 지점은 원 반지름 14 안쪽 (걸을 수 있는 곳 바로 끝), 도착은 1.8m 안쪽 (원 가운데를 본다)
- */
-export const PASSAGE_LABEL = '화평홀 · 기쁨홀 · 두란노 서점'
-export interface Passage { side: 'n' | 's'; pair: string; bearing: number; door: [number, number]; arrival: [number, number] }
-const passage = (side: 'n' | 's', bearing: number): Passage => ({
-  side, pair: `cafe-foyer-${side}`, bearing, door: polar(bearing, 13.8), arrival: polar(bearing, 12),
-})
-export const PASSAGES: Passage[] = [passage('s', 249), passage('n', 188)]
-export const PASSAGE_BEARING = PASSAGES[0].bearing
-/** 오른편(남쪽 길) 통로 — HUD 등 pair 없이 커피숍으로 돌아올 때도 여기 */
-export const FOYER_DOOR: [number, number] = PASSAGES[0].door
-export const FOYER_ARRIVAL: [number, number] = PASSAGES[0].arrival
+/** 동쪽 화평홀 회색 둥근 벽 (약도의 회색 호) */
+export const HWAPYEONG_WALL = { b0: 52, b1: 128, r: 14.55 }
 
 /** 문에서 원 중심 쪽으로 m 만큼 들어온 지점 */
 export function doorFront(d: { x: number; z: number }, m: number): [number, number] {
@@ -98,27 +101,27 @@ export function doorFront(d: { x: number; z: number }, m: number): [number, numb
   return [d.x * k, d.z * k]
 }
 
-/** 둥근 나무 커피 카운터 (벽을 따라 남서쪽): 앞면 반지름 r0, 상판 깊이 depth, 나무 부분 b0..bFridge, 진열 냉장고 bFridge..b1 */
-export const COUNTER = { r0: 12, depth: 0.7, b0: 198, bFridge: 227, b1: 238, h: 1.05 }
+/** 둥근 나무 커피 카운터 (벽을 따라 남동쪽, 남동 계단과 지상주차장 사이): 앞면 반지름 r0, 상판 깊이 depth, 나무 부분 b0..bFridge, 진열 냉장고 bFridge..b1 */
+export const COUNTER = { r0: 12, depth: 0.7, b0: 146, bFridge: 163, b1: 172, h: 1.05 }
 /** 카운터 앞 '커피 받기' 지점 */
-const [csx, csz] = polar(218, 10.6)
+const [csx, csz] = polar(157, 10.6)
 export const COUNTER_SPOT = { x: csx, z: csz }
 
 /** 둘레 화강암 원기둥 (방위각) */
 export const COLUMN_R = 0.42
 export const COLUMN_RING = 14.45
-export const COLUMN_BEARINGS = [20, 46, 90, 120, 150, 280, 340]
+export const COLUMN_BEARINGS = [20, 70, 110, 194, 244, 280, 330]
 export const COLUMNS: [number, number][] = COLUMN_BEARINGS.map((b) => polar(b, COLUMN_RING))
 
 /** "도서관" 금색 글씨 둥근 화강암 벽 (벽보다 조금 안쪽으로 튀어나온 곡면) + 앞 나무 장 */
-export const LIB_WALL = { b0: 300, b1: 333, r: 14.55 }
-export const LIB_CABINET = { bearing: 318, r: 14.05, w: 1.5, d: 0.6, h: 0.85 }
-/** 선교 포스터 벽 (북동) */
-export const POSTER = { b0: 52, b1: 82, y0: 0.35, y1: 2.85 }
-/** 세로 안내 화면 (서쪽, 열람실과 도서관 사이) */
-export const SIGNAGE = { bearing: 258, r: 14.3, w: 0.62, h: 1.8 }
-/** 전단 꽂이 (북쪽 상담실 복도 옆) */
-export const RACK = { bearing: 350, r: 14.25, w: 0.8, d: 0.45, h: 1.45 }
+export const LIB_WALL = { b0: 298, b1: 315, r: 14.55 }
+export const LIB_CABINET = { bearing: 306, r: 14.05, w: 1.5, d: 0.6, h: 0.85 }
+/** 선교 포스터 벽 (북북서, 북서 계단과 상담실 복도 사이) */
+export const POSTER = { b0: 333, b1: 352, y0: 0.35, y1: 2.85 }
+/** 세로 안내 화면 (서쪽, 열람실과 도서관 사이 — 약도의 엘리베이터 자리) */
+export const SIGNAGE = { bearing: 268, r: 14.3, w: 0.62, h: 1.8 }
+/** 전단 꽂이 (열람실과 세로 안내 화면 사이) */
+export const RACK = { bearing: 264.5, r: 14.25, w: 0.8, d: 0.45, h: 1.45 }
 
 /** 하얀 둥근 테이블 반지름·높이, 의자는 테이블 중심에서 좌우로 SEAT_DX */
 export const TABLE_R = 0.42

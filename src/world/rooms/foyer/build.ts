@@ -6,8 +6,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  CEIL, CHAIR_ROWS, CLERESTORY, COLUMNS, COLUMN_R, COLUMN_SPLIT, CORRIDOR, COVES, DESK, FOLD_TABLE, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE,
-  HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, POSTER_BOARD, CAFE_STAIRS, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
+  CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
+  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
   WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -120,70 +120,56 @@ export function buildFoyer(): FoyerScene {
   }
 
   // ===== 벽 =====
-  const [hw, jy, jm] = HALLS
-  const [gx] = GLASS_DOOR
-  const GW = GLASS_DOOR_W, GH = 3.2
-  // 서쪽 벽 구간: 커피숍 계단 2개 자리만 뺀 나머지 [z0, z1]
-  const westSpans: [number, number][] = []
+  // 북: 노출콘크리트 (유리 양문·유리문·나무 문)
+  plane(W2, CEIL, concrete, 0, CEIL / 2, -HALF_D, 0, CONCRETE_M)
+  // 남: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
   {
-    let a = -HALF_D
-    for (const c of [...CAFE_STAIRS].sort((p, q) => p.z - q.z)) {
-      westSpans.push([a, c.z - STAIRS.w / 2])
-      a = c.z + STAIRS.w / 2
+    const gx0 = STAIRS.x - STAIRS.w / 2, gx1 = STAIRS.x + STAIRS.w / 2
+    for (const [a, b] of [[-HALF_W, gx0], [gx1, HALF_W]]) plane(b - a, CEIL, concrete, (a + b) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
+    plane(STAIRS.w, CEIL - STAIRS.openH, M(P.cream, { roughness: 0.9 }), STAIRS.x, (CEIL + STAIRS.openH) / 2, HALF_D, Math.PI)
+    box(STAIRS.w + 0.1, 0.06, 0.12, woodDeep, STAIRS.x, STAIRS.openH - 0.03, HALF_D - 0.03)
+  }
+  // 서: 노출콘크리트 (커피숍 계단 2곳만 뚫고 위는 낮은 턱; 가운데는 화평홀 덩어리가 막는다)
+  {
+    const slat = concrete
+    const cuts = CAFE_STAIRS.map((c) => [c.z - CAFE_STAIR.w / 2, c.z + CAFE_STAIR.w / 2]).sort((p, q) => p[0] - q[0])
+    let z = -HALF_D
+    for (const [c0, c1] of [...cuts, [HALF_D, HALF_D]]) {
+      if (c0 > z) plane(c0 - z, CEIL, slat, -HALF_W, CEIL / 2, (z + c0) / 2, Math.PI / 2, CONCRETE_M)
+      if (c1 > c0) {
+        plane(c1 - c0, CEIL - CAFE_STAIR.openH, M(P.cream, { roughness: 0.9 }), -HALF_W, (CEIL + CAFE_STAIR.openH) / 2, (c0 + c1) / 2, Math.PI / 2)
+        box(0.12, 0.06, c1 - c0 + 0.1, woodDeep, -HALF_W + 0.03, CAFE_STAIR.openH - 0.03, (c0 + c1) / 2)
+      }
+      z = c1
     }
-    westSpans.push([a, HALF_D])
   }
-  const dx0 = gx - GW / 2 - 0.1, dx1 = gx + GW / 2 + 0.1
-  // 북: 화평홀 가로 나무 띠 (서쪽 구역) + 기쁨홀 크림 블록 벽과 높은 창 띠 (동쪽 구역)
-  plane(hw.a1 - hw.a0, CEIL, texMat(T.slat, { roughness: 0.55 }), (hw.a0 + hw.a1) / 2, CEIL / 2, -HALF_D, 0, { w: SLAT_M, h: SLAT_M }).name = 'hwapyeong-wall'
-  {
-    const jLen = jy.a1 - jy.a0, jx = (jy.a0 + jy.a1) / 2
-    const block = texMat(T.block, { roughness: 0.85 })
-    plane(jLen, CLERESTORY.y0, block, jx, CLERESTORY.y0 / 2, -HALF_D, 0, BLOCK_M).name = 'joy-wall'
-    plane(jLen, CEIL - CLERESTORY.y1, block, jx, (CEIL + CLERESTORY.y1) / 2, -HALF_D, 0, BLOCK_M)
-    const cLen = CLERESTORY.x1 - CLERESTORY.x0
-    const ch = CLERESTORY.y1 - CLERESTORY.y0
-    const cx = (CLERESTORY.x0 + CLERESTORY.x1) / 2, cy = (CLERESTORY.y0 + CLERESTORY.y1) / 2
-    plane(cLen, ch, basic({ map: T.clerestory }), cx, cy, -HALF_D + 0.01, 0, { w: 2, h: ch })
-    for (const [a, b] of [[jy.a0, CLERESTORY.x0], [CLERESTORY.x1, jy.a1]]) plane(b - a, ch, block, (a + b) / 2, cy, -HALF_D, 0, BLOCK_M)
-    box(cLen, 0.08, 0.22, M(P.cream, { roughness: 0.8 }), cx, CLERESTORY.y0 - 0.04, -HALF_D + 0.11)
-  }
-  // 화평홀과 기쁨홀 사이 복도 (북쪽으로 들어가는 입구, 들여다보기만): 카펫 바닥 · 콘크리트 옆벽 · 끝 벽 표지 · 천장 매입등
-  {
-    const { x0, x1, depth, label } = CORRIDOR
-    const w = x1 - x0, cx = (x0 + x1) / 2, z0 = -HALF_D - depth, zm = -HALF_D - depth / 2
-    floorPlane(w, depth, texMat(T.carpet, { roughness: 0.97 }), cx, 0, zm, CARPET_M).name = 'corridor-floor'
-    plane(depth, CEIL, concrete, x0, CEIL / 2, zm, Math.PI / 2, CONCRETE_M).name = 'corridor-wall'
-    plane(depth, CEIL, concrete, x1, CEIL / 2, zm, -Math.PI / 2, CONCRETE_M)
-    plane(w, CEIL, M(P.cream, { roughness: 0.9 }), cx, CEIL / 2, z0, 0)
-    const top = new THREE.PlaneGeometry(w, depth)
-    top.rotateX(Math.PI / 2)
-    mesh(top, M(P.cream, { roughness: 0.95 }), cx, CEIL, zm)
-    const dl = new THREE.CircleGeometry(0.11, 14)
-    dl.rotateX(Math.PI / 2)
-    instanced(dl, basic({ color: hex(P.light) }), [-2, -4.5, -7].map((d): Item => ({ p: [cx, CEIL - 0.004, -HALF_D + d] })))
-    // 끝 벽 표지 (믿음홀 · 온유홀 · 화장실)
-    plane(2.6, 0.4, basic({ map: T.sign(`↑ ${label} · 화장실`, { bg: P.dark, fg: P.light, w: 640, h: 98 }) }), cx, 2.3, z0 + 0.02).name = 'corridor-sign'
-    // 입구 양쪽 모서리 띠
-    for (const x of [x0, x1]) box(0.2, CEIL, 0.12, woodDeep, x, CEIL / 2, -HALF_D + 0.06)
-  }
-  // 동: 노출콘크리트 (남쪽 끝 자모실)
+  // 동: 노출콘크리트
   plane(D2, CEIL, concrete, HALF_W, CEIL / 2, 0, -Math.PI / 2, CONCRETE_M)
-  box(0.12, CEIL, 0.2, woodDeep, HALF_W - 0.06, CEIL / 2, jm.a0)
-  // 서: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
-  for (const [a, b] of westSpans) plane(b - a, CEIL, concrete, -HALF_W, CEIL / 2, (a + b) / 2, Math.PI / 2, CONCRETE_M)
-  for (const c of CAFE_STAIRS) {
-    plane(STAIRS.w, CEIL - STAIRS.openH, M(P.cream, { roughness: 0.9 }), -HALF_W, (CEIL + STAIRS.openH) / 2, c.z, Math.PI / 2)
-    box(0.12, 0.06, STAIRS.w + 0.1, woodDeep, -HALF_W + 0.03, STAIRS.openH - 0.03, c.z)
+  // 방 덩어리: 화평홀 (가로 나무 띠) · 기쁨홀 (크림 블록) — 복도 쪽 면만 그린다
+  {
+    const slat = texMat(T.slat, { roughness: 0.55 })
+    const block = texMat(T.block, { roughness: 0.85 })
+    const faces = (b: { x0: number; x1: number; z0: number; z1: number }, mat: THREE.Material, tile: { w: number; h: number }, name: string) => {
+      const w = b.x1 - b.x0, d = b.z1 - b.z0
+      if (b.x1 < HALF_W - 0.01) plane(d, CEIL, mat, b.x1, CEIL / 2, (b.z0 + b.z1) / 2, Math.PI / 2, tile).name = name // 동면
+      if (b.x0 > -HALF_W + 0.01) plane(d, CEIL, mat, b.x0, CEIL / 2, (b.z0 + b.z1) / 2, -Math.PI / 2, tile).name = name // 서면
+      plane(w, CEIL, mat, (b.x0 + b.x1) / 2, CEIL / 2, b.z0, Math.PI, tile).name = name // 북면
+      plane(w, CEIL, mat, (b.x0 + b.x1) / 2, CEIL / 2, b.z1, 0, tile).name = name // 남면
+      // 걸레받이
+      box(w, 0.1, 0.03, dark, (b.x0 + b.x1) / 2, 0.05, b.z0 - 0.015)
+      box(w, 0.1, 0.03, dark, (b.x0 + b.x1) / 2, 0.05, b.z1 + 0.015)
+    }
+    faces(HWAPYEONG_BLOCK, slat, { w: SLAT_M, h: SLAT_M }, 'hwapyeong-wall')
+    faces(JOY_BLOCK, block, BLOCK_M, 'joy-wall')
   }
-  // 남: 노출콘크리트, 바깥 유리 양문(남동 로비) 자리만 뚫는다
-  for (const [a, b] of [[-HALF_W, dx0], [dx1, HALF_W]]) plane(b - a, CEIL, concrete, (a + b) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
-  plane(dx1 - dx0, CEIL - GH - 0.05, concrete, gx, (CEIL + GH + 0.05) / 2, HALF_D, Math.PI, CONCRETE_M)
   // 걸레받이
   box(W2, 0.1, 0.03, dark, 0, 0.05, -HALF_D + 0.015)
   box(0.03, 0.1, D2, dark, HALF_W - 0.015, 0.05, 0)
-  for (const [a, b] of westSpans) box(0.03, 0.1, b - a, dark, -HALF_W + 0.015, 0.05, (a + b) / 2)
-  for (const [a, b] of [[-HALF_W, dx0], [dx1, HALF_W]]) box(b - a, 0.1, 0.03, dark, (a + b) / 2, 0.05, HALF_D - 0.015)
+  {
+    const [n, so] = CAFE_STAIRS.map((c) => c.z)
+    for (const [a, b] of [[-HALF_D, n - CAFE_STAIR.w / 2], [n + CAFE_STAIR.w / 2, so - CAFE_STAIR.w / 2], [so + CAFE_STAIR.w / 2, HALF_D]]) box(0.03, 0.1, b - a, dark, -HALF_W + 0.015, 0.05, (a + b) / 2)
+  }
+  for (const [a, b] of [[-HALF_W, STAIRS.x - STAIRS.w / 2], [STAIRS.x + STAIRS.w / 2, HALF_W]]) box(b - a, 0.1, 0.03, dark, (a + b) / 2, 0.05, HALF_D - 0.015)
 
   // ===== 천장: 평천장 + 둥근 우물천장(빛 고리) + 매입등 =====
   {
@@ -229,9 +215,9 @@ export function buildFoyer(): FoyerScene {
     dl.rotateX(Math.PI / 2)
     instanced(dl, basic({ color: hex(P.light) }), lamps).name = 'downlights'
     // 기쁨홀 앞 가는 줄 조명 (영상 f5)
-    const strip = new THREE.PlaneGeometry(0.05, 3.6)
+    const strip = new THREE.PlaneGeometry(3.6, 0.05)
     strip.rotateX(Math.PI / 2)
-    instanced(strip, basic({ color: hex(P.light) }), [3, 5.4, 7.8, 10.2, 12.6].map((x) => ({ p: [x, CEIL - 0.004, -HALF_D + 2.4] })))
+    instanced(strip, basic({ color: hex(P.light) }), [-11.4, -9, -6.6, -4.2, -1.8].map((z) => ({ p: [-13.6, CEIL - 0.004, z] })))
   }
 
   // ===== 원기둥: 아래 짙은 갈색, 위 금빛 =====
@@ -264,66 +250,57 @@ export function buildFoyer(): FoyerScene {
     instanced(cushion, M(P.chairGrey, { roughness: 0.95 }), items)
   }
 
-  // ===== 화평홀·기쁨홀(북 벽)·자모실(동 벽 남쪽 끝) 나무 양문 + 금속 글자 =====
+  // ===== 화평홀·기쁨홀 나무 양문 + 금속 글자 (덩어리 벽, 복도 쪽) =====
   {
     const doorMat = texMat(T.hallDoor, { roughness: 0.55 })
-    for (const h of HALLS) {
-      const w = h.name === '자모실' ? 1.6 : HALL_DOOR.w, dh = HALL_DOOR.h
-      if (h.wall === 'n') {
-        box(w + 0.24, dh + 0.12, 0.1, woodDeep, h.at, (dh + 0.12) / 2, -HALF_D + 0.05)
-        plane(w, dh, doorMat, h.at, dh / 2, -HALF_D + 0.11, 0).name = `hall-door-${h.name}`
-        floorPlane(w + 0.3, 1.0, dark, h.at, 0.009, -HALF_D + 0.5)
-      } else {
-        box(0.1, dh + 0.12, w + 0.24, woodDeep, HALF_W - 0.05, (dh + 0.12) / 2, h.at)
-        plane(w, dh, doorMat, HALF_W - 0.11, dh / 2, h.at, -Math.PI / 2).name = `hall-door-${h.name}`
-        floorPlane(1.0, w + 0.3, dark, HALF_W - 0.5, 0.009, h.at)
-      }
-    }
     const metal = P.letterMetal
-    const letters = (text: string, w: number, h: number, pw: number, ph: number, x: number, y: number, z: number, ry: number, name: string) =>
-      (plane(w, h, basic({ map: T.letters(text, { color: metal, w: pw, h: ph }), transparent: true, depthWrite: false }), x, y, z, ry).name = name)
-    letters('화평홀 / Hwapyeong Hall', 2.4, 0.3, 768, 96, hw.at + HALL_DOOR.w / 2 + 1.6, 2.05, -HALF_D + 0.02, 0, 'hwapyeong-letters')
-    letters('기쁨홀 / Joy Hall', 2.0, 0.32, 640, 104, jy.at - HALL_DOOR.w / 2 - 1.15, 2.25, -HALF_D + 0.02, 0, 'joy-letters')
-    letters('자모실', 0.9, 0.3, 320, 104, HALF_W - 0.02, 2.95, jm.at, -Math.PI / 2, 'jamo-letters')
-  }
-
-  // ===== 서쪽 벽 앞 (계단 북쪽): 자판기 · 포스터 게시판 · 접이식 테이블 =====
-  {
-    const { z, w, d, h } = VENDING
-    box(d, h, w, white, -HALF_W + d / 2, h / 2, z).name = 'vending'
-    plane(w - 0.08, h - 0.1, basic({ map: T.vending }), -HALF_W + d + 0.005, h / 2, z, Math.PI / 2)
-  }
-  {
-    const { z, w, h } = POSTER_BOARD
-    box(0.06, h, w + 0.06, steel, -HALF_W + 0.12, h / 2 + 0.1, z)
-    plane(w, h, texMat(T.posters, { roughness: 0.7 }), -HALF_W + 0.16, h / 2 + 0.1, z, Math.PI / 2).name = 'poster-board'
-  }
-  {
-    const { z, w, d, h } = FOLD_TABLE
-    const x = -HALF_W + 0.1 + d / 2
-    box(d, 0.04, w, white, x, h, z).name = 'folding-table'
-    for (const sz of [-1, 1]) {
-      rod(V(x - d / 2 + 0.05, 0, z + sz * (w / 2 - 0.1)), V(x + d / 2 - 0.05, h, z + sz * (w / 2 - 0.1)), 0.015, steelDark)
-      rod(V(x + d / 2 - 0.05, 0, z + sz * (w / 2 - 0.1)), V(x - d / 2 + 0.05, h, z + sz * (w / 2 - 0.1)), 0.015, steelDark)
+    for (const h of HALLS) {
+      const { w, h: dh } = HALL_DOOR
+      const nx = Math.sin(h.ry), nz = Math.cos(h.ry) // 문이 보는 쪽 (복도)
+      box(w + 0.24, dh + 0.12, 0.1, woodDeep, h.x + nx * 0.05, (dh + 0.12) / 2, h.z + nz * 0.05, h.ry)
+      plane(w, dh, doorMat, h.x + nx * 0.11, dh / 2, h.z + nz * 0.11, h.ry).name = `hall-door-${h.name}`
+      floorPlane(Math.abs(nx) > 0.5 ? 1.0 : w + 0.3, Math.abs(nx) > 0.5 ? w + 0.3 : 1.0, dark, h.x + nx * 0.5, 0.009, h.z + nz * 0.5)
+      // 문 위 금속 글자
+      const label = h.name === '화평홀' ? '화평홀 / Hwapyeong Hall' : '기쁨홀 / Joy Hall'
+      plane(2.2, 0.28, basic({ map: T.letters(label, { color: metal, w: 768, h: 96 }), transparent: true, depthWrite: false }),
+        h.x + nx * 0.04, dh + 0.42, h.z + nz * 0.04, h.ry).name = h.name === '화평홀' ? 'hwapyeong-letters' : 'joy-letters'
     }
-    box(0.34, 0.24, 0.4, M(P.woodLight, { roughness: 0.9 }), x, h + 0.14, z + 0.4) // 상자
-    box(0.24, 0.05, 0.32, M(P.paper, { roughness: 0.8 }), x, h + 0.045, z - 0.3)
-    mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10), M(P.espresso, { roughness: 0.4 }), x, h + 0.13, z - 0.65)
   }
 
-  // ===== 남동 로비: 바깥 유리 양문 (지상주차장 · 두란노 서점) — 약도 =====
+  // ===== 약도의 다른 방: 작은 나무문 + 금속 글자 (다가가면 '준비 중') =====
   {
-    const z = HALF_D
-    box(GW + 0.2, GH + 0.1, 0.1, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), gx, (GH + 0.1) / 2, z - 0.04)
-    plane(GW, GH, basic({ map: T.glassDouble }), gx, GH / 2, z - 0.1, Math.PI).name = 'glass-double-door'
-    // 빨간 천을 감은 세로 손잡이 + 검은 받침 (영상 f9)
+    const woodDoor = texMat(T.woodDoor, { roughness: 0.55 })
+    for (const c of CLOSED_DOORS) {
+      const n = c.wall === 'N'
+      const x = n ? c.at : HALF_W, z = n ? -HALF_D : c.at
+      const ry = n ? 0 : -Math.PI / 2
+      const ox = n ? 0 : -1, oz = n ? 1 : 0
+      box(1.36, 2.48, 0.06, woodDeep, x + ox * 0.03, 1.24, z + oz * 0.03, ry)
+      plane(1.2, 2.4, woodDoor, x + ox * 0.065, 1.2, z + oz * 0.065, ry).name = `closed-${c.name}`
+      plane(Math.min(2.6, 0.5 + c.name.length * 0.26), 0.3, basic({ map: T.letters(c.name, { color: P.letterMetal, w: 640, h: 96 }), transparent: true, depthWrite: false }),
+        x + ox * 0.04, 2.8, z + oz * 0.04, ry)
+    }
+  }
+
+  // ===== 북쪽 복도 자판기 (북벽, 화장실 옆) =====
+  {
+    const { x, w, d, h } = VENDING
+    box(w, h, d, white, x, h / 2, -HALF_D + d / 2).name = 'vending'
+    plane(w - 0.08, h - 0.1, basic({ map: T.vending }), x, h / 2, -HALF_D + d + 0.005)
+  }
+
+  // ===== 남동: 지상주차장 유리 양문 (→ 두란노 서점 앞 길) =====
+  {
+    const [gx] = GLASS_DOOR
+    const gw = GLASS_DOOR_W, gh = 3.2
+    box(gw + 0.2, gh + 0.1, 0.1, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), gx, (gh + 0.1) / 2, HALF_D - 0.04)
+    plane(gw, gh, basic({ map: T.glassDouble }), gx, gh / 2, HALF_D - 0.1, Math.PI).name = 'glass-double-door'
     const red = M(P.rope, { roughness: 0.85 })
     for (const sx of [-1, 1]) {
-      box(0.07, 0.95, 0.07, red, gx + sx * 0.13, 1.15, z - 0.22)
-      for (const y of [0.72, 1.58]) box(0.05, 0.05, 0.12, steelDark, gx + sx * 0.13, y, z - 0.16)
+      box(0.07, 0.95, 0.07, red, gx + sx * 0.13, 1.15, HALF_D - 0.22)
+      for (const y of [0.72, 1.58]) box(0.05, 0.05, 0.12, steelDark, gx + sx * 0.13, y, HALF_D - 0.16)
     }
-    // 위 표지: 바깥 → 지상주차장 · 두란노 서점
-    plane(2.4, 0.34, basic({ map: T.sign('지상주차장 · 두란노 서점 →', { bg: P.dark, fg: P.light, w: 640, h: 96 }) }), gx, GH + 0.25, z - 0.03, Math.PI)
+    plane(2.6, 0.34, basic({ map: T.sign('지상주차장 · 두란노 서점 →', { bg: P.dark, fg: P.light, w: 704, h: 96 }) }), gx, gh + 0.32, HALF_D - 0.03, Math.PI)
   }
   {
     const woodDoor = texMat(T.woodDoor, { roughness: 0.55 })
@@ -334,7 +311,7 @@ export function buildFoyer(): FoyerScene {
     }
   }
 
-  // ===== Information 안내데스크 (남동 로비, 앞면이 북쪽 홀) + 뒤 수납장 =====
+  // ===== Information 안내데스크 + 뒤 수납장 =====
   {
     const { x0, x1, z0, z1, h } = DESK
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2
@@ -349,8 +326,8 @@ export function buildFoyer(): FoyerScene {
     box(0.36, 0.06, 0.28, M(P.paper, { roughness: 0.8 }), cx - 0.3, h + 0.06, (z0 + z1) / 2)
     box(0.7, 0.32, 0.3, M(P.wood, { roughness: 0.5 }), cx - 1.1, h + 0.19, z1 - 0.18)
     // 뒤 벽 낮은 수납장
-    box(w, 0.9, 0.5, M(P.woodLight, { roughness: 0.55 }), cx, 0.45, HALF_D - 0.25)
-    box(0.5, 0.4, 0.4, white, cx + 1.1, 1.1, HALF_D - 0.25)
+    box(3.4, 0.9, 0.5, M(P.woodLight, { roughness: 0.55 }), cx, 0.45, HALF_D - 0.25)
+    box(0.5, 0.4, 0.4, white, cx + 1, 1.1, HALF_D - 0.25)
   }
 
   // ===== 검은 철제 계단 (위로, 막힘) + 나무 판 난간 =====
@@ -364,82 +341,110 @@ export function buildFoyer(): FoyerScene {
     const top = steps * rise
     const len = Math.hypot(x1 - x0, top)
     const a = Math.atan2(top, x1 - x0)
-    for (const z of [z0 + 0.03, z1 - 0.06]) {
+    for (const z of [z1 - 0.03, z0 + 0.06]) {
       const s = box(len, 0.24, 0.05, steelDark, (x0 + x1) / 2, top / 2 - 0.05, z)
       s.rotation.z = -a
     }
-    // 북쪽(홀 쪽) 나무 판 난간 (계단 기울기를 따라)
+    // 남쪽(홀 쪽) 나무 판 난간 (계단 기울기를 따라)
     const yb = (x: number) => ((x1 - x) / (x1 - x0)) * top + 0.1
-    const zh = z0 // 홀 쪽
-    const pos = [x1, yb(x1), zh, x0, yb(x0), zh, x0, yb(x0) + 0.9, zh, x1, yb(x1) + 0.9, zh]
+    const pos = [x1, yb(x1), z1, x0, yb(x0), z1, x0, yb(x0) + 0.9, z1, x1, yb(x1) + 0.9, z1]
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
     g.setIndex([0, 1, 2, 0, 2, 3])
     g.computeVertexNormals()
     add(new THREE.Mesh(g, M(P.woodLight, { roughness: 0.55, side: THREE.DoubleSide })))
-    rod(V(x1, yb(x1) + 0.95, zh), V(x0, yb(x0) + 0.95, zh), 0.03, steelDark)
+    rod(V(x1, yb(x1) + 0.95, z1), V(x0, yb(x0) + 0.95, z1), 0.03, steelDark)
     for (let k = 0; k <= 4; k++) {
       const x = x1 - ((x1 - x0) * k) / 4
-      box(0.04, 1.0, 0.04, steelDark, x, yb(x) + 0.45, zh - 0.02)
+      box(0.04, 1.0, 0.04, steelDark, x, yb(x) + 0.45, z1 + 0.02)
     }
-    // 계단 발치 '↑ 1F 사랑홀 로비' (1F 로비 남쪽 끝 계단실로 이어진다)
-    const sx = x1 + 0.5, sz = zh + 0.2
-    mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.1, 8), steel, sx, 0.55, sz).name = 'upstairs-1f'
+    // 계단 발치 '위층은 준비 중'
+    const sx = x1 + 0.5, sz = z1 - 0.2
+    mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.1, 8), steel, sx, 0.55, sz).name = 'upstairs-closed'
     mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 16), steel, sx, 0.02, sz)
-    plane(0.95, 0.38, basic({ map: T.sign('↑ 1F 사랑홀 로비', { bg: P.cream, fg: P.dark, w: 512, h: 196 }), side: THREE.DoubleSide }), sx, 1.25, sz, Math.PI / 4)
+    plane(0.95, 0.38, basic({ map: T.sign('위층은 준비 중', { bg: P.cream, fg: P.dark, w: 512, h: 196 }), side: THREE.DoubleSide }), sx, 1.25, sz, Math.PI / 4)
   }
 
-  // ===== 커피숍(카운터 양옆 통로)에서 내려오는 계단 2개 (서쪽 벽 너머로 올라감 — 남쪽 벽 기준으로 짓고 그룹을 돌린다): 짙은 원목 디딤판 · 스테인리스 난간 · 베이지 석재 벽 =====
-  for (const cs of CAFE_STAIRS) {
-    const n0 = S.children.length
-    const { w, steps, run, rise, openH } = STAIRS
-    const x = 0, HALF_D = 0 // 로컬: 벽이 z=0, 바깥(+z)으로 올라간다
+  // ===== 넓은 계단 (벽 너머로 올라감): 짙은 원목 디딤판 · 스테인리스 난간 · 베이지 석재 벽 =====
+  // 로컬 좌표: 벽은 z=0, +z 가 벽 바깥(올라가는 쪽), x 가 계단 폭 방향. G 를 벽 위치·방향에 놓는다.
+  const wideStair = (G: THREE.Group, w: number, steps: number, run: number, rise: number, openH: number, label: string) => {
+    const madd = <O extends THREE.Object3D>(o: O) => (G.add(o), o)
+    const gmesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0) => {
+      const m = new THREE.Mesh(geo, mat)
+      m.position.set(x, y, z)
+      m.rotation.y = ry
+      return madd(m)
+    }
+    const grod = (a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material) => {
+      const len = a.distanceTo(b)
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat)
+      m.position.copy(a).add(b).multiplyScalar(0.5)
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())
+      return madd(m)
+    }
     const tread = M(P.darkWoodGrain, { roughness: 0.25 })
-    instanced(new THREE.BoxGeometry(w, 1, run), tread,
-      Array.from({ length: steps }, (_, i): Item => {
-        const h = (i + 1) * rise
-        return { p: [x, h / 2, HALF_D + run * (i + 0.5)], s: [1, h, 1] }
-      })).name = 'stairs-to-cafe'
-    instanced(new THREE.BoxGeometry(w, 0.02, 0.05), steel,
-      Array.from({ length: steps }, (_, i): Item => ({ p: [x, (i + 1) * rise + 0.01, HALF_D + run * i + 0.025] })))
+    const ims = (geo: THREE.BufferGeometry, mat: THREE.Material, items: Item[]) => {
+      const im = new THREE.InstancedMesh(geo, mat, items.length)
+      items.forEach(({ p, s = [1, 1, 1] }, i) => {
+        o3.position.set(...p)
+        o3.rotation.set(0, 0, 0)
+        o3.scale.set(...s)
+        o3.updateMatrix()
+        im.setMatrixAt(i, o3.matrix)
+      })
+      im.frustumCulled = false
+      return madd(im)
+    }
+    ims(new THREE.BoxGeometry(w, 1, run), tread, Array.from({ length: steps }, (_, i): Item => {
+      const h = (i + 1) * rise
+      return { p: [0, h / 2, run * (i + 0.5)], s: [1, h, 1] }
+    })).name = 'stairs'
+    ims(new THREE.BoxGeometry(w, 0.02, 0.05), steel, Array.from({ length: steps }, (_, i): Item => ({ p: [0, (i + 1) * rise + 0.01, run * i + 0.025] })))
     const top = steps * rise
-    const z1 = HALF_D + run * steps
-    const wellLen = z1 - HALF_D + 0.3
+    const z1 = run * steps
+    const wellLen = z1 + 0.3
     const wallH = top + 3
     const tile = texMat(T.tile, { roughness: 0.6 })
-    const wz = HALF_D + wellLen / 2
-    plane(wellLen, wallH, tile, x - w / 2, wallH / 2, wz, Math.PI / 2, TILE_M).name = 'stair-wall'
-    plane(wellLen, wallH, tile, x + w / 2, wallH / 2, wz, -Math.PI / 2, TILE_M)
-    // 계단 위 커피숍 복도 (밝은 빛)
-    plane(w, 3.2, basic({ map: T.stairTop }), x, top + 1.6, z1 + 0.3, Math.PI)
-    floorPlane(w, 0.3, tread, x, top, z1 + 0.15)
-    // 기울어진 계단실 천장
-    const slope = Math.atan2(top + 2.7 - openH, z1 + 0.3 - HALF_D)
-    const cl = Math.hypot(top + 2.7 - openH, z1 + 0.3 - HALF_D)
+    const tg = (len: number, h: number) => uvScale(new THREE.PlaneGeometry(len, h), len / TILE_M.w, h / TILE_M.h)
+    gmesh(tg(wellLen, wallH), tile, -w / 2, wallH / 2, wellLen / 2, Math.PI / 2).name = 'stair-wall'
+    gmesh(tg(wellLen, wallH), tile, w / 2, wallH / 2, wellLen / 2, -Math.PI / 2)
+    gmesh(new THREE.PlaneGeometry(w, 3.2), basic({ map: T.stairTop }), 0, top + 1.6, z1 + 0.3, Math.PI)
+    const fl = new THREE.PlaneGeometry(w, 0.3)
+    fl.rotateX(-Math.PI / 2)
+    gmesh(fl, tread, 0, top, z1 + 0.15)
+    const slope = Math.atan2(top + 2.7 - openH, z1 + 0.3)
+    const cl = Math.hypot(top + 2.7 - openH, z1 + 0.3)
     const cg = new THREE.PlaneGeometry(w, cl)
     cg.rotateX(Math.PI / 2)
-    const cm = mesh(cg, M(P.cream, { roughness: 0.9, side: THREE.DoubleSide }), x, (openH + top + 2.7) / 2, HALF_D + (z1 + 0.3 - HALF_D) / 2)
+    const cm = gmesh(cg, M(P.cream, { roughness: 0.9, side: THREE.DoubleSide }), 0, (openH + top + 2.7) / 2, (z1 + 0.3) / 2)
     cm.rotation.x = -slope
-    // 스테인리스 난간: 동쪽은 기둥 위 손잡이, 서쪽은 벽 손잡이
-    const nose = (zz: number) => (Math.max(0, zz - HALF_D) / run) * rise
-    const rx = x + w / 2 - 0.22
+    const nose = (zz: number) => (Math.max(0, zz) / run) * rise
+    const rx = w / 2 - 0.22
     for (let k = 0; k <= steps; k += 3) {
-      const zz = HALF_D + run * (k + 0.5)
-      rod(V(rx, nose(zz) + rise, zz), V(rx, nose(zz) + rise + 0.9, zz), 0.018, steel)
+      const zz = run * (k + 0.5)
+      grod(V(rx, nose(zz) + rise, zz), V(rx, nose(zz) + rise + 0.9, zz), 0.018, steel)
     }
-    rod(V(rx, rise + 0.9, HALF_D + run * 0.5), V(rx, top + 0.9, z1 - run * 0.5), 0.028, steel)
-    rod(V(rx, rise + 0.9, HALF_D + run * 0.5), V(rx, 0.9, HALF_D - 0.4), 0.028, steel)
-    rod(V(rx, 0, HALF_D - 0.4), V(rx, 0.9, HALF_D - 0.4), 0.02, steel)
-    const lx = x - w / 2 + 0.07
-    rod(V(lx, rise + 0.85, HALF_D + run * 0.5), V(lx, top + 0.85, z1 - run * 0.5), 0.025, steel)
-    // 입구 위 표지 (홀 쪽을 본다)
-    plane(2.4, 0.38, basic({ map: T.sign('↑ 원형커피숍', { bg: P.dark, fg: P.light, w: 512, h: 80 }) }), x, (CEIL + openH) / 2, HALF_D - 0.02, Math.PI)
-    const G = new THREE.Group()
-    G.name = `stairs-to-cafe-${cs.side}`
-    for (const k of S.children.slice(n0)) G.add(k)
-    G.position.set(-HALF_W, 0, cs.z)
-    G.rotation.y = -Math.PI / 2 // 로컬 +z(바깥) → 세계 -x, 로컬 x → 세계 z
-    add(G)
+    grod(V(rx, rise + 0.9, run * 0.5), V(rx, top + 0.9, z1 - run * 0.5), 0.028, steel)
+    grod(V(rx, rise + 0.9, run * 0.5), V(rx, 0.9, -0.4), 0.028, steel)
+    grod(V(rx, 0, -0.4), V(rx, 0.9, -0.4), 0.02, steel)
+    const lx = -w / 2 + 0.07
+    grod(V(lx, rise + 0.85, run * 0.5), V(lx, top + 0.85, z1 - run * 0.5), 0.025, steel)
+    gmesh(new THREE.PlaneGeometry(2.6, 0.38), basic({ map: T.sign(label, { bg: P.dark, fg: P.light, w: 560, h: 80 }) }), 0, (CEIL + openH) / 2, -0.02, Math.PI)
+  }
+  {
+    // 남쪽: 1F 로비(사랑홀 남동 계단)로
+    const G = add(new THREE.Group())
+    G.position.set(STAIRS.x, 0, HALF_D)
+    wideStair(G, STAIRS.w, STAIRS.steps, STAIRS.run, STAIRS.rise, STAIRS.openH, '↑ 1F 로비 · 사랑홀')
+    G.name = 'stairs-to-1f'
+    // 서쪽 북서·남서: 원형커피숍으로
+    for (const c of CAFE_STAIRS) {
+      const g = add(new THREE.Group())
+      g.position.set(-HALF_W, 0, c.z)
+      g.rotation.y = -Math.PI / 2 // 로컬 +z → 서쪽
+      wideStair(g, CAFE_STAIR.w, CAFE_STAIR.steps, CAFE_STAIR.run, CAFE_STAIR.rise, CAFE_STAIR.openH, '↑ 원형커피숍')
+      g.name = `stairs-to-cafe-${c.pair}`
+    }
   }
 
   // ===== 계단 발치 오른쪽: 하얀 테이블(초록 덮개) + 안내 게시판 =====

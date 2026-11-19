@@ -3,7 +3,8 @@ import {
   CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
   STAIR_DOOR as FOYER_STAIR_DOOR, cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
-import { HP_DOORS } from '../world/rooms/foyer/layout'
+import { HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
+import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
 import { DOORS as HWAPYEONG_DOORS, FLOOR as HWAPYEONG_FLOOR, HWAPYEONG_OBSTACLES } from '../world/rooms/hwapyeong/layout'
 import {
   B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, FOOT_S, HALL_DOORS, LOBBY_OBSTACLES,
@@ -26,7 +27,7 @@ import {
   STAIR_UP_DOOR, duranno1FFloorY,
 } from '../world/rooms/duranno/layout'
 
-export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
+export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -184,14 +185,16 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         { to: 'plaza', at: GLASS_DOOR },
         // 화평홀 출입문 4곳 → 화평홀 안
         ...HP_DOORS.map((d) => ({ to: 'hwapyeong' as const, at: d.at, pair: d.pair })),
+        // 기쁨홀 출입문 3곳 → 기쁨홀 안
+        ...JOY_DOORS.map((d) => ({ to: 'joy' as const, at: d.at, pair: d.pair })),
       ],
       landings: {
         ...Object.fromEntries(FOYER_CAFE_STAIRS.map((c) => [c.pair, { at: cafeStairArrival(c.z), facing: Math.PI / 2 }])),
         'foyer-1f': { at: FOYER_1F_ARRIVAL, facing: Math.PI },
         // 화평홀에서 나오면 그 문 앞, 복도 쪽을 본다
-        ...Object.fromEntries(HP_DOORS.map((d) => [d.pair, { at: d.land, facing: d.face }])),
+        ...Object.fromEntries([...HP_DOORS, ...JOY_DOORS].map((d) => [d.pair, { at: d.land, facing: d.face }])),
       },
-      arrivals: { cafe: cafeStairArrival(FOYER_CAFE_STAIRS[0].z), lobby: FOYER_1F_ARRIVAL, plaza: GLASS_ARRIVAL, hwapyeong: HP_DOORS[3].land },
+      arrivals: { cafe: cafeStairArrival(FOYER_CAFE_STAIRS[0].z), lobby: FOYER_1F_ARRIVAL, plaza: GLASS_ARRIVAL, hwapyeong: HP_DOORS[3].land, joy: JOY_DOORS[1].land },
       // 커피숍 계단을 내려오면 복도(동쪽)를 본다
       arriveFacing: Math.PI / 2,
       // 1F 에서 내려오거나 바깥에서 들어오면 복도(북쪽)를 본다
@@ -209,6 +212,18 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       landings: Object.fromEntries(HWAPYEONG_DOORS.map((d) => [d.pair, { at: d.land, facing: d.face }])),
       arriveFacing: Math.PI,
       obstacles: HWAPYEONG_OBSTACLES,
+    },
+    joy: {
+      id: 'joy',
+      name: '기쁨홀',
+      floorLabel: 'B1',
+      // 기쁨홀 내부 (사용자가 보낸 영상) — 배치는 rooms/joy/layout.ts
+      floor: JOY_FLOOR,
+      spawn: JOY_HALL_DOORS[1].land,
+      doors: JOY_HALL_DOORS.map((d) => ({ to: 'foyer' as const, at: d.at, pair: d.pair })),
+      landings: Object.fromEntries(JOY_HALL_DOORS.map((d) => [d.pair, { at: d.land, facing: d.face }])),
+      arriveFacing: Math.PI / 2, // 무대를 본다
+      obstacles: JOY_OBSTACLES,
     },
     plaza: {
       id: 'plaza',

@@ -6,7 +6,7 @@ import { usePlayer } from '../../../state/player'
 import { placeLabel } from '../../place'
 import { CAFE_STAIRS as CAFE_SIDE_STAIRS, HALL_DOORS as CAFE_HALL_DOORS, stairLanding as cafeLanding } from '../cafe/layout'
 import {
-  CAFE_STAIRS, CEIL, HP_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
+  CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
   STAIR_DOOR, STEEL_STAIR, cafeStairArrival, cafeStairDoor, chairSeats, closedSpot, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
@@ -50,6 +50,7 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
       { to: 'plaza', at: GLASS_DOOR },
       // 화평홀 출입문 4곳 → 화평홀 안
       ...HP_DOORS.map((d) => ({ to: 'hwapyeong', at: d.at, pair: d.pair })),
+      ...JOY_DOORS.map((d) => ({ to: 'joy', at: d.at, pair: d.pair })),
     ])
     expect(HP_DOORS.map((d) => d.pair)).toEqual(['hp-n', 'hp-e1', 'hp-e2', 'hp-s'])
     expect(foyer.obstacles).toBe(FOYER_OBSTACLES)
@@ -154,7 +155,7 @@ describe('약도: 커피숍 바로 동쪽 화평홀, 그 동쪽 기쁨홀, 둘�
 
   it('spot "{이름} (준비 중)" → 토스트 "{이름}은(는) 준비 중이에요"', () => {
     const spy = vi.spyOn(Toast, 'toast')
-    const all: [string, [number, number]][] = [...HALLS.filter((h) => h.name !== '화평홀').map((h): [string, [number, number]] => [h.name, h.spot]), ...CLOSED_DOORS.map((c): [string, [number, number]] => [c.name, closedSpot(c)])]
+    const all: [string, [number, number]][] = [...HALLS.filter(() => false).map((h): [string, [number, number]] => [h.name, h.spot]), ...CLOSED_DOORS.map((c): [string, [number, number]] => [c.name, closedSpot(c)])]
     for (const [name, at] of all) {
       const s = FOYER_SPOTS.find((x) => x.label === `${name} (준비 중)` && x.x === at[0] && x.z === at[1])!
       expect([s.x, s.z]).toEqual(at)

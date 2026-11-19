@@ -89,6 +89,9 @@ export const HP_PAIRS = ['hp-n', 'hp-e1', 'hp-e2', 'hp-s']
 const out = (h: FoyerHall, m: number): [number, number] => [h.x + Math.round(Math.sin(h.ry)) * m, h.z + Math.round(Math.cos(h.ry)) * m]
 /** 화평홀 문 지점 (문 바로 앞) / 화평홀에서 나와 서는 곳 */
 export const HP_DOORS = HALLS.filter((h) => h.name === '화평홀').map((h, i) => ({ pair: HP_PAIRS[i], at: out(h, 0.5), land: out(h, 2.2), face: h.ry }))
+/** 기쁨홀 출입문 3곳은 기쁨홀 안(joy)으로: HALLS 의 기쁨홀 순서(북→남)와 같은 pair */
+export const JOY_PAIRS = ['joy-1', 'joy-2', 'joy-3']
+export const JOY_DOORS = HALLS.filter((h) => h.name === '기쁨홀').map((h, i) => ({ pair: JOY_PAIRS[i], at: out(h, 0.5), land: out(h, 2.2), face: h.ry }))
 
 /** 북쪽 복도 자판기 (북벽, 화장실 옆) */
 export const VENDING = { x: -19, w: 1.0, d: 0.8, h: 1.85 }

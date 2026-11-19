@@ -15,6 +15,8 @@ import { CLOSED_DOORS, WEST_H, closedSpot, constrainLobbyCamera } from './rooms/
 import Lobby2F from './rooms/lobby2f/Lobby2F'
 import Sarang2F from './rooms/sarang2f/Sarang2F'
 import HwapyeongHall from './rooms/hwapyeong/HwapyeongHall'
+import JoyHall from './rooms/joy/JoyHall'
+import { CEIL as JOY_CEIL, constrainJoyCamera } from './rooms/joy/layout'
 import { CEIL as HWAPYEONG_CEIL, constrainHwapyeongCamera } from './rooms/hwapyeong/layout'
 import { H as SARANG2F_H, constrainSarang2FCamera } from './rooms/sarang2f/layout'
 import { H as LOBBY2F_H, constrainLobby2FCamera } from './rooms/lobby2f/layout'
@@ -94,6 +96,7 @@ const ROOMS: Record<RoomId, RoomView> = {
   lobby2f: { ceiling: LOBBY2F_H, Scene: Lobby2F, spots: [], constrainCamera: constrainLobby2FCamera },
   sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: [], constrainCamera: constrainSarang2FCamera },
   hwapyeong: { ceiling: HWAPYEONG_CEIL, Scene: HwapyeongHall, spots: [], constrainCamera: constrainHwapyeongCamera },
+  joy: { ceiling: JOY_CEIL, Scene: JoyHall, spots: [], constrainCamera: constrainJoyCamera },
   sanctuary: {
     ceiling: 17,
     Scene: SarangHall,

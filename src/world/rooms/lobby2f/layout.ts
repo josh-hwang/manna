@@ -1,9 +1,9 @@
 /**
- * 2층 로비 — 1F 사랑홀 로비 위 ㄷ자 발코니 (사랑홀 쪽 띠 + 남북 끝 띠). 좌표는 1F 와 같은 x·z,
- * 이 방의 바닥 y=0 은 1F 발코니 윗면(BALCONY_TOP 5.4). 유리문 쪽은 뚫려 있어 1F 로비와 광장 유리벽이 보인다.
+ * 2층 로비 — 1F 사랑홀 로비 바로 위, 바닥이 로비 전체를 덮는다 (남북 끝 곡선 계단 자리만 난간 두른 반원 구멍).
+ * 좌표는 1F 와 같은 x·z, 이 방의 바닥 y=0 은 1F 위층 바닥 윗면(BALCONY_TOP 5.4). 서쪽은 광장 쪽 유리벽.
  * 순수 데이터라 three 없이 테스트한다.
  */
-import { BALCONY, BALCONY_TOP, EAST_X, END_Z, SPIRALS, WEST_H, deg, facadeX, faceTo, spiralR, spiralT } from '../lobby/layout'
+import { BALCONY_TOP, EAST_X, END_Z, SPIRALS, WEST_H, deg, facadeX, faceTo, spiralR, spiralT } from '../lobby/layout'
 
 /** 2F 바닥에서 천장(1F 복층 천장 9m)까지 */
 export const H = WEST_H - BALCONY_TOP
@@ -12,10 +12,9 @@ export const LOWER = -BALCONY_TOP
 /** 유리 난간에서 이만큼 안쪽까지만 걷는다 */
 export const RAIL_M = 0.6
 
-/** 2F 바닥 위인가 (발코니 + 계단 구멍 제외) */
+/** 2F 바닥 위인가 (유리벽 안쪽, 계단 구멍 제외) */
 export function on2F(x: number, z: number): boolean {
   if (x < facadeX(z) + 0.6) return false
-  if (!(x >= BALCONY.x + RAIL_M || Math.abs(z) >= BALCONY.z + RAIL_M)) return false
   for (const s of SPIRALS) {
     const r = spiralR(s, x, z)
     if (r > s.rOut + RAIL_M) continue
@@ -44,14 +43,14 @@ export const HEAD_FACE_S = faceTo(HEAD_S, [5, 0])
 /** 처음(다른 길 없이) 들어오면: 사랑홀 쪽 띠 가운데 */
 export const SPAWN: [number, number] = [5, 0]
 
-/** 점광원 [x, y, z, 세기, 거리] — 이 방 좌표 (y<0 은 아래 1F 로비를 비춘다) */
+/** 점광원 [x, y, z, 세기, 거리] — 이 방 좌표 */
 export const LIGHTS_2F: [number, number, number, number, number][] = [
   [5, 3.1, -9, 0.45, 14],
   [5, 3.1, 9, 0.45, 14],
   [-3, 3.1, -15, 0.4, 10],
   [-3, 3.1, 15, 0.4, 10],
-  [-4, 0.5, 0, 0.5, 20],
-  [0, -2.5, 0, 0.5, 18],
+  [-5, 3.1, -5, 0.4, 14],
+  [-5, 3.1, 5, 0.4, 14],
 ]
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))

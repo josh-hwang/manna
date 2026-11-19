@@ -19,16 +19,15 @@ export function facadeX(z: number): number {
 export const FLOOR = { x: -3.5, z: 0, w: 23, d: END_Z * 2 }
 export const HALF_D = END_Z
 
-/** 유리문 쪽 복층 천장 높이 */
+/** 건물 천장 높이 (2F 로비 천장) */
 export const WEST_H = 9
-/** 2층 발코니 밑 천장 높이 */
+/** 1F 천장 = 2F 바닥 밑면 */
 export const BALCONY_H = 4.6
 /** 2층 바닥 윗면 */
 export const BALCONY_TOP = 5.4
-/** 2층 발코니 (ㄷ자: 사랑홀 쪽 띠 + 남북 끝 띠): 앞선 x, 남북 띠 앞선 |z| */
-export const BALCONY = { x: 2, z: 12 }
-export function underBalcony(x: number, z: number): boolean {
-  return x > BALCONY.x || Math.abs(z) > BALCONY.z
+/** 2F 바닥은 로비 전체를 덮는다 (사용자 요청: 뚫린 곳 없이). 남북 끝 곡선 계단 자리만 반원으로 비운다 */
+export function underBalcony(_x: number, _z: number): boolean {
+  return true
 }
 
 export const deg = (d: number) => (d * Math.PI) / 180
@@ -100,7 +99,7 @@ export const SPAWN: [number, number] = [-3, 0]
 /** 바닥 가운데 고동 둥근 무늬 (정문 앞) */
 export const MEDALLION = { x: 0.5, z: 0, r: 3 }
 
-/** 세로 홈 나무 원기둥 (2층 발코니 앞선 밑) */
+/** 세로 홈 나무 원기둥 (2F 바닥을 받친다) */
 export const COLUMN_R = 0.6
 export const COLUMNS: [number, number][] = [[2.6, -10.2], [2.6, -4], [2.6, 4], [2.6, 10.2]]
 /** 하얀 주보·안내 테이블 (정문 양옆, 긴 쪽이 z) */
@@ -168,7 +167,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /**
  * 로비 카메라: 유리문 줄·벽 안쪽 0.4m 로 붙잡고, 막혀서 뒤로 못 간 만큼 위로.
- * 높이는 발코니 밑(카메라든 나든)이면 4.6 아래, 유리문 쪽 복층이면 9 아래.
+ * 높이는 1F 천장(2F 바닥 밑면 4.6) 아래.
  */
 export function constrainLobbyCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
   const h0 = Math.hypot(cam.x - px, cam.z - pz)
@@ -176,6 +175,5 @@ export function constrainLobbyCamera(cam: { x: number; y: number; z: number }, p
   cam.x = clamp(cam.x, facadeX(cam.z) + 0.4, EAST_X - 0.4)
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.6
-  const low = underBalcony(cam.x, cam.z) || underBalcony(px, pz)
-  cam.y = clamp(cam.y, 0.8, low ? BALCONY_H - 0.35 : WEST_H - 0.5)
+  cam.y = clamp(cam.y, 0.8, BALCONY_H - 0.35)
 }

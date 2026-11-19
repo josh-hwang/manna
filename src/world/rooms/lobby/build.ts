@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  BALCONY, BALCONY_H, BALCONY_TOP, CABINET, CABINETS_Z, CHAIRS, CLOSED_DOORS, COLUMNS, COLUMN_R, EAST_X, END_Z, FACADE, FIRST_DEG,
+  BALCONY_H, BALCONY_TOP, CABINET, CABINETS_Z, CHAIRS, CLOSED_DOORS, COLUMNS, COLUMN_R, EAST_X, END_Z, FACADE, FIRST_DEG,
   FLOWERS, FROST, GLASS_BAYS, HALL_DOOR_Z, INFO_TABLE, INFO_TABLES, MAIN_DOOR_Z, MEDALLION, PITS, RACK, RACKS, SPIRALS, TRANSOM_Y,
   WEST_H, facadeX, type Pit, type Spiral,
 } from './layout'
@@ -150,7 +150,7 @@ export function buildLobby(): LobbyScene {
     for (const s of [-1, 1]) box(endLen, 0.14, 0.04, woodDeep, (EAST_X + xW) / 2, BALCONY_TOP + 0.07, s * (zEnd - 0.02))
   }
 
-  // ===== 천장 9m + 매입등 =====
+  // ===== 천장 9m (2F) + 매입등 (2F 천장 9m · 1F 천장 4.6m) =====
   {
     const cg = new THREE.PlaneGeometry(EAST_X - xW + 1, 2 * zEnd)
     cg.rotateX(Math.PI / 2)
@@ -161,7 +161,7 @@ export function buildLobby(): LobbyScene {
       for (let z = -16.8; z <= 16.8; z += 2.4) {
         if (x < facadeX(z) + 0.5) continue
         high.push({ p: [x, WEST_H - 0.005, z] })
-        if (x > BALCONY.x || Math.abs(z) > BALCONY.z) low.push({ p: [x, BALCONY_H - 0.005, z] })
+        if (!SPIRALS.some((sp) => Math.hypot(x - sp.cx, z - sp.cz) < sp.rOut + 0.4)) low.push({ p: [x, BALCONY_H - 0.005, z] })
       }
     const dl = new THREE.CircleGeometry(0.16, 14)
     dl.rotateX(Math.PI / 2)
@@ -170,48 +170,56 @@ export function buildLobby(): LobbyScene {
     instanced(dl, lamp, low)
   }
 
-  // ===== 2층 ㄷ자 발코니 (사랑홀 쪽 띠 + 남북 끝 띠), 계단 자리만 비운다 =====
+  // ===== 2F 바닥 (로비 전체를 덮는다, 뚫린 곳 없이) — 남북 끝 곡선 계단 자리만 반원으로 비우고 유리 난간 =====
   {
     const t = BALCONY_TOP - BALCONY_H
-    const under = M(P.cream, { roughness: 0.95 })
-    const slabs: [number, number, number, number][] = [[BALCONY.x, EAST_X, -BALCONY.z, BALCONY.z]]
-    for (const s of [-1, 1]) {
-      const z0 = s < 0 ? -zEnd : BALCONY.z, z1 = s < 0 ? -BALCONY.z : zEnd
-      slabs.push([0.9, EAST_X, z0, z1], [xW - 0.5, -6.9, z0, z1])
-    }
-    const top = new THREE.MeshStandardMaterial({ map: cloneTex(T.floor, 1, 1), roughness: 0.35 })
-    for (const [x0, x1, z0, z1] of slabs) {
-      box(x1 - x0, t, z1 - z0, [woodLight, woodLight, top, under, woodLight, woodLight], (x0 + x1) / 2, BALCONY_H + t / 2, (z0 + z1) / 2)
-    }
-    // 발코니 앞선: 금색 줄 + 유리 난간 + 금색 손잡이 (z=-12 선 → x=2 선 → z=12 선)
-    const line: [number, number][] = [[facadeX(-BALCONY.z), -BALCONY.z], [BALCONY.x, -BALCONY.z], [BALCONY.x, BALCONY.z], [facadeX(BALCONY.z), BALCONY.z]]
-    const poly = (y: number) => line.map(([x, z]) => new THREE.Vector3(x, y, z))
-    const straight = (pts: THREE.Vector3[], r: number, mat: THREE.Material) => {
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i]
-        const len = a.distanceTo(b)
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), mat)
-        m.position.copy(a).add(b).multiplyScalar(0.5)
-        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())
-        add(m)
+    const HR = SPIRALS[0].rOut + 0.25 // 계단 구멍 반지름
+    // 모양 좌표 (x, -z)
+    const outline = () => {
+      const sh = new THREE.Shape()
+      sh.moveTo(EAST_X, -zEnd)
+      sh.lineTo(EAST_X, zEnd)
+      for (let i = 0; i <= 48; i++) {
+        const z = -zEnd + (2 * zEnd * i) / 48
+        sh.lineTo(facadeX(z), -z)
       }
+      sh.closePath()
+      for (const sp of SPIRALS) {
+        const h = new THREE.Path()
+        for (let i = 0; i <= 32; i++) {
+          const a = sp.a0 + ((sp.a1 - sp.a0) * i) / 32
+          const x = sp.cx + HR * Math.cos(a), z = sp.cz + HR * Math.sin(a)
+          if (i === 0) h.moveTo(x, -z)
+          else h.lineTo(x, -z)
+        }
+        h.closePath() // 지름을 따라 처음 점으로
+        sh.holes.push(h)
+      }
+      return sh
     }
-    straight(poly(BALCONY_H + 0.04), 0.05, gold)
-    straight(poly(BALCONY_TOP - 0.04), 0.04, gold)
-    straight(poly(BALCONY_TOP + 1.05), 0.045, gold)
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1], [bx, bz] = line[i]
-      const len = Math.hypot(bx - ax, bz - az)
-      plane(len, 1.05, glass, (ax + bx) / 2, BALCONY_TOP + 0.525, (az + bz) / 2, Math.atan2(bx - ax, bz - az) + Math.PI / 2)
-    }
-    // 계단 구멍 둘레 난간 (끝 띠 위)
+    const body = new THREE.ExtrudeGeometry(outline(), { depth: t, bevelEnabled: false, curveSegments: 4 })
+    body.rotateX(-Math.PI / 2)
+    mesh(body, [M(P.cream, { roughness: 0.95 }), woodLight], 0, BALCONY_H, 0)
+    const top = new THREE.ShapeGeometry(outline(), 4)
+    top.rotateX(-Math.PI / 2)
+    mesh(top, new THREE.MeshStandardMaterial({ map: cloneTex(T.floor, 1 / FLOOR_TILE_M, 1 / FLOOR_TILE_M), roughness: 0.35 }), 0, BALCONY_TOP + 0.005, 0)
+    // 계단 구멍 난간: 반원 호 + 지름 (꼭대기 도착 쪽은 비운다)
     for (const sp of SPIRALS) {
-      const pts = Array.from({ length: 33 }, (_, i) => {
+      const arc = Array.from({ length: 33 }, (_, i) => {
         const a = sp.a0 + ((sp.a1 - sp.a0) * i) / 32
-        const r = sp.rOut + 0.25
-        return new THREE.Vector3(sp.cx + r * Math.cos(a), BALCONY_TOP + 1.05, sp.cz + r * Math.sin(a))
-      }).filter((v) => Math.abs(v.z) > BALCONY.z + 0.05)
-      if (pts.length > 1) tube(pts, 0.045, gold)
+        return [sp.cx + HR * Math.cos(a), sp.cz + HR * Math.sin(a)] as [number, number]
+      })
+      const p0: [number, number] = [sp.cx + HR * Math.cos(sp.a0), sp.cz + HR * Math.sin(sp.a0)]
+      const p1: [number, number] = [sp.cx + sp.rIn * Math.cos(sp.a1), sp.cz + sp.rIn * Math.sin(sp.a1)]
+      for (const line of [arc, [p0, p1]]) {
+        for (let i = 1; i < line.length; i++) {
+          const [ax, az] = line[i - 1], [bx, bz] = line[i]
+          const len = Math.hypot(bx - ax, bz - az)
+          plane(len, 1.05, glass, (ax + bx) / 2, BALCONY_TOP + 0.525, (az + bz) / 2, Math.atan2(bx - ax, bz - az) + Math.PI / 2)
+        }
+        tube(line.map(([x, z]) => new THREE.Vector3(x, BALCONY_TOP + 1.05, z)), 0.045, gold)
+        tube(line.map(([x, z]) => new THREE.Vector3(x, BALCONY_TOP - 0.04, z)), 0.04, gold)
+      }
     }
   }
 

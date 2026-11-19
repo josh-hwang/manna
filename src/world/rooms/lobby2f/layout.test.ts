@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
-import { BALCONY, BALCONY_TOP, EAST_X, underBalcony } from '../lobby/layout'
+import { BALCONY_TOP, EAST_X, SPIRALS, facadeX, underBalcony } from '../lobby/layout'
 import { DOWN_N, DOWN_S, H, HEAD_N, HEAD_S, LIGHTS_2F, SARANG_DOORS_2F, SPAWN, constrainLobby2FCamera, on2F } from './layout'
 
 const room = CHURCH.rooms.lobby2f
@@ -26,7 +26,7 @@ const reach = (from: [number, number], to: [number, number]) => {
   return false
 }
 
-describe('2F 로비 — 1F 사랑홀 로비 위 ㄷ자 발코니', () => {
+describe('2F 로비 — 1F 사랑홀 로비 바로 위, 바닥이 전부 덮인 층', () => {
   it('이름·층·문: 사랑홀 쪽 벽 남북 끝 사랑홀 2, 남북 계단 2', () => {
     expect(room.name).toBe('로비')
     expect(room.floorLabel).toBe('2F')
@@ -42,13 +42,17 @@ describe('2F 로비 — 1F 사랑홀 로비 위 ㄷ자 발코니', () => {
     expect(Math.abs(n[1])).toBeGreaterThan(14)
   })
 
-  it('바닥 높이는 1F 발코니 윗면, 걸을 수 있는 곳은 모두 1F 발코니 위 (유리문 쪽은 뚫림)', () => {
+  it('바닥 높이는 1F 위층 바닥 윗면, 뚫린 곳 없이 유리벽 안쪽 어디나 걸을 수 있다 (계단 자리만 빼고)', () => {
     expect(BALCONY_TOP).toBeCloseTo(5.4)
     expect(H).toBeCloseTo(3.6)
     for (let x = -14; x <= 8; x += 0.25)
       for (let z = -18; z <= 18; z += 0.25) if (isWalkable(room, x, z)) expect(underBalcony(x, z), `${x},${z}`).toBe(true)
-    expect(isWalkable(room, -3, 0)).toBe(false)
-    expect(isWalkable(room, BALCONY.x - 0.5, 0)).toBe(false)
+    for (let z = -16.9; z <= 16.9; z += 0.5)
+      for (let x = facadeX(z) + 0.7; x <= 6.9; x += 0.5) {
+        const nearStair = SPIRALS.some((s) => Math.hypot(x - s.cx, z - s.cz) < s.rOut + 0.7)
+        if (!nearStair) expect(isWalkable(room, x, z), `${x},${z}`).toBe(true)
+      }
+    expect(on2F(-3, 0)).toBe(true)
     expect(on2F(5, 0)).toBe(true)
   })
 

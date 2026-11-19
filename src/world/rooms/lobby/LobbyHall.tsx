@@ -7,13 +7,13 @@ import { PALETTE, hex } from '../../palette'
 import { buildLobby } from './build'
 
 export const LIGHTS: [number, number, number, number, number][] = [
-  // x, y, z, 세기, 거리 — 유리문 쪽 복층 2 + 발코니 밑 사랑홀 쪽 3 + 계단 쪽 1
-  [-4, 7.5, -6, 0.5, 22],
-  [-4, 7.5, 6, 0.5, 22],
+  // x, y, z, 세기, 거리 — 천장(4.6) 밑: 유리문 쪽 3 + 사랑홀 쪽 3
+  [-4, 4.1, -9, 0.42, 13],
+  [-4, 4.1, 0, 0.42, 13],
+  [-4, 4.1, 9, 0.42, 13],
   [5.5, 4.1, -8, 0.45, 13],
   [5.5, 4.1, 0, 0.5, 13],
   [5.5, 4.1, 8, 0.45, 13],
-  [-3, 7, 0, 0.3, 26],
 ]
 
 export default function LobbyHall() {

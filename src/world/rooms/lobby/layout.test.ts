@@ -176,7 +176,7 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('기둥은 발코니 앞선 밑, 시작 화면에서 사랑홀 문 쪽을 가리지 않는다', () => {
+  it('기둥은 2F 바닥 밑, 시작 화면에서 사랑홀 문 쪽을 가리지 않는다', () => {
     for (const [x, z] of COLUMNS) expect(underBalcony(x, z)).toBe(true)
     const cam: [number, number] = [facadeX(0) + 0.4, 0]
     for (const [bx, bz] of HALL_DOORS) {
@@ -188,17 +188,14 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('천장: 유리문 쪽 복층 9, 발코니 밑 4.6 / 카메라 클램프', () => {
+  it('천장: 1F 는 어디나 2F 바닥 밑(4.6), 건물 천장 9 / 카메라 클램프', () => {
     expect(WEST_H).toBe(9)
     expect(BALCONY_H).toBe(4.6)
-    expect(underBalcony(-4, 0)).toBe(false)
-    expect(underBalcony(5, 0)).toBe(true)
-    expect(underBalcony(-4, -15)).toBe(true)
+    for (const [x, z] of [[-4, 0], [5, 0], [-4, -15]] as const) expect(underBalcony(x, z)).toBe(true)
     const c = { x: -30, y: 20, z: 0 }
     constrainLobbyCamera(c, -3, 0)
     expect(c.x).toBeGreaterThan(facadeX(0))
-    expect(c.y).toBeGreaterThan(BALCONY_H)
-    expect(c.y).toBeLessThan(WEST_H)
+    expect(c.y).toBeLessThan(BALCONY_H)
     const e = { x: 20, y: 20, z: 0 }
     constrainLobbyCamera(e, 6, 0)
     expect(e.x).toBeLessThan(EAST_X)

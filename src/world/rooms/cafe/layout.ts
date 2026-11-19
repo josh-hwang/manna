@@ -40,8 +40,8 @@ export function bearingOf(x: number, z: number): number {
 export const STAIR_DOOR: [number, number] = [7.9, -11.5]
 /** 계단: 문 방위 그대로 벽을 뚫고 바깥으로 올라간다 (width m, run 한 칸 깊이, rise 한 칸 높이) */
 export const STAIRS = { bearing: bearingOf(...STAIR_DOOR), width: 2.6, r0: 14.55, steps: 12, run: 0.42, rise: 0.3 }
-/** 난간 입구 방위: 계단에서 곧장 / 화평홀 쪽 / 카운터 쪽 / 도서관 쪽 */
-export const OPENINGS = [STAIRS.bearing, 125, 218, 310]
+/** 난간 입구 방위: 계단에서 곧장 / 카운터 쪽 / 화평홀·기쁨홀 통로 쪽 (카운터 오른편) / 도서관 쪽 */
+export const OPENINGS = [STAIRS.bearing, 218, 249, 310]
 /** 단 가장자리 하얀 원기둥 (아래 1/3 원목 감싸기) — 입구를 피해 45° 간격 */
 export const PILLAR_R = 0.45
 export const PILLAR_RING = PLATFORM.r - 0.6
@@ -68,21 +68,21 @@ const hall = (name: HallName, bearing: number): HallDoor => {
 export const HALL_DOORS: HallDoor[] = [
   hall('상담실 · 선교동', 0),
   hall('지상주차장', 180),
-  hall('열람실', 252),
+  hall('열람실', 268),
   hall('도서관', 292),
 ]
 /** 문 폭 (벽을 따라) */
 export const HALL_DOOR_W = 2.6
 
 /**
- * 동쪽 통로 (예전 '화평홀 준비 중' 자리): 복도 입구 + 간판, 들어가면 B1 화평홀·기쁨홀 로비(foyer).
- * 문 지점은 원 반지름 14 안쪽 (걸을 수 있는 곳 바로 끝)
+ * 화평홀·기쁨홀 로비로 내려가는 통로: 커피 주문 카운터를 바라보면 바로 오른편 (진열 냉장고 끝 다음 — 영상 IMG_6785 첫 장면).
+ * 복도 입구 + 간판, 들어가면 B1 화평홀·기쁨홀 로비(foyer). 문 지점은 원 반지름 14 안쪽 (걸을 수 있는 곳 바로 끝)
  */
-export const PASSAGE_BEARING = 90
+export const PASSAGE_BEARING = 249
 export const PASSAGE_LABEL = '화평홀 · 기쁨홀 · 두란노 서점'
-export const FOYER_DOOR: [number, number] = [13.8, 0]
+export const FOYER_DOOR: [number, number] = polar(PASSAGE_BEARING, 13.8)
 /** foyer 에서 돌아왔을 때 서는 곳 (통로 문에서 1.8m 안쪽, 원 가운데를 본다) */
-export const FOYER_ARRIVAL: [number, number] = [12, 0]
+export const FOYER_ARRIVAL: [number, number] = polar(PASSAGE_BEARING, 12)
 
 /** 문에서 원 중심 쪽으로 m 만큼 들어온 지점 */
 export function doorFront(d: { x: number; z: number }, m: number): [number, number] {
@@ -100,7 +100,7 @@ export const COUNTER_SPOT = { x: csx, z: csz }
 /** 둘레 화강암 원기둥 (방위각) */
 export const COLUMN_R = 0.42
 export const COLUMN_RING = 14.45
-export const COLUMN_BEARINGS = [20, 46, 120, 150, 166, 194, 244, 280, 340]
+export const COLUMN_BEARINGS = [20, 46, 90, 120, 150, 166, 194, 280, 340]
 export const COLUMNS: [number, number][] = COLUMN_BEARINGS.map((b) => polar(b, COLUMN_RING))
 
 /** "도서관" 금색 글씨 둥근 화강암 벽 (벽보다 조금 안쪽으로 튀어나온 곡면) + 앞 나무 장 */
@@ -109,7 +109,7 @@ export const LIB_CABINET = { bearing: 318, r: 14.05, w: 1.5, d: 0.6, h: 0.85 }
 /** 선교 포스터 벽 (북동) */
 export const POSTER = { b0: 52, b1: 82, y0: 0.35, y1: 2.85 }
 /** 세로 안내 화면 (서쪽, 열람실과 도서관 사이) */
-export const SIGNAGE = { bearing: 268, r: 14.3, w: 0.62, h: 1.8 }
+export const SIGNAGE = { bearing: 258, r: 14.3, w: 0.62, h: 1.8 }
 /** 전단 꽂이 (북쪽 상담실 복도 옆) */
 export const RACK = { bearing: 350, r: 14.25, w: 0.8, d: 0.45, h: 1.45 }
 

@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  CEIL, CHAIR_ROWS, CLERESTORY, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, FOLD_TABLE, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE,
+  CEIL, CHAIR_ROWS, CLERESTORY, COLUMNS, COLUMN_R, COLUMN_SPLIT, CORRIDOR, COVES, DESK, FOLD_TABLE, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE,
   HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, POSTER_BOARD, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
   WOOD_ZONES, chairSeats,
 } from './layout'
@@ -138,8 +138,25 @@ export function buildFoyer(): FoyerScene {
     plane(cLen, ch, basic({ map: T.clerestory }), cx, cy, -HALF_D + 0.01, 0, { w: 2, h: ch })
     for (const [a, b] of [[jy.a0, CLERESTORY.x0], [CLERESTORY.x1, jy.a1]]) plane(b - a, ch, block, (a + b) / 2, cy, -HALF_D, 0, BLOCK_M)
     box(cLen, 0.08, 0.22, M(P.cream, { roughness: 0.8 }), cx, CLERESTORY.y0 - 0.04, -HALF_D + 0.11)
-    // 화평홀과 기쁨홀 사이 모서리 띠
-    box(0.2, CEIL, 0.12, woodDeep, hw.a1, CEIL / 2, -HALF_D + 0.06)
+  }
+  // 화평홀과 기쁨홀 사이 복도 (북쪽으로 들어가는 입구, 들여다보기만): 카펫 바닥 · 콘크리트 옆벽 · 끝 벽 표지 · 천장 매입등
+  {
+    const { x0, x1, depth, label } = CORRIDOR
+    const w = x1 - x0, cx = (x0 + x1) / 2, z0 = -HALF_D - depth, zm = -HALF_D - depth / 2
+    floorPlane(w, depth, texMat(T.carpet, { roughness: 0.97 }), cx, 0, zm, CARPET_M).name = 'corridor-floor'
+    plane(depth, CEIL, concrete, x0, CEIL / 2, zm, Math.PI / 2, CONCRETE_M).name = 'corridor-wall'
+    plane(depth, CEIL, concrete, x1, CEIL / 2, zm, -Math.PI / 2, CONCRETE_M)
+    plane(w, CEIL, M(P.cream, { roughness: 0.9 }), cx, CEIL / 2, z0, 0)
+    const top = new THREE.PlaneGeometry(w, depth)
+    top.rotateX(Math.PI / 2)
+    mesh(top, M(P.cream, { roughness: 0.95 }), cx, CEIL, zm)
+    const dl = new THREE.CircleGeometry(0.11, 14)
+    dl.rotateX(Math.PI / 2)
+    instanced(dl, basic({ color: hex(P.light) }), [-2, -4.5, -7].map((d): Item => ({ p: [cx, CEIL - 0.004, -HALF_D + d] })))
+    // 끝 벽 표지 (믿음홀 · 온유홀 · 화장실)
+    plane(2.6, 0.4, basic({ map: T.sign(`↑ ${label} · 화장실`, { bg: P.dark, fg: P.light, w: 640, h: 98 }) }), cx, 2.3, z0 + 0.02).name = 'corridor-sign'
+    // 입구 양쪽 모서리 띠
+    for (const x of [x0, x1]) box(0.2, CEIL, 0.12, woodDeep, x, CEIL / 2, -HALF_D + 0.06)
   }
   // 동: 노출콘크리트 (남쪽 끝 자모실)
   plane(D2, CEIL, concrete, HALF_W, CEIL / 2, 0, -Math.PI / 2, CONCRETE_M)

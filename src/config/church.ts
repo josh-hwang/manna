@@ -85,14 +85,14 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
       doors: [
         { to: 'lobby', at: [7.9, -11.5] },
-        // 동쪽 통로 (예전 화평홀 자리) → B1 화평홀·기쁨홀 로비
+        // 카운터 오른편 통로 → B1 화평홀·기쁨홀 로비
         { to: 'foyer', at: FOYER_DOOR },
       ],
       arrivals: { lobby: [6.4, -9.3], foyer: FOYER_ARRIVAL },
       // 계단에서 내려오면 원 가운데(테이블 가득한 단)를 본다
       arriveFacing: Math.atan2(-6.4, 9.3),
-      // 동쪽 통로로 돌아오면 서쪽(원 가운데)을 본다
-      arriveFacings: { foyer: -Math.PI / 2 },
+      // 화평홀·기쁨홀 통로(카운터 오른편)로 돌아오면 원 가운데를 본다
+      arriveFacings: { foyer: Math.atan2(-FOYER_ARRIVAL[0], -FOYER_ARRIVAL[1]) },
       // 둥근 카운터·테이블·둘레 기둥 등 (배치는 rooms/cafe/layout.ts)
       obstacles: CAFE_OBSTACLES,
       floorY: cafeFloorY,

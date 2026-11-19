@@ -43,12 +43,17 @@ export type FoyerHallName = '화평홀' | '기쁨홀' | '자모실'
 export interface FoyerHall { name: FoyerHallName; wall: 'n' | 'e'; at: number; spot: [number, number]; a0: number; a1: number }
 export const HALLS: FoyerHall[] = [
   // 화평홀: 북쪽 벽 서쪽 구역, 가로 나무 띠 — 계단을 내려오자마자 왼쪽의 옆문
-  { name: '화평홀', wall: 'n', at: -6, spot: [-6, -11.6], a0: -HALF_W, a1: 1 },
+  { name: '화평홀', wall: 'n', at: -6, spot: [-6, -11.6], a0: -HALF_W, a1: -1.5 },
   // 기쁨홀 / Joy Hall: 북쪽 벽 동쪽 구역, 크림 벽 + 위 높은 창 띠
-  { name: '기쁨홀', wall: 'n', at: 6.5, spot: [6.5, -11.6], a0: 1, a1: HALF_W },
+  { name: '기쁨홀', wall: 'n', at: 6.5, spot: [6.5, -11.6], a0: 2.5, a1: HALF_W },
   // 자모실: 동쪽 벽 남쪽 끝 (남동 로비, 유리 양문 옆)
   { name: '자모실', wall: 'e', at: 9.6, spot: [14.6, 9.6], a0: 6.4, a1: HALF_D },
 ]
+/**
+ * 화평홀과 기쁨홀 사이 복도 (약도: 두 홀 사이 남북 복도 → 믿음홀·온유홀·화장실). 북쪽 벽에 뚫린 입구 x0..x1, 깊이 depth.
+ * 지금은 들여다보기만 하고, 입구 앞 spot 에서 '준비 중'.
+ */
+export const CORRIDOR = { x0: -1.5, x1: 2.5, depth: 8, label: '믿음홀 · 온유홀', spot: [0.5, -11.6] as [number, number] }
 export const HALL_DOOR = { w: 2.3, h: 2.6 }
 /** 기쁨홀 벽(북) 위 높은 창 띠 (y, x 구간) */
 export const CLERESTORY = { y0: 2.95, y1: 3.5, x0: 2.6, x1: 14.4 }

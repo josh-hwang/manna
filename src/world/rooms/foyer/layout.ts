@@ -82,6 +82,11 @@ export const HALLS: FoyerHall[] = [
   joyDoor(4.6),
 ]
 export const HALL_DOOR = { w: 2.3, h: 2.6 }
+/** 화평홀 출입문 4곳은 화평홀 안(hwapyeong)으로 들어간다: HALLS 의 화평홀 순서(북·동 위·동 아래·남)와 같은 pair */
+export const HP_PAIRS = ['hp-n', 'hp-e1', 'hp-e2', 'hp-s']
+const out = (h: FoyerHall, m: number): [number, number] => [h.x + Math.round(Math.sin(h.ry)) * m, h.z + Math.round(Math.cos(h.ry)) * m]
+/** 화평홀 문 지점 (문 바로 앞) / 화평홀에서 나와 서는 곳 */
+export const HP_DOORS = HALLS.filter((h) => h.name === '화평홀').map((h, i) => ({ pair: HP_PAIRS[i], at: out(h, 0.5), land: out(h, 2.2), face: h.ry }))
 
 /** 북쪽 복도 자판기 (북벽, 화장실 옆) */
 export const VENDING = { x: -9.6, w: 1.0, d: 0.8, h: 1.85 }

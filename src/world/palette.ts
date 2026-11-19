@@ -403,6 +403,14 @@ export const PALETTE = {
   drLamp: '#ffe6c4',
   drTrack: '#fff6dc',
   drSpot: '#fff8e8',
+  // B1 화평홀 내부 (영상): 베이지 천 벽판넬 · 카펫 타일 · 빛 천장 · 비상구 표시
+  fabricBeige: '#d9c7a4',
+  fabricSeam: '#b9a684',
+  carpetBeige: '#b8ab95',
+  carpetBeigeDark: '#a3967f',
+  skylight: '#d6ebf6',
+  screenWhite: '#f1efe9',
+  exitGreen: '#3f9a62',
 } as const
 
 /** three 재질용 숫자 색 */

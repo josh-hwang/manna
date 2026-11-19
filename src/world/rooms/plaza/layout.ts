@@ -25,7 +25,7 @@ export const WALK_X1 = PLAZA_FLOOR.x + PLAZA_FLOOR.w / 2 - 1
 /** 문: 남쪽 유리 양문 → B1 로비, 북쪽 서점 입구 → 두란노 서점 1F. 도착은 문에서 3.4m — 길이 짧아 등 뒤 벽에 카메라가 눌려 내려다보지 않게 */
 export const FOYER_DOOR: [number, number] = [0, FOYER_WALL_Z - 0.4]
 export const BOOK_DOOR: [number, number] = [0.5, FACADE_Z + 0.4]
-export const FOYER_ARRIVAL: [number, number] = [0, -1.4]
+export const FOYER_ARRIVAL: [number, number] = [0, -1.8]
 export const BOOK_ARRIVAL: [number, number] = [0.5, -4.2]
 /** 서점 입구 (나무 띠 외벽에 뚫린 자리) 폭·높이, 입구 안쪽 깊이 */
 export const ENTRANCE = { w: 2.2, h: 2.7, depth: 2.6 }
@@ -129,13 +129,16 @@ export const PLAZA_OBSTACLES: Box[] = [
   centered(RACK.x, RACK.z, RACK.w, RACK.d),
 ]
 
+/** 3인칭 카메라가 바라보는 아바타 눈높이 (camera.ts followCamera 의 1.4) */
+const EYE_Y = 1.4
 /** 지붕 밑 카메라 높이 한도 */
 export const CAM_UNDER_CANOPY = 3.6
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /**
- * 카메라: 건물(서쪽 커튼월·서점 외벽·로비 벽) 안쪽 0.3m 로 붙잡고, 밀린 만큼 0.3배만 위로 (지붕길이 낮고 짧아 많이 들면 발밑만 보인다).
+ * 카메라: 건물(서쪽 커튼월·서점 외벽·로비 벽) 안쪽 0.3m 로 붙잡고, 밀린 만큼 낮춰 보는 각도를 유지한다
+ * (지붕길이 짧아 문 앞 도착 때 카메라가 뒷벽에 막힌다 — 높이를 그대로 두면 발밑만 내려다본다).
  * 지붕 밑이면 3.6m 아래 (지붕 5m 까지 들면 내려다보기만 한다), 광장 위면 9m 아래.
  */
 export function constrainPlazaCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
@@ -143,6 +146,7 @@ export function constrainPlazaCamera(cam: { x: number; y: number; z: number }, p
   cam.x = clamp(cam.x, BUILDING_X + 0.3, PLAZA_EXTENT.x1 - 2)
   cam.z = clamp(cam.z, FACADE_Z + 0.3, FOYER_WALL_Z - 0.3)
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
-  if (h1 < h0) cam.y += (h0 - h1) * 0.3
+  // 벽에 막혀 가까이 붙은 만큼 카메라도 낮춰, 아바타를 내려다보는 각도를 그대로 둔다 (눈높이 1.4 기준)
+  if (h1 < h0 && h0 > 1e-6) cam.y = EYE_Y + (cam.y - EYE_Y) * (h1 / h0)
   cam.y = clamp(cam.y, 0.8, cam.x < CANOPY.x1 + 0.3 ? CAM_UNDER_CANOPY : 9)
 }

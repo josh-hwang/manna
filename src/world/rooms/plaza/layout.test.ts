@@ -197,11 +197,12 @@ describe('서점 입구 앞 물건·지붕 기둥', () => {
 })
 
 describe('카메라', () => {
-  it('건물 안으로 못 들어가고, 지붕 밑에서는 지붕 아래로, 밀린 만큼 위로 든다', () => {
-    const c = { x: -10, y: 2, z: 0 }
+  it('건물 안으로 못 들어가고, 지붕 밑에서는 지붕 아래로, 벽에 막혀 붙으면 내려다보는 각도는 그대로', () => {
+    const c = { x: -10, y: 3.4, z: 0 }
     constrainPlazaCamera(c, -2, 0)
     expect(c.x).toBeGreaterThanOrEqual(BUILDING_X + 0.3)
-    expect(c.y).toBeGreaterThan(2)
+    // 각도 = atan((y - 1.4) / 수평거리) 가 처음(2 / 8)과 같다
+    expect((c.y - 1.4) / Math.abs(c.x + 2)).toBeCloseTo(2 / 8)
     expect(c.y).toBeLessThanOrEqual(CAM_UNDER_CANOPY)
     expect(CAM_UNDER_CANOPY).toBeLessThan(CANOPY.h)
     const back = { x: 0, y: 2, z: 20 }

@@ -16,11 +16,15 @@ import {
 } from '../world/rooms/plaza/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 import {
+  DOOR_N as SARANG2F_DOOR_N, DOOR_S as SARANG2F_DOOR_S, LAND_N as SARANG2F_LAND_N, LAND_S as SARANG2F_LAND_S,
+  SPAWN as SARANG2F_SPAWN, onSarangBalcony,
+} from '../world/rooms/sarang2f/layout'
+import {
   DURANNO_1F_OBSTACLES, DURANNO_2F_OBSTACLES, ENTRY_ARRIVAL, ENTRY_DOOR, FLOOR_1F, FLOOR_2F, STAIR_DOWN_DOOR, STAIR_FOOT, STAIR_HEAD,
   STAIR_UP_DOOR, duranno1FFloorY,
 } from '../world/rooms/duranno/layout'
 
-export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
+export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -97,8 +101,9 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       walkable: on2F,
       spawn: LOBBY2F_SPAWN,
       doors: [
-        // 사랑홀 쪽 벽 남북 끝 사랑홀 입구 → (1F) 사랑홀
-        ...SARANG_DOORS_2F.map((at) => ({ to: 'sanctuary' as const, at })),
+        // 사랑홀 쪽 벽 남북 끝 사랑홀 입구 → 사랑홀 2층 (뒤 발코니)
+        { to: 'sanctuary2f', at: SARANG_DOORS_2F[0], pair: 'sarang-2f-n' },
+        { to: 'sanctuary2f', at: SARANG_DOORS_2F[1], pair: 'sarang-2f-s' },
         // 곡선 계단 꼭대기 → 1F 로비 계단 발치
         { to: 'lobby', at: UPPER_DOWN_N, pair: 'lobby-up-n' },
         { to: 'lobby', at: UPPER_DOWN_S, pair: 'lobby-up-s' },
@@ -106,6 +111,9 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       landings: {
         'lobby-up-n': { at: HEAD_N, facing: HEAD_FACE_N },
         'lobby-up-s': { at: HEAD_S, facing: HEAD_FACE_S },
+        // 사랑홀 2층에서 나오면 그 입구 앞, 유리문 쪽(서)을 본다
+        'sarang-2f-n': { at: [SARANG_DOORS_2F[0][0] - 2, SARANG_DOORS_2F[0][1]], facing: -Math.PI / 2 },
+        'sarang-2f-s': { at: [SARANG_DOORS_2F[1][0] - 2, SARANG_DOORS_2F[1][1]], facing: -Math.PI / 2 },
       },
       arriveFacing: Math.PI / 2,
     },
@@ -118,6 +126,24 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       spawn: [0, 26],
       doors: [{ to: 'lobby', at: [0, 30.4] }],
       obstacles: SARANG_OBSTACLES, // 강단·계단·기둥·장의자 섹션 (레퍼런스 block())
+    },
+    sanctuary2f: {
+      id: 'sanctuary2f',
+      name: '사랑홀',
+      floorLabel: '2F',
+      // 사랑홀 뒤·옆 발코니 (같은 x·z, 이 방 바닥 = 발코니 윗면) — rooms/sarang2f/layout.ts
+      floor: { x: 0, z: 9.05, w: 47, d: 44.7 },
+      walkable: onSarangBalcony,
+      spawn: SARANG2F_SPAWN,
+      doors: [
+        { to: 'lobby2f', at: SARANG2F_DOOR_N, pair: 'sarang-2f-n' },
+        { to: 'lobby2f', at: SARANG2F_DOOR_S, pair: 'sarang-2f-s' },
+      ],
+      landings: {
+        'sarang-2f-n': { at: SARANG2F_LAND_N, facing: Math.PI },
+        'sarang-2f-s': { at: SARANG2F_LAND_S, facing: Math.PI },
+      },
+      arriveFacing: Math.PI, // 강단을 본다
     },
     cafe: {
       id: 'cafe',

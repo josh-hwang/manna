@@ -31,7 +31,8 @@ describe('2F 로비 — 1F 사랑홀 로비 위 ㄷ자 발코니', () => {
     expect(room.name).toBe('로비')
     expect(room.floorLabel).toBe('2F')
     expect(room.shape).toBeUndefined()
-    expect(room.doors.filter((d) => d.to === 'sanctuary').map((d) => d.at)).toEqual(SARANG_DOORS_2F)
+    expect(room.doors.filter((d) => d.to === 'sanctuary2f').map((d) => d.at)).toEqual(SARANG_DOORS_2F)
+    expect(room.doors.filter((d) => d.to === 'sanctuary2f').map((d) => d.pair)).toEqual(['sarang-2f-n', 'sarang-2f-s'])
     expect(room.doors.filter((d) => d.to === 'lobby').map((d) => d.pair)).toEqual(['lobby-up-n', 'lobby-up-s'])
     expect(room.doors).toHaveLength(4)
     const [n, so] = SARANG_DOORS_2F
@@ -70,12 +71,13 @@ describe('2F 로비 — 1F 사랑홀 로비 위 ㄷ자 발코니', () => {
     }
   })
 
-  it('탄 계단 머리에 도착, 사랑홀 문으로 들어가면 사랑홀 spawn (사랑홀 도착은 그대로)', () => {
+  it('탄 계단 머리에 도착, 사랑홀 입구는 사랑홀 2층 발코니로 이어지고 나오면 그 입구 앞', () => {
     expect(pickArrival(room, 'lobby', 'lobby-up-n').at).toEqual(HEAD_N)
     expect(pickArrival(room, 'lobby', 'lobby-up-s').at).toEqual(HEAD_S)
-    const s = CHURCH.rooms.sanctuary
-    expect(pickArrival(s, 'lobby2f').at).toEqual(s.spawn)
-    expect(s.arrivals).toBeUndefined()
+    const n = pickArrival(room, 'sanctuary2f', 'sarang-2f-n').at
+    expect(dist(n, SARANG_DOORS_2F[0])).toBeLessThan(2.5)
+    // 1층 사랑홀 도착은 그대로
+    expect(CHURCH.rooms.sanctuary.arrivals).toBeUndefined()
     expect(DOWN_N[1]).toBeLessThan(0)
     expect(DOWN_S[1]).toBeGreaterThan(0)
   })

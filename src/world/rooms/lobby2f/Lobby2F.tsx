@@ -15,8 +15,8 @@ export default function Lobby2F() {
     <group>
       <hemisphereLight args={[hex(PALETTE.hemiSky), hex(PALETTE.ground), 0.5]} />
       <ambientLight args={[hex(PALETTE.ambient), 0.12]} />
-      {/* 남쪽 유리벽에서 들어오는 낮빛 */}
-      <directionalLight args={[hex(PALETTE.sun), 0.4]} position={[0, 10, 22]} />
+      {/* 서쪽 광장 유리벽으로 들어오는 낮빛 */}
+      <directionalLight args={[hex(PALETTE.sun), 0.4]} position={[-30, 12, 6]} />
       {LIGHTS_2F.map(([x, y, z, i, d]) => (
         <pointLight key={`${x},${y},${z}`} args={[lamp, i, d, 1.6]} position={[x, y, z]} />
       ))}

@@ -23,13 +23,13 @@ it('changeRoom moves to the target room spawn and clears target/seated', () => {
 })
 
 it('moveBy slides against the floor edge and updates facing', () => {
-  // 둥근 로비 서쪽 벽 바로 안쪽 (걷기 경계 반지름 14)
-  usePlayer.setState({ pos: [-13.9, 0] })
-  usePlayer.getState().moveBy(-0.5, 0.5)
+  // 로비 사랑홀 쪽(동) 벽 바로 안쪽 (걷기 경계 x = 7)
+  usePlayer.setState({ pos: [6.95, 1.2] })
+  usePlayer.getState().moveBy(0.5, 0.5)
   const s = usePlayer.getState()
-  expect(s.pos[0]).toBe(-13.9)
-  expect(s.pos[1]).toBeCloseTo(0.5)
-  expect(s.facing).toBeCloseTo(Math.atan2(-0.5, 0.5))
+  expect(s.pos[0]).toBe(6.95)
+  expect(s.pos[1]).toBeCloseTo(1.7)
+  expect(s.facing).toBeCloseTo(Math.atan2(0.5, 0.5))
 })
 
 it('sit and stand toggle seated', () => {

@@ -1,121 +1,118 @@
 /**
- * 1층 로비 — 교회 약도(docs/reference/phase2/floor-1f.jpg)의 둥근 홀(로툰다).
- * 좌표계: x 서(-)↔동(+), z 북(-)↔남(+), 바닥 y=0. 가운데 (0,0) = B1 원형커피숍 바로 위.
- * 각도 a 는 (x, z) = (r·cos a, r·sin a) — 0° 동쪽(사랑홀), 90° 남쪽(정문), ±180° 서쪽(트리니티), -90° 북쪽(강의동).
+ * 1층 사랑홀 로비 — 교회 약도 1층 + 사용자 사진(청동틀 유리문 입구).
+ * 약도의 둥근 곳은 바깥 광장이고, 로비는 광장 쪽 유리문 줄(서쪽, 광장을 따라 살짝 휜다)과
+ * 사랑홀 입구 6개(동쪽 곧은 벽) 사이에 남북으로 긴 공간이다. 양 끝(북·남)에 2F 로 올라가는 대칭 곡선 계단.
+ * 좌표계: x 서(-)=유리문·광장 ↔ 동(+)=사랑홀, z 북(-)=꿈아이홀·강의동 ↔ 남(+)=화평홀·기쁨홀 계단, 바닥 y=0.
  * 순수 데이터라 three 없이 테스트한다.
  */
 import type { Box } from '../../../config/church'
 
-/** 둥근 홀 벽 반지름 (걷기는 R-1 안쪽) */
-export const R = 15
-export const FLOOR = { x: 0, z: 0, w: R * 2, d: R * 2 }
+/** 사랑홀 쪽 동쪽 벽 x, 남북 끝 벽 |z| */
+export const EAST_X = 8
+export const END_Z = 18
+/** 광장 쪽 유리문 줄: 중심 (FACADE.cx, 0) 반지름 FACADE.r 인 원(광장 둘레)의 동쪽 호 — 로비 쪽으로 볼록 */
+export const FACADE = { cx: -40, r: 32 }
+export function facadeX(z: number): number {
+  return FACADE.cx + Math.sqrt(FACADE.r * FACADE.r - z * z)
+}
+/** 바닥 사각형 (유리문 줄이 가장 서쪽으로 물러난 양 끝까지 덮는다; 실제 걷기는 lobbyWalkable 이 유리문 안쪽으로 자른다) */
+export const FLOOR = { x: -3.5, z: 0, w: 23, d: END_Z * 2 }
+export const HALF_D = END_Z
 
-/** 가운데 뚫린 복층 천장 높이 */
+/** 유리문 쪽 복층 천장 높이 */
 export const WEST_H = 9
-/** 2층 발코니 링 밑 천장 높이 */
+/** 2층 발코니 밑 천장 높이 */
 export const BALCONY_H = 4.6
-/** 2층 바닥 윗면 (링 두께 포함) */
+/** 2층 바닥 윗면 */
 export const BALCONY_TOP = 5.4
-/** 2층 발코니 링 안쪽 가장자리 (유리 난간) — 이 안쪽은 9m 까지 뚫려 있다 */
-export const RING_IN = 8.5
-
-export const deg = (d: number) => (d * Math.PI) / 180
-/** 각도 a(라디안), 반지름 r 의 점 */
-export const polar = (r: number, a: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)]
-/** 점 p 에서 홀 가운데(0,0)를 보는 방향 (facing = atan2(dx, dz)) */
-export const faceCenter = ([x, z]: [number, number]) => Math.atan2(-x, -z)
-
+/** 2층 발코니 (ㄷ자: 사랑홀 쪽 띠 + 남북 끝 띠): 앞선 x, 남북 띠 앞선 |z| */
+export const BALCONY = { x: 2, z: 12 }
 export function underBalcony(x: number, z: number): boolean {
-  return Math.hypot(x, z) > RING_IN
+  return x > BALCONY.x || Math.abs(z) > BALCONY.z
 }
 
-/** 사랑홀 나무 양문 6개 각도 (동쪽 호, 0° 대칭, 18° 간격; 가운데 ±9° 가 정문) */
-export const HALL_DOOR_DEG = [-45, -27, -9, 9, 27, 45]
-export const MAIN_DOOR_DEG = [-9, 9]
-/** 문 지점 반지름 (벽 15, 걷기 끝 14 의 바깥) */
-export const DOOR_R = 14.3
-export const HALL_DOORS: [number, number][] = HALL_DOOR_DEG.map((d) => polar(DOOR_R, deg(d)))
-/** 문 사이 나무 장(위에 TV) 각도 */
-export const CABINET_DEG = [-36, -18, 18, 36]
-export const CABINET = { w: 1.1, d: 0.6, h: 1.05, r: 14.6 }
+export const deg = (d: number) => (d * Math.PI) / 180
+/** 점 p 에서 q 를 보는 방향 (facing = atan2(dx, dz)) */
+export const faceTo = (p: [number, number], q: [number, number]) => Math.atan2(q[0] - p[0], q[1] - p[1])
+
+/** 사랑홀 나무 양문 6개 (동쪽 벽, 0 대칭, 5m 간격; 가운데 둘이 정문) — 문 지점 x */
+export const DOOR_X = EAST_X - 0.8
+export const HALL_DOOR_Z = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5]
+export const MAIN_DOOR_Z = [-2.5, 2.5]
+export const HALL_DOORS: [number, number][] = HALL_DOOR_Z.map((z) => [DOOR_X, z])
+/** 문 사이 나무 장(위에 TV), 동쪽 벽에 붙음 */
+export const CABINETS_Z = [-10, -5, 5, 10]
+export const CABINET = { w: 1.4, d: 0.6, h: 1.05 }
 
 /**
- * 서쪽 호 북서·남서 대칭 곡선 계단 (벽을 따라 2F 로 올라간다): 가운데 (0,0), 반지름 rIn..rOut,
- * 각도 a0(발치, 서쪽 가운데 쪽) → a1(꼭대기). 남서 계단은 북서 계단의 z 거울상 (a → -a).
+ * 남북 끝 대칭 곡선 계단 (2F 로): 중심 (cx, cz), 반지름 rIn..rOut, 각도 a0(발치, 로비 가운데 쪽) → a1(꼭대기, 끝 벽 쪽).
+ * 점 = (cx + r·cos a, cz + r·sin a). 남쪽은 북쪽의 z 거울상 (cz → -cz, a → -a).
  */
-export const SPIRAL_N = { cx: 0, cz: 0, rIn: 11.6, rOut: 14.6, a0: deg(-165), a1: deg(-115), steps: 30 }
-export const SPIRAL_S = { ...SPIRAL_N, a0: deg(165), a1: deg(115) }
+export const SPIRAL_N = { cx: -3, cz: -14, rIn: 1.4, rOut: 3.6, a0: deg(90), a1: deg(270), steps: 30 }
+export const SPIRAL_S = { cx: -3, cz: 14, rIn: 1.4, rOut: 3.6, a0: deg(-90), a1: deg(-270), steps: 30 }
 export type Spiral = typeof SPIRAL_N
 export const SPIRALS = [SPIRAL_N, SPIRAL_S]
-/** 걸어 올라설 수 있는 첫 단 (발치에서 이 각도까지, 바깥쪽 반지름 FIRST_R 이상) */
+/** 걸어 올라설 수 있는 첫 단: 발치에서 FIRST_DEG 까지, 반지름 FIRST_R0..FIRST_R1 */
 export const FIRST_DEG = 3
-export const FIRST_R = 12.3
-
+export const FIRST_R0 = SPIRAL_N.rIn + 0.4
+export const FIRST_R1 = SPIRAL_N.rOut - 0.3
+const at = (s: Spiral, r: number, a: number): [number, number] => [s.cx + r * Math.cos(a), s.cz + r * Math.sin(a)]
+const RM = (SPIRAL_N.rIn + SPIRAL_N.rOut) / 2
 /** 위로 → 2F 문: 첫 단 위 */
-export const UP_N = polar(13.15, deg(-165 + 1.5))
-export const UP_S = polar(13.15, deg(165 - 1.5))
-/** 2F 에서 내려와 도착하는 계단 발치 */
-export const FOOT_N = polar(12, deg(-175))
-export const FOOT_S = polar(12, deg(175))
+export const UP_N = at(SPIRAL_N, RM, SPIRAL_N.a0 + deg(1.5))
+export const UP_S = at(SPIRAL_S, RM, SPIRAL_S.a0 - deg(1.5))
+/** 2F 에서 내려와 도착하는 곳 (계단 발치 앞, 사랑홀 쪽을 본다) */
+export const FOOT_N: [number, number] = [-3, -9.4]
+export const FOOT_S: [number, number] = [-3, 9.4]
 
-/**
- * 곡선 계단 아래 계단실 → B1 원형커피숍 (계단 높은 쪽 밑, 머리 위 2.4m 이상인 곳).
- * 각도 phi 방향으로 바깥(u)으로 내려간다: u0..u1, 폭 ±w/2.
- */
-export const PIT_N = { phi: deg(-124), u0: 11.6, u1: 14.6, w: 1.8, steps: 7, rise: 0.27 }
-export const PIT_S = { ...PIT_N, phi: deg(124) }
+/** 아래로 내려가는 계단실 (끝 벽 쪽으로 내려간다): 북 → B1 원형커피숍, 남 → B1 화평홀·기쁨홀 */
+export const PIT_N = { x: 3.2, w: 2, z0: -15.4, z1: -END_Z, steps: 7, rise: 0.27 }
+export const PIT_S = { x: 3.2, w: 2, z0: 15.4, z1: END_Z, steps: 7, rise: 0.27 }
 export type Pit = typeof PIT_N
 export const PITS = [PIT_N, PIT_S]
-/** 계단실 첫 단 문 */
-export const DOWN_N = polar(12.1, PIT_N.phi)
-export const DOWN_S = polar(12.1, PIT_S.phi)
-/** B1 에서 올라와 도착하는 곳 (계단실 입구 안쪽) */
-export const B1_N = polar(10.3, PIT_N.phi)
-export const B1_S = polar(10.3, PIT_S.phi)
+export const DOWN_N: [number, number] = [PIT_N.x, -15.8]
+export const DOWN_S: [number, number] = [PIT_S.x, 15.8]
+/** 아래층에서 올라와 도착하는 곳 */
+export const B1_N: [number, number] = [PIT_N.x, -13.3]
+export const B1_S: [number, number] = [PIT_S.x, 13.3]
+/** (예전 이름) 남동 계단 = 남쪽 계단실 → 화평홀·기쁨홀 */
+export const SE_DOOR = DOWN_S
+export const SE_LANDING = B1_S
 
-/** 남동 계단 → B1 화평홀·기쁨홀 로비 (벽에 난 계단 입구) */
-export const SE_DEG = 62
-export const SE_DOOR = polar(DOOR_R, deg(SE_DEG))
-export const SE_LANDING = polar(11.8, deg(SE_DEG))
-
-/** 준비 중 문 (이름 붙은 작은 나무문 + 금속 글자): 각도, 이름 */
-export const CLOSED_DOORS: { deg: number; name: string }[] = [
-  { deg: 180, name: '트리니티' },
-  { deg: -90, name: '강의동 · 두란노홀' },
-  { deg: -62, name: '꿈아이홀' },
+/** 준비 중 문 (북쪽 끝 벽, 작은 나무문 + 금속 글자) */
+export const CLOSED_DOORS: { x: number; name: string }[] = [
+  { x: -10, name: '강의동 · 두란노홀' },
+  { x: 6, name: '꿈아이홀' },
 ]
-/** 준비 중 문 앞 상호작용 지점 */
-export const closedSpot = (d: number) => polar(12.6, deg(d))
+export const closedSpot = (x: number): [number, number] => [x, -END_Z + 1.4]
 
-/** 남쪽 정문: 유리 커튼월 각도 범위 + 회전문 */
-export const CURTAIN_DEG = [70, 110]
-/** 회전문은 유리벽 바깥쪽에 반쯤 걸친다 (안쪽 카메라 시야를 가리지 않게) */
-export const REVOLVING = { x: 0, z: R + 1.0, r: 1.3 }
-/** 바깥 부채꼴 넓은 계단 (보이기만) */
-export const FRONT_STEPS = { r0: R + 0.3, n: 5, run: 0.6, rise: 0.15, deg0: 60, deg1: 120 }
+/** 유리문 줄: 칸 수 (남북 끝 사이를 고르게), 칸마다 청동 기둥, 홀수 칸은 빨간 손잡이 양문 */
+export const GLASS_BAYS = 15
+/** 문 위 청동 가로대 높이 / 반투명 띠 높이 */
+export const TRANSOM_Y = 3.2
+export const FROST = { y0: 1.15, y1: 1.45 }
 
-/** 사랑홀에서 나오면: 동쪽 호 정문 앞 */
-export const SANCTUARY_ARRIVAL: [number, number] = [10.5, 0]
-/** 처음 들어오는 곳: 회전문 안쪽 */
-export const SPAWN: [number, number] = [0, 11]
+/** 사랑홀에서 나오면: 정문 앞, 유리문 쪽(서)을 본다 */
+export const SANCTUARY_ARRIVAL: [number, number] = [4.6, 0]
+/** 처음 들어오는 곳: 가운데 유리문 안쪽, 사랑홀 정문을 본다 */
+export const SPAWN: [number, number] = [-3, 0]
 
-/** 바닥 가운데 고동 둥근 무늬 */
-export const MEDALLION = { x: 0, z: 0, r: 3.5 }
+/** 바닥 가운데 고동 둥근 무늬 (정문 앞) */
+export const MEDALLION = { x: 0.5, z: 0, r: 3 }
 
-/** 세로 홈 나무 원기둥 (2층 링 앞선 밑) */
+/** 세로 홈 나무 원기둥 (2층 발코니 앞선 밑) */
 export const COLUMN_R = 0.6
-export const COLUMNS: [number, number][] = [75, 105, -105, -75].map((d) => polar(8.9, deg(d)))
-/** 사랑홀 정문 양옆 하얀 주보·안내 테이블 (각도 ±18°, 접선 방향 = 거의 z) */
-export const INFO_TABLES: [number, number][] = [polar(10.65, deg(-18)), polar(10.65, deg(18))]
+export const COLUMNS: [number, number][] = [[2.6, -10.2], [2.6, -4], [2.6, 4], [2.6, 10.2]]
+/** 하얀 주보·안내 테이블 (정문 양옆, 긴 쪽이 z) */
+export const INFO_TABLES: [number, number][] = [[4.3, -5.2], [4.3, 5.2]]
 export const INFO_TABLE = { w: 2, d: 0.7, h: 0.76 }
-/** 꽃 장식 화분 (정문 앞 테이블 바깥) */
-export const FLOWERS: [number, number][] = [polar(11.3, deg(-3)), polar(11.3, deg(3))]
-/** 창가 크림 1인 의자 (남쪽 유리 양옆) */
-export const CHAIR_DEG = [74, 80, 100, 106]
-export const CHAIR_R = 13
-export const CHAIRS: [number, number][] = CHAIR_DEG.map((d) => polar(CHAIR_R, deg(d)))
-/** 주보 꽂이 (트리니티 문 양옆) */
-export const RACKS: [number, number][] = [polar(14.3, deg(172)), polar(14.3, deg(-172))]
+/** 꽃 장식 (두 정문 사이, 간판 밑) */
+export const FLOWERS: [number, number][] = [[EAST_X - 1.1, 0]]
+/** 유리문 쪽 크림 1인 의자 (사랑홀 쪽을 본다) */
+export const CHAIR_Z = [-10, -9, -8, 8, 9, 10]
+export const CHAIRS: [number, number][] = CHAIR_Z.map((z) => [facadeX(z) + 1.1, z])
+/** 주보 꽂이 (남쪽 끝 벽, 계단과 계단실 사이) */
+export const RACKS: [number, number][] = [[0.4, END_Z - 0.4], [1.3, END_Z - 0.4]]
 export const RACK = { w: 0.8, d: 0.55, h: 1.5 }
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
@@ -126,42 +123,42 @@ export const LOBBY_OBSTACLES: Box[] = [
   ...INFO_TABLES.map((p) => centered(p, INFO_TABLE.d, INFO_TABLE.w)),
   ...FLOWERS.map((p) => centered(p, 0.6, 0.6)),
   ...CHAIRS.map((p) => centered(p, 0.8, 0.8)),
-  ...CABINET_DEG.map((d) => centered(polar(CABINET.r, deg(d)), 1.1, 1.1)),
-  ...RACKS.map((p) => centered(p, 0.7, 0.9)),
+  ...CABINETS_Z.map((z) => box(EAST_X - CABINET.d, EAST_X, z - CABINET.w / 2, z + CABINET.w / 2)),
+  ...RACKS.map((p) => centered(p, RACK.w, RACK.d)),
 ]
 
 const CL = 0.3
 
-/** 계단실 좌표 (u = phi 방향 거리, v = 옆) */
-export function pitUV(p: Pit, x: number, z: number): [number, number] {
-  const c = Math.cos(p.phi), s = Math.sin(p.phi)
-  return [x * c + z * s, -x * s + z * c]
-}
-/** 계단 위 위치 t (0 발치 → 1 꼭대기, 범위 밖이면 그 밖 값) */
+/** 계단 위 위치 t (0 발치 → 1 꼭대기). 반 바퀴 계단이라 나머지 반 바퀴를 앞뒤로 반씩 나눠 범위 밖 값으로 */
 export function spiralT(s: Spiral, x: number, z: number): number {
-  return (Math.atan2(z, x) - s.a0) / (s.a1 - s.a0)
+  const span = Math.abs(s.a1 - s.a0), sg = Math.sign(s.a1 - s.a0)
+  let da = sg * (Math.atan2(z - s.cz, x - s.cx) - s.a0)
+  const lo = -(2 * Math.PI - span) / 2
+  while (da < lo) da += 2 * Math.PI
+  while (da >= lo + 2 * Math.PI) da -= 2 * Math.PI
+  return da / span
 }
+export const spiralR = (s: Spiral, x: number, z: number) => Math.hypot(x - s.cx, z - s.cz)
 
 /**
- * 곡선 계단 몸체·계단실은 걸을 수 없다. 단, 첫 단(발치에서 FIRST_DEG 까지, 반지름 FIRST_R 이상)과
- * 계단실 첫 단은 걸어 들어갈 수 있고, 거기는 모두 그 문 반경 1m 안이라 서면 바로 2F / B1 로 간다.
+ * 걸을 수 있나: 유리문 줄 안쪽, 곡선 계단 몸체·계단실 밖.
+ * 계단 첫 단(발치에서 FIRST_DEG 안)과 계단실 첫 단은 걸어 들어갈 수 있고, 거기는 모두 그 문 반경 1m 안이라 서면 바로 위/아래층으로 간다.
  */
 export function lobbyWalkable(x: number, z: number): boolean {
-  const r = Math.hypot(x, z)
+  if (x < facadeX(z) + 0.6) return false
   for (const p of PITS) {
-    const [u, v] = pitUV(p, x, z)
-    if (u >= p.u0 - CL && Math.abs(v) <= p.w / 2 + CL) {
-      if (u < p.u0) return Math.abs(v) <= p.w / 2 // 계단 밑으로 들어가는 입구
-      return u <= p.u0 + 1 && Math.abs(v) <= p.w / 2 - CL // 계단실 첫 단
-    }
+    const s = Math.sign(p.z1)
+    const u = s * (z - p.z0) // 계단실 안쪽으로 들어간 거리
+    const v = Math.abs(x - p.x)
+    if (u >= 0 && v <= p.w / 2 + CL) return u <= 0.9 && v <= p.w / 2 - CL
   }
   for (const s of SPIRALS) {
-    if (r < s.rIn - CL) continue
+    const r = spiralR(s, x, z)
+    if (r < s.rIn - CL || r > s.rOut + CL) continue
     const t = spiralT(s, x, z)
-    const clt = CL / ((s.rIn + s.rOut) / 2) / Math.abs(s.a1 - s.a0)
+    const clt = CL / r / Math.abs(s.a1 - s.a0)
     if (t < 0 || t > 1 + clt) continue
-    const first = (FIRST_DEG * Math.PI) / 180 / Math.abs(s.a1 - s.a0)
-    if (t <= first && r >= FIRST_R) continue
+    if (t <= deg(FIRST_DEG) / Math.abs(s.a1 - s.a0) && r >= FIRST_R0 && r <= FIRST_R1) continue
     return false
   }
   return true
@@ -170,17 +167,13 @@ export function lobbyWalkable(x: number, z: number): boolean {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /**
- * 로비 카메라: 둥근 벽 안쪽 0.4m 로 클램프.
- * 벽에 막혀 뒤로 못 간 만큼의 절반쯤 위로 올라가 벽 가까이 서도 내 캐릭터 등에 붙지 않는다.
- * 높이는 링 밑(카메라든 나든)이면 4.6 아래, 가운데 복층이면 9 아래.
+ * 로비 카메라: 유리문 줄·벽 안쪽 0.4m 로 붙잡고, 막혀서 뒤로 못 간 만큼 위로.
+ * 높이는 발코니 밑(카메라든 나든)이면 4.6 아래, 유리문 쪽 복층이면 9 아래.
  */
 export function constrainLobbyCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
   const h0 = Math.hypot(cam.x - px, cam.z - pz)
-  const r = Math.hypot(cam.x, cam.z)
-  if (r > R - 0.4) {
-    cam.x *= (R - 0.4) / r
-    cam.z *= (R - 0.4) / r
-  }
+  cam.z = clamp(cam.z, -END_Z + 0.4, END_Z - 0.4)
+  cam.x = clamp(cam.x, facadeX(cam.z) + 0.4, EAST_X - 0.4)
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.6
   const low = underBalcony(cam.x, cam.z) || underBalcony(px, pz)

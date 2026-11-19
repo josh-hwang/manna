@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
-import { BALCONY_TOP, RING_IN, underBalcony } from '../lobby/layout'
+import { BALCONY, BALCONY_TOP, EAST_X, underBalcony } from '../lobby/layout'
 import { DOWN_N, DOWN_S, H, HEAD_N, HEAD_S, LIGHTS_2F, SARANG_DOORS_2F, SPAWN, constrainLobby2FCamera, on2F } from './layout'
 
 const room = CHURCH.rooms.lobby2f
@@ -26,34 +26,34 @@ const reach = (from: [number, number], to: [number, number]) => {
   return false
 }
 
-describe('2F 로비 — 1F 둥근 홀 위 발코니 링', () => {
-  it('이름·층·문: 동쪽 양 끝 사랑홀 2, 북서·남서 계단 2', () => {
+describe('2F 로비 — 1F 사랑홀 로비 위 ㄷ자 발코니', () => {
+  it('이름·층·문: 사랑홀 쪽 벽 남북 끝 사랑홀 2, 남북 계단 2', () => {
     expect(room.name).toBe('로비')
     expect(room.floorLabel).toBe('2F')
-    expect(room.shape).toBe('circle')
+    expect(room.shape).toBeUndefined()
     expect(room.doors.filter((d) => d.to === 'sanctuary').map((d) => d.at)).toEqual(SARANG_DOORS_2F)
     expect(room.doors.filter((d) => d.to === 'lobby').map((d) => d.pair)).toEqual(['lobby-up-n', 'lobby-up-s'])
     expect(room.doors).toHaveLength(4)
-    const [ne, se] = SARANG_DOORS_2F
-    expect(ne[0]).toBeGreaterThan(9)
-    expect(se[0]).toBeCloseTo(ne[0])
-    expect(se[1]).toBeCloseTo(-ne[1])
+    const [n, so] = SARANG_DOORS_2F
+    expect(n[0]).toBeCloseTo(EAST_X - 0.8)
+    expect(so[0]).toBeCloseTo(n[0])
+    expect(so[1]).toBeCloseTo(-n[1])
+    expect(Math.abs(n[1])).toBeGreaterThan(14)
   })
 
-  it('바닥 높이는 1F 링 윗면, 걸을 수 있는 곳은 모두 1F 링 위 (가운데는 뚫림)', () => {
+  it('바닥 높이는 1F 발코니 윗면, 걸을 수 있는 곳은 모두 1F 발코니 위 (유리문 쪽은 뚫림)', () => {
     expect(BALCONY_TOP).toBeCloseTo(5.4)
     expect(H).toBeCloseTo(3.6)
-    for (let x = -14; x <= 14; x += 0.25)
-      for (let z = -14; z <= 14; z += 0.25) if (isWalkable(room, x, z)) expect(underBalcony(x, z), `${x},${z}`).toBe(true)
-    expect(isWalkable(room, 0, 0)).toBe(false)
-    expect(isWalkable(room, RING_IN - 1, 0)).toBe(false)
-    expect(on2F(11.5, 0)).toBe(true)
+    for (let x = -14; x <= 8; x += 0.25)
+      for (let z = -18; z <= 18; z += 0.25) if (isWalkable(room, x, z)) expect(underBalcony(x, z), `${x},${z}`).toBe(true)
+    expect(isWalkable(room, -3, 0)).toBe(false)
+    expect(isWalkable(room, BALCONY.x - 0.5, 0)).toBe(false)
+    expect(on2F(5, 0)).toBe(true)
   })
 
   it('계단 구멍 위는 걸을 수 없다', () => {
-    const a = (-140 * Math.PI) / 180
-    expect(isWalkable(room, 13 * Math.cos(a), 13 * Math.sin(a))).toBe(false)
-    expect(isWalkable(room, 13 * Math.cos(a), -13 * Math.sin(a))).toBe(false)
+    expect(isWalkable(room, -5.5, -14)).toBe(false)
+    expect(isWalkable(room, -5.5, 14)).toBe(false)
   })
 
   it('spawn·도착은 걸을 수 있고 모든 문에서 1.5m 이상, 문은 걸을 수 있는 점에서 1m 안', () => {

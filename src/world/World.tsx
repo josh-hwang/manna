@@ -81,7 +81,7 @@ const ROOMS: Record<RoomId, RoomView> = {
     Scene: LobbyHall,
     // 약도의 다른 방: 이름 붙은 문 앞 '준비 중'
     spots: CLOSED_DOORS.map((c) => {
-      const [x, z] = closedSpot(c.deg)
+      const [x, z] = closedSpot(c.x)
       return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
     }),
     constrainCamera: constrainLobbyCamera,

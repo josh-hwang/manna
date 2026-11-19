@@ -5,7 +5,7 @@ import {
 } from '../world/rooms/foyer/layout'
 import {
   B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, FOOT_S, HALL_DOORS, LOBBY_OBSTACLES,
-  SANCTUARY_ARRIVAL, SE_DOOR, SE_LANDING, SPAWN as LOBBY_SPAWN, UP_N, UP_S, faceCenter, lobbyWalkable,
+  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, faceTo, lobbyWalkable,
 } from '../world/rooms/lobby/layout'
 import {
   DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_DOORS_2F,
@@ -60,45 +60,44 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'lobby',
       name: '로비',
       floorLabel: '1F',
-      // 교회 약도 1층의 둥근 홀 (docs/reference/phase2/floor-1f.jpg) — 배치는 rooms/lobby/layout.ts
+      // 사랑홀 로비: 광장 쪽 청동틀 유리문(서) ↔ 사랑홀 입구 6(동), 남북 끝에 대칭 곡선 계단 — 배치는 rooms/lobby/layout.ts
       floor: LOBBY_FLOOR,
-      shape: 'circle',
       walkable: lobbyWalkable,
-      spawn: LOBBY_SPAWN, // 남쪽 회전문 안쪽
+      spawn: LOBBY_SPAWN, // 가운데 유리문 안쪽
+      arriveFacing: Math.PI / 2, // 처음엔 사랑홀 정문(동)을 본다
       doors: [
-        // 동쪽 호 사랑홀 나무 양문 6개 (어느 문이든 사랑홀 뒤쪽 출입구로)
+        // 동쪽 벽 사랑홀 나무 양문 6개 (어느 문이든 사랑홀 뒤쪽 출입구로)
         ...HALL_DOORS.map((at) => ({ to: 'sanctuary' as const, at })),
-        // 서쪽 북서·남서 대칭 곡선 계단: 위로 2F, 계단 밑 계단실로 B1 원형커피숍
+        // 남북 끝 대칭 곡선 계단 → 2F 로비
         { to: 'lobby2f', at: UP_N, pair: 'lobby-up-n' },
         { to: 'lobby2f', at: UP_S, pair: 'lobby-up-s' },
+        // 북쪽 끝 계단실 → B1 원형커피숍, 남쪽 끝 계단실 → B1 화평홀·기쁨홀 (약도: 사랑홀 남쪽 계단)
         { to: 'cafe', at: LOBBY_DOWN_N, pair: 'b1-stair-n' },
-        { to: 'cafe', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
-        // 남동 계단 → B1 화평홀·기쁨홀 로비
-        { to: 'foyer', at: SE_DOOR, pair: 'foyer-1f' },
+        { to: 'foyer', at: LOBBY_DOWN_S, pair: 'foyer-1f' },
       ],
       landings: {
-        'lobby-up-n': { at: FOOT_N, facing: faceCenter(FOOT_N) },
-        'lobby-up-s': { at: FOOT_S, facing: faceCenter(FOOT_S) },
-        'b1-stair-n': { at: B1_N, facing: faceCenter(B1_N) },
-        'b1-stair-s': { at: B1_S, facing: faceCenter(B1_S) },
-        'foyer-1f': { at: SE_LANDING, facing: faceCenter(SE_LANDING) },
+        'lobby-up-n': { at: FOOT_N, facing: Math.PI / 2 },
+        'lobby-up-s': { at: FOOT_S, facing: Math.PI / 2 },
+        'b1-stair-n': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
+        // 커피숍 남서 계단도 같은 북쪽 계단실로 올라온다
+        'b1-stair-s': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
+        'foyer-1f': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
       },
-      // pair 없이 들어올 때 (사랑홀 문, 아직 pair 없는 커피숍·foyer 문, HUD 🚪)
-      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, foyer: SE_LANDING, lobby2f: FOOT_N },
-      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceCenter(B1_N), foyer: faceCenter(SE_LANDING), lobby2f: faceCenter(FOOT_N) },
+      // pair 없이 들어올 때 (사랑홀 문, HUD 🚪)
+      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, foyer: B1_S, lobby2f: FOOT_N },
+      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceTo(B1_N, SANCTUARY_ARRIVAL), foyer: faceTo(B1_S, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
       obstacles: LOBBY_OBSTACLES,
     },
     lobby2f: {
       id: 'lobby2f',
       name: '로비',
       floorLabel: '2F',
-      // 1F 둥근 홀 위 발코니 링 (같은 x·z, 이 방 바닥 = 1F 링 윗면) — rooms/lobby2f/layout.ts
+      // 1F 사랑홀 로비 위 ㄷ자 발코니 (같은 x·z, 이 방 바닥 = 1F 발코니 윗면) — rooms/lobby2f/layout.ts
       floor: LOBBY_FLOOR,
-      shape: 'circle',
       walkable: on2F,
       spawn: LOBBY2F_SPAWN,
       doors: [
-        // 동쪽 양 끝 사랑홀 입구 → (1F) 사랑홀
+        // 사랑홀 쪽 벽 남북 끝 사랑홀 입구 → (1F) 사랑홀
         ...SARANG_DOORS_2F.map((at) => ({ to: 'sanctuary' as const, at })),
         // 곡선 계단 꼭대기 → 1F 로비 계단 발치
         { to: 'lobby', at: UPPER_DOWN_N, pair: 'lobby-up-n' },
@@ -108,7 +107,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'lobby-up-n': { at: HEAD_N, facing: HEAD_FACE_N },
         'lobby-up-s': { at: HEAD_S, facing: HEAD_FACE_S },
       },
-      arriveFacing: -Math.PI / 2,
+      arriveFacing: Math.PI / 2,
     },
     sanctuary: {
       id: 'sanctuary',

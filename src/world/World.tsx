@@ -22,6 +22,7 @@ import { CEIL as CAFE_CEIL, constrainCafeCamera } from './rooms/cafe/layout'
 import FoyerHall from './rooms/foyer/FoyerHall'
 import { CEIL as FOYER_CEIL, constrainFoyerCamera } from './rooms/foyer/layout'
 import { FOYER_SPOTS } from './rooms/foyer/spots'
+import { PLAZA_SPOTS } from './rooms/plaza/spots'
 import Plaza from './rooms/plaza/Plaza'
 import { constrainPlazaCamera } from './rooms/plaza/layout'
 import Duranno1F from './rooms/duranno/Duranno1F'
@@ -142,7 +143,7 @@ const ROOMS: Record<RoomId, RoomView> = {
   },
   foyer: { ceiling: FOYER_CEIL, Scene: FoyerHall, spots: FOYER_SPOTS, constrainCamera: constrainFoyerCamera },
   // 바깥: 카메라 높이는 constrainPlazaCamera 가 지붕 밑/광장 위로 나눠 제한한다. ceiling 은 기본 클램프 전용 — 광장 위 높이로
-  plaza: { ceiling: 9, Scene: Plaza, spots: [], constrainCamera: constrainPlazaCamera },
+  plaza: { ceiling: 9, Scene: Plaza, spots: PLAZA_SPOTS, constrainCamera: constrainPlazaCamera },
   // 두란노 서점 1F · 2F 카페 (사용자 시안 포팅, 상호작용 없음). 카메라 높이는 constrain 함수가 구역별로 제한한다
   duranno: { ceiling: DURANNO_CEIL, Scene: Duranno1F, spots: [], constrainCamera: constrainDuranno1FCamera },
   duranno2f: { ceiling: DURANNO2F_CEIL, Scene: Duranno2F, spots: [], constrainCamera: constrainDuranno2FCamera },

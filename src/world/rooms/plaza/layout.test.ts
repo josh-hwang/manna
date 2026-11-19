@@ -3,8 +3,8 @@ import { CHURCH, isWalkable, type Room } from '../../../config/church'
 import { usePlayer } from '../../../state/player'
 import { placeLabel } from '../../place'
 import {
-  BOOK_DOOR, BUILDING_X, CAM_UNDER_CANOPY, CANOPY, COLUMNS, EDGE_CONES, FACADE_Z, FOYER_DOOR, FOYER_WALL_Z, FREEZER, PLAZA_EXTENT,
-  PLAZA_FLOOR, PLAZA_LIGHTS, PLAZA_OBSTACLES, WALK_X1, constrainPlazaCamera,
+  BOOK_DOOR, BUILDING_X, CAM_UNDER_CANOPY, CANOPY, COLUMNS, EDGE_CONES, FACADE_Z, FOYER_DOOR, FOYER_WALL_Z, FREEZER, PARKING_DOOR,
+  PLAZA_EXTENT, PLAZA_FLOOR, PLAZA_LIGHTS, PLAZA_OBSTACLES, WALK_X1, constrainPlazaCamera,
 } from './layout'
 
 const plaza = CHURCH.rooms.plaza
@@ -69,6 +69,19 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
     }
   })
 
+  it('약도 노란 길: 유리문을 나와 앞으로 몇 걸음 → 서점 입구, 오른편(동쪽)에 지상주차장 출입문', () => {
+    expect(dist(FOYER_DOOR, BOOK_DOOR)).toBeLessThan(10.5)
+    expect(PARKING_DOOR.x).toBeGreaterThan(BOOK_DOOR[0])
+    expect(PARKING_DOOR.z).toBeGreaterThan(FACADE_Z)
+    expect(PARKING_DOOR.z).toBeLessThan(FOYER_WALL_Z)
+    // 유리 양문은 닫혀 있고 (양옆 유리벽도 막힘), 문 앞 spot 은 걸을 수 있다
+    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z)).toBe(false)
+    expect(isWalkable(plaza, ...PARKING_DOOR.spot)).toBe(true)
+    expect(reach(plaza, plaza.arrivals!.foyer!, PARKING_DOOR.spot)).toBe(true)
+    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z - PARKING_DOOR.w / 2 - 0.6)).toBe(false)
+    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z + PARKING_DOOR.w / 2 + 0.6)).toBe(false)
+  })
+
   it('foyer 유리문은 남쪽 벽, 서점 입구는 북쪽 나무 띠 외벽에 있다 (지붕길 양 끝)', () => {
     expect(Math.abs(FOYER_DOOR[1] - FOYER_WALL_Z)).toBeLessThan(0.6)
     expect(Math.abs(BOOK_DOOR[1] - FACADE_Z)).toBeLessThan(0.6)
@@ -106,7 +119,7 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
 describe('걷기 영역 경계 (광장 바깥·건물 안으로 못 간다)', () => {
   it('지붕길 가운데와 광장 가장자리 띠는 걸을 수 있다', () => {
     expect(isWalkable(plaza, 0, 0)).toBe(true)
-    expect(isWalkable(plaza, -2.5, 3)).toBe(true)
+    expect(isWalkable(plaza, -2.5, -1)).toBe(true)
     expect(isWalkable(plaza, WALK_X1 - 0.2, 0)).toBe(true) // 광장 돌바닥 띠
     expect(WALK_X1).toBeGreaterThan(CANOPY.x1) // 지붕 밖 광장 가장자리까지
   })
@@ -160,7 +173,7 @@ describe('걷기 영역 경계 (광장 바깥·건물 안으로 못 간다)', ()
 describe('서점 입구 앞 물건·지붕 기둥', () => {
   it('냉장고·기둥은 장애물이고, 경계 라바콘 줄은 걷기 영역 바로 바깥에 있다', () => {
     expect(isWalkable(plaza, FREEZER.x, FREEZER.z)).toBe(false)
-    expect(COLUMNS.length).toBeGreaterThanOrEqual(3)
+    expect(COLUMNS.length).toBeGreaterThanOrEqual(2)
     for (const c of COLUMNS) expect(isWalkable(plaza, ...c)).toBe(false)
     expect(EDGE_CONES.length).toBeGreaterThan(4)
     for (const [x, z] of EDGE_CONES) {
@@ -180,24 +193,25 @@ describe('서점 입구 앞 물건·지붕 기둥', () => {
   it('foyer 유리문에서 서점 입구까지, 서점에서 foyer 유리문까지 걸어갈 수 있다', () => {
     expect(reach(plaza, plaza.arrivals!.foyer!, BOOK_DOOR, 0.8)).toBe(true)
     expect(reach(plaza, plaza.arrivals!.duranno!, FOYER_DOOR, 0.8)).toBe(true)
-    // 광장 가장자리 띠도 이어져 있다
-    expect(reach(plaza, plaza.arrivals!.foyer!, [WALK_X1 - 0.3, 0])).toBe(true)
+    // 지상주차장 문이 닫혀 있어 광장 가장자리 띠로는 못 나간다
+    expect(reach(plaza, plaza.arrivals!.foyer!, [WALK_X1 - 0.3, 0])).toBe(false)
   })
 })
 
 describe('카메라', () => {
-  it('건물 안으로 못 들어가고, 지붕 밑에서는 지붕 아래로, 밀린 만큼 위로 든다', () => {
-    const c = { x: -10, y: 2, z: 0 }
+  it('건물 안으로 못 들어가고, 지붕 밑에서는 지붕 아래로, 벽에 막혀 붙으면 내려다보는 각도는 그대로', () => {
+    const c = { x: -10, y: 3.4, z: 0 }
     constrainPlazaCamera(c, -2, 0)
     expect(c.x).toBeGreaterThanOrEqual(BUILDING_X + 0.3)
-    expect(c.y).toBeGreaterThan(2)
+    // 각도 = atan((y - 1.4) / 수평거리) 가 처음(2 / 8)과 같다
+    expect((c.y - 1.4) / Math.abs(c.x + 2)).toBeCloseTo(2 / 8)
     expect(c.y).toBeLessThanOrEqual(CAM_UNDER_CANOPY)
     expect(CAM_UNDER_CANOPY).toBeLessThan(CANOPY.h)
     const back = { x: 0, y: 2, z: 20 }
     constrainPlazaCamera(back, 0, 5)
     expect(back.z).toBeLessThanOrEqual(FOYER_WALL_Z - 0.3)
-    const free = { x: 1, y: 2.2, z: 3 }
-    constrainPlazaCamera(free, 1, -2)
-    expect(free).toEqual({ x: 1, y: 2.2, z: 3 })
+    const free = { x: 1, y: 2.2, z: 0.5 }
+    constrainPlazaCamera(free, 1, -4)
+    expect(free).toEqual({ x: 1, y: 2.2, z: 0.5 })
   })
 })

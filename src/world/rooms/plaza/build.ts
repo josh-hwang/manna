@@ -6,8 +6,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  BARRIER, BOOTH, BOXES, BUILDING_X, CANOPY, COLUMNS, COLUMN_R, DECK_X0, EDGE_CONES, ENTRANCE, FACADE_Z, FOYER_WALL_Z,
-  FOYER_DOOR_Z, FREEZER, GLASS_DOOR_W, HOUSES, PARKING_ROWS, PERIMETER_X, PLAZA_CONES, PLAZA_EXTENT, POSTERS, RACK, SLAT_H, TREES, BOOK_DOOR,
+  BARRIER, BOOTH, BOXES, BUILDING_X, CANOPY, COLUMNS, COLUMN_R, DECK_X0, EDGE_CONES, ENTRANCE, FACADE_Z, FOYER_DOOR, FOYER_WALL_Z,
+  FREEZER, GLASS_DOOR_W, GLASS_WALLS, PARKING_DOOR, HOUSES, PARKING_ROWS, PERIMETER_X, PLAZA_CONES, PLAZA_EXTENT, POSTERS, RACK, SLAT_H, TREES, BOOK_DOOR,
 } from './layout'
 import { BRICK_M, CARPET_M, CURTAIN_M, DECK_M, FAN_M, GRANITE_M, SLAT_M, makePlazaTextures } from './textures'
 
@@ -140,17 +140,13 @@ export function buildPlaza(): PlazaScene {
   // ===== 서쪽: 건물 짙은 유리 커튼월 (화강암 띠 위) =====
   {
     const ry = Math.PI / 2
-    // B1 로비 유리 양문 자리(화강암 벽, 아래 블록)만 빼고 유리
-    const gz0 = FOYER_DOOR_Z - GLASS_DOOR_W / 2 - 0.7, gz1 = FOYER_DOOR_Z + GLASS_DOOR_W / 2 + 0.7
-    for (const [a, b] of [[cz0, gz0], [gz1, cz1]]) {
-      wallZ(a, b, 0.3, CH, BUILDING_X, curtain, ry, { w: CURTAIN_M, h: CURTAIN_M }).name = 'west-curtain'
-      wallZ(a, b, 0, 0.3, BUILDING_X + 0.01, granite, ry, GRANITE_M)
-    }
+    wallZ(cz0, cz1, 0.3, CH, BUILDING_X, curtain, ry, { w: CURTAIN_M, h: CURTAIN_M }).name = 'west-curtain'
+    wallZ(cz0, cz1, 0, 0.3, BUILDING_X + 0.01, granite, ry, GRANITE_M)
     // 지붕 위로 올라가는 건물 면
     wallZ(cz0, cz1, CH + CT, WEST_H, BUILDING_X, curtain, ry, { w: CURTAIN_M, h: CURTAIN_M })
     // 유리 세로 창틀
     const mull: Item[] = []
-    for (let z = cz0 + 1.5; z < cz1; z += 1.5) if (z < gz0 - 0.1 || z > gz1 + 0.1) mull.push({ p: [BUILDING_X + 0.04, CH / 2, z] })
+    for (let z = cz0 + 1.5; z < cz1; z += 1.5) mull.push({ p: [BUILDING_X + 0.04, CH / 2, z] })
     instanced(new THREE.BoxGeometry(0.06, CH, 0.06), dark, mull)
   }
 
@@ -205,28 +201,47 @@ export function buildPlaza(): PlazaScene {
     plane(0.5, 0.7, texMat(T.posters[2], { roughness: 0.7 }), r.x, r.h + 0.1, r.z + r.d / 2)
   }
 
-  // ===== 남쪽: 지붕길 끝 화강암 벽 =====
-  wallX(cx0, cx1, 0, CH, FOYER_WALL_Z, granite, Math.PI, GRANITE_M).name = 'south-granite'
-
-  // ===== 서쪽 건물 벽: B1 로비 유리 양문 (화강암 벽 · 금색 틀 · 빨간 천 손잡이, 서점 입구 바로 옆 — 약도·영상 f9/f10) =====
+  // ===== 남쪽: B1 로비로 내려가는 유리 양문 (화강암 벽) =====
   {
-    const gz = FOYER_DOOR_Z, gw = GLASS_DOOR_W, gh = 3
-    const ry = Math.PI / 2, x = BUILDING_X
-    const gz0 = gz - gw / 2 - 0.7, gz1 = gz + gw / 2 + 0.7
-    wallZ(gz0, gz - gw / 2 - 0.1, 0, CH, x + 0.02, granite, ry, GRANITE_M).name = 'foyer-door-granite'
-    wallZ(gz + gw / 2 + 0.1, gz1, 0, CH, x + 0.02, granite, ry, GRANITE_M)
-    wallZ(gz - gw / 2 - 0.1, gz + gw / 2 + 0.1, gh + 0.05, CH, x + 0.02, granite, ry, GRANITE_M)
-    box(0.1, gh + 0.1, gw + 0.2, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), x + 0.04, (gh + 0.1) / 2, gz)
-    plane(gw, gh, basic({ map: T.glassDoor }), x + 0.1, gh / 2, gz, ry).name = 'foyer-glass-door'
+    const gx = FOYER_DOOR[0], gw = GLASS_DOOR_W, gh = 3
+    const ry = Math.PI
+    wallX(cx0, gx - gw / 2 - 0.1, 0, CH, FOYER_WALL_Z, granite, ry, GRANITE_M).name = 'south-granite'
+    wallX(gx + gw / 2 + 0.1, cx1, 0, CH, FOYER_WALL_Z, granite, ry, GRANITE_M)
+    wallX(gx - gw / 2 - 0.1, gx + gw / 2 + 0.1, gh + 0.05, CH, FOYER_WALL_Z, granite, ry, GRANITE_M)
+    box(gw + 0.2, gh + 0.1, 0.1, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), gx, (gh + 0.1) / 2, FOYER_WALL_Z - 0.02)
+    plane(gw, gh, basic({ map: T.glassDoor }), gx, gh / 2, FOYER_WALL_Z - 0.08, ry).name = 'foyer-glass-door'
+    // 빨간 천을 감은 세로 손잡이 (f9)
     const red = M(P.rope, { roughness: 0.85 })
-    for (const sz of [-1, 1]) {
-      box(0.07, 0.95, 0.07, red, x + 0.22, 1.15, gz + sz * 0.13)
-      for (const y of [0.72, 1.58]) box(0.12, 0.05, 0.05, steelDark, x + 0.16, y, gz + sz * 0.13)
+    for (const sx of [-1, 1]) {
+      box(0.07, 0.95, 0.07, red, gx + sx * 0.13, 1.15, FOYER_WALL_Z - 0.2)
+      for (const y of [0.72, 1.58]) box(0.05, 0.05, 0.12, steelDark, gx + sx * 0.13, y, FOYER_WALL_Z - 0.14)
     }
-    plane(2.6, 0.36, basic({ map: T.sign('B1 화평홀 · 기쁨홀 로비', { bg: P.dark, fg: P.light, w: 640, h: 96 }) }),
-      x + 0.04, gh + 0.4, gz, ry).name = 'foyer-sign'
+    plane(2.6, 0.36, basic({ map: T.sign('↓ B1 화평홀 · 기쁨홀 로비', { bg: P.dark, fg: P.light, w: 640, h: 96 }) }),
+      gx, gh + 0.4, FOYER_WALL_Z - 0.04, ry).name = 'foyer-sign'
     // 문 앞 짙은 매트
-    floorPlane(1.6, 3.2, M(P.carpetDark, { roughness: 0.95 }), x + 1, 0.016, gz)
+    floorPlane(3.2, 1.6, M(P.carpetDark, { roughness: 0.95 }), gx, 0.016, FOYER_WALL_Z - 1)
+  }
+
+  // ===== 오른편(동) 지상주차장 출입문: 지붕 기둥 사이 금색 틀 유리 양문 + 유리벽 (약도 노란 길·영상 f10) =====
+  {
+    const { x, z, w, h } = PARKING_DOOR
+    const glass = M(P.curtainGlass, { roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })
+    const gold = M(P.goldLight, { metalness: 0.6, roughness: 0.3 })
+    for (const [z0, z1] of GLASS_WALLS) {
+      const g = wallZ(z0, z1, 0, h + 0.2, x, glass, -Math.PI / 2)
+      g.name = 'parking-glass-wall'
+      box(0.08, 0.06, z1 - z0, gold, x, h + 0.2, (z0 + z1) / 2)
+      box(0.08, 0.06, z1 - z0, dark, x, 0.03, (z0 + z1) / 2)
+    }
+    // 금색 문틀 (열린 양문)
+    for (const sz of [-1, 1]) box(0.1, h + 0.1, 0.1, gold, x, (h + 0.1) / 2, z + sz * (w / 2 + 0.05)).name = 'parking-door-frame'
+    box(0.1, 0.1, w + 0.2, gold, x, h + 0.05, z)
+    // 바깥으로 열어 둔 유리문 두 짝
+    for (const sz of [-1, 1]) {
+      const leaf = mesh(new THREE.PlaneGeometry(w / 2, h), glass, x + 0.55, h / 2, z + sz * (w / 2 - 0.15), sz * 0.5 + Math.PI / 2)
+      leaf.name = 'parking-door-leaf'
+    }
+    plane(1.6, 0.32, basic({ map: T.sign('지상주차장 →', { bg: P.dark, fg: P.light, w: 512, h: 104 }) }), x - 0.06, h + 0.45, z, -Math.PI / 2).name = 'parking-sign'
   }
 
   // ===== 지붕 너머 건물 덩어리 (광장에서 보이는 면만) =====

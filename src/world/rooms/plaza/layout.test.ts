@@ -3,8 +3,8 @@ import { CHURCH, isWalkable, type Room } from '../../../config/church'
 import { usePlayer } from '../../../state/player'
 import { placeLabel } from '../../place'
 import {
-  BOOK_DOOR, BUILDING_X, CAM_UNDER_CANOPY, CANOPY, COLUMNS, EDGE_CONES, FACADE_Z, FOYER_DOOR, FOYER_WALL_Z, FREEZER, PLAZA_EXTENT,
-  PLAZA_FLOOR, PLAZA_LIGHTS, PLAZA_OBSTACLES, WALK_X1, constrainPlazaCamera,
+  BOOK_DOOR, BUILDING_X, CAM_UNDER_CANOPY, CANOPY, COLUMNS, EDGE_CONES, FACADE_Z, FOYER_DOOR, FOYER_WALL_Z, FREEZER, PARKING_DOOR,
+  PLAZA_EXTENT, PLAZA_FLOOR, PLAZA_LIGHTS, PLAZA_OBSTACLES, WALK_X1, constrainPlazaCamera,
 } from './layout'
 
 const plaza = CHURCH.rooms.plaza
@@ -69,14 +69,25 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
     }
   })
 
-  it('약도·영상: foyer 유리문은 서쪽 건물 벽, 서점 입구는 그 바로 옆 북쪽 나무 띠 외벽 (나오자마자 서점이 보인다)', () => {
-    expect(Math.abs(FOYER_DOOR[0] - BUILDING_X)).toBeLessThan(0.6)
+  it('약도 노란 길: 유리문을 나와 앞으로 몇 걸음 → 서점 입구, 오른편(동쪽)에 지상주차장 출입문', () => {
+    expect(dist(FOYER_DOOR, BOOK_DOOR)).toBeLessThan(10.5)
+    expect(PARKING_DOOR.x).toBeGreaterThan(BOOK_DOOR[0])
+    expect(PARKING_DOOR.z).toBeGreaterThan(FACADE_Z)
+    expect(PARKING_DOOR.z).toBeLessThan(FOYER_WALL_Z)
+    // 출입문 틈으로만 광장 쪽으로 나간다 (양옆 유리벽은 막힘)
+    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z)).toBe(true)
+    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z - PARKING_DOOR.w / 2 - 0.6)).toBe(false)
+    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z + PARKING_DOOR.w / 2 + 0.6)).toBe(false)
+  })
+
+  it('foyer 유리문은 남쪽 벽, 서점 입구는 북쪽 나무 띠 외벽에 있다 (지붕길 양 끝)', () => {
+    expect(Math.abs(FOYER_DOOR[1] - FOYER_WALL_Z)).toBeLessThan(0.6)
     expect(Math.abs(BOOK_DOOR[1] - FACADE_Z)).toBeLessThan(0.6)
     expect(FOYER_WALL_Z).toBeGreaterThan(FACADE_Z)
-    expect(dist(FOYER_DOOR, BOOK_DOOR)).toBeLessThan(7)
-    expect(dist(plaza.arrivals!.foyer!, BOOK_DOOR)).toBeLessThan(6)
-    expect(BOOK_DOOR[0]).toBeGreaterThan(CANOPY.x0)
-    expect(BOOK_DOOR[0]).toBeLessThan(CANOPY.x1)
+    for (const p of [FOYER_DOOR, BOOK_DOOR]) {
+      expect(p[0]).toBeGreaterThan(CANOPY.x0)
+      expect(p[0]).toBeLessThan(CANOPY.x1)
+    }
   })
 
   it('foyer 에서 나오면 서점 쪽(북쪽)을, 서점에서 나오면 foyer 쪽(남쪽)을 본다', () => {
@@ -106,7 +117,7 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
 describe('걷기 영역 경계 (광장 바깥·건물 안으로 못 간다)', () => {
   it('지붕길 가운데와 광장 가장자리 띠는 걸을 수 있다', () => {
     expect(isWalkable(plaza, 0, 0)).toBe(true)
-    expect(isWalkable(plaza, -2.5, 3)).toBe(true)
+    expect(isWalkable(plaza, -2.5, -1)).toBe(true)
     expect(isWalkable(plaza, WALK_X1 - 0.2, 0)).toBe(true) // 광장 돌바닥 띠
     expect(WALK_X1).toBeGreaterThan(CANOPY.x1) // 지붕 밖 광장 가장자리까지
   })
@@ -160,7 +171,7 @@ describe('걷기 영역 경계 (광장 바깥·건물 안으로 못 간다)', ()
 describe('서점 입구 앞 물건·지붕 기둥', () => {
   it('냉장고·기둥은 장애물이고, 경계 라바콘 줄은 걷기 영역 바로 바깥에 있다', () => {
     expect(isWalkable(plaza, FREEZER.x, FREEZER.z)).toBe(false)
-    expect(COLUMNS.length).toBeGreaterThanOrEqual(3)
+    expect(COLUMNS.length).toBeGreaterThanOrEqual(2)
     for (const c of COLUMNS) expect(isWalkable(plaza, ...c)).toBe(false)
     expect(EDGE_CONES.length).toBeGreaterThan(4)
     for (const [x, z] of EDGE_CONES) {
@@ -196,8 +207,8 @@ describe('카메라', () => {
     const back = { x: 0, y: 2, z: 20 }
     constrainPlazaCamera(back, 0, 5)
     expect(back.z).toBeLessThanOrEqual(FOYER_WALL_Z - 0.3)
-    const free = { x: 1, y: 2.2, z: 3 }
-    constrainPlazaCamera(free, 1, -2)
-    expect(free).toEqual({ x: 1, y: 2.2, z: 3 })
+    const free = { x: 1, y: 2.2, z: 0.5 }
+    constrainPlazaCamera(free, 1, -4)
+    expect(free).toEqual({ x: 1, y: 2.2, z: 0.5 })
   })
 })

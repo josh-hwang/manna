@@ -7,7 +7,7 @@ import { placeLabel } from '../../place'
 import { FOYER_DOOR as CAFE_FOYER_DOOR, HALL_DOORS as CAFE_HALL_DOORS, PASSAGE_LABEL } from '../cafe/layout'
 import {
   CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
-  PLAZA_ARRIVAL, STAIR_DOOR, STEEL_STAIR, chairSeats, constrainFoyerCamera,
+  PLAZA_ARRIVAL, STAIRS, STAIR_DOOR, STEEL_STAIR, chairSeats, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
 
@@ -67,11 +67,11 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     }
   })
 
-  it('계단을 내려오면 홀(북쪽)을, 바깥에서 들어와도 홀(북쪽)을 본다', () => {
+  it('계단을 내려오면 복도 동쪽(화평홀·기쁨홀·유리 양문 쪽)을, 바깥에서 들어오면 홀(북쪽)을 본다', () => {
     usePlayer.getState().changeRoom('cafe')
     usePlayer.getState().changeRoom('foyer')
     expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.cafe)
-    expect(usePlayer.getState().facing).toBeCloseTo(Math.PI)
+    expect(usePlayer.getState().facing).toBeCloseTo(Math.PI / 2)
     usePlayer.setState({ room: 'plaza' })
     usePlayer.getState().changeRoom('foyer')
     expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.plaza)
@@ -88,11 +88,18 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     }
   })
 
-  it('약도: 계단 문은 남쪽 벽 서쪽(커피숍 계단), 바깥 유리 양문은 남쪽 벽 동쪽 끝(남동 로비)', () => {
-    expect(STAIR_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
+  it('약도 노란 길: 커피숍 계단은 서쪽 벽, 바깥 유리 양문은 남쪽 벽 동쪽 끝(오른쪽으로 꺾어 남동 로비)', () => {
+    expect(STAIR_DOOR[0]).toBeLessThan(-HALF_W + 1.5)
+    expect(Math.abs(STAIR_DOOR[1] - STAIRS.z)).toBeLessThan(0.01)
     expect(GLASS_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
-    expect(STAIR_DOOR[0]).toBeLessThan(0)
     expect(GLASS_DOOR[0]).toBeGreaterThan(HALF_W / 2)
+  })
+
+  it('약도 노란 길 순서: 계단 → (왼쪽) 화평홀 옆문 → (왼쪽) 기쁨홀 → 오른쪽 유리 양문', () => {
+    const [hw, joy] = HALLS
+    expect(STAIR_DOOR[0]).toBeLessThan(hw.at)
+    expect(hw.at).toBeLessThan(joy.at)
+    expect(joy.at).toBeLessThan(GLASS_DOOR[0])
   })
 
   it('영상: Information 데스크는 유리 양문 바로 옆 (4m 안), 앞면이 홀(북쪽)을 본다', () => {
@@ -121,19 +128,20 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
 })
 
 describe('화평홀·기쁨홀 문 (다가가면 준비 중)', () => {
-  it('약도: 화평홀(서쪽)과 기쁨홀(동쪽)이 복도를 사이에 두고 마주 보고, 자모실은 기쁨홀 남쪽(유리 양문 옆)', () => {
+  it('약도: 화평홀·기쁨홀은 복도 북쪽 벽에 서→동 차례로, 자모실은 동쪽 벽 남쪽 끝(유리 양문 옆)', () => {
     expect(HALLS.map((h) => h.name)).toEqual(['화평홀', '기쁨홀', '자모실'])
     const [hw, joy, jamo] = HALLS
-    expect(hw.wallX).toBe(-HALF_W)
-    expect(joy.wallX).toBe(HALF_W)
-    expect(jamo.wallX).toBe(HALF_W)
-    expect(jamo.z0).toBeGreaterThanOrEqual(joy.z1)
+    expect(hw.wall).toBe('n')
+    expect(joy.wall).toBe('n')
+    expect(jamo.wall).toBe('e')
+    expect(hw.a1).toBeLessThanOrEqual(joy.a0)
     expect(dist(jamo.spot, GLASS_DOOR)).toBeLessThan(6)
     for (const h of HALLS) {
       expect(isWalkable(foyer, h.spot[0], h.spot[1]), h.name).toBe(true)
-      expect(Math.abs(h.spot[0] - h.wallX)).toBeLessThanOrEqual(1.6)
-      expect(h.z).toBeGreaterThan(h.z0)
-      expect(h.z).toBeLessThan(h.z1)
+      const gap = h.wall === 'n' ? h.spot[1] + HALF_D : HALF_W - h.spot[0]
+      expect(gap).toBeLessThanOrEqual(1.6)
+      expect(h.at).toBeGreaterThan(h.a0)
+      expect(h.at).toBeLessThan(h.a1)
     }
   })
 
@@ -164,11 +172,14 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
   })
 
   it('문·홀 문 앞 접근로(문 앞 1.6m 띠)는 막히지 않는다', () => {
-    // 계단 문·유리 양문: 북쪽으로, 홀 문: 벽에서 안쪽으로 1.6m
+    // 계단 문: 동쪽으로, 유리 양문: 북쪽으로, 홀 문: 벽에서 안쪽으로 1.6m
     const lanes: { from: [number, number]; dir: [number, number] }[] = [
-      { from: [STAIR_DOOR[0], Math.min(STAIR_DOOR[1], HALF_D - 1)], dir: [0, -1] },
+      { from: [Math.max(STAIR_DOOR[0], -HALF_W + 1), STAIR_DOOR[1]], dir: [1, 0] },
       { from: [GLASS_DOOR[0], Math.min(GLASS_DOOR[1], HALF_D - 1)], dir: [0, -1] },
-      ...HALLS.map((h) => ({ from: [h.wallX - Math.sign(h.wallX), h.z] as [number, number], dir: [-Math.sign(h.wallX), 0] as [number, number] })),
+      ...HALLS.map((h) =>
+        h.wall === 'n'
+          ? { from: [h.at, -HALF_D + 1] as [number, number], dir: [0, 1] as [number, number] }
+          : { from: [HALF_W - 1, h.at] as [number, number], dir: [-1, 0] as [number, number] }),
     ]
     for (const { from, dir } of lanes)
       for (let t = 0; t <= 1.6; t += 0.1)

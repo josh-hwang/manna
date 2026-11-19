@@ -1,7 +1,8 @@
 /**
  * B1 화평홀·기쁨홀 로비 배치 데이터 — 실제 교회 영상 + 교회 약도(docs/reference/phase2/floor-b1.jpg).
- * 약도대로 화평홀(서)과 기쁨홀(동)이 홀을 사이에 두고 마주 보고, 바깥 유리 양문·Information 은 남동 로비, 그 옆 동쪽에 자모실.
- * 좌표계: x 서(-)=화평홀 벽 ↔ 동(+)=기쁨홀·자모실 벽, z 북(-)=철제 계단 ↔ 남(+)=커피숍 계단(서)·바깥 유리 양문(동), 바닥 y=0.
+ * 사용자가 약도에 그린 노란 길(IMG_6867) 그대로: 서쪽 벽 커피숍 계단을 내려와 동쪽으로 걸으며 왼쪽(북쪽 벽)에 화평홀 옆문,
+ * 이어 기쁨홀을 지나고, 오른쪽(남쪽 벽 동쪽 끝)으로 꺾으면 Information 데스크와 바깥 유리 양문(남동 로비), 그 옆 동쪽에 자모실.
+ * 좌표계: x 서(-)=커피숍 계단 ↔ 동(+)=자모실, z 북(-)=화평홀·기쁨홀 ↔ 남(+)=철제 계단(1F)·바깥 유리 양문, 바닥 y=0.
  * 바닥 32×26 (x -16..16, z -13..13). 순수 데이터라 three 없이 테스트한다.
  */
 import type { Box } from '../../../config/church'
@@ -19,35 +20,38 @@ export const COVES: { x: number; z: number; r: number; h: number }[] = [
 ]
 
 /**
- * 커피숍에서 내려오는 넓은 계단 (짙은 원목 디딤판·스테인리스 난간·베이지 석재 벽): 남쪽 벽을 뚫고 바깥(남)으로 올라간다.
- * x 중심, 폭 w, 한 칸 깊이 run, 높이 rise. 계단 발치 = 커피숍으로 가는 문.
+ * 커피숍에서 내려오는 넓은 계단 (짙은 원목 디딤판·스테인리스 난간·베이지 석재 벽): 서쪽 벽을 뚫고 바깥(서)으로 올라간다.
+ * z 중심, 폭 w, 한 칸 깊이 run, 높이 rise. 계단 발치 = 커피숍으로 가는 문.
  */
-export const STAIRS = { x: -4, w: 3.8, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
-export const STAIR_DOOR: [number, number] = [-4, 11.8]
+export const STAIRS = { z: 6.5, w: 3.8, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
+export const STAIR_DOOR: [number, number] = [-HALF_W + 1.2, STAIRS.z]
+/** 계단을 막 내려와 서는 자리 (복도 동쪽을 본다) */
+export const CAFE_ARRIVAL: [number, number] = [-HALF_W + 4.4, STAIRS.z]
 /** 바깥(지상주차장 · 두란노 서점 앞 지붕길)으로 나가는 유리 양문 — 약도의 남동 로비, 남쪽 벽 동쪽 끝 (빨간 천 감은 손잡이) */
 export const GLASS_DOOR: [number, number] = [10.5, 11.8]
 export const GLASS_DOOR_W = 2.8
 /** 바깥에서 들어오면 서는 자리 (유리 양문 안쪽, 홀을 본다) */
 export const PLAZA_ARRIVAL: [number, number] = [10.5, 9.0]
-/** 나무 문 (장식) */
-export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
-  { x: -6.6, z: -HALF_D, ry: 0 }, // 철제 계단 옆 (북벽)
-]
+/** 나무 문 (장식): 철제 계단 옆 (남벽) */
+export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [{ x: -6.6, z: HALF_D, ry: Math.PI }]
 
-/** 서·동 벽의 홀 문: 다가가면 '준비 중'. wallX 벽, z 문 가운데, spot 은 문 앞 걸을 수 있는 자리, z0..z1 그 홀 벽 구간 */
+/**
+ * 홀 문: 다가가면 '준비 중'. wall 은 북(n)·동(e) 벽, at 은 벽을 따라 문 가운데 (북벽이면 x, 동벽이면 z),
+ * spot 은 문 앞 걸을 수 있는 자리, a0..a1 그 홀 벽 구간 (벽을 따라).
+ */
 export type FoyerHallName = '화평홀' | '기쁨홀' | '자모실'
-export interface FoyerHall { name: FoyerHallName; wallX: number; z: number; spot: [number, number]; z0: number; z1: number }
+export interface FoyerHall { name: FoyerHallName; wall: 'n' | 'e'; at: number; spot: [number, number]; a0: number; a1: number }
 export const HALLS: FoyerHall[] = [
-  // 화평홀: 서쪽 벽 전체가 가로 나무 띠 (커피숍 쪽 둥근 홀 뒷벽)
-  { name: '화평홀', wallX: -HALF_W, z: 5, spot: [-14.6, 5], z0: -HALF_D, z1: HALF_D },
-  // 기쁨홀 / Joy Hall: 동쪽 벽 북쪽 구역, 크림 벽 + 위 높은 창 띠
-  { name: '기쁨홀', wallX: HALF_W, z: -5, spot: [14.6, -5], z0: -HALF_D, z1: 6.4 },
+  // 화평홀: 북쪽 벽 서쪽 구역, 가로 나무 띠 — 계단을 내려오자마자 왼쪽의 옆문
+  { name: '화평홀', wall: 'n', at: -6, spot: [-6, -11.6], a0: -HALF_W, a1: 1 },
+  // 기쁨홀 / Joy Hall: 북쪽 벽 동쪽 구역, 크림 벽 + 위 높은 창 띠
+  { name: '기쁨홀', wall: 'n', at: 6.5, spot: [6.5, -11.6], a0: 1, a1: HALF_W },
   // 자모실: 동쪽 벽 남쪽 끝 (남동 로비, 유리 양문 옆)
-  { name: '자모실', wallX: HALF_W, z: 9.6, spot: [14.6, 9.6], z0: 6.4, z1: HALF_D },
+  { name: '자모실', wall: 'e', at: 9.6, spot: [14.6, 9.6], a0: 6.4, a1: HALF_D },
 ]
 export const HALL_DOOR = { w: 2.3, h: 2.6 }
-/** 기쁨홀 벽 위 높은 창 띠 (y) */
-export const CLERESTORY = { y0: 2.95, y1: 3.5, z0: -11.6, z1: 0.4 }
+/** 기쁨홀 벽(북) 위 높은 창 띠 (y, x 구간) */
+export const CLERESTORY = { y0: 2.95, y1: 3.5, x0: 2.6, x1: 14.4 }
 
 /** 서쪽(화평홀) 벽 앞 물건: 자판기, 포스터 게시판, 접이식 테이블 */
 export const VENDING = { z: -8.4, w: 1.0, d: 0.8, h: 1.85 }
@@ -88,8 +92,8 @@ export const DESK = { x0: 5.4, x1: 8.6, z0: 9.6, z1: 10.5, h: 1.05 }
 /** 데스크 뒤 일하는 자리 (남벽까지) */
 const DESK_BACK = { x0: 5.4, x1: 8.6, z0: 10.5, z1: HALF_D }
 
-/** 검은 철제 계단 (위로, 막힘): 북쪽 벽을 따라 서쪽으로 올라간다. 나무 판 난간 */
-export const STEEL_STAIR = { x0: -14.6, x1: -8.6, z0: -HALF_D, z1: -11.6, steps: 14, rise: 0.22 }
+/** 검은 철제 계단 (위로 1F, 막힘): 약도의 남쪽 계단 — 남쪽 벽을 따라 서쪽으로 올라간다. 홀 쪽(z0) 나무 판 난간 */
+export const STEEL_STAIR = { x0: -14.6, x1: -8.6, z0: 11.6, z1: HALF_D, steps: 14, rise: 0.22 }
 
 /** 계단 발치 오른쪽 하얀 테이블(초록 덮개) + 안내 게시판 (영상 f1) */
 export const GREEN_TABLE = { x: 0.6, z: 11.9, w: 1.6, d: 0.7, h: 0.76 }
@@ -117,7 +121,7 @@ export const FOYER_LIGHTS: [number, number, number, number, number][] = [
   [-11.5, 3.3, 6, 0.36, 12],
   [-11.5, 3.3, -5, 0.36, 12],
   [10.5, 3.4, 8, 0.38, 12],
-  [-4, 3.3, 8.5, 0.36, 11],
+  [-5, 3.3, -9, 0.36, 11],
   [9.5, 3.3, 5.5, 0.32, 12],
 ]
 

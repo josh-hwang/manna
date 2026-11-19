@@ -1,35 +1,31 @@
 /**
  * 1F 두란노 서점 앞 (바깥, 지붕 덮인 길) 배치 데이터 — 실제 교회 영상 f9–f12
- * + 교회 약도(floor-b1.jpg: 남동 로비 유리문 '지상주차장' 바로 옆이 '서점').
- * B1 로비 유리 양문(건물 벽)을 나서면 지붕 아래 회색 카펫 길, 몇 걸음 앞에 세로 나무 띠 외벽의 두란노 서점 입구, 반대편은 부채꼴 돌바닥 주차 광장.
- * 좌표계: x 서(-)=건물 유리 커튼월(B1 로비 유리 양문) ↔ 동(+)=주차 광장·주택가, z 북(-)=서점 입구 ↔ 남(+)=지붕길 끝 화강암 벽, 바닥 y=0.
- * 걸을 수 있는 곳은 지붕길 + 광장 가장자리 띠 (x -3..7, z -7..7). 광장·주택가는 보이기만 한다. 순수 데이터라 three 없이 테스트한다.
+ * + 사용자가 약도에 그린 노란 길(IMG_6867): B1 로비 유리 양문을 나서 몇 걸음 앞이 세로 나무 띠 외벽의 두란노 서점 입구,
+ * 오른편(동쪽)에 금색 틀 지상주차장 출입문(지붕 기둥 사이 유리벽), 그 너머 부채꼴 돌바닥 주차 광장.
+ * 좌표계: x 서(-)=건물 유리 커튼월 ↔ 동(+)=주차 광장·주택가, z 북(-)=서점 입구 ↔ 남(+)=B1 로비로 내려가는 유리문, 바닥 y=0.
+ * 걸을 수 있는 곳은 지붕길 + (출입문 너머) 광장 가장자리 띠 (x -3..7, z -7..1). 광장·주택가는 보이기만 한다. 순수 데이터라 three 없이 테스트한다.
  */
 import type { Box } from '../../../config/church'
 
 /** 서쪽 건물 유리 커튼월 면 */
 export const BUILDING_X = -4
-/** 서점 세로 나무 띠 외벽 (북) / 지붕길 끝 화강암 벽 (남) */
+/** 서점 세로 나무 띠 외벽 (북) / B1 로비 유리문 벽 (남) */
 export const FACADE_Z = -8
-export const FOYER_WALL_Z = 8
+export const FOYER_WALL_Z = 2
 /** 지붕(캐노피): 건물에서 광장 쪽으로 x1 까지, 밑면 높이 h, 두께 t */
 export const CANOPY = { x0: BUILDING_X, x1: 5.2, z0: FACADE_Z, z1: FOYER_WALL_Z, h: 5, t: 0.55 }
 /** 지붕 끝 쪽 짙은 나무 데크 띠 (그 바깥 끝에 노란 선) */
 export const DECK_X0 = 3.6
 
-/** 걷기 바닥: isWalkable 이 1m 안쪽만 허용 → x -3..7, z -7..7 */
-export const PLAZA_FLOOR = { x: 2, z: 0, w: 12, d: 16 }
+/** 걷기 바닥: isWalkable 이 1m 안쪽만 허용 → x -3..7, z -7..1 */
+export const PLAZA_FLOOR = { x: 2, z: -3, w: 12, d: 10 }
 /** 걸을 수 있는 동쪽 끝 (광장 돌바닥 띠 1.8m) */
 export const WALK_X1 = PLAZA_FLOOR.x + PLAZA_FLOOR.w / 2 - 1
 
-/**
- * 문: 서쪽 건물 벽 유리 양문 → B1 로비 (서점 입구 바로 옆), 북쪽 서점 입구 → 두란노 서점 1F.
- * 로비에서 나오면 문 앞 지붕길에 서서 몇 걸음 앞 서점 입구를 본다 (영상 f10).
- */
-export const FOYER_DOOR_Z = -3.2
-export const FOYER_DOOR: [number, number] = [BUILDING_X + 0.4, FOYER_DOOR_Z]
+/** 문: 남쪽 유리 양문 → B1 로비, 북쪽 서점 입구 → 두란노 서점 1F. 도착은 문에서 3.4m — 길이 짧아 등 뒤 벽에 카메라가 눌려 내려다보지 않게 */
+export const FOYER_DOOR: [number, number] = [0, FOYER_WALL_Z - 0.4]
 export const BOOK_DOOR: [number, number] = [0.5, FACADE_Z + 0.4]
-export const FOYER_ARRIVAL: [number, number] = [-1.2, -2.2]
+export const FOYER_ARRIVAL: [number, number] = [0, -1.4]
 export const BOOK_ARRIVAL: [number, number] = [0.5, -4.2]
 /** 서점 입구 (나무 띠 외벽에 뚫린 자리) 폭·높이, 입구 안쪽 깊이 */
 export const ENTRANCE = { w: 2.2, h: 2.7, depth: 2.6 }
@@ -41,8 +37,16 @@ export const GLASS_DOOR_W = 2.8
 export const COLUMN_R = 0.38
 export const COLUMNS: [number, number][] = [
   [4.8, -5.4],
-  [4.8, 0],
-  [4.8, 5.4],
+  [4.8, -0.4],
+]
+/** 지상주차장 출입문: 지붕 기둥 사이 금색 틀 유리 양문 (열린 틈 폭 w). 나머지 기둥 사이는 유리벽 */
+export const PARKING_DOOR = { x: 4.8, z: -2.9, w: 2.2, h: 2.8 }
+/** 유리벽 구간 (z0..z1) — 서점 외벽부터 지붕길 끝까지, 기둥과 출입문 자리만 빼고 */
+export const GLASS_WALLS: [number, number][] = [
+  [FACADE_Z, -5.4 - 0.38],
+  [-5.4 + 0.38, PARKING_DOOR.z - PARKING_DOOR.w / 2],
+  [PARKING_DOOR.z + PARKING_DOOR.w / 2, -0.4 - 0.38],
+  [-0.4 + 0.38, FOYER_WALL_Z],
 ]
 
 /** 서점 입구 왼쪽: 흰 아이스크림 냉장고, 그 옆 택배 상자 더미 / 오른쪽: 책·소품 진열대 */
@@ -64,7 +68,7 @@ export const POSTERS: [number, number, number, number][] = [
 /** 광장(돌바닥)이 그려지는 넓이 — 걷기 영역보다 훨씬 넓다 */
 export const PLAZA_EXTENT = { x0: CANOPY.x1, x1: 46, z0: -42, z1: 42 }
 /** 걷기 영역 끝 라바콘 줄 (광장 가장자리) */
-export const EDGE_CONES: [number, number][] = [-6.5, -4.3, -2.1, 0.1, 2.3, 4.5, 6.7].map((z) => [WALK_X1 + 0.8, z])
+export const EDGE_CONES: [number, number][] = [-6.6, -5, -3.4, -1.8, -0.2, 1.4].map((z) => [WALK_X1 + 0.8, z])
 /** 광장에 흩어진 라바콘 */
 export const PLAZA_CONES: [number, number][] = [
   [11.5, -3], [13, 5.5], [16.5, -9], [21, 2], [24, -12.5], [26, -11], [28, -12.5], [31.5, -6.5], [33, -6.5], [34.5, -6.5],
@@ -108,7 +112,7 @@ export const TREES: { x: number; z: number; h: number; r: number; leaf: 'red' | 
 /** 점광원 (x, y, z, 세기, 거리) — 6개 이하. 지붕 밑 매입등 2 + 서점 입구 안 1 */
 export const PLAZA_LIGHTS: [number, number, number, number, number][] = [
   [0.5, 4.6, -4.5, 0.45, 11],
-  [0.5, 4.6, 3.5, 0.4, 11],
+  [0.5, 4.6, -0.5, 0.4, 11],
   [0.5, 2.4, FACADE_Z - 1.6, 0.6, 5],
 ]
 /** 해 (방향광): 광장 남동쪽 하늘에서 */
@@ -119,6 +123,7 @@ const centered = (x: number, z: number, w: number, d: number) => box(x - w / 2, 
 
 export const PLAZA_OBSTACLES: Box[] = [
   ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),
+  ...GLASS_WALLS.map(([z0, z1]) => box(PARKING_DOOR.x - 0.06, PARKING_DOOR.x + 0.06, z0, z1)),
   centered(FREEZER.x, FREEZER.z, FREEZER.w, FREEZER.d),
   box(-3.6, -2.95, -7.85, -6.7), // 택배 상자 더미
   centered(RACK.x, RACK.z, RACK.w, RACK.d),

@@ -1,6 +1,6 @@
 import { CAFE_OBSTACLES, FOYER_ARRIVAL, FOYER_DOOR, cafeFloorY } from '../world/rooms/cafe/layout'
 import {
-  FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, PLAZA_ARRIVAL as FOYER_PLAZA_ARRIVAL, STAIR_DOOR as FOYER_STAIR_DOOR,
+  CAFE_ARRIVAL as FOYER_CAFE_ARRIVAL, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, PLAZA_ARRIVAL as FOYER_PLAZA_ARRIVAL, STAIR_DOOR as FOYER_STAIR_DOOR,
 } from '../world/rooms/foyer/layout'
 import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
 import {
@@ -103,14 +103,16 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floorLabel: 'B1',
       // 커피숍에서 계단을 내려와 화평홀·기쁨홀 앞을 지나 바깥 유리 양문까지 (배치는 rooms/foyer/layout.ts)
       floor: FOYER_FLOOR,
-      spawn: [-4, 9.3],
+      spawn: FOYER_CAFE_ARRIVAL,
       doors: [
-        { to: 'cafe', at: FOYER_STAIR_DOOR }, // 남쪽 계단 위 → 원형커피숍
+        { to: 'cafe', at: FOYER_STAIR_DOOR }, // 서쪽 계단 위 → 원형커피숍
         { to: 'plaza', at: GLASS_DOOR }, // 남동 로비 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길 (약도)
       ],
-      arrivals: { cafe: [-4, 9.3], plaza: FOYER_PLAZA_ARRIVAL },
-      // 계단을 막 내려와도, 바깥에서 남동 유리 양문으로 들어와도 홀(북쪽)을 본다
-      arriveFacing: Math.PI,
+      arrivals: { cafe: FOYER_CAFE_ARRIVAL, plaza: FOYER_PLAZA_ARRIVAL },
+      // 계단을 막 내려오면 복도 동쪽(화평홀·기쁨홀·유리 양문 쪽)을 본다 — 약도 노란 길
+      arriveFacing: Math.PI / 2,
+      // 바깥에서 남동 유리 양문으로 들어오면 홀(북쪽)을 본다
+      arriveFacings: { plaza: Math.PI },
       obstacles: FOYER_OBSTACLES,
     },
     plaza: {

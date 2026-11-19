@@ -1,6 +1,13 @@
 import { CAFE_OBSTACLES, FOYER_ARRIVAL, FOYER_DOOR, cafeFloorY } from '../world/rooms/cafe/layout'
 import { FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, STAIR_DOOR as FOYER_STAIR_DOOR } from '../world/rooms/foyer/layout'
-import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
+import {
+  B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, FOOT_S, HALL_DOORS, LOBBY_OBSTACLES,
+  SANCTUARY_ARRIVAL, SE_DOOR, SE_LANDING, SPAWN as LOBBY_SPAWN, UP_N, UP_S, faceCenter, lobbyWalkable,
+} from '../world/rooms/lobby/layout'
+import {
+  DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_DOORS_2F,
+  SPAWN as LOBBY2F_SPAWN, on2F,
+} from '../world/rooms/lobby2f/layout'
 import {
   BOOK_ARRIVAL, BOOK_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
 } from '../world/rooms/plaza/layout'
@@ -10,7 +17,7 @@ import {
   STAIR_UP_DOOR, duranno1FFloorY,
 } from '../world/rooms/duranno/layout'
 
-export type RoomId = 'lobby' | 'sanctuary' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
+export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -37,6 +44,8 @@ export interface Room {
   /** 특정 방에서 넘어왔을 때만 다르게 보는 방향 (없으면 arriveFacing) */
   arriveFacings?: Partial<Record<RoomId, number>>
   obstacles?: Box[]
+  /** 바닥 모양 안에서 더 좁게 걸을 수 있는 곳 (곡선 계단·계단실·2F 링처럼 상자로 못 나타내는 곳) */
+  walkable?: (x: number, z: number) => boolean
   /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳 */
   floorY?: (x: number, z: number) => number
 }
@@ -48,19 +57,55 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'lobby',
       name: '로비',
       floorLabel: '1F',
-      // 1층 로비 (docs/reference/phase2/lobby-layout.html) — 배치는 rooms/lobby/layout.ts
-      floor: { x: 0, z: 0, w: 36, d: 28 },
-      spawn: [-8, 9], // 회전문 안쪽 (유리벽에서 5m: 3인칭 카메라가 벽 안에서 물러설 자리)
+      // 교회 약도 1층의 둥근 홀 (docs/reference/phase2/floor-1f.jpg) — 배치는 rooms/lobby/layout.ts
+      floor: LOBBY_FLOOR,
+      shape: 'circle',
+      walkable: lobbyWalkable,
+      spawn: LOBBY_SPAWN, // 남쪽 회전문 안쪽
       doors: [
-        // 북벽 사랑홀 나무 양문 3개 (어느 문이든 사랑홀 뒤쪽 출입구로)
-        { to: 'sanctuary', at: [-10, -13.2] },
-        { to: 'sanctuary', at: [0, -13.2] },
-        { to: 'sanctuary', at: [10, -13.2] },
-        // 동쪽 곡선 계단 → B1 원형커피숍
-        { to: 'cafe', at: [15.2, 2] },
+        // 동쪽 호 사랑홀 나무 양문 6개 (어느 문이든 사랑홀 뒤쪽 출입구로)
+        ...HALL_DOORS.map((at) => ({ to: 'sanctuary' as const, at })),
+        // 서쪽 북서·남서 대칭 곡선 계단: 위로 2F, 계단 밑 계단실로 B1 원형커피숍
+        { to: 'lobby2f', at: UP_N, pair: 'lobby-up-n' },
+        { to: 'lobby2f', at: UP_S, pair: 'lobby-up-s' },
+        { to: 'cafe', at: LOBBY_DOWN_N, pair: 'b1-stair-n' },
+        { to: 'cafe', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
+        // 남동 계단 → B1 화평홀·기쁨홀 로비
+        { to: 'foyer', at: SE_DOOR, pair: 'foyer-1f' },
       ],
-      arrivals: { sanctuary: [0, -10.2], cafe: [12.6, 2] },
+      landings: {
+        'lobby-up-n': { at: FOOT_N, facing: faceCenter(FOOT_N) },
+        'lobby-up-s': { at: FOOT_S, facing: faceCenter(FOOT_S) },
+        'b1-stair-n': { at: B1_N, facing: faceCenter(B1_N) },
+        'b1-stair-s': { at: B1_S, facing: faceCenter(B1_S) },
+        'foyer-1f': { at: SE_LANDING, facing: faceCenter(SE_LANDING) },
+      },
+      // pair 없이 들어올 때 (사랑홀 문, 아직 pair 없는 커피숍·foyer 문, HUD 🚪)
+      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, foyer: SE_LANDING, lobby2f: FOOT_N },
+      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceCenter(B1_N), foyer: faceCenter(SE_LANDING), lobby2f: faceCenter(FOOT_N) },
       obstacles: LOBBY_OBSTACLES,
+    },
+    lobby2f: {
+      id: 'lobby2f',
+      name: '로비',
+      floorLabel: '2F',
+      // 1F 둥근 홀 위 발코니 링 (같은 x·z, 이 방 바닥 = 1F 링 윗면) — rooms/lobby2f/layout.ts
+      floor: LOBBY_FLOOR,
+      shape: 'circle',
+      walkable: on2F,
+      spawn: LOBBY2F_SPAWN,
+      doors: [
+        // 동쪽 양 끝 사랑홀 입구 → (1F) 사랑홀
+        ...SARANG_DOORS_2F.map((at) => ({ to: 'sanctuary' as const, at })),
+        // 곡선 계단 꼭대기 → 1F 로비 계단 발치
+        { to: 'lobby', at: UPPER_DOWN_N, pair: 'lobby-up-n' },
+        { to: 'lobby', at: UPPER_DOWN_S, pair: 'lobby-up-s' },
+      ],
+      landings: {
+        'lobby-up-n': { at: HEAD_N, facing: HEAD_FACE_N },
+        'lobby-up-s': { at: HEAD_S, facing: HEAD_FACE_S },
+      },
+      arriveFacing: -Math.PI / 2,
     },
     sanctuary: {
       id: 'sanctuary',
@@ -87,6 +132,11 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         { to: 'foyer', at: FOYER_DOOR },
       ],
       arrivals: { lobby: [6.4, -9.3], foyer: FOYER_ARRIVAL },
+      // 1F 로비 북서·남서 계단실에서 내려오면 (Task 6 이 커피숍 북서·남서 계단으로 옮긴다; 지금은 기존 계단 아래)
+      landings: {
+        'b1-stair-n': { at: [6.4, -9.3], facing: Math.atan2(-6.4, 9.3) },
+        'b1-stair-s': { at: [6.4, -9.3], facing: Math.atan2(-6.4, 9.3) },
+      },
       // 계단에서 내려오면 원 가운데(테이블 가득한 단)를 본다
       arriveFacing: Math.atan2(-6.4, 9.3),
       // 동쪽 통로로 돌아오면 서쪽(원 가운데)을 본다
@@ -105,8 +155,12 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       doors: [
         { to: 'cafe', at: FOYER_STAIR_DOOR }, // 남쪽 계단 위 → 원형커피숍
         { to: 'plaza', at: GLASS_DOOR }, // 북쪽 유리 양문 → 두란노 서점 앞 지붕길
+        // 1F 로비 남동 계단 (Task 6 이 약도대로 foyer 남쪽 1F 계단으로 다시 놓는다)
+        { to: 'lobby', at: [12, 11.8], pair: 'foyer-1f' },
       ],
       arrivals: { cafe: [-4, 9.3], plaza: [7, -9.3] },
+      // 1F 로비 남동 계단에서 내려오면 (Task 6 이 foyer 남쪽 1F 계단으로 옮긴다)
+      landings: { 'foyer-1f': { at: [12, 9.3], facing: Math.PI } },
       // 계단을 막 내려와 홀(북쪽)을 본다
       arriveFacing: Math.PI,
       // 바깥에서 들어오면 홀(남쪽)을 본다
@@ -180,6 +234,7 @@ export function isWalkable(room: Room, x: number, z: number): boolean {
     Math.abs(z - floor.z) > floor.d / 2 - MARGIN
   )
     return false
+  if (room.walkable && !room.walkable(x, z)) return false
   for (const o of room.obstacles ?? [])
     if (x > o.x0 - CLEARANCE && x < o.x1 + CLEARANCE && z > o.z0 - CLEARANCE && z < o.z1 + CLEARANCE)
       return false

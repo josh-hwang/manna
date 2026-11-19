@@ -8,10 +8,12 @@ test('바닥 밖은 걸을 수 없다', () => {
   const r = CHURCH.rooms.lobby
   expect(isWalkable(r, r.floor.x + r.floor.w, r.floor.z)).toBe(false)
 })
-test('문은 서로를 가리킨다', () => {
+test('문은 서로를 가리킨다 (2F 로비 → 사랑홀만 한쪽 길: 사랑홀에서 나오면 1F 로비, 사용자 선택)', () => {
   for (const r of Object.values(CHURCH.rooms))
-    for (const d of r.doors)
-      expect(CHURCH.rooms[d.to].doors.some((b) => b.to === r.id)).toBe(true)
+    for (const d of r.doors) {
+      if (r.id === 'lobby2f' && d.to === 'sanctuary') continue
+      expect(CHURCH.rooms[d.to].doors.some((b) => b.to === r.id), `${r.id}→${d.to}`).toBe(true)
+    }
 })
 
 const boxed: Room = {

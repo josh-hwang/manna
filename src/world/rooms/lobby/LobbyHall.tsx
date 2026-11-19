@@ -1,17 +1,19 @@
 /**
- * 1층 로비 — 실제 사랑홀 앞 로비 영상 + docs/reference/phase2/lobby-layout.html 재현.
- * 건축은 build.ts, 좌표는 layout.ts. 여기서는 조명과 정리만 (점광원 4개).
+ * 1층 로비 — 교회 약도 1층의 둥근 홀 (docs/reference/phase2/floor-1f.jpg).
+ * 건축은 build.ts, 좌표는 layout.ts. 여기서는 조명과 정리만 (점광원 6개).
  */
 import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../palette'
 import { buildLobby } from './build'
 
-const LIGHTS: [number, number, number, number, number][] = [
-  // x, y, z, 세기, 거리
-  [-8, 7.5, -5, 0.55, 22],
-  [-6, 7.5, 7, 0.5, 22],
-  [9, 4.2, -8, 0.5, 14],
-  [7, 7.5, 9, 0.45, 18],
+export const LIGHTS: [number, number, number, number, number][] = [
+  // x, y, z, 세기, 거리 — 가운데 복층 1 + 링 밑 5 (사랑홀 쪽, 양쪽 계단, 남쪽 정문 양옆)
+  [0, 8, 0, 0.6, 24],
+  [11.5, 4.1, 0, 0.5, 14],
+  [-6.5, 4.1, -10.5, 0.45, 13],
+  [-6.5, 4.1, 10.5, 0.45, 13],
+  [6.5, 4.1, 10.5, 0.4, 13],
+  [6.5, 4.1, -10.5, 0.4, 13],
 ]
 
 export default function LobbyHall() {

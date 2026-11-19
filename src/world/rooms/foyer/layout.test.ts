@@ -46,6 +46,7 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     expect(foyer.doors).toEqual([
       { to: 'cafe', at: STAIR_DOOR },
       { to: 'plaza', at: GLASS_DOOR },
+      { to: 'lobby', at: [12, 11.8], pair: 'foyer-1f' },
     ])
     expect(foyer.obstacles).toBe(FOYER_OBSTACLES)
     expect(foyer.spawn).toEqual(foyer.arrivals!.cafe)

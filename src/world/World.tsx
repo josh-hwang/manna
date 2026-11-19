@@ -11,7 +11,10 @@ import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type Ac
 import OtherPlayers from './OtherPlayers'
 import { areaOf, placeLabel } from './place'
 import LobbyHall from './rooms/lobby/LobbyHall'
-import { WEST_H, constrainLobbyCamera } from './rooms/lobby/layout'
+import { CLOSED_DOORS, WEST_H, closedSpot, constrainLobbyCamera } from './rooms/lobby/layout'
+import Lobby2F from './rooms/lobby2f/Lobby2F'
+import { H as LOBBY2F_H, constrainLobby2FCamera } from './rooms/lobby2f/layout'
+import { toast } from '../ui/Toast'
 import Cafe from './rooms/cafe/Cafe'
 import { CEIL as CAFE_CEIL, constrainCafeCamera } from './rooms/cafe/layout'
 import FoyerHall from './rooms/foyer/FoyerHall'
@@ -73,7 +76,17 @@ const myId = () => useProfile.getState().profile?.id ?? ''
 
 const ROOMS: Record<RoomId, RoomView> = {
   // 카메라 높이 제한은 constrainLobbyCamera 가 위치별로 한다(발코니 밑 4.6 / 복층 9). ceiling 은 기본 클램프 전용이라 쓰이지 않는다 — 복층 높이로 둔다
-  lobby: { ceiling: WEST_H, Scene: LobbyHall, spots: [], constrainCamera: constrainLobbyCamera },
+  lobby: {
+    ceiling: WEST_H,
+    Scene: LobbyHall,
+    // 약도의 다른 방: 이름 붙은 문 앞 '준비 중'
+    spots: CLOSED_DOORS.map((c) => {
+      const [x, z] = closedSpot(c.deg)
+      return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
+    }),
+    constrainCamera: constrainLobbyCamera,
+  },
+  lobby2f: { ceiling: LOBBY2F_H, Scene: Lobby2F, spots: [], constrainCamera: constrainLobby2FCamera },
   sanctuary: {
     ceiling: 17,
     Scene: SarangHall,

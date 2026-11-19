@@ -23,11 +23,11 @@ it('changeRoom moves to the target room spawn and clears target/seated', () => {
 })
 
 it('moveBy slides against the floor edge and updates facing', () => {
-  // 로비 서쪽 벽 바로 안쪽 (걷기 경계 x = -17)
-  usePlayer.setState({ pos: [-16.9, 0] })
+  // 둥근 로비 서쪽 벽 바로 안쪽 (걷기 경계 반지름 14)
+  usePlayer.setState({ pos: [-13.9, 0] })
   usePlayer.getState().moveBy(-0.5, 0.5)
   const s = usePlayer.getState()
-  expect(s.pos[0]).toBe(-16.9)
+  expect(s.pos[0]).toBe(-13.9)
   expect(s.pos[1]).toBeCloseTo(0.5)
   expect(s.facing).toBeCloseTo(Math.atan2(-0.5, 0.5))
 })
@@ -71,7 +71,8 @@ it('커피숍에 들어오면 원 가운데를 보고, 음료는 방을 옮기�
   usePlayer.getState().setDrink('latte')
   usePlayer.getState().changeRoom('lobby')
   expect(usePlayer.getState().drink).toBeNull()
-  expect(usePlayer.getState().facing).toBe(Math.PI)
+  // pair 없이 커피숍에서 올라오면 로비 arrivals.cafe 자리에서 홀 가운데를 본다
+  expect(usePlayer.getState().facing).toBeCloseTo(CHURCH.rooms.lobby.arriveFacings!.cafe!)
 })
 
 it('QT 모드: sit({qt:true})만 qt=true, 일어나기·무릎·방 이동·보통 앉기는 qt=false', () => {

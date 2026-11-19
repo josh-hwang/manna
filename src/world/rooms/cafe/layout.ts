@@ -10,7 +10,8 @@ import type { Box } from '../../../config/church'
 export const FLOOR_R = 15
 
 /** 천장 높이: 둘레(벽 쪽) / 빛 천장 띠 / 가운데 원 */
-export const CEIL = { out: 3.3, ring: 3.75, inner: 3.5 }
+/** (사용자 요청으로 1.2m 높였다: 3.3/3.75/3.5 → 4.5/4.95/4.7) */
+export const CEIL = { out: 4.5, ring: 4.95, inner: 4.7 }
 /** 원을 따라 도는 빛 천장 띠 (유리 조명판) 반지름 범위 — 영상처럼 가운데 단 바깥 둘레 길 위 */
 export const LIGHT_RING = { r0: 9.3, r1: 11.8 }
 
@@ -24,7 +25,7 @@ export const RAIL = { r: PLATFORM.r - 0.08, h: 0.92 }
 /** 난간 입구 폭 (m, 단 가장자리를 따라) */
 export const OPENING_W = 2
 /** 단 위 천장의 오목한 둥근 드럼 (가장자리에 호박빛 코브 조명) */
-export const DRUM = { r: 5.4, h: 3.95 }
+export const DRUM = { r: 5.4, h: 5.15 }
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 /** 방위각(도)·반지름 → [x, z] */

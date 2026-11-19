@@ -20,7 +20,7 @@ export interface CafeScene {
 }
 
 /** 빛 고리 높이 (카메라 최고 높이 CEIL.out-0.35 보다 위) */
-const HALO_Y = 3.08
+const HALO_Y = CEIL.out - 0.22
 const rad = (d: number) => (d * Math.PI) / 180
 /** 방위 b 에 서서 원 중심을 보는 물체의 y 회전 (평면 +z 가 중심을 향함) */
 const faceIn = (b: number) => -rad(b)

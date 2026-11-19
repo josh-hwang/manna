@@ -74,8 +74,10 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
     expect(PARKING_DOOR.x).toBeGreaterThan(BOOK_DOOR[0])
     expect(PARKING_DOOR.z).toBeGreaterThan(FACADE_Z)
     expect(PARKING_DOOR.z).toBeLessThan(FOYER_WALL_Z)
-    // 출입문 틈으로만 광장 쪽으로 나간다 (양옆 유리벽은 막힘)
-    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z)).toBe(true)
+    // 유리 양문은 닫혀 있고 (양옆 유리벽도 막힘), 문 앞 spot 은 걸을 수 있다
+    expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z)).toBe(false)
+    expect(isWalkable(plaza, ...PARKING_DOOR.spot)).toBe(true)
+    expect(reach(plaza, plaza.arrivals!.foyer!, PARKING_DOOR.spot)).toBe(true)
     expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z - PARKING_DOOR.w / 2 - 0.6)).toBe(false)
     expect(isWalkable(plaza, PARKING_DOOR.x, PARKING_DOOR.z + PARKING_DOOR.w / 2 + 0.6)).toBe(false)
   })
@@ -191,8 +193,8 @@ describe('서점 입구 앞 물건·지붕 기둥', () => {
   it('foyer 유리문에서 서점 입구까지, 서점에서 foyer 유리문까지 걸어갈 수 있다', () => {
     expect(reach(plaza, plaza.arrivals!.foyer!, BOOK_DOOR, 0.8)).toBe(true)
     expect(reach(plaza, plaza.arrivals!.duranno!, FOYER_DOOR, 0.8)).toBe(true)
-    // 광장 가장자리 띠도 이어져 있다
-    expect(reach(plaza, plaza.arrivals!.foyer!, [WALK_X1 - 0.3, 0])).toBe(true)
+    // 지상주차장 문이 닫혀 있어 광장 가장자리 띠로는 못 나간다
+    expect(reach(plaza, plaza.arrivals!.foyer!, [WALK_X1 - 0.3, 0])).toBe(false)
   })
 })
 

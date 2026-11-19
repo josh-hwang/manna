@@ -24,9 +24,17 @@ export const COVES: { x: number; z: number; r: number; h: number }[] = [
  * z 중심, 폭 w, 한 칸 깊이 run, 높이 rise. 계단 발치 = 커피숍으로 가는 문.
  */
 export const STAIRS = { z: 6.5, w: 3.8, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
-export const STAIR_DOOR: [number, number] = [-HALF_W + 1.2, STAIRS.z]
-/** 계단을 막 내려와 서는 자리 (복도 동쪽을 본다) */
-export const CAFE_ARRIVAL: [number, number] = [-HALF_W + 4.4, STAIRS.z]
+/**
+ * 커피숍 카운터 양옆 통로에서 내려오는 계단 2개 (서쪽 벽): 남쪽 's' = 카운터 오른편 (노란 길), 북쪽 'n' = 카운터 왼편.
+ * door 계단 발치(커피숍으로), arrival 막 내려와 서는 자리 (복도 동쪽을 본다)
+ */
+export interface CafeStair { side: 'n' | 's'; pair: string; z: number; door: [number, number]; arrival: [number, number] }
+const cafeStair = (side: 'n' | 's', z: number): CafeStair => ({
+  side, pair: `cafe-foyer-${side}`, z, door: [-HALF_W + 1.2, z], arrival: [-HALF_W + 4.4, z],
+})
+export const CAFE_STAIRS: CafeStair[] = [cafeStair('s', STAIRS.z), cafeStair('n', -6.5)]
+export const STAIR_DOOR: [number, number] = CAFE_STAIRS[0].door
+export const CAFE_ARRIVAL: [number, number] = CAFE_STAIRS[0].arrival
 /** 바깥(지상주차장 · 두란노 서점 앞 지붕길)으로 나가는 유리 양문 — 약도의 남동 로비, 남쪽 벽 동쪽 끝 (빨간 천 감은 손잡이) */
 export const GLASS_DOOR: [number, number] = [10.5, 11.8]
 export const GLASS_DOOR_W = 2.8
@@ -43,23 +51,23 @@ export type FoyerHallName = '화평홀' | '기쁨홀' | '자모실'
 export interface FoyerHall { name: FoyerHallName; wall: 'n' | 'e'; at: number; spot: [number, number]; a0: number; a1: number }
 export const HALLS: FoyerHall[] = [
   // 화평홀: 북쪽 벽 서쪽 구역, 가로 나무 띠 — 계단을 내려오자마자 왼쪽의 옆문
-  { name: '화평홀', wall: 'n', at: -6, spot: [-6, -11.6], a0: -HALF_W, a1: -1.5 },
+  { name: '화평홀', wall: 'n', at: -6, spot: [-6, -11.6], a0: -HALF_W, a1: -0.4 },
   // 기쁨홀 / Joy Hall: 북쪽 벽 동쪽 구역, 크림 벽 + 위 높은 창 띠
-  { name: '기쁨홀', wall: 'n', at: 6.5, spot: [6.5, -11.6], a0: 2.5, a1: HALF_W },
+  { name: '기쁨홀', wall: 'n', at: 6.5, spot: [6.5, -11.6], a0: 1.8, a1: HALF_W },
   // 자모실: 동쪽 벽 남쪽 끝 (남동 로비, 유리 양문 옆)
   { name: '자모실', wall: 'e', at: 9.6, spot: [14.6, 9.6], a0: 6.4, a1: HALF_D },
 ]
 /**
- * 화평홀과 기쁨홀 사이 복도 (약도: 두 홀 사이 남북 복도 → 믿음홀·온유홀·화장실). 북쪽 벽에 뚫린 입구 x0..x1, 깊이 depth.
+ * 화평홀과 기쁨홀 사이 복도 (약도: 두 홀 사이 좁고 긴 남북 복도 → 믿음홀·온유홀·화장실). 북쪽 벽에 뚫린 입구 x0..x1, 깊이 depth.
  * 지금은 들여다보기만 하고, 입구 앞 spot 에서 '준비 중'.
  */
-export const CORRIDOR = { x0: -1.5, x1: 2.5, depth: 8, label: '믿음홀 · 온유홀', spot: [0.5, -11.6] as [number, number] }
+export const CORRIDOR = { x0: -0.4, x1: 1.8, depth: 16, label: '믿음홀 · 온유홀', spot: [0.7, -11.6] as [number, number] }
 export const HALL_DOOR = { w: 2.3, h: 2.6 }
 /** 기쁨홀 벽(북) 위 높은 창 띠 (y, x 구간) */
 export const CLERESTORY = { y0: 2.95, y1: 3.5, x0: 2.6, x1: 14.4 }
 
 /** 서쪽(화평홀) 벽 앞 물건: 자판기, 포스터 게시판, 접이식 테이블 */
-export const VENDING = { z: -8.4, w: 1.0, d: 0.8, h: 1.85 }
+export const VENDING = { z: -10.8, w: 1.0, d: 0.8, h: 1.85 }
 export const POSTER_BOARD = { z: -1.9, w: 0.9, h: 2.1 }
 export const FOLD_TABLE = { z: 0.2, w: 1.8, d: 0.6, h: 0.72 }
 

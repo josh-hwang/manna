@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   CEIL, CHAIR_ROWS, CLERESTORY, COLUMNS, COLUMN_R, COLUMN_SPLIT, CORRIDOR, COVES, DESK, FOLD_TABLE, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE,
-  HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, POSTER_BOARD, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
+  HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, POSTER_BOARD, CAFE_STAIRS, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
   WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -123,7 +123,16 @@ export function buildFoyer(): FoyerScene {
   const [hw, jy, jm] = HALLS
   const [gx] = GLASS_DOOR
   const GW = GLASS_DOOR_W, GH = 3.2
-  const sz0 = STAIRS.z - STAIRS.w / 2, sz1 = STAIRS.z + STAIRS.w / 2
+  // 서쪽 벽 구간: 커피숍 계단 2개 자리만 뺀 나머지 [z0, z1]
+  const westSpans: [number, number][] = []
+  {
+    let a = -HALF_D
+    for (const c of [...CAFE_STAIRS].sort((p, q) => p.z - q.z)) {
+      westSpans.push([a, c.z - STAIRS.w / 2])
+      a = c.z + STAIRS.w / 2
+    }
+    westSpans.push([a, HALF_D])
+  }
   const dx0 = gx - GW / 2 - 0.1, dx1 = gx + GW / 2 + 0.1
   // 북: 화평홀 가로 나무 띠 (서쪽 구역) + 기쁨홀 크림 블록 벽과 높은 창 띠 (동쪽 구역)
   plane(hw.a1 - hw.a0, CEIL, texMat(T.slat, { roughness: 0.55 }), (hw.a0 + hw.a1) / 2, CEIL / 2, -HALF_D, 0, { w: SLAT_M, h: SLAT_M }).name = 'hwapyeong-wall'
@@ -162,16 +171,18 @@ export function buildFoyer(): FoyerScene {
   plane(D2, CEIL, concrete, HALF_W, CEIL / 2, 0, -Math.PI / 2, CONCRETE_M)
   box(0.12, CEIL, 0.2, woodDeep, HALF_W - 0.06, CEIL / 2, jm.a0)
   // 서: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
-  for (const [a, b] of [[-HALF_D, sz0], [sz1, HALF_D]]) plane(b - a, CEIL, concrete, -HALF_W, CEIL / 2, (a + b) / 2, Math.PI / 2, CONCRETE_M)
-  plane(STAIRS.w, CEIL - STAIRS.openH, M(P.cream, { roughness: 0.9 }), -HALF_W, (CEIL + STAIRS.openH) / 2, STAIRS.z, Math.PI / 2)
-  box(0.12, 0.06, STAIRS.w + 0.1, woodDeep, -HALF_W + 0.03, STAIRS.openH - 0.03, STAIRS.z)
+  for (const [a, b] of westSpans) plane(b - a, CEIL, concrete, -HALF_W, CEIL / 2, (a + b) / 2, Math.PI / 2, CONCRETE_M)
+  for (const c of CAFE_STAIRS) {
+    plane(STAIRS.w, CEIL - STAIRS.openH, M(P.cream, { roughness: 0.9 }), -HALF_W, (CEIL + STAIRS.openH) / 2, c.z, Math.PI / 2)
+    box(0.12, 0.06, STAIRS.w + 0.1, woodDeep, -HALF_W + 0.03, STAIRS.openH - 0.03, c.z)
+  }
   // 남: 노출콘크리트, 바깥 유리 양문(남동 로비) 자리만 뚫는다
   for (const [a, b] of [[-HALF_W, dx0], [dx1, HALF_W]]) plane(b - a, CEIL, concrete, (a + b) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
   plane(dx1 - dx0, CEIL - GH - 0.05, concrete, gx, (CEIL + GH + 0.05) / 2, HALF_D, Math.PI, CONCRETE_M)
   // 걸레받이
   box(W2, 0.1, 0.03, dark, 0, 0.05, -HALF_D + 0.015)
   box(0.03, 0.1, D2, dark, HALF_W - 0.015, 0.05, 0)
-  for (const [a, b] of [[-HALF_D, sz0], [sz1, HALF_D]]) box(0.03, 0.1, b - a, dark, -HALF_W + 0.015, 0.05, (a + b) / 2)
+  for (const [a, b] of westSpans) box(0.03, 0.1, b - a, dark, -HALF_W + 0.015, 0.05, (a + b) / 2)
   for (const [a, b] of [[-HALF_W, dx0], [dx1, HALF_W]]) box(b - a, 0.1, 0.03, dark, (a + b) / 2, 0.05, HALF_D - 0.015)
 
   // ===== 천장: 평천장 + 둥근 우물천장(빛 고리) + 매입등 =====
@@ -378,8 +389,8 @@ export function buildFoyer(): FoyerScene {
     plane(0.95, 0.38, basic({ map: T.sign('위층은 준비 중', { bg: P.cream, fg: P.dark, w: 512, h: 196 }), side: THREE.DoubleSide }), sx, 1.25, sz, Math.PI / 4)
   }
 
-  // ===== 커피숍에서 내려오는 계단 (서쪽 벽 너머로 올라감 — 남쪽 벽 기준으로 짓고 그룹을 돌린다): 짙은 원목 디딤판 · 스테인리스 난간 · 베이지 석재 벽 =====
-  {
+  // ===== 커피숍(카운터 양옆 통로)에서 내려오는 계단 2개 (서쪽 벽 너머로 올라감 — 남쪽 벽 기준으로 짓고 그룹을 돌린다): 짙은 원목 디딤판 · 스테인리스 난간 · 베이지 석재 벽 =====
+  for (const cs of CAFE_STAIRS) {
     const n0 = S.children.length
     const { w, steps, run, rise, openH } = STAIRS
     const x = 0, HALF_D = 0 // 로컬: 벽이 z=0, 바깥(+z)으로 올라간다
@@ -424,9 +435,9 @@ export function buildFoyer(): FoyerScene {
     // 입구 위 표지 (홀 쪽을 본다)
     plane(2.4, 0.38, basic({ map: T.sign('↑ 원형커피숍', { bg: P.dark, fg: P.light, w: 512, h: 80 }) }), x, (CEIL + openH) / 2, HALF_D - 0.02, Math.PI)
     const G = new THREE.Group()
-    G.name = 'stairs-to-cafe-group'
+    G.name = `stairs-to-cafe-${cs.side}`
     for (const k of S.children.slice(n0)) G.add(k)
-    G.position.set(-HALF_W, 0, STAIRS.z)
+    G.position.set(-HALF_W, 0, cs.z)
     G.rotation.y = -Math.PI / 2 // 로컬 +z(바깥) → 세계 -x, 로컬 x → 세계 z
     add(G)
   }

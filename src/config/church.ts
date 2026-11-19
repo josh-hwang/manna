@@ -1,6 +1,6 @@
-import { CAFE_OBSTACLES, FOYER_ARRIVAL, FOYER_DOOR, cafeFloorY } from '../world/rooms/cafe/layout'
+import { CAFE_OBSTACLES, FOYER_ARRIVAL, PASSAGES, cafeFloorY } from '../world/rooms/cafe/layout'
 import {
-  CAFE_ARRIVAL as FOYER_CAFE_ARRIVAL, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, PLAZA_ARRIVAL as FOYER_PLAZA_ARRIVAL, STAIR_DOOR as FOYER_STAIR_DOOR,
+  CAFE_ARRIVAL as FOYER_CAFE_ARRIVAL, CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_DOOR, PLAZA_ARRIVAL as FOYER_PLAZA_ARRIVAL,
 } from '../world/rooms/foyer/layout'
 import { LOBBY_OBSTACLES } from '../world/rooms/lobby/layout'
 import {
@@ -85,10 +85,12 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       // 원 가장자리(반지름 14) 안쪽에 걸리도록 x를 7.9로 (브리프의 8은 반지름 14.01이라 걷기 불가)
       doors: [
         { to: 'lobby', at: [7.9, -11.5] },
-        // 카운터 오른편 통로 → B1 화평홀·기쁨홀 로비
-        { to: 'foyer', at: FOYER_DOOR },
+        // 커피 카운터 양옆 통로 2개 → B1 화평홀·기쁨홀 로비 (오른편 = 남쪽 계단, 왼편 = 북쪽 계단)
+        ...PASSAGES.map((p) => ({ to: 'foyer' as const, at: p.door, pair: p.pair })),
       ],
       arrivals: { lobby: [6.4, -9.3], foyer: FOYER_ARRIVAL },
+      // 로비에서 어느 계단으로 올라왔는지에 따라 그 통로 앞 (원 가운데를 본다)
+      landings: Object.fromEntries(PASSAGES.map((p) => [p.pair, { at: p.arrival, facing: Math.atan2(-p.arrival[0], -p.arrival[1]) }])),
       // 계단에서 내려오면 원 가운데(테이블 가득한 단)를 본다
       arriveFacing: Math.atan2(-6.4, 9.3),
       // 화평홀·기쁨홀 통로(카운터 오른편)로 돌아오면 원 가운데를 본다
@@ -105,10 +107,13 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floor: FOYER_FLOOR,
       spawn: FOYER_CAFE_ARRIVAL,
       doors: [
-        { to: 'cafe', at: FOYER_STAIR_DOOR }, // 서쪽 계단 위 → 원형커피숍
+        // 서쪽 벽 계단 2개 위 → 원형커피숍 카운터 양옆 통로 (남쪽 계단 = 카운터 오른편, 북쪽 계단 = 왼편)
+        ...CAFE_STAIRS.map((c) => ({ to: 'cafe' as const, at: c.door, pair: c.pair })),
         { to: 'plaza', at: GLASS_DOOR }, // 남동 로비 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길 (약도)
       ],
       arrivals: { cafe: FOYER_CAFE_ARRIVAL, plaza: FOYER_PLAZA_ARRIVAL },
+      // 커피숍 어느 통로로 내려왔는지에 따라 그 계단 발치 (복도 동쪽을 본다)
+      landings: Object.fromEntries(CAFE_STAIRS.map((c) => [c.pair, { at: c.arrival, facing: Math.PI / 2 }])),
       // 계단을 막 내려오면 복도 동쪽(화평홀·기쁨홀·유리 양문 쪽)을 본다 — 약도 노란 길
       arriveFacing: Math.PI / 2,
       // 바깥에서 남동 유리 양문으로 들어오면 홀(북쪽)을 본다

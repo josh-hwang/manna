@@ -7,7 +7,7 @@ import { placeLabel } from '../../place'
 import { FOYER_DOOR as CAFE_FOYER_DOOR, HALL_DOORS as CAFE_HALL_DOORS, PASSAGE_LABEL } from '../cafe/layout'
 import {
   CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
-  CORRIDOR, PLAZA_ARRIVAL, STAIRS, STAIR_DOOR, STEEL_STAIR, chairSeats, constrainFoyerCamera,
+  CAFE_STAIRS, CORRIDOR, PLAZA_ARRIVAL, STAIRS, STAIR_DOOR, STEEL_STAIR, chairSeats, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
 
@@ -44,7 +44,8 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     expect(foyer.floorLabel).toBe('B1')
     expect(foyer.floor).toEqual({ x: 0, z: 0, w: HALF_W * 2, d: HALF_D * 2 })
     expect(foyer.doors).toEqual([
-      { to: 'cafe', at: STAIR_DOOR },
+      { to: 'cafe', at: STAIR_DOOR, pair: 'cafe-foyer-s' },
+      { to: 'cafe', at: CAFE_STAIRS[1].door, pair: 'cafe-foyer-n' },
       { to: 'plaza', at: GLASS_DOOR },
     ])
     expect(foyer.obstacles).toBe(FOYER_OBSTACLES)
@@ -138,7 +139,10 @@ describe('화평홀·기쁨홀 문 (다가가면 준비 중)', () => {
     // 두 홀은 붙어 있지 않고 사이에 복도가 있다
     expect(CORRIDOR.x0).toBeGreaterThanOrEqual(hw.a1)
     expect(CORRIDOR.x1).toBeLessThanOrEqual(joy.a0)
-    expect(CORRIDOR.x1 - CORRIDOR.x0).toBeGreaterThanOrEqual(3)
+    // 약도: 좁고 길다 (넓은 정사각형이 아니다)
+    expect(CORRIDOR.x1 - CORRIDOR.x0).toBeGreaterThanOrEqual(1.8)
+    expect(CORRIDOR.x1 - CORRIDOR.x0).toBeLessThanOrEqual(2.6)
+    expect(CORRIDOR.depth).toBeGreaterThanOrEqual(5 * (CORRIDOR.x1 - CORRIDOR.x0))
     expect(isWalkable(foyer, ...CORRIDOR.spot)).toBe(true)
     expect(dist(jamo.spot, GLASS_DOOR)).toBeLessThan(6)
     for (const h of HALLS) {
@@ -210,10 +214,39 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
   })
 })
 
+describe('커피 카운터 양옆 통로 ↔ foyer 계단 2개 (짝 맞춤)', () => {
+  it('카운터 오른편 통로로 내려가면 남쪽 계단(노란 길), 왼편 통로로 내려가면 북쪽 계단 발치에 서서 복도 동쪽을 본다', () => {
+    const [s, n] = CAFE_STAIRS
+    expect(s.z).toBeGreaterThan(n.z)
+    for (const c of CAFE_STAIRS) {
+      usePlayer.setState({ room: 'cafe' })
+      usePlayer.getState().changeRoom('foyer', c.pair)
+      expect(usePlayer.getState().pos, c.side).toEqual(c.arrival)
+      expect(usePlayer.getState().facing).toBeCloseTo(Math.PI / 2)
+      expect(isWalkable(foyer, ...c.arrival), c.side).toBe(true)
+      for (const d of foyer.doors) expect(dist(c.arrival, d.at), `${c.side} → ${d.to}`).toBeGreaterThanOrEqual(1.5)
+    }
+  })
+
+  it('foyer 계단으로 올라가면 커피숍의 짝 통로 앞에 선다', () => {
+    for (const c of CAFE_STAIRS) {
+      usePlayer.setState({ room: 'foyer' })
+      usePlayer.getState().changeRoom('cafe', c.pair)
+      const land = cafe.landings![c.pair]
+      expect(usePlayer.getState().pos, c.side).toEqual(land.at)
+      expect(isWalkable(cafe, ...land.at), c.side).toBe(true)
+    }
+  })
+
+  it('두 계단 발치에서 유리 양문까지 걸어갈 수 있다', () => {
+    for (const c of CAFE_STAIRS) expect(reach(foyer, c.arrival, GLASS_DOOR), c.side).toBe(true)
+  })
+})
+
 describe('원형커피숍 카운터 오른편 통로 → foyer', () => {
   it('화평홀 자리 문은 통로 문(to foyer)이 되고, 둘레 준비 중 문에서 빠진다', () => {
     expect(PASSAGE_LABEL).toBe('화평홀 · 기쁨홀 · 두란노 서점')
-    expect(cafe.doors).toContainEqual({ to: 'foyer', at: CAFE_FOYER_DOOR })
+    expect(cafe.doors).toContainEqual({ to: 'foyer', at: CAFE_FOYER_DOOR, pair: 'cafe-foyer-s' })
     expect(Math.hypot(...CAFE_FOYER_DOOR)).toBeGreaterThan(13) // 둘레 벽 바로 안쪽
     expect(CAFE_HALL_DOORS.map((d) => d.name)).not.toContain('화평홀')
     expect(CAFE_SPOTS.some((s) => s.label.includes('화평홀'))).toBe(false)

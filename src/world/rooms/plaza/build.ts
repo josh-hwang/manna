@@ -222,26 +222,34 @@ export function buildPlaza(): PlazaScene {
     floorPlane(3.2, 1.6, M(P.carpetDark, { roughness: 0.95 }), gx, 0.016, FOYER_WALL_Z - 1)
   }
 
-  // ===== 오른편(동) 지상주차장 출입문: 지붕 기둥 사이 금색 틀 유리 양문 + 유리벽 (약도 노란 길·영상 f10) =====
+  // ===== 오른편(동) 지상주차장 출입문: 기둥 사이 화강암 벽 + 금색 틀 유리 양문(빨간 천 손잡이) + 나머지 유리벽 (약도 노란 길·영상 f9/f10) =====
   {
     const { x, z, w, h } = PARKING_DOOR
-    const glass = M(P.curtainGlass, { roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })
+    const ry = -Math.PI / 2 // 지붕길(서쪽)을 본다
+    const glass = M(P.curtainGlassLight, { roughness: 0.15, metalness: 0.25, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
     const gold = M(P.goldLight, { metalness: 0.6, roughness: 0.3 })
     for (const [z0, z1] of GLASS_WALLS) {
-      const g = wallZ(z0, z1, 0, h + 0.2, x, glass, -Math.PI / 2)
-      g.name = 'parking-glass-wall'
-      box(0.08, 0.06, z1 - z0, gold, x, h + 0.2, (z0 + z1) / 2)
-      box(0.08, 0.06, z1 - z0, dark, x, 0.03, (z0 + z1) / 2)
+      wallZ(z0, z1, 0, CH, x, glass, ry).name = 'parking-glass-wall'
+      box(0.08, 0.06, z1 - z0, gold, x, h + 0.25, (z0 + z1) / 2)
+      box(0.1, 0.08, z1 - z0, dark, x, 0.04, (z0 + z1) / 2)
     }
-    // 금색 문틀 (열린 양문)
-    for (const sz of [-1, 1]) box(0.1, h + 0.1, 0.1, gold, x, (h + 0.1) / 2, z + sz * (w / 2 + 0.05)).name = 'parking-door-frame'
-    box(0.1, 0.1, w + 0.2, gold, x, h + 0.05, z)
-    // 바깥으로 열어 둔 유리문 두 짝
+    // 문 둘레 화강암 벽 (양옆 띠 + 위)
+    const gz0 = z - w / 2, gz1 = z + w / 2
+    wallZ(gz0 - 0.5, gz0 - 0.1, 0, CH, x - 0.07, granite, ry, GRANITE_M).name = 'parking-granite'
+    wallZ(gz1 + 0.1, gz1 + 0.5, 0, CH, x - 0.07, granite, ry, GRANITE_M)
+    wallZ(gz0 - 0.1, gz1 + 0.1, h + 0.05, CH, x - 0.07, granite, ry, GRANITE_M)
+    // 금색 틀 + 유리 양문 (닫힘)
+    box(0.1, h + 0.1, w + 0.2, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), x - 0.02, (h + 0.1) / 2, z).name = 'parking-door-frame'
+    plane(w, h, basic({ map: T.glassDoor }), x - 0.08, h / 2, z, ry).name = 'parking-glass-door'
+    // 빨간 천을 감은 세로 손잡이 (f9)
+    const red = M(P.rope, { roughness: 0.85 })
     for (const sz of [-1, 1]) {
-      const leaf = mesh(new THREE.PlaneGeometry(w / 2, h), glass, x + 0.55, h / 2, z + sz * (w / 2 - 0.15), sz * 0.5 + Math.PI / 2)
-      leaf.name = 'parking-door-leaf'
+      box(0.07, 0.95, 0.07, red, x - 0.2, 1.15, z + sz * 0.13)
+      for (const y of [0.72, 1.58]) box(0.12, 0.05, 0.05, steelDark, x - 0.14, y, z + sz * 0.13)
     }
-    plane(1.6, 0.32, basic({ map: T.sign('지상주차장 →', { bg: P.dark, fg: P.light, w: 512, h: 104 }) }), x - 0.06, h + 0.45, z, -Math.PI / 2).name = 'parking-sign'
+    plane(1.8, 0.36, basic({ map: T.sign('지상주차장', { bg: P.dark, fg: P.light, w: 512, h: 104 }) }), x - 0.09, h + 0.45, z, ry).name = 'parking-sign'
+    // 문 앞 짙은 매트
+    floorPlane(1.4, w + 0.6, M(P.carpetDark, { roughness: 0.95 }), x - 0.8, 0.016, z)
   }
 
   // ===== 지붕 너머 건물 덩어리 (광장에서 보이는 면만) =====

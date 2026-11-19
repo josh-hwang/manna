@@ -3,7 +3,7 @@
  * + 사용자가 약도에 그린 노란 길(IMG_6867): B1 로비 유리 양문을 나서 몇 걸음 앞이 세로 나무 띠 외벽의 두란노 서점 입구,
  * 오른편(동쪽)에 금색 틀 지상주차장 출입문(지붕 기둥 사이 유리벽), 그 너머 부채꼴 돌바닥 주차 광장.
  * 좌표계: x 서(-)=건물 유리 커튼월 ↔ 동(+)=주차 광장·주택가, z 북(-)=서점 입구 ↔ 남(+)=B1 로비로 내려가는 유리문, 바닥 y=0.
- * 걸을 수 있는 곳은 지붕길 + (출입문 너머) 광장 가장자리 띠 (x -3..7, z -7..1). 광장·주택가는 보이기만 한다. 순수 데이터라 three 없이 테스트한다.
+ * 걸을 수 있는 곳은 지붕길 (x -3..4.4, z -7..1). 지상주차장 유리 양문은 닫혀 있어 광장·주택가는 보이기만 한다. 광장·주택가는 보이기만 한다. 순수 데이터라 three 없이 테스트한다.
  */
 import type { Box } from '../../../config/church'
 
@@ -39,8 +39,11 @@ export const COLUMNS: [number, number][] = [
   [4.8, -5.4],
   [4.8, -0.4],
 ]
-/** 지상주차장 출입문: 지붕 기둥 사이 금색 틀 유리 양문 (열린 틈 폭 w). 나머지 기둥 사이는 유리벽 */
-export const PARKING_DOOR = { x: 4.8, z: -2.9, w: 2.2, h: 2.8 }
+/**
+ * 지상주차장 출입문: 지붕 기둥 사이 화강암 벽에 금색 틀 유리 양문 (빨간 천 손잡이, 닫혀 있음 — 주차장은 준비 중).
+ * 나머지 기둥 사이는 유리벽. spot 은 문 앞 걸을 수 있는 자리
+ */
+export const PARKING_DOOR = { x: 4.8, z: -2.9, w: 2.2, h: 2.8, spot: [3.5, -2.9] as [number, number] }
 /** 유리벽 구간 (z0..z1) — 서점 외벽부터 지붕길 끝까지, 기둥과 출입문 자리만 빼고 */
 export const GLASS_WALLS: [number, number][] = [
   [FACADE_Z, -5.4 - 0.38],
@@ -124,6 +127,8 @@ const centered = (x: number, z: number, w: number, d: number) => box(x - w / 2, 
 export const PLAZA_OBSTACLES: Box[] = [
   ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),
   ...GLASS_WALLS.map(([z0, z1]) => box(PARKING_DOOR.x - 0.06, PARKING_DOOR.x + 0.06, z0, z1)),
+  // 닫힌 지상주차장 유리 양문
+  box(PARKING_DOOR.x - 0.06, PARKING_DOOR.x + 0.06, PARKING_DOOR.z - PARKING_DOOR.w / 2, PARKING_DOOR.z + PARKING_DOOR.w / 2),
   centered(FREEZER.x, FREEZER.z, FREEZER.w, FREEZER.d),
   box(-3.6, -2.95, -7.85, -6.7), // 택배 상자 더미
   centered(RACK.x, RACK.z, RACK.w, RACK.d),

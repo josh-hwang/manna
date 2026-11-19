@@ -12,17 +12,18 @@ import type { Box } from '../../../config/church'
 export const FLOOR = { x: 0, z: 0, w: 32, d: 26 }
 export const HALF_W = FLOOR.w / 2
 export const HALF_D = FLOOR.d / 2
-/** 천장 높이 (매입등 평천장) */
-export const CEIL = 3.7
+/** 천장 높이 (매입등 평천장) — 사용자 요청으로 높였다 (3.7 → 5) */
+export const CEIL = 5
 
 /** 화평홀 덩어리 (커피숍 바로 동쪽) / 기쁨홀 덩어리 (동쪽 벽까지) — 걸을 수 없는 방 */
 export const HWAPYEONG_BLOCK = { x0: -HALF_W, x1: -9, z0: -6.5, z1: 6.5 }
-export const JOY_BLOCK = { x0: -5, x1: HALF_W, z0: -7, z1: 7 }
+/** 화평홀·기쁨홀 사이 남북 복도 폭 7.2m (사용자 요청: 4m 의 1.8배) */
+export const JOY_BLOCK = { x0: -1.8, x1: HALF_W, z0: -7, z1: 7 }
 
 /** 둥근 우물천장 (가장자리에 빛 고리): 북쪽 복도 대기석 위 + 남동 로비(유리 양문 앞) */
 export const COVES: { x: number; z: number; r: number; h: number }[] = [
-  { x: 1.5, z: -10, r: 2.2, h: 4.25 },
-  { x: 11.5, z: 10, r: 2.2, h: 4.15 },
+  { x: 1.5, z: -10, r: 2.2, h: CEIL + 0.55 },
+  { x: 11.5, z: 10, r: 2.2, h: CEIL + 0.45 },
 ]
 
 /**
@@ -125,7 +126,7 @@ export const NOTICE_BOARD = { x: 2.4, z: 12.2, w: 0.8, h: 1.6 }
 /** 반들거리는 짙은 원목 바닥 구역 (다각형, [x, z]) — 회색 카펫 사이 */
 export const WOOD_ZONES: [number, number][][] = [
   // 가운데 남북 복도 (화평홀·기쁨홀 사이)
-  [[-9, -7.6], [-5, -7.6], [-5, 7.6], [-9, 7.6]],
+  [[-9, -7.6], [-1.8, -7.6], [-1.8, 7.6], [-9, 7.6]],
   // 남동 로비 (Information·유리 양문 앞)
   [[9.6, HALF_D], [HALF_W, HALF_D], [HALF_W, 7.4], [12.4, 7.4], [9.6, 9.4]],
 ]
@@ -134,12 +135,12 @@ export const MAT = { x: GLASS_DOOR[0], z: 10.9, w: 3.6, d: 2.6 }
 
 /** 점광원 (x, y, z, 세기, 거리) — 6개 이하 */
 export const FOYER_LIGHTS: [number, number, number, number, number][] = [
-  [-11, 3.3, -10, 0.36, 12],
-  [1.5, 3.5, -10, 0.4, 13],
-  [-7, 3.3, 0, 0.36, 10],
-  [-11, 3.3, 10, 0.36, 12],
-  [1, 3.3, 10, 0.38, 12],
-  [11.5, 3.4, 10, 0.38, 12],
+  [-11, 4.6, -10, 0.4, 14],
+  [1.5, 4.8, -10, 0.44, 15],
+  [-5.4, 4.6, 0, 0.42, 13],
+  [-11, 4.6, 10, 0.4, 14],
+  [1, 4.6, 10, 0.42, 14],
+  [11.5, 4.7, 10, 0.42, 14],
 ]
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })

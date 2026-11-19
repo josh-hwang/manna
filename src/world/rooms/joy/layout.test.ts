@@ -5,7 +5,7 @@ import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
 import { placeLabel } from '../../place'
 import { JOY_BLOCK, JOY_DOORS } from '../foyer/layout'
-import { CEIL, DOORS, HALF_D, HALF_W, LIGHTS, OFFSET_X, STAGE, constrainJoyCamera, seats } from './layout'
+import { CAM_MAX_Y, CEIL, DOORS, HALF_D, HALF_W, LIGHTS, OFFSET_X, STAGE, constrainJoyCamera, seats } from './layout'
 
 const hall = CHURCH.rooms.joy
 const foyer = CHURCH.rooms.foyer
@@ -79,5 +79,14 @@ describe('B1 기쁨홀 내부 (영상)', () => {
     constrainJoyCamera(c, 0, 0)
     expect(c.x).toBeLessThan(HALF_W)
     expect(c.y).toBeLessThan(CEIL)
+    // 뒤 벽에 막혀도 위로 들리지 않는다 → 의자 너머 무대가 보인다
+    const w = { x: -15, y: 2.8, z: -2 }
+    constrainJoyCamera(w, -8.1, -2)
+    expect(w.y).toBeLessThanOrEqual(CAM_MAX_Y)
+    // 카메라(뒤 벽 앞, 높이 ≤ CAM_MAX_Y)에서 무대 윗면(높이 1)이 의자(높이 ~1.1) 위로 보인다: 의자 줄 맨 뒤를 지나는 시선이 무대 앞에서 무대보다 높다
+    const camX = -HALF_W + 0.4, camY = 2.8
+    const seatBack = -6.75, seatTop = 1.15
+    const yAtStage = camY + ((seatTop - camY) / (seatBack - camX)) * (STAGE.x0 - camX)
+    expect(yAtStage).toBeLessThan(STAGE.h + 1.5)
   })
 })

@@ -61,6 +61,8 @@ interface RoomView {
   seatedCamera?: (seat: [number, number]) => { position: [number, number, number]; lookAt: [number, number, number] }
   /** 방 전용 카메라 제한 */
   constrainCamera?: (cam: THREE.Vector3, px: number, pz: number) => void
+  /** 카메라가 내 캐릭터 너머 앞쪽을 본다 (강당 무대) */
+  lookAhead?: { ahead: number; y: number }
   /** 앉은 동안 하단 바에 더할 버튼 */
   SeatExtra?: () => JSX.Element
 }
@@ -96,7 +98,8 @@ const ROOMS: Record<RoomId, RoomView> = {
   lobby2f: { ceiling: LOBBY2F_H, Scene: Lobby2F, spots: [], constrainCamera: constrainLobby2FCamera },
   sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: [], constrainCamera: constrainSarang2FCamera },
   hwapyeong: { ceiling: HWAPYEONG_CEIL, Scene: HwapyeongHall, spots: [], constrainCamera: constrainHwapyeongCamera },
-  joy: { ceiling: JOY_CEIL, Scene: JoyHall, spots: [], constrainCamera: constrainJoyCamera },
+  // 강당: 카메라를 낮게 두고 내 캐릭터 너머 무대 위(높이 1.8)를 본다
+  joy: { ceiling: JOY_CEIL, Scene: JoyHall, spots: [], constrainCamera: constrainJoyCamera, lookAhead: { ahead: 8, y: 1.9 } },
   sanctuary: {
     ceiling: 17,
     Scene: SarangHall,
@@ -204,6 +207,7 @@ export default function World() {
           ceiling={view.ceiling}
           seatedCamera={seatCam}
           constrainCamera={view.constrainCamera}
+          lookAhead={view.lookAhead}
         />
       </Canvas>
       <div className="top">

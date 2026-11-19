@@ -75,12 +75,14 @@ export const JOY_OBSTACLES: Box[] = [
 ]
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
-/** 카메라: 네 벽 안쪽 0.4m, 막혀서 뒤로 못 간 만큼 위로, 천장 아래 */
-export function constrainJoyCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
-  const h0 = Math.hypot(cam.x - px, cam.z - pz)
+/** 카메라 최고 높이: 의자 너머 무대 위가 보이도록 낮게 (객석 앉은 눈높이보다 조금 위) */
+export const CAM_MAX_Y = 3.2
+/**
+ * 카메라: 네 벽 안쪽 0.4m. 뒤 벽에 막혀도 위로 올리지 않고(올리면 의자만 내려다본다) 높이는 CAM_MAX_Y 아래.
+ * 보는 곳은 World 의 lookAhead (내 캐릭터 너머 무대 쪽).
+ */
+export function constrainJoyCamera(cam: { x: number; y: number; z: number }, _px: number, _pz: number) {
   cam.x = clamp(cam.x, -HALF_W + 0.4, HALF_W - 0.4)
   cam.z = clamp(cam.z, -HALF_D + 0.4, HALF_D - 0.4)
-  const h1 = Math.hypot(cam.x - px, cam.z - pz)
-  if (h1 < h0) cam.y += (h0 - h1) * 0.6
-  cam.y = clamp(cam.y, 0.8, CEIL - 0.5)
+  cam.y = clamp(cam.y, 1.6, Math.min(CAM_MAX_Y, CEIL - 0.5))
 }

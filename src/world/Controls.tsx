@@ -235,10 +235,12 @@ export interface PlayerControllerProps {
   seatedCamera?: { position: [number, number, number]; lookAt: [number, number, number] }
   /** 방 전용 카메라 제한. 주면 기본 클램프(벽 밖 2.5m·ceiling) 대신 이것만 쓴다. (px,pz) = 내 위치 */
   constrainCamera?: (cam: THREE.Vector3, px: number, pz: number) => void
+  /** 카메라가 보는 곳: 내 캐릭터에서 앞으로 ahead m, 높이 y (없으면 내 캐릭터 1.2m). 강당처럼 먼 무대를 보여줄 때 */
+  lookAhead?: { ahead: number; y: number }
 }
 
 /** 내 캐릭터를 그리고, 매 프레임 이동·문·상호작용·카메라를 처리한다 */
-export function PlayerController({ nickname, outfitId, look, badges, spots, ceiling, seatedCamera, constrainCamera }: PlayerControllerProps) {
+export function PlayerController({ nickname, outfitId, look, badges, spots, ceiling, seatedCamera, constrainCamera, lookAhead }: PlayerControllerProps) {
   const rig = useRef<THREE.Group>(null)
   const marker = useRef<THREE.Mesh>(null)
   const [walking, setWalking] = useState(false)
@@ -254,6 +256,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   seatCamRef.current = seatedCamera
   const constrainRef = useRef(constrainCamera)
   constrainRef.current = constrainCamera
+  const lookRef = useRef(lookAhead)
+  lookRef.current = lookAhead
 
   // 프레임 루프 전용 가변 상태
   const cur = useRef({
@@ -416,7 +420,9 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     }
     if (roomChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 7))
-    _look.set(c.x, 1.2, c.z)
+    const la = lookRef.current
+    if (la) _look.set(c.x - Math.sin(input.yaw) * la.ahead, la.y, c.z - Math.cos(input.yaw) * la.ahead)
+    else _look.set(c.x, 1.2, c.z)
     camera.lookAt(_look)
   })
 

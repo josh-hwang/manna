@@ -1,14 +1,15 @@
 /**
  * 1F 두란노 서점 앞 (바깥, 지붕 덮인 길) 배치 데이터 — 실제 교회 영상 f9–f12
- * (B1 로비 유리 양문을 나서면 지붕 아래 회색 카펫 길, 끝에 세로 나무 띠 외벽의 두란노 서점 입구, 오른쪽은 부채꼴 돌바닥 주차 광장).
- * 좌표계: x 서(-)=건물 유리 커튼월 ↔ 동(+)=주차 광장·주택가, z 북(-)=서점 입구 ↔ 남(+)=B1 로비로 내려가는 유리문, 바닥 y=0.
+ * + 교회 약도(floor-b1.jpg: 남동 로비 유리문 '지상주차장' 바로 옆이 '서점').
+ * B1 로비 유리 양문(건물 벽)을 나서면 지붕 아래 회색 카펫 길, 몇 걸음 앞에 세로 나무 띠 외벽의 두란노 서점 입구, 반대편은 부채꼴 돌바닥 주차 광장.
+ * 좌표계: x 서(-)=건물 유리 커튼월(B1 로비 유리 양문) ↔ 동(+)=주차 광장·주택가, z 북(-)=서점 입구 ↔ 남(+)=지붕길 끝 화강암 벽, 바닥 y=0.
  * 걸을 수 있는 곳은 지붕길 + 광장 가장자리 띠 (x -3..7, z -7..7). 광장·주택가는 보이기만 한다. 순수 데이터라 three 없이 테스트한다.
  */
 import type { Box } from '../../../config/church'
 
 /** 서쪽 건물 유리 커튼월 면 */
 export const BUILDING_X = -4
-/** 서점 세로 나무 띠 외벽 (북) / B1 로비 유리문 벽 (남) */
+/** 서점 세로 나무 띠 외벽 (북) / 지붕길 끝 화강암 벽 (남) */
 export const FACADE_Z = -8
 export const FOYER_WALL_Z = 8
 /** 지붕(캐노피): 건물에서 광장 쪽으로 x1 까지, 밑면 높이 h, 두께 t */
@@ -21,10 +22,14 @@ export const PLAZA_FLOOR = { x: 2, z: 0, w: 12, d: 16 }
 /** 걸을 수 있는 동쪽 끝 (광장 돌바닥 띠 1.8m) */
 export const WALK_X1 = PLAZA_FLOOR.x + PLAZA_FLOOR.w / 2 - 1
 
-/** 문: 남쪽 유리 양문 → B1 로비, 북쪽 서점 입구 → 두란노 서점 1F. 도착은 문에서 3.4m — 길이 짧아 등 뒤 벽에 카메라가 눌려 내려다보지 않게 */
-export const FOYER_DOOR: [number, number] = [0, FOYER_WALL_Z - 0.4]
+/**
+ * 문: 서쪽 건물 벽 유리 양문 → B1 로비 (서점 입구 바로 옆), 북쪽 서점 입구 → 두란노 서점 1F.
+ * 로비에서 나오면 문 앞 지붕길에 서서 몇 걸음 앞 서점 입구를 본다 (영상 f10).
+ */
+export const FOYER_DOOR_Z = -3.2
+export const FOYER_DOOR: [number, number] = [BUILDING_X + 0.4, FOYER_DOOR_Z]
 export const BOOK_DOOR: [number, number] = [0.5, FACADE_Z + 0.4]
-export const FOYER_ARRIVAL: [number, number] = [0, 4.2]
+export const FOYER_ARRIVAL: [number, number] = [-1.2, -2.2]
 export const BOOK_ARRIVAL: [number, number] = [0.5, -4.2]
 /** 서점 입구 (나무 띠 외벽에 뚫린 자리) 폭·높이, 입구 안쪽 깊이 */
 export const ENTRANCE = { w: 2.2, h: 2.7, depth: 2.6 }

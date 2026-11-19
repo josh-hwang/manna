@@ -69,14 +69,14 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
     }
   })
 
-  it('foyer 유리문은 남쪽 벽, 서점 입구는 북쪽 나무 띠 외벽에 있다 (지붕길 양 끝)', () => {
-    expect(Math.abs(FOYER_DOOR[1] - FOYER_WALL_Z)).toBeLessThan(0.6)
+  it('약도·영상: foyer 유리문은 서쪽 건물 벽, 서점 입구는 그 바로 옆 북쪽 나무 띠 외벽 (나오자마자 서점이 보인다)', () => {
+    expect(Math.abs(FOYER_DOOR[0] - BUILDING_X)).toBeLessThan(0.6)
     expect(Math.abs(BOOK_DOOR[1] - FACADE_Z)).toBeLessThan(0.6)
     expect(FOYER_WALL_Z).toBeGreaterThan(FACADE_Z)
-    for (const p of [FOYER_DOOR, BOOK_DOOR]) {
-      expect(p[0]).toBeGreaterThan(CANOPY.x0)
-      expect(p[0]).toBeLessThan(CANOPY.x1)
-    }
+    expect(dist(FOYER_DOOR, BOOK_DOOR)).toBeLessThan(7)
+    expect(dist(plaza.arrivals!.foyer!, BOOK_DOOR)).toBeLessThan(6)
+    expect(BOOK_DOOR[0]).toBeGreaterThan(CANOPY.x0)
+    expect(BOOK_DOOR[0]).toBeLessThan(CANOPY.x1)
   })
 
   it('foyer 에서 나오면 서점 쪽(북쪽)을, 서점에서 나오면 foyer 쪽(남쪽)을 본다', () => {
@@ -95,7 +95,7 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
     expect(foyer.doors.find((d) => d.to === 'plaza')).toBeTruthy()
     usePlayer.setState({ room: 'plaza' })
     usePlayer.getState().changeRoom('foyer')
-    expect(usePlayer.getState().pos).toEqual([7, -9.3])
+    expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.plaza)
   })
 
   it('점광원 6개 이하', () => {

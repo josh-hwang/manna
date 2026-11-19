@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   CEIL, CHAIR_ROWS, CLERESTORY, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, FOLD_TABLE, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE,
-  HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, POSTER_BOARD, SIDE_GLASS_X, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
+  HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, POSTER_BOARD, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
   WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -120,42 +120,47 @@ export function buildFoyer(): FoyerScene {
   }
 
   // ===== 벽 =====
-  // 북: 노출콘크리트 (유리 양문·유리문·나무 문)
+  const [hw, jy, jm] = HALLS
+  const [gx] = GLASS_DOOR
+  const GW = GLASS_DOOR_W, GH = 3.2
+  // 북: 노출콘크리트 (철제 계단 옆 나무 문)
   plane(W2, CEIL, concrete, 0, CEIL / 2, -HALF_D, 0, CONCRETE_M)
-  // 동: 노출콘크리트
-  plane(D2, CEIL, concrete, HALF_W, CEIL / 2, 0, -Math.PI / 2, CONCRETE_M)
-  // 남: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
+  // 남: 노출콘크리트, 커피숍 계단(서)과 바깥 유리 양문(동, 남동 로비) 자리를 뚫는다
   {
     const gx0 = STAIRS.x - STAIRS.w / 2, gx1 = STAIRS.x + STAIRS.w / 2
-    for (const [a, b] of [[-HALF_W, gx0], [gx1, HALF_W]]) plane(b - a, CEIL, concrete, (a + b) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
+    const dx0 = gx - GW / 2 - 0.1, dx1 = gx + GW / 2 + 0.1
+    for (const [a, b] of [[-HALF_W, gx0], [gx1, dx0], [dx1, HALF_W]]) plane(b - a, CEIL, concrete, (a + b) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
+    plane(dx1 - dx0, CEIL - GH - 0.05, concrete, gx, (CEIL + GH + 0.05) / 2, HALF_D, Math.PI, CONCRETE_M)
     plane(STAIRS.w, CEIL - STAIRS.openH, M(P.cream, { roughness: 0.9 }), STAIRS.x, (CEIL + STAIRS.openH) / 2, HALF_D, Math.PI)
     box(STAIRS.w + 0.1, 0.06, 0.12, woodDeep, STAIRS.x, STAIRS.openH - 0.03, HALF_D - 0.03)
   }
-  // 서: 화평홀 가로 나무 띠 (남쪽) + 기쁨홀 크림 블록 벽과 높은 창 띠 (북쪽)
+  // 서: 화평홀 가로 나무 띠 (벽 전체)
+  plane(hw.z1 - hw.z0, CEIL, texMat(T.slat, { roughness: 0.55 }), -HALF_W, CEIL / 2, (hw.z0 + hw.z1) / 2, Math.PI / 2, { w: SLAT_M, h: SLAT_M }).name = 'hwapyeong-wall'
+  // 동: 기쁨홀 크림 블록 벽과 높은 창 띠 (북쪽 구역) + 자모실 노출콘크리트 (남쪽 끝)
   {
-    const [hw, jy] = HALLS
-    const hLen = hw.z1 - hw.z0
-    plane(hLen, CEIL, texMat(T.slat, { roughness: 0.55 }), -HALF_W, CEIL / 2, (hw.z0 + hw.z1) / 2, Math.PI / 2, { w: SLAT_M, h: SLAT_M }).name = 'hwapyeong-wall'
+    const ry = -Math.PI / 2
     const jLen = jy.z1 - jy.z0, jz = (jy.z0 + jy.z1) / 2
     const block = texMat(T.block, { roughness: 0.85 })
-    plane(jLen, CLERESTORY.y0, block, -HALF_W, CLERESTORY.y0 / 2, jz, Math.PI / 2, BLOCK_M).name = 'joy-wall'
-    plane(jLen, CEIL - CLERESTORY.y1, block, -HALF_W, (CEIL + CLERESTORY.y1) / 2, jz, Math.PI / 2, BLOCK_M)
+    plane(jLen, CLERESTORY.y0, block, HALF_W, CLERESTORY.y0 / 2, jz, ry, BLOCK_M).name = 'joy-wall'
+    plane(jLen, CEIL - CLERESTORY.y1, block, HALF_W, (CEIL + CLERESTORY.y1) / 2, jz, ry, BLOCK_M)
     // 높은 창 띠: 창틀 사이 밝은 낮빛 (창 구간만, 나머지는 크림)
     const cLen = CLERESTORY.z1 - CLERESTORY.z0
     const ch = CLERESTORY.y1 - CLERESTORY.y0
-    plane(cLen, ch, basic({ map: T.clerestory }), -HALF_W + 0.01, (CLERESTORY.y0 + CLERESTORY.y1) / 2, (CLERESTORY.z0 + CLERESTORY.z1) / 2, Math.PI / 2, { w: 2, h: ch })
+    plane(cLen, ch, basic({ map: T.clerestory }), HALF_W - 0.01, (CLERESTORY.y0 + CLERESTORY.y1) / 2, (CLERESTORY.z0 + CLERESTORY.z1) / 2, ry, { w: 2, h: ch })
     for (const [a, b] of [[jy.z0, CLERESTORY.z0], [CLERESTORY.z1, jy.z1]])
-      plane(b - a, ch, block, -HALF_W, (CLERESTORY.y0 + CLERESTORY.y1) / 2, (a + b) / 2, Math.PI / 2, BLOCK_M)
+      plane(b - a, ch, block, HALF_W, (CLERESTORY.y0 + CLERESTORY.y1) / 2, (a + b) / 2, ry, BLOCK_M)
     // 창 아래 턱 (벽에서 조금 나온 크림 선반)
-    box(0.22, 0.08, cLen, M(P.cream, { roughness: 0.8 }), -HALF_W + 0.11, CLERESTORY.y0 - 0.04, (CLERESTORY.z0 + CLERESTORY.z1) / 2)
-    // 화평홀과 기쁨홀 사이 모서리 띠
-    box(0.12, CEIL, 0.2, woodDeep, -HALF_W + 0.06, CEIL / 2, hw.z0)
+    box(0.22, 0.08, cLen, M(P.cream, { roughness: 0.8 }), HALF_W - 0.11, CLERESTORY.y0 - 0.04, (CLERESTORY.z0 + CLERESTORY.z1) / 2)
+    plane(jm.z1 - jm.z0, CEIL, concrete, HALF_W, CEIL / 2, (jm.z0 + jm.z1) / 2, ry, CONCRETE_M).name = 'jamo-wall'
+    // 기쁨홀과 자모실 사이 모서리 띠
+    box(0.12, CEIL, 0.2, woodDeep, HALF_W - 0.06, CEIL / 2, jm.z0)
   }
   // 걸레받이
   box(W2, 0.1, 0.03, dark, 0, 0.05, -HALF_D + 0.015)
   box(0.03, 0.1, D2, dark, HALF_W - 0.015, 0.05, 0)
   box(0.03, 0.1, D2, dark, -HALF_W + 0.015, 0.05, 0)
-  for (const [a, b] of [[-HALF_W, STAIRS.x - STAIRS.w / 2], [STAIRS.x + STAIRS.w / 2, HALF_W]]) box(b - a, 0.1, 0.03, dark, (a + b) / 2, 0.05, HALF_D - 0.015)
+  for (const [a, b] of [[-HALF_W, STAIRS.x - STAIRS.w / 2], [STAIRS.x + STAIRS.w / 2, gx - GW / 2 - 0.1], [gx + GW / 2 + 0.1, HALF_W]])
+    box(b - a, 0.1, 0.03, dark, (a + b) / 2, 0.05, HALF_D - 0.015)
 
   // ===== 천장: 평천장 + 둥근 우물천장(빛 고리) + 매입등 =====
   {
@@ -203,7 +208,7 @@ export function buildFoyer(): FoyerScene {
     // 기쁨홀 앞 가는 줄 조명 (영상 f5)
     const strip = new THREE.PlaneGeometry(3.6, 0.05)
     strip.rotateX(Math.PI / 2)
-    instanced(strip, basic({ color: hex(P.light) }), [-11.4, -9, -6.6, -4.2, -1.8].map((z) => ({ p: [-13.6, CEIL - 0.004, z] })))
+    instanced(strip, basic({ color: hex(P.light) }), [-11.4, -9, -6.6, -4.2, -1.8].map((z) => ({ p: [13.6, CEIL - 0.004, z] })))
   }
 
   // ===== 원기둥: 아래 짙은 갈색, 위 금빛 =====
@@ -236,22 +241,24 @@ export function buildFoyer(): FoyerScene {
     instanced(cushion, M(P.chairGrey, { roughness: 0.95 }), items)
   }
 
-  // ===== 서쪽 벽: 화평홀·기쁨홀 나무 양문 + 금속 글자 =====
+  // ===== 화평홀(서)·기쁨홀(동)·자모실(동 남쪽 끝) 나무 양문 + 금속 글자 =====
   {
     const doorMat = texMat(T.hallDoor, { roughness: 0.55 })
     for (const h of HALLS) {
-      const { w, h: dh } = HALL_DOOR
-      box(0.1, dh + 0.12, w + 0.24, woodDeep, -HALF_W + 0.05, (dh + 0.12) / 2, h.z)
-      plane(w, dh, doorMat, -HALF_W + 0.11, dh / 2, h.z, Math.PI / 2).name = `hall-door-${h.name}`
+      const sgn = -Math.sign(h.wallX) // 벽에서 홀 안쪽
+      const ry = sgn > 0 ? Math.PI / 2 : -Math.PI / 2
+      const w = h.name === '자모실' ? 1.6 : HALL_DOOR.w, dh = HALL_DOOR.h
+      box(0.1, dh + 0.12, w + 0.24, woodDeep, h.wallX + sgn * 0.05, (dh + 0.12) / 2, h.z)
+      plane(w, dh, doorMat, h.wallX + sgn * 0.11, dh / 2, h.z, ry).name = `hall-door-${h.name}`
       // 문 앞 짙은 문턱
-      floorPlane(1.0, w + 0.3, dark, -HALF_W + 0.5, 0.009, h.z)
+      floorPlane(1.0, w + 0.3, dark, h.wallX + sgn * 0.5, 0.009, h.z)
     }
     const metal = P.letterMetal
-    const [hw, jy] = HALLS
-    plane(2.4, 0.3, basic({ map: T.letters('화평홀 / Hwapyeong Hall', { color: metal, w: 768, h: 96 }), transparent: true, depthWrite: false }),
-      -HALF_W + 0.02, 2.05, hw.z + HALL_DOOR.w / 2 + 1.6, Math.PI / 2).name = 'hwapyeong-letters'
-    plane(2.0, 0.32, basic({ map: T.letters('기쁨홀 / Joy Hall', { color: metal, w: 640, h: 104 }), transparent: true, depthWrite: false }),
-      -HALF_W + 0.02, 2.25, jy.z - HALL_DOOR.w / 2 - 1.15, Math.PI / 2).name = 'joy-letters'
+    const letters = (text: string, w: number, h: number, pw: number, ph: number, x: number, y: number, z: number, ry: number, name: string) =>
+      (plane(w, h, basic({ map: T.letters(text, { color: metal, w: pw, h: ph }), transparent: true, depthWrite: false }), x, y, z, ry).name = name)
+    letters('화평홀 / Hwapyeong Hall', 2.4, 0.3, 768, 96, -HALF_W + 0.02, 2.05, hw.z + HALL_DOOR.w / 2 + 1.6, Math.PI / 2, 'hwapyeong-letters')
+    letters('기쁨홀 / Joy Hall', 2.0, 0.32, 640, 104, HALF_W - 0.02, 2.25, jy.z + HALL_DOOR.w / 2 + 1.15, -Math.PI / 2, 'joy-letters')
+    letters('자모실', 0.9, 0.3, 320, 104, HALF_W - 0.02, 2.95, jm.z, -Math.PI / 2, 'jamo-letters')
   }
 
   // ===== 서쪽 벽 앞: 자판기 · 포스터 게시판 · 접이식 테이블 =====
@@ -278,24 +285,19 @@ export function buildFoyer(): FoyerScene {
     mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10), M(P.espresso, { roughness: 0.4 }), x, h + 0.13, z - 0.65)
   }
 
-  // ===== 북쪽 벽: 유리 양문(바깥) · 유리문 · 나무 문 =====
+  // ===== 남동 로비: 바깥 유리 양문 (지상주차장 · 두란노 서점) — 약도 =====
   {
-    const [gx] = GLASS_DOOR
-    const gw = GLASS_DOOR_W, gh = 3.2
-    box(gw + 0.2, gh + 0.1, 0.1, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), gx, (gh + 0.1) / 2, -HALF_D + 0.04)
-    plane(gw, gh, basic({ map: T.glassDouble }), gx, gh / 2, -HALF_D + 0.1).name = 'glass-double-door'
-    // 빨간 천을 감은 세로 손잡이 + 검은 받침
+    const z = HALF_D
+    box(GW + 0.2, GH + 0.1, 0.1, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), gx, (GH + 0.1) / 2, z - 0.04)
+    plane(GW, GH, basic({ map: T.glassDouble }), gx, GH / 2, z - 0.1, Math.PI).name = 'glass-double-door'
+    // 빨간 천을 감은 세로 손잡이 + 검은 받침 (영상 f9)
     const red = M(P.rope, { roughness: 0.85 })
     for (const sx of [-1, 1]) {
-      box(0.07, 0.95, 0.07, red, gx + sx * 0.13, 1.15, -HALF_D + 0.22)
-      for (const y of [0.72, 1.58]) box(0.05, 0.05, 0.12, steelDark, gx + sx * 0.13, y, -HALF_D + 0.16)
+      box(0.07, 0.95, 0.07, red, gx + sx * 0.13, 1.15, z - 0.22)
+      for (const y of [0.72, 1.58]) box(0.05, 0.05, 0.12, steelDark, gx + sx * 0.13, y, z - 0.16)
     }
-    // 위 표지: 바깥 지붕길 → 두란노 서점
-    plane(2.4, 0.34, basic({ map: T.sign('두란노 서점 · 바깥 길 →', { bg: P.dark, fg: P.light, w: 640, h: 96 }) }), gx, gh + 0.32, -HALF_D + 0.03)
-  }
-  {
-    const w = 1.6, h = 3.0
-    plane(w, h, basic({ map: T.glassSingle }), SIDE_GLASS_X, h / 2, -HALF_D + 0.02).name = 'glass-door'
+    // 위 표지: 바깥 → 지상주차장 · 두란노 서점
+    plane(2.4, 0.34, basic({ map: T.sign('지상주차장 · 두란노 서점 →', { bg: P.dark, fg: P.light, w: 640, h: 96 }) }), gx, GH + 0.25, z - 0.03, Math.PI)
   }
   {
     const woodDoor = texMat(T.woodDoor, { roughness: 0.55 })
@@ -306,23 +308,23 @@ export function buildFoyer(): FoyerScene {
     }
   }
 
-  // ===== Information 안내데스크 + 뒤 수납장 =====
+  // ===== Information 안내데스크 (남동 로비, 앞면이 북쪽 홀) + 뒤 수납장 =====
   {
     const { x0, x1, z0, z1, h } = DESK
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2
     box(w, h - 0.1, d, M(P.wood, { roughness: 0.5 }), cx, 0.1 + (h - 0.1) / 2, (z0 + z1) / 2).name = 'info-desk'
     box(w - 0.1, 0.1, d - 0.1, dark, cx, 0.05, (z0 + z1) / 2)
-    plane(w, h - 0.1, texMat(T.desk, { roughness: 0.45 }), cx, 0.1 + (h - 0.1) / 2, z1 + 0.004)
+    plane(w, h - 0.1, texMat(T.desk, { roughness: 0.45 }), cx, 0.1 + (h - 0.1) / 2, z0 - 0.004, Math.PI)
     plane(1.9, 0.36, basic({ map: T.letters('Information', { color: P.letterMetal, w: 512, h: 96, weight: 500 }), transparent: true, depthWrite: false }),
-      cx + 0.5, 0.55, z1 + 0.008).name = 'information-letters'
+      cx - 0.5, 0.55, z0 - 0.008, Math.PI).name = 'information-letters'
     box(w + 0.06, 0.035, d + 0.08, M(P.woodLight, { roughness: 0.3 }), cx, h + 0.017, (z0 + z1) / 2)
     // 데스크 위: 모니터 · 서류함 · 작은 나무 선반
-    box(0.5, 0.32, 0.04, M(P.tvBezel, { roughness: 0.4 }), cx - 0.9, h + 0.3, z0 + 0.25)
-    box(0.36, 0.06, 0.28, M(P.paper, { roughness: 0.8 }), cx + 0.3, h + 0.06, (z0 + z1) / 2)
-    box(0.7, 0.32, 0.3, M(P.wood, { roughness: 0.5 }), cx + 1.1, h + 0.19, z0 + 0.18)
+    box(0.5, 0.32, 0.04, M(P.tvBezel, { roughness: 0.4 }), cx + 0.9, h + 0.3, z1 - 0.25)
+    box(0.36, 0.06, 0.28, M(P.paper, { roughness: 0.8 }), cx - 0.3, h + 0.06, (z0 + z1) / 2)
+    box(0.7, 0.32, 0.3, M(P.wood, { roughness: 0.5 }), cx - 1.1, h + 0.19, z1 - 0.18)
     // 뒤 벽 낮은 수납장
-    box(5, 0.9, 0.5, M(P.woodLight, { roughness: 0.55 }), 13.4, 0.45, -HALF_D + 0.25)
-    box(0.5, 0.4, 0.4, white, 12.2, 1.1, -HALF_D + 0.25)
+    box(w, 0.9, 0.5, M(P.woodLight, { roughness: 0.55 }), cx, 0.45, HALF_D - 0.25)
+    box(0.5, 0.4, 0.4, white, cx + 1.1, 1.1, HALF_D - 0.25)
   }
 
   // ===== 검은 철제 계단 (위로, 막힘) + 나무 판 난간 =====

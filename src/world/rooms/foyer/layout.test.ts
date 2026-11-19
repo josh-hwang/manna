@@ -7,7 +7,7 @@ import { placeLabel } from '../../place'
 import { FOYER_DOOR as CAFE_FOYER_DOOR, HALL_DOORS as CAFE_HALL_DOORS, PASSAGE_LABEL } from '../cafe/layout'
 import {
   CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
-  STAIR_DOOR, STEEL_STAIR, chairSeats, constrainFoyerCamera,
+  PLAZA_ARRIVAL, STAIR_DOOR, STEEL_STAIR, chairSeats, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
 
@@ -67,7 +67,7 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     }
   })
 
-  it('계단을 내려오면 홀(북쪽)을, 바깥에서 들어오면 홀(남쪽)을 본다', () => {
+  it('계단을 내려오면 홀(북쪽)을, 바깥에서 들어와도 홀(북쪽)을 본다', () => {
     usePlayer.getState().changeRoom('cafe')
     usePlayer.getState().changeRoom('foyer')
     expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.cafe)
@@ -75,7 +75,8 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     usePlayer.setState({ room: 'plaza' })
     usePlayer.getState().changeRoom('foyer')
     expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.plaza)
-    expect(usePlayer.getState().facing).toBeCloseTo(0)
+    expect(foyer.arrivals!.plaza).toEqual(PLAZA_ARRIVAL)
+    expect(usePlayer.getState().facing).toBeCloseTo(Math.PI)
   })
 
   it('문 지점은 걸을 수 있는 곳에서 1m 안', () => {
@@ -87,9 +88,17 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     }
   })
 
-  it('계단 문은 남쪽 벽(커피숍 쪽 계단 발치), 유리 양문은 북쪽 벽', () => {
+  it('약도: 계단 문은 남쪽 벽 서쪽(커피숍 계단), 바깥 유리 양문은 남쪽 벽 동쪽 끝(남동 로비)', () => {
     expect(STAIR_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
-    expect(GLASS_DOOR[1]).toBeLessThan(-HALF_D + 1.5)
+    expect(GLASS_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
+    expect(STAIR_DOOR[0]).toBeLessThan(0)
+    expect(GLASS_DOOR[0]).toBeGreaterThan(HALF_W / 2)
+  })
+
+  it('영상: Information 데스크는 유리 양문 바로 옆 (4m 안), 앞면이 홀(북쪽)을 본다', () => {
+    const cx = (DESK.x0 + DESK.x1) / 2, cz = (DESK.z0 + DESK.z1) / 2
+    expect(dist([cx, cz], GLASS_DOOR)).toBeLessThan(4.5)
+    expect(DESK.x1).toBeLessThan(GLASS_DOOR[0] - 1.5)
   })
 
   it('카메라: 벽 안·천장 아래로 붙잡고, 벽에 밀린 만큼 위로 든다', () => {
@@ -112,14 +121,20 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
 })
 
 describe('화평홀·기쁨홀 문 (다가가면 준비 중)', () => {
-  it('화평홀·기쁨홀이 같은 벽(서쪽)에 있고, 앞 지점은 걸을 수 있다', () => {
-    expect(HALLS.map((h) => h.name)).toEqual(['화평홀', '기쁨홀'])
+  it('약도: 화평홀(서쪽)과 기쁨홀(동쪽)이 복도를 사이에 두고 마주 보고, 자모실은 기쁨홀 남쪽(유리 양문 옆)', () => {
+    expect(HALLS.map((h) => h.name)).toEqual(['화평홀', '기쁨홀', '자모실'])
+    const [hw, joy, jamo] = HALLS
+    expect(hw.wallX).toBe(-HALF_W)
+    expect(joy.wallX).toBe(HALF_W)
+    expect(jamo.wallX).toBe(HALF_W)
+    expect(jamo.z0).toBeGreaterThanOrEqual(joy.z1)
+    expect(dist(jamo.spot, GLASS_DOOR)).toBeLessThan(6)
     for (const h of HALLS) {
-      expect(h.wallX).toBe(-HALF_W)
       expect(isWalkable(foyer, h.spot[0], h.spot[1]), h.name).toBe(true)
-      expect(h.spot[0] - h.wallX).toBeLessThanOrEqual(1.6)
+      expect(Math.abs(h.spot[0] - h.wallX)).toBeLessThanOrEqual(1.6)
+      expect(h.z).toBeGreaterThan(h.z0)
+      expect(h.z).toBeLessThan(h.z1)
     }
-    expect(Math.abs(HALLS[0].z - HALLS[1].z)).toBeGreaterThan(6)
   })
 
   it('spot "{이름} (준비 중)" → 토스트 "{이름}은(는) 준비 중이에요"', () => {
@@ -149,11 +164,11 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
   })
 
   it('문·홀 문 앞 접근로(문 앞 1.6m 띠)는 막히지 않는다', () => {
-    // 계단 문: 북쪽으로, 유리 양문: 남쪽으로, 홀 문: 동쪽으로 1.6m
+    // 계단 문·유리 양문: 북쪽으로, 홀 문: 벽에서 안쪽으로 1.6m
     const lanes: { from: [number, number]; dir: [number, number] }[] = [
       { from: [STAIR_DOOR[0], Math.min(STAIR_DOOR[1], HALF_D - 1)], dir: [0, -1] },
-      { from: [GLASS_DOOR[0], Math.max(GLASS_DOOR[1], -HALF_D + 1)], dir: [0, 1] },
-      ...HALLS.map((h) => ({ from: [-HALF_W + 1, h.z] as [number, number], dir: [1, 0] as [number, number] })),
+      { from: [GLASS_DOOR[0], Math.min(GLASS_DOOR[1], HALF_D - 1)], dir: [0, -1] },
+      ...HALLS.map((h) => ({ from: [h.wallX - Math.sign(h.wallX), h.z] as [number, number], dir: [-Math.sign(h.wallX), 0] as [number, number] })),
     ]
     for (const { from, dir } of lanes)
       for (let t = 0; t <= 1.6; t += 0.1)

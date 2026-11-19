@@ -90,12 +90,12 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
     expect(usePlayer.getState().facing).toBeCloseTo(0)
   })
 
-  it('foyer 유리 양문은 그대로 plaza 로 이어지고, foyer 로 돌아가면 foyer 유리문 안쪽에 선다', () => {
+  it('foyer 유리 양문은 그대로 plaza 로 이어지고, foyer 로 돌아가면 foyer 남동 유리문 안쪽에 선다', () => {
     const foyer = CHURCH.rooms.foyer
     expect(foyer.doors.find((d) => d.to === 'plaza')).toBeTruthy()
     usePlayer.setState({ room: 'plaza' })
     usePlayer.getState().changeRoom('foyer')
-    expect(usePlayer.getState().pos).toEqual([7, -9.3])
+    expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.plaza)
   })
 
   it('점광원 6개 이하', () => {

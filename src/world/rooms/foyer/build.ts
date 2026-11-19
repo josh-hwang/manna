@@ -201,9 +201,11 @@ export function buildFoyer(): FoyerScene {
     }
     // 매입등 (우물천장·계단실 자리는 비운다)
     const lamps: Item[] = []
-    for (let x = -14.4; x <= 14.5; x += 2.4)
-      for (let z = -11.4; z <= 11.5; z += 2.4) {
-        if (COVES.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.5)) continue
+    const inBlock = (x: number, z: number) =>
+      [HWAPYEONG_BLOCK, JOY_BLOCK].some((b) => x > b.x0 - 0.2 && x < b.x1 + 0.2 && z > b.z0 - 0.2 && z < b.z1 + 0.2)
+    for (let x = -HALF_W + 1.2; x <= HALF_W - 1; x += 2.4)
+      for (let z = -HALF_D + 1.2; z <= HALF_D - 1; z += 2.4) {
+        if (inBlock(x, z) || COVES.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.5)) continue
         lamps.push({ p: [x, CEIL - 0.004, z] })
       }
     for (const c of COVES)
@@ -214,10 +216,11 @@ export function buildFoyer(): FoyerScene {
     const dl = new THREE.CircleGeometry(0.11, 14)
     dl.rotateX(Math.PI / 2)
     instanced(dl, basic({ color: hex(P.light) }), lamps).name = 'downlights'
-    // 기쁨홀 앞 가는 줄 조명 (영상 f5)
+    // 가운데 복도 가는 줄 조명 (영상 f5)
     const strip = new THREE.PlaneGeometry(3.6, 0.05)
     strip.rotateX(Math.PI / 2)
-    instanced(strip, basic({ color: hex(P.light) }), [-11.4, -9, -6.6, -4.2, -1.8].map((z) => ({ p: [-13.6, CEIL - 0.004, z] })))
+    const midX = (HWAPYEONG_BLOCK.x1 + JOY_BLOCK.x0) / 2
+    instanced(strip, basic({ color: hex(P.light) }), [-10, -6, -2, 2, 6, 10].map((z) => ({ p: [midX, CEIL - 0.004, z] })))
   }
 
   // ===== 원기둥: 아래 짙은 갈색, 위 금빛 =====

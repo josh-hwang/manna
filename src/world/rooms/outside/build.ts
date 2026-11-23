@@ -421,9 +421,29 @@ export function buildOutside(): OutsideScene {
     // 벽화 남쪽(오른쪽) 벽에도 띠·창 홈 (띠는 벽화에서 끊긴다)
     facadeDetails('z', MURAL.z1 + 1, b.z1, b.x0, -1, b.h)
     // 벽화: 실제 벽화 사진 (public/textures) — 불러오는 동안은 하늘·풀빛 바탕
-    const mural = new THREE.TextureLoader().load(MURAL_IMAGE)
+    // 배경(단순한 낮은 다각형 산·나무)과 어울리게 단순화: 작게 줄였다 키워 부드럽게 + 색 단계 줄이기(포스터) + 채도 살짝 낮추기
+    const muralCanvas = document.createElement('canvas')
+    muralCanvas.width = 256
+    muralCanvas.height = 308
+    const mural = new THREE.CanvasTexture(muralCanvas)
     mural.colorSpace = THREE.SRGBColorSpace
     own.push(mural)
+    {
+      const img = new Image()
+      img.onload = () => {
+        // 부드럽게(흐림) · 채도·대비 낮추기 · 둘레 돌벽 톤을 옅게 덮기 → 단순한 배경(낮은 다각형 산·나무)과 같은 결
+        const g2 = muralCanvas.getContext('2d')!
+        g2.filter = 'blur(2.2px) saturate(0.78) contrast(0.88) brightness(1.04)'
+        g2.drawImage(img, 0, 0, muralCanvas.width, muralCanvas.height)
+        g2.filter = 'none'
+        g2.globalAlpha = 0.16
+        g2.fillStyle = P.facadeStone
+        g2.fillRect(0, 0, muralCanvas.width, muralCanvas.height)
+        g2.globalAlpha = 1
+        mural.needsUpdate = true
+      }
+      img.src = MURAL_IMAGE
+    }
     const mw = MURAL.z1 - MURAL.z0, mh = MURAL.y1 - MURAL.y0
     // 사진 자체에 빛이 들어 있으니 조명을 다시 받지 않게(Basic) 하고, 둘레 돌벽 톤에 맞게 옅은 따뜻한 틴트 · 먼 곳은 하늘 안개를 받는다
     plane(mw, mh, new THREE.MeshBasicMaterial({ map: mural, color: hex(P.muralTint) }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)

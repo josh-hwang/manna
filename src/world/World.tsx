@@ -16,6 +16,8 @@ import Lobby2F from './rooms/lobby2f/Lobby2F'
 import Sarang2F from './rooms/sarang2f/Sarang2F'
 import HwapyeongHall from './rooms/hwapyeong/HwapyeongHall'
 import JoyHall from './rooms/joy/JoyHall'
+import Outside from './rooms/outside/Outside'
+import { constrainOutsideCamera } from './rooms/outside/layout'
 import { CEIL as JOY_CEIL, constrainJoyCamera } from './rooms/joy/layout'
 import { CEIL as HWAPYEONG_CEIL, constrainHwapyeongCamera } from './rooms/hwapyeong/layout'
 import { H as SARANG2F_H, constrainSarang2FCamera } from './rooms/sarang2f/layout'
@@ -99,6 +101,7 @@ const ROOMS: Record<RoomId, RoomView> = {
   sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: [], constrainCamera: constrainSarang2FCamera },
   hwapyeong: { ceiling: HWAPYEONG_CEIL, Scene: HwapyeongHall, spots: [], constrainCamera: constrainHwapyeongCamera },
   // 강당: 카메라를 낮게 두고 내 캐릭터 너머 무대 위(높이 1.8)를 본다
+  outside: { ceiling: 40, Scene: Outside, spots: [], constrainCamera: constrainOutsideCamera },
   joy: { ceiling: JOY_CEIL, Scene: JoyHall, spots: [], constrainCamera: constrainJoyCamera, lookAhead: { ahead: 8, y: 1.9 } },
   sanctuary: {
     ceiling: 17,

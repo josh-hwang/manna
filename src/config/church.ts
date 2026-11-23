@@ -4,11 +4,15 @@ import {
   STAIR_DOOR as FOYER_STAIR_DOOR, cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
 import { HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
+import {
+  FLOOR as OUTSIDE_FLOOR, LOBBY_DOOR as OUTSIDE_LOBBY_DOOR, LOBBY_LANDING as OUTSIDE_LOBBY_LANDING, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
+  outsideFloorY, outsideWalkable,
+} from '../world/rooms/outside/layout'
 import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
 import { DOORS as HWAPYEONG_DOORS, FLOOR as HWAPYEONG_FLOOR, HWAPYEONG_OBSTACLES } from '../world/rooms/hwapyeong/layout'
 import {
   B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, FOOT_S, HALL_DOORS, LOBBY_OBSTACLES,
-  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, faceTo, lobbyWalkable,
+  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, faceTo, facadeX, lobbyWalkable,
 } from '../world/rooms/lobby/layout'
 import {
   DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_DOORS_2F,
@@ -27,7 +31,7 @@ import {
   STAIR_UP_DOOR, duranno1FFloorY,
 } from '../world/rooms/duranno/layout'
 
-export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
+export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'outside' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -56,6 +60,8 @@ export interface Room {
   obstacles?: Box[]
   /** 바닥 모양 안에서 더 좁게 걸을 수 있는 곳 (곡선 계단·계단실·2F 링처럼 상자로 못 나타내는 곳) */
   walkable?: (x: number, z: number) => boolean
+  /** 카메라도 바닥 높이(floorY)를 따라 올라간다 (계단·광장처럼 높이 차이가 큰 바깥) */
+  cameraFollowsFloor?: boolean
   /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳 */
   floorY?: (x: number, z: number) => number
 }
@@ -81,6 +87,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 북쪽 끝 계단실 → B1 원형커피숍, 남쪽 끝 계단실 → B1 화평홀·기쁨홀 (약도: 사랑홀 남쪽 계단)
         { to: 'cafe', at: LOBBY_DOWN_N, pair: 'b1-stair-n' },
         { to: 'foyer', at: LOBBY_DOWN_S, pair: 'foyer-1f' },
+        // 가운데 청동틀 유리문 → 바깥 광장
+        { to: 'outside', at: [facadeX(0) + 0.8, 0], pair: 'plaza-lobby' },
       ],
       landings: {
         'lobby-up-n': { at: FOOT_N, facing: Math.PI / 2 },
@@ -89,6 +97,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 커피숍 남서 계단도 같은 북쪽 계단실로 올라온다
         'b1-stair-s': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
         'foyer-1f': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
+        // 바깥 광장에서 유리문으로 들어오면 사랑홀 정문 쪽(동)을 본다
+        'plaza-lobby': { at: [facadeX(0) + 2.8, 0], facing: Math.PI / 2 },
       },
       // pair 없이 들어올 때 (사랑홀 문, HUD 🚪)
       arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, foyer: B1_S, lobby2f: FOOT_N },
@@ -224,6 +234,21 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       landings: Object.fromEntries(JOY_HALL_DOORS.map((d) => [d.pair, { at: d.land, facing: d.face }])),
       arriveFacing: Math.PI / 2, // 무대를 본다
       obstacles: JOY_OBSTACLES,
+    },
+    outside: {
+      id: 'outside',
+      name: '사랑홀 앞 광장',
+      floorLabel: '1F',
+      // 교회 바깥: 지상주차장 → 넓은 돌계단 → 둥근 광장 → 사랑홀 로비 유리문 (rooms/outside/layout.ts)
+      floor: OUTSIDE_FLOOR,
+      walkable: outsideWalkable,
+      floorY: outsideFloorY,
+      cameraFollowsFloor: true,
+      spawn: OUTSIDE_SPAWN,
+      arriveFacing: Math.PI, // 주차장에서 계단(북쪽)을 본다
+      doors: [{ to: 'lobby', at: OUTSIDE_LOBBY_DOOR, pair: 'plaza-lobby' }],
+      landings: { 'plaza-lobby': { at: OUTSIDE_LOBBY_LANDING, facing: -Math.PI / 2 } },
+      obstacles: OUTSIDE_OBSTACLES,
     },
     plaza: {
       id: 'plaza',

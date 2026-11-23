@@ -410,7 +410,10 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
 
     // ----- 카메라 (레퍼런스 공식) -----
     const { floor } = room
-    const { x: cx, y: cy, z: cz } = followCamera(c.x, c.z, input.yaw, input.pitch)
+    const { x: cx, y: cy0, z: cz } = followCamera(c.x, c.z, input.yaw, input.pitch)
+    // 높낮이가 큰 바깥(계단·광장)에서는 카메라·보는 곳도 내 발 높이만큼 올린다
+    const lift = room.cameraFollowsFloor ? c.y : 0
+    const cy = cy0 + lift
     _camT.set(cx, cy, cz)
     if (constrainRef.current) constrainRef.current(_camT, c.x, c.z)
     else {
@@ -421,8 +424,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     if (roomChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 7))
     const la = lookRef.current
-    if (la) _look.set(c.x - Math.sin(input.yaw) * la.ahead, la.y, c.z - Math.cos(input.yaw) * la.ahead)
-    else _look.set(c.x, 1.2, c.z)
+    if (la) _look.set(c.x - Math.sin(input.yaw) * la.ahead, la.y + lift, c.z - Math.cos(input.yaw) * la.ahead)
+    else _look.set(c.x, 1.2 + lift, c.z)
     camera.lookAt(_look)
   })
 

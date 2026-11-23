@@ -39,7 +39,9 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     expect(by('lobby2f').map((d) => d.pair)).toEqual(['lobby-up-n', 'lobby-up-s'])
     expect(by('cafe').map((d) => d.pair)).toEqual(['b1-stair-n'])
     expect(by('foyer').map((d) => d.pair)).toEqual(['foyer-1f'])
-    expect(lobby.doors).toHaveLength(10)
+    // 가운데 유리문 → 바깥 광장
+    expect(by('outside').map((d) => d.pair)).toEqual(['plaza-lobby'])
+    expect(lobby.doors).toHaveLength(11)
   })
 
   it('사랑홀 입구 6개는 동쪽 곧은 벽에 0 대칭·5m 간격', () => {

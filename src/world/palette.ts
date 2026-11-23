@@ -411,6 +411,18 @@ export const PALETTE = {
   skylight: '#d6ebf6',
   screenWhite: '#f1efe9',
   exitGreen: '#3f9a62',
+  // 교회 바깥 (영상): 돌 외벽 · 갈색 띠 · 벽화 · 파란 유리 · 주차장 돌 · 차
+  facadeStone: '#d9d5cd',
+  facadeBand: '#6b4f3e',
+  muralSky: '#9cc0dc',
+  muralHill: '#7c9a5e',
+  muralRobe: '#2f4f8f',
+  muralWool: '#efece4',
+  glassBlue: '#3e6fb8',
+  cobble: '#b9b4ab',
+  cobbleLine: '#8f897f',
+  carSilver: '#c9ccd0',
+  busYellow: '#e7c43a',
 } as const
 
 /** three 재질용 숫자 색 */

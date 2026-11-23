@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { FACADE, facadeX } from '../lobby/layout'
 import {
-  BOOKSTORE_ENTRY, BUS, CAR, CAR_ROWS, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
+  BARRIERS, BINS, BUSHES, BUS, CAR, CAR_ROWS, CURTAIN, DURANNO_HALL, ENTRY, FRONT_CARS, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
 } from './layout'
 
 export interface OutsideScene {
@@ -407,25 +407,95 @@ export function buildOutside(): OutsideScene {
     plane(mw, mh, new THREE.MeshStandardMaterial({ map: mural, roughness: 0.8 }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)
   }
 
-  // ===== 주차장 남쪽 끝: 유리 출입문 (두란노 서점 · 지하 1층) =====
+  // ===== 두란노홀 복도로 들어가는 2층 돌 건물 (사진 IMG_7056) =====
   {
-    const b = BOOKSTORE_ENTRY
-    const w = b.x1 - b.x0
-    box(w, b.h, b.z1 - b.z0, stoneFacade(w, b.h), (b.x0 + b.x1) / 2, b.h / 2, (b.z0 + b.z1) / 2)
-    const cx = (b.x0 + b.x1) / 2
-    box(3.2, 3.0, 0.12, M(P.gold, { metalness: 0.5, roughness: 0.4 }), cx, 1.5, b.z0 - 0.02)
-    plane(2.8, 2.8, new THREE.MeshStandardMaterial({ color: hex(P.glass), transparent: true, opacity: 0.45, metalness: 0.3, roughness: 0.1 }), cx, 1.4, b.z0 - 0.1, Math.PI)
-    for (const dx of [-0.15, 0.15]) box(0.07, 0.9, 0.07, M(P.rope, { roughness: 0.8 }), cx + dx, 1.1, b.z0 - 0.18)
-    const sign = tex(768, 128, (g, W, H) => {
-      g.fillStyle = P.dark
+    const b = DURANNO_HALL
+    const w = b.x1 - b.x0, d = b.z1 - b.z0
+    const fx = b.x0 - 0.02 // 서쪽 면 (주차장 쪽)
+    box(w, b.h, d, stoneFacade(Math.max(w, d), b.h), (b.x0 + b.x1) / 2, b.h / 2, (b.z0 + b.z1) / 2)
+    // 갈색 띠 (커튼월 양옆)
+    for (const [z0, z1] of [[b.z0, CURTAIN.z0 - 0.3], [CURTAIN.z1 + 0.3, b.z1]]) box(0.1, 0.45, z1 - z0, M(P.facadeBand), fx - 0.03, 5.4, (z0 + z1) / 2)
+    // 가운데 큰 파란 유리 커튼월 (격자) + 아래 짙은 유리 출입문 줄
+    const grid = tex(256, 256, (g, W, H) => {
+      g.fillStyle = P.glassBlue
       g.fillRect(0, 0, W, H)
-      g.fillStyle = P.light
-      g.font = `600 ${H * 0.45}px sans-serif`
+      g.fillStyle = P.muralSky
+      g.globalAlpha = 0.35
+      g.fillRect(0, 0, W, H * 0.45)
+      g.globalAlpha = 1
+      g.strokeStyle = P.curtainGlass
+      g.lineWidth = 6
+      for (let i = 0; i <= 4; i++) {
+        g.beginPath(); g.moveTo((i * W) / 4, 0); g.lineTo((i * W) / 4, H); g.stroke()
+        g.beginPath(); g.moveTo(0, (i * H) / 4); g.lineTo(W, (i * H) / 4); g.stroke()
+      }
+    })
+    const cw = CURTAIN.z1 - CURTAIN.z0, ch = CURTAIN.y1 - CURTAIN.y0
+    grid.repeat.set(cw / 4, ch / 4)
+    plane(cw, ch - 3.2, new THREE.MeshStandardMaterial({ map: grid, metalness: 0.5, roughness: 0.15 }), fx - 0.04, CURTAIN.y0 + 3.2 + (ch - 3.2) / 2, (CURTAIN.z0 + CURTAIN.z1) / 2, -Math.PI / 2)
+    // 아래층: 짙은 유리 출입문 줄 (커튼월보다 왼쪽으로 조금 더)
+    const lowZ0 = CURTAIN.z0 - 3.5
+    const dark = new THREE.MeshStandardMaterial({ color: hex(P.curtainGlass), metalness: 0.5, roughness: 0.15 })
+    plane(CURTAIN.z1 - lowZ0, 3.4, dark, fx - 0.04, 1.7, (lowZ0 + CURTAIN.z1) / 2, -Math.PI / 2)
+    const frame = M(P.steelDark, { roughness: 0.5 })
+    for (let z = lowZ0; z <= CURTAIN.z1 + 1e-6; z += 1.6) box(0.08, 3.4, 0.08, frame, fx - 0.06, 1.7, z)
+    box(0.1, 0.1, CURTAIN.z1 - lowZ0, frame, fx - 0.06, 3.4, (lowZ0 + CURTAIN.z1) / 2)
+    // 출입문: 유리 양문 + 노란빛 차양 + 파란 간판
+    const glassDoor = new THREE.MeshStandardMaterial({ color: hex(P.glass), transparent: true, opacity: 0.5, metalness: 0.3, roughness: 0.1 })
+    plane(ENTRY.w, 2.6, glassDoor, fx - 0.1, 1.3, ENTRY.z, -Math.PI / 2)
+    for (const dz of [-0.12, 0.12]) box(0.06, 0.9, 0.06, M(P.steel, { metalness: 0.7, roughness: 0.3 }), fx - 0.2, 1.1, ENTRY.z + dz)
+    box(1.6, 0.18, 3.6, M(P.flyerYellow, { roughness: 0.6 }), fx - 0.8, 3.15, ENTRY.z - 0.4)
+    box(1.6, 0.35, 0.06, M(P.flyerYellow, { roughness: 0.6 }), fx - 0.8, 3.0, ENTRY.z - 0.4 + 1.8)
+    const blueSign = tex(512, 96, (g, W, H) => {
+      g.fillStyle = P.carNavy
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = P.white
+      g.font = `600 ${H * 0.55}px sans-serif`
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      g.fillText('두란노 서점 · 지하 1층 →', W / 2, H / 2)
+      g.fillText('두란노홀', W / 2, H / 2)
     })
-    plane(4.2, 0.7, basic({ map: sign }), cx, 3.5, b.z0 - 0.08, Math.PI)
+    plane(3.2, 0.55, basic({ map: blueSign }), fx - 0.08, 3.65, ENTRY.z + 2.4, -Math.PI / 2)
+    // 둥근 안내판 (기둥 위 동그라미)
+    box(0.06, 2.2, 0.06, frame, fx - 1.2, 1.1, ENTRY.z + 4.6)
+    const disc = mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 24), M(P.dark, { roughness: 0.5 }), fx - 1.2, 2.4, ENTRY.z + 4.6)
+    disc.rotation.z = Math.PI / 2
+    // 위층 왼쪽 작은 창
+    plane(2.2, 1.6, new THREE.MeshStandardMaterial({ color: hex(P.glassBlue), metalness: 0.5, roughness: 0.15 }), fx - 0.04, 7.2, b.z0 + 4, -Math.PI / 2)
+    // 오른쪽 큰 현수막 (글자 위주)
+    const banner = tex(256, 384, (g, W, H) => {
+      const gr = g.createLinearGradient(0, 0, 0, H)
+      gr.addColorStop(0, P.carNavy)
+      gr.addColorStop(1, P.dark)
+      g.fillStyle = gr
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = P.cream
+      g.font = `700 ${W * 0.2}px sans-serif`
+      g.textAlign = 'center'
+      g.fillText('힐링보이스', W / 2, H * 0.62)
+      g.font = `400 ${W * 0.07}px sans-serif`
+      g.fillText('찬양 콘서트', W / 2, H * 0.72)
+      g.fillStyle = P.muralWool
+      g.globalAlpha = 0.25
+      for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(W * (0.18 + i * 0.13), H * 0.3, W * 0.07, 0, Math.PI * 2); g.fill() }
+    })
+    plane(4.6, 6.8, basic({ map: banner }), fx - 0.06, 6.2, CURTAIN.z1 + 4.2, -Math.PI / 2)
+    // 분리수거함 · 노란 차단벽 · 관목 · CCTV
+    instanced(new THREE.BoxGeometry(0.9, 1.2, 1.0).translate(0, 0.6, 0), M(P.flyerBlue, { roughness: 0.6 }), BINS.map(([x, z]) => ({ p: [x, 0, z] })))
+    instanced(new THREE.BoxGeometry(0.6, 0.8, 1.5).translate(0, 0.4, 0), M(P.safetyYellow, { roughness: 0.6 }), BARRIERS.map(([x, z]) => ({ p: [x, 0, z] })))
+    instanced(new THREE.IcosahedronGeometry(1, 1), M(P.treeGreen, { roughness: 0.85, flatShading: true }), BUSHES.map(([x, z]) => ({ p: [x, 1.0, z], s: [1.4, 1.2, 1.4] })))
+    box(0.3, 0.2, 0.4, M(P.white), fx - 0.2, b.h - 0.6, b.z1 - 3)
+    // 건물 앞에 세운 차 (건물을 본다)
+    const tints = [P.white, P.white, P.steelDark, P.white]
+    FRONT_CARS.forEach(([x, z], i) => {
+      const g = new THREE.Group()
+      g.position.set(x, 0, z)
+      g.rotation.y = Math.PI / 2
+      const body = new THREE.Mesh(new THREE.BoxGeometry(CAR.w, 0.8, CAR.l).translate(0, 0.65, 0), M(tints[i % tints.length], { metalness: 0.4, roughness: 0.35 }))
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(CAR.w - 0.25, 0.55, CAR.l * 0.5).translate(0, 1.3, -0.1), M(P.curtainGlass, { metalness: 0.5, roughness: 0.2 }))
+      g.add(body, cab)
+      add(g)
+    })
   }
 
   // ===== 계단 위 왼쪽 돌 건물 (파란 세로창 + 노란 현수막) =====

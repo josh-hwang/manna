@@ -19,7 +19,7 @@ export const STAIRS = { x0: FACADE.cx - 12, x1: FACADE.cx + 12, z0: 31, z1: 41, 
 /** 지상주차장 (계단 아래) */
 export const PARKING = { x0: -78, x1: -4, z0: STAIRS.z1, z1: 90 }
 /** 주차장 동쪽 사랑홀 건물 (벽화 벽 = 서쪽 면 x0) */
-export const MURAL_BUILDING = { x0: -2.5, x1: 40, z0: 18, z1: 96, h: 24 }
+export const MURAL_BUILDING = { x0: -2.5, x1: 40, z0: 18, z1: 72, h: 24 }
 export const MURAL = { z0: 38, z1: 70, y0: 3, y1: 21 }
 /** 계단 위 왼쪽 돌 건물 (파란 세로창 + 노란 현수막) */
 export const STONE_BUILDING = { x0: -80, x1: FACADE.cx - 17, z0: 28, z1: STAIRS.z1, h: 17 }
@@ -45,16 +45,34 @@ export const CONE_LINES: [[number, number], [number, number], number][] = [
 /** 사랑홀 로비 가운데 유리문 (← → 로비, pair 'plaza-lobby') */
 export const LOBBY_DOOR: [number, number] = [facadeX(0) - 1, 0]
 export const LOBBY_LANDING: [number, number] = [facadeX(0) - 3.4, 0]
-/** 주차장 남쪽 끝 유리 출입문 (→ 두란노 서점 앞 지붕길, pair 'parking-bookstore') */
-export const BOOKSTORE_ENTRY = { x0: -16, x1: -4, z0: PARKING.z1, z1: PARKING.z1 + 5, h: 4.5 }
-export const BOOKSTORE_DOOR: [number, number] = [-10, PARKING.z1 - 1.4]
-export const BOOKSTORE_LANDING: [number, number] = [-10, PARKING.z1 - 4]
+/**
+ * 벽화 건물 오른쪽(남) 2층 돌 건물 (사용자 사진 IMG_7056): 두란노홀 복도로 들어가는 곳.
+ * 서쪽 면(주차장 쪽) x0 에 가운데 큰 파란 유리 커튼월, 아래 유리 출입문 줄, 출입문 위 노란빛 차양·파란 간판, 갈색 띠,
+ * 위층 작은 창, 오른쪽 큰 현수막, 둥근 안내판, 파란 분리수거함·노란 차단벽·둥근 관목. 앞에 차가 세워져 있다.
+ * 출입문 (→ 두란노 서점 앞 지붕길, pair 'parking-bookstore')
+ */
+export const DURANNO_HALL = { x0: 2, x1: 30, z0: MURAL_BUILDING.z1, z1: 98, h: 10 }
+/** 건물 앞 마당 (주차장에서 건물 앞까지 이어서 걷는 곳) */
+export const APRON = { x0: PARKING.x1 - 2, x1: DURANNO_HALL.x0 - 0.8, z0: MURAL_BUILDING.z1 + 1, z1: PARKING.z1 - 1 }
+/** 유리 커튼월 (z 범위) · 출입문 (z 가운데, 폭) · 차양 */
+export const CURTAIN = { z0: 79, z1: 90, y0: 1.6, y1: 8.6 }
+export const ENTRY = { z: 82.5, w: 2.4 }
+export const BOOKSTORE_DOOR: [number, number] = [DURANNO_HALL.x0 - 0.8, ENTRY.z]
+export const BOOKSTORE_LANDING: [number, number] = [DURANNO_HALL.x0 - 3.4, ENTRY.z]
+/** 건물 앞에 세운 차 (길이가 x 방향, 건물을 본다) */
+export const FRONT_CARS: [number, number][] = [[-2.2, 75.6], [-2.2, 78.2], [-2.2, 86.8], [-2.2, 89.4]]
+/** 분리수거함 · 노란 차단벽 · 관목 (건물 앞 오른쪽) */
+export const BINS: [number, number][] = [[1.3, 92.2], [1.3, 93.3]]
+export const BARRIERS: [number, number][] = [[1.0, 95], [1.0, 96.6]]
+export const BUSHES: [number, number][] = [[0.6, 97.6], [-0.6, 98.3]]
 /** 처음 들어오면: 지상주차장 계단 아래, 계단(북쪽)을 본다 */
 export const SPAWN: [number, number] = [FACADE.cx, 47]
 
 const inPlaza = (x: number, z: number) => Math.hypot(x - PLAZA.cx, z - PLAZA.cz) <= PLAZA_WALK_R
 const inStairs = (x: number, z: number) => x >= STAIRS.x0 + 0.5 && x <= STAIRS.x1 - 0.5 && z >= 26 && z <= STAIRS.z1 + 0.3
-const inParking = (x: number, z: number) => x >= PARKING.x0 + 1 && x <= PARKING.x1 - 1 && z >= PARKING.z0 && z <= PARKING.z1 - 1
+const inParking = (x: number, z: number) =>
+  (x >= PARKING.x0 + 1 && x <= PARKING.x1 - 1 && z >= PARKING.z0 && z <= PARKING.z1 - 1) ||
+  (x >= APRON.x0 && x <= APRON.x1 && z >= APRON.z0 && z <= APRON.z1)
 
 /** 걸을 수 있는 곳: 광장 · 계단 · 주차장 */
 export function outsideWalkable(x: number, z: number): boolean {
@@ -84,6 +102,7 @@ const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, 
 export const OUTSIDE_OBSTACLES: Box[] = [
   ...CAR_ROWS.map((r) => box(r.x0 - CAR.w / 2, r.x1 + CAR.w / 2, r.z - CAR.l / 2, r.z + CAR.l / 2)),
   box(BUS.x - BUS.w / 2, BUS.x + BUS.w / 2, BUS.z - BUS.l / 2, BUS.z + BUS.l / 2),
+  ...FRONT_CARS.map(([x, z]) => box(x - CAR.l / 2, x + CAR.l / 2, z - CAR.w / 2, z + CAR.w / 2)),
 ]
 
 /** 바깥 전체 바닥 사각형 (걷기는 outsideWalkable 이 자른다) */
@@ -105,7 +124,7 @@ export function constrainOutsideCamera(cam: { x: number; y: number; z: number },
       cam.z = PLAZA.cz + (dz / r) * max
     }
   } else {
-    cam.x = clamp(cam.x, PARKING.x0 + 0.4, MURAL_BUILDING.x0 - 0.4)
+    cam.x = clamp(cam.x, PARKING.x0 + 0.4, (cam.z > MURAL_BUILDING.z1 ? DURANNO_HALL.x0 : MURAL_BUILDING.x0) - 0.4)
     cam.z = clamp(cam.z, STAIRS.z0, PARKING.z1 + 6)
   }
   const fy = outsideFloorY(px, pz)

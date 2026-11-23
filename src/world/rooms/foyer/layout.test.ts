@@ -97,8 +97,12 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     expect(CAFE_STAIRS.map((c) => Math.sign(c.z))).toEqual([-1, 1])
     // 남쪽 1F 계단은 없앴다 (사용자 요청: 그냥 벽)
     expect(foyer.doors.some((d) => d.to === 'lobby')).toBe(false)
-    expect(GLASS_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
-    expect(GLASS_DOOR[0]).toBeGreaterThan(8)
+    // 유리 양문은 자모실과 같은 동쪽 벽, 자모실 남쪽 옆 (사용자 표시)
+    expect(GLASS_DOOR[0]).toBeGreaterThan(HALF_W - 1.5)
+    const jamo = CLOSED_DOORS.find((c) => c.name === '자모실')!
+    expect(jamo.wall).toBe('E')
+    expect(GLASS_DOOR[1]).toBeGreaterThan(jamo.at + 2)
+    expect(GLASS_DOOR[1]).toBeLessThan(HALF_D - 1.5)
   })
 
   it('카메라: 벽 안·천장 아래로 붙잡고, 벽에 밀린 만큼 위로 든다', () => {
@@ -177,7 +181,7 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
   it('문·홀 문 앞 접근로(문 앞 1.6m 띠)는 막히지 않는다', () => {
     // 1F 계단·유리 양문: 북쪽으로, 커피숍 계단: 동쪽으로, 홀 문: 문이 보는 쪽(복도)으로 1.6m
     const lanes: { from: [number, number]; dir: [number, number] }[] = [
-      { from: [GLASS_DOOR[0], Math.min(GLASS_DOOR[1], HALF_D - 1)], dir: [0, -1] },
+      { from: [Math.min(GLASS_DOOR[0], HALF_W - 1), GLASS_DOOR[1]], dir: [-1, 0] },
       ...CAFE_STAIRS.map((c) => ({ from: [-HALF_W + 1, c.z] as [number, number], dir: [1, 0] as [number, number] })),
       ...HALLS.map((h) => {
         const dir: [number, number] = [Math.round(Math.sin(h.ry)), Math.round(Math.cos(h.ry))]

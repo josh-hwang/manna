@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
+  CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
   CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
   WOOD_ZONES, chairSeats,
 } from './layout'
@@ -292,16 +292,17 @@ export function buildFoyer(): FoyerScene {
 
   // ===== 남동: 지상주차장 유리 양문 (→ 두란노 서점 앞 길) =====
   {
-    const [gx] = GLASS_DOOR
+    // 동쪽 벽 (방 안쪽 = -x 를 본다)
+    const gz = GLASS_DOOR_Z
     const gw = GLASS_DOOR_W, gh = 3.2
-    box(gw + 0.2, gh + 0.1, 0.1, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), gx, (gh + 0.1) / 2, HALF_D - 0.04)
-    plane(gw, gh, basic({ map: T.glassDouble }), gx, gh / 2, HALF_D - 0.1, Math.PI).name = 'glass-double-door'
+    box(0.1, gh + 0.1, gw + 0.2, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), HALF_W - 0.04, (gh + 0.1) / 2, gz)
+    plane(gw, gh, basic({ map: T.glassDouble }), HALF_W - 0.1, gh / 2, gz, -Math.PI / 2).name = 'glass-double-door'
     const red = M(P.rope, { roughness: 0.85 })
-    for (const sx of [-1, 1]) {
-      box(0.07, 0.95, 0.07, red, gx + sx * 0.13, 1.15, HALF_D - 0.22)
-      for (const y of [0.72, 1.58]) box(0.05, 0.05, 0.12, steelDark, gx + sx * 0.13, y, HALF_D - 0.16)
+    for (const sz of [-1, 1]) {
+      box(0.07, 0.95, 0.07, red, HALF_W - 0.22, 1.15, gz + sz * 0.13)
+      for (const y of [0.72, 1.58]) box(0.12, 0.05, 0.05, steelDark, HALF_W - 0.16, y, gz + sz * 0.13)
     }
-    plane(2.6, 0.34, basic({ map: T.sign('지상주차장 · 두란노 서점 →', { bg: P.dark, fg: P.light, w: 704, h: 96 }) }), gx, gh + 0.32, HALF_D - 0.03, Math.PI)
+    plane(2.6, 0.34, basic({ map: T.sign('지상주차장 · 두란노 서점 →', { bg: P.dark, fg: P.light, w: 704, h: 96 }) }), HALF_W - 0.03, gh + 0.32, gz, -Math.PI / 2)
   }
   {
     const woodDoor = texMat(T.woodDoor, { roughness: 0.55 })

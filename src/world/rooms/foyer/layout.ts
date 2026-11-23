@@ -44,10 +44,11 @@ export const CAFE_STAIRS: { z: number; pair: string }[] = [
 export const CAFE_STAIR = { w: 3.2, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
 export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + 1.2, z]
 export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + 3.7, z]
-/** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 남쪽 벽, 빨간 천 감은 손잡이) */
-export const GLASS_DOOR: [number, number] = [19.5, HALF_D - 1.2]
+/** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 자모실과 같은 동쪽 벽 · 자모실 남쪽 옆, 빨간 천 감은 손잡이) — 사용자 표시 */
+export const GLASS_DOOR_Z = 19.4
+export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]
 export const GLASS_DOOR_W = 2.8
-export const GLASS_ARRIVAL: [number, number] = [19.5, HALF_D - 3.7]
+export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.7, GLASS_DOOR_Z]
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
 export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
   { x: -21, z: -HALF_D, ry: 0 },
@@ -57,7 +58,7 @@ export interface ClosedDoor { name: string; wall: 'N' | 'E'; at: number }
 export const CLOSED_DOORS: ClosedDoor[] = [
   { name: '믿음홀', wall: 'N', at: 0 },
   { name: '온유홀', wall: 'N', at: 12 },
-  { name: '자모실', wall: 'E', at: 17.5 },
+  { name: '자모실', wall: 'E', at: 15.5 },
 ]
 /** 준비 중 문 앞 걸을 수 있는 자리 */
 export function closedSpot(d: ClosedDoor): [number, number] {
@@ -138,7 +139,7 @@ export const WOOD_ZONES: [number, number][][] = [
   [[15, HALF_D], [HALF_W, HALF_D], [HALF_W, 14.6], [15, 14.6]],
 ]
 /** 유리 양문 앞 짙은 회색 매트 (f7) */
-export const MAT = { x: GLASS_DOOR[0], z: HALF_D - 2.1, w: 3.6, d: 2.6 }
+export const MAT = { x: HALF_W - 2.1, z: GLASS_DOOR_Z, w: 2.6, d: 3.6 }
 
 /** 점광원 (x, y, z, 세기, 거리) — 6개 이하 */
 export const FOYER_LIGHTS: [number, number, number, number, number][] = [

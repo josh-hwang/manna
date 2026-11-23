@@ -412,8 +412,8 @@ export const PALETTE = {
   screenWhite: '#f1efe9',
   exitGreen: '#3f9a62',
   // 교회 바깥 (영상): 돌 외벽 · 갈색 띠 · 벽화 · 파란 유리 · 주차장 돌 · 차
-  facadeStone: '#d4a880',
-  facadeBand: '#7e2f2c',
+  facadeStone: '#c7ae96',
+  facadeBand: '#6a3a36',
   muralSky: '#9cc0dc',
   muralHill: '#7c9a5e',
   muralRobe: '#2f4f8f',

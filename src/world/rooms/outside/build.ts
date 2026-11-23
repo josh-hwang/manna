@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { FACADE, facadeX } from '../lobby/layout'
 import {
-  BARRIERS, BINS, BUSHES, BUS, CAR, CAR_ROWS, CURTAIN, DIVIDER, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, outsideFloorY, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
+  BARRIERS, BINS, BUSHES, MURAL_IMAGE, BUS, CAR, CAR_ROWS, CURTAIN, DIVIDER, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, outsideFloorY, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
 } from './layout'
 
 export interface OutsideScene {
@@ -418,49 +418,17 @@ export function buildOutside(): OutsideScene {
     box(w, b.h, d, [stoneFacade(d, b.h), stoneFacade(d, b.h), M(P.graniteLight), M(P.graniteLight), stoneFacade(w, b.h), stoneFacade(w, b.h)], (b.x0 + b.x1) / 2, b.h / 2, (b.z0 + b.z1) / 2)
     // 자주색 띠 · 세로 창 홈 · 꼭대기 작은 창 (벽화 앞쪽 계단 가까운 쪽)
     facadeDetails('z', b.z0, MURAL.z0 - 1, b.x0, -1, b.h)
-    for (const y of [4.2, b.h - 4.5]) box(0.12, 0.7, MURAL.z1 - MURAL.z0 + 1, M(P.facadeBand), b.x0 - 0.06, y, (MURAL.z0 + MURAL.z1) / 2)
-    // 벽화
-    const mural = tex(512, 512, (g, W, H) => {
-      g.fillStyle = P.muralSky
-      g.fillRect(0, 0, W, H)
-      g.fillStyle = P.muralHill
-      g.beginPath(); g.moveTo(0, H * 0.45); g.quadraticCurveTo(W * 0.5, H * 0.3, W, H * 0.5); g.lineTo(W, H); g.lineTo(0, H); g.fill()
-      g.fillStyle = P.leafGreen
-      g.beginPath(); g.moveTo(0, H * 0.7); g.quadraticCurveTo(W * 0.4, H * 0.55, W, H * 0.75); g.lineTo(W, H); g.lineTo(0, H); g.fill()
-      // 냇물
-      g.fillStyle = P.glass
-      g.beginPath(); g.moveTo(0, H * 0.62); g.quadraticCurveTo(W * 0.2, H * 0.58, W * 0.35, H * 0.66); g.lineTo(W * 0.3, H * 0.7); g.quadraticCurveTo(W * 0.15, H * 0.64, 0, H * 0.68); g.fill()
-      // 예수님 (흰 옷 + 파란 겉옷 + 빛 둥근 테)
-      const cx = W * 0.4
-      g.fillStyle = P.light
-      g.beginPath(); g.arc(cx, H * 0.17, W * 0.055, 0, Math.PI * 2); g.fill()
-      g.fillStyle = P.muralWool
-      g.fillRect(cx - W * 0.06, H * 0.22, W * 0.12, H * 0.5)
-      g.fillStyle = P.muralRobe
-      g.beginPath(); g.moveTo(cx - W * 0.1, H * 0.24); g.lineTo(cx - W * 0.02, H * 0.22); g.lineTo(cx - W * 0.04, H * 0.72); g.lineTo(cx - W * 0.13, H * 0.72); g.fill()
-      g.fillStyle = P.rope
-      g.fillRect(cx - W * 0.06, H * 0.36, W * 0.12, H * 0.012)
-      g.fillStyle = P.cream
-      g.beginPath(); g.arc(cx, H * 0.17, W * 0.035, 0, Math.PI * 2); g.fill()
-      g.fillStyle = P.dark
-      g.beginPath(); g.arc(cx, H * 0.15, W * 0.036, Math.PI, 0); g.fill()
-      // 지팡이
-      g.strokeStyle = P.woodDeep
-      g.lineWidth = 5
-      g.beginPath(); g.moveTo(cx + W * 0.11, H * 0.2); g.lineTo(cx + W * 0.11, H * 0.72); g.stroke()
-      // 양 떼
-      g.fillStyle = P.muralWool
-      const sheep = [[0.6, 0.5], [0.68, 0.46], [0.76, 0.52], [0.62, 0.6], [0.72, 0.62], [0.82, 0.58], [0.55, 0.68], [0.9, 0.48]]
-      for (const [sx, sy] of sheep) {
-        g.beginPath(); g.ellipse(W * sx, H * sy, W * 0.045, H * 0.025, 0, 0, Math.PI * 2); g.fill()
-        g.beginPath(); g.arc(W * sx - W * 0.045, H * sy - H * 0.01, W * 0.015, 0, Math.PI * 2); g.fill()
-      }
-      // 아래 글 판
-      g.fillStyle = P.dark
-      g.fillRect(W * 0.3, H * 0.8, W * 0.4, H * 0.06)
-    })
+    // 벽화 남쪽(오른쪽) 벽에도 띠·창 홈 (띠는 벽화에서 끊긴다)
+    facadeDetails('z', MURAL.z1 + 1, b.z1, b.x0, -1, b.h)
+    // 벽화: 실제 벽화 사진 (public/textures) — 불러오는 동안은 하늘·풀빛 바탕
+    const mural = new THREE.TextureLoader().load(MURAL_IMAGE)
+    mural.colorSpace = THREE.SRGBColorSpace
+    own.push(mural)
     const mw = MURAL.z1 - MURAL.z0, mh = MURAL.y1 - MURAL.y0
-    plane(mw, mh, new THREE.MeshStandardMaterial({ map: mural, roughness: 0.8 }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)
+    plane(mw, mh, new THREE.MeshStandardMaterial({ map: mural, color: hex(P.white), roughness: 0.85 }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)
+    // 벽화 둘레 들어간 틀 (짙은 돌)
+    box(0.2, mh + 0.6, 0.3, M(P.facadeBand), b.x0 - 0.1, MURAL.y0 + mh / 2, MURAL.z0 - 0.15)
+    box(0.2, mh + 0.6, 0.3, M(P.facadeBand), b.x0 - 0.1, MURAL.y0 + mh / 2, MURAL.z1 + 0.15)
   }
 
   // ===== 두란노홀 복도로 들어가는 2층 돌 건물 (사진 IMG_7056) =====

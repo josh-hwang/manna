@@ -25,7 +25,9 @@ export const DIVIDER = { x0: FACADE.cx - 1.6, x1: FACADE.cx + 1.6, z0: STAIRS.z0
 export const PARKING = { x0: -100, x1: STAIRS.x1, z0: STAIRS.z1, z1: 96 }
 /** 주차장 동쪽 사랑홀 건물 (벽화 벽 = 서쪽 면 x0) — 북쪽 끝이 계단 오른쪽에 붙는다 */
 export const MURAL_BUILDING = { x0: STAIRS.x1, x1: 40, z0: 28, z1: 72, h: 24 }
-export const MURAL = { z0: 44, z1: 70, y0: 3, y1: 21 }
+/** 벽화 (실제 사진에서 잘라 낸 그림, 세로로 긴 비율 0.64) */
+export const MURAL = { z0: 44, z1: 56, y0: 2, y1: 20.8 }
+export const MURAL_IMAGE = '/textures/mural-good-shepherd.jpg'
 /** 계단 왼쪽 큰 돌 건물 (TORCH TRINITY 돌 동: 큰 파란 세로 유리창 · 세로 현수막 · 자주색 띠) — 계단 왼쪽 끝에 붙는다 */
 export const STONE_BUILDING = { x0: -100, x1: STAIRS.x0, z0: 26, z1: STAIRS.z1, h: 20 }
 /** 계단 왼쪽 파란 유리 지붕 (아래로 내려가는 길, 보이기만): 돌 건물 앞 */

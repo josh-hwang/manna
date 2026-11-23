@@ -130,7 +130,7 @@ export const PALETTE = {
   letterMetal: '#3b3631',
   // ---- 1F 두란노 서점 앞 (바깥 지붕길 · 주차 광장) ----
   /** 맑은 낮 하늘 (위 / 지평선) */
-  daySky: '#a9c8de',
+  daySky: '#93c0e6',
   daySkyLow: '#e4ecef',
   /** 부채꼴 석재 돌바닥 / 밝은 돌 / 줄눈 */
   paver: '#a8a29a',
@@ -412,15 +412,15 @@ export const PALETTE = {
   screenWhite: '#f1efe9',
   exitGreen: '#3f9a62',
   // 교회 바깥 (영상): 돌 외벽 · 갈색 띠 · 벽화 · 파란 유리 · 주차장 돌 · 차
-  facadeStone: '#c7ae96',
-  facadeBand: '#6a3a36',
+  facadeStone: '#d4a880',
+  facadeBand: '#7e2f2c',
   muralSky: '#9cc0dc',
   muralHill: '#7c9a5e',
   muralRobe: '#2f4f8f',
   muralWool: '#efece4',
-  glassBlue: '#3e6fb8',
-  cobble: '#8d8984',
-  cobbleLine: '#625e59',
+  glassBlue: '#2f66c4',
+  cobble: '#8f877d',
+  cobbleLine: '#5e5248',
   carSilver: '#c9ccd0',
   carRed: '#b8333a',
   carNavy: '#2f4268',
@@ -433,15 +433,15 @@ export const PALETTE = {
   carMint: '#9fc9b8',
   busYellow: '#e7c43a',
   // 바깥 배경: 하늘 그라데이션 · 겹겹 산 · 가을 나무 · 구름
-  skyZenith: '#7fb3e0',
-  skyHorizon: '#e6f1f7',
-  hillFar: '#a9c2c4',
-  hillMid: '#86a77a',
-  hillNear: '#5f8550',
-  treeGreen: '#557a45',
-  treeAutumn: '#d08a45',
-  treeGold: '#e2b957',
-  treeRed: '#c2603f',
+  skyZenith: '#5fa4e6',
+  skyHorizon: '#dcecf8',
+  hillFar: '#93bcc4',
+  hillMid: '#73a861',
+  hillNear: '#4b8a3c',
+  treeGreen: '#478a3a',
+  treeAutumn: '#dc7f30',
+  treeGold: '#eab43e',
+  treeRed: '#cc4f2c',
   cloud: '#ffffff',
   // 기쁨홀 진한 색감 (영상): 검은 천장 · 따뜻한 베이지 벽 · 짙은 극장 의자 · 갈색 무대
   joyCeiling: '#141210',
@@ -451,7 +451,20 @@ export const PALETTE = {
   joyCarpet: '#55524c',
   joyStage: '#8a5a32',
   /** 벽화 사진을 둘레 돌벽·햇빛 톤에 맞추는 옅은 따뜻한 틴트 */
-  muralTint: '#e9dccb',
+  muralTint: '#f2e2cc',
+  /** 사랑홀 정면 위쪽 짙은 파란 반사 유리 (사진 IMG 사랑홀 정면) */
+  lobbyGlassDeep: '#1d3d7c',
+  lobbyGlassSky: '#6b9bd8',
+  lobbyGlassLine: '#2a3442',
+  /** 처마 아래 작은 조명 */
+  canopyLight: '#fff1cf',
+  /** 광장 베이지 큰 돌판 · 짙은 붉은 화강석 띠 */
+  plazaPaving: '#e0cdb4',
+  plazaPavingAlt: '#d4bea2',
+  plazaPavingLine: '#c4b7a5',
+  redGranite: '#3c1214',
+  bronzeDark: '#2c2116',
+  sarangPink: '#9c1462',
 } as const
 
 /** three 재질용 숫자 색 */

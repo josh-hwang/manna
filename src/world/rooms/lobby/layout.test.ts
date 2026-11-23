@@ -178,8 +178,8 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('기둥은 2F 바닥 밑, 시작 화면에서 사랑홀 문 쪽을 가리지 않는다', () => {
-    for (const [x, z] of COLUMNS) expect(underBalcony(x, z)).toBe(true)
+  it('기둥 없음(사용자 요청), 시작 화면에서 사랑홀 문 쪽을 가리지 않는다', () => {
+    expect(COLUMNS).toHaveLength(0)
     const cam: [number, number] = [facadeX(0) + 0.4, 0]
     for (const [bx, bz] of HALL_DOORS) {
       const [ax, az] = cam

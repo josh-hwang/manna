@@ -399,8 +399,8 @@ export function buildLobby(): LobbyScene {
       RACKS.map(([x, z]) => ({ p: [x, h / 2, z - d / 2 - 0.01], ry: Math.PI })))
   }
 
-  // ===== 세로 홈 나무 원기둥 (발코니 앞선 밑) =====
-  {
+  // ===== 세로 홈 나무 원기둥 (지금은 없음 — 탁 트인 로비) =====
+  if (COLUMNS.length) {
     const shaft = new THREE.CylinderGeometry(COLUMN_R, COLUMN_R, BALCONY_H, 48, 1, true)
     shaft.translate(0, BALCONY_H / 2, 0)
     instanced(shaft, new THREE.MeshStandardMaterial({ map: T.column, roughness: 0.5 }), COLUMNS.map(([x, z]) => ({ p: [x, 0, z] })))

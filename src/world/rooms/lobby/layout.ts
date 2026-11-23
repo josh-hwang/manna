@@ -99,9 +99,9 @@ export const SPAWN: [number, number] = [-3, 0]
 /** 바닥 가운데 고동 둥근 무늬 (정문 앞) */
 export const MEDALLION = { x: 0.5, z: 0, r: 3 }
 
-/** 세로 홈 나무 원기둥 (2F 바닥을 받친다) */
+/** 세로 홈 나무 원기둥 — 사용자 요청으로 없앴다 (로비를 탁 트이게) */
 export const COLUMN_R = 0.6
-export const COLUMNS: [number, number][] = [[2.6, -10.2], [2.6, -4], [2.6, 4], [2.6, 10.2]]
+export const COLUMNS: [number, number][] = []
 /** 하얀 주보·안내 테이블 (정문 양옆, 긴 쪽이 z) */
 export const INFO_TABLES: [number, number][] = [[4.3, -5.2], [4.3, 5.2]]
 export const INFO_TABLE = { w: 2, d: 0.7, h: 0.76 }

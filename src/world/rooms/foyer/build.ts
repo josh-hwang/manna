@@ -223,8 +223,8 @@ export function buildFoyer(): FoyerScene {
     instanced(strip, basic({ color: hex(P.light) }), [-10, -6, -2, 2, 6, 10].map((z) => ({ p: [midX, CEIL - 0.004, z] })))
   }
 
-  // ===== 원기둥: 아래 짙은 갈색, 위 금빛 =====
-  {
+  // ===== 원기둥: 아래 짙은 갈색, 위 금빛 (지금은 없음 — 복도를 넓게) =====
+  if (COLUMNS.length) {
     const items = COLUMNS.map(([x, z]): Item => ({ p: [x, 0, z] }))
     const low = new THREE.CylinderGeometry(COLUMN_R, COLUMN_R, COLUMN_SPLIT, 40).translate(0, COLUMN_SPLIT / 2, 0)
     instanced(low, M(P.columnBrown, { roughness: 0.45 }), items).name = 'columns'

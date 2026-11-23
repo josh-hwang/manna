@@ -170,9 +170,8 @@ describe('약도: 커피숍 바로 동쪽 화평홀, 그 동쪽 기쁨홀, 둘�
 })
 
 describe('대기 의자·기둥·데스크·철제 계단', () => {
-  it('물체들이 장애물이다 (기둥 4+, 의자 줄 2+, Information 데스크, 철제 계단)', () => {
-    expect(COLUMNS.length).toBeGreaterThanOrEqual(4)
-    for (const c of COLUMNS) expect(isWalkable(foyer, ...c)).toBe(false)
+  it('물체들이 장애물이다 (기둥 없음, 의자 줄 2+, Information 데스크, 철제 계단)', () => {
+    expect(COLUMNS).toHaveLength(0) // 복도 가운데 기둥은 없앴다 (사용자 요청)
     expect(COLUMN_R).toBeGreaterThan(0.3)
     expect(CHAIR_ROWS.length).toBeGreaterThanOrEqual(2)
     for (const r of CHAIR_ROWS) for (const s of chairSeats(r)) expect(isWalkable(foyer, ...s), `chair ${s}`).toBe(false)

@@ -239,6 +239,9 @@ export interface PlayerControllerProps {
   lookAhead?: { ahead: number; y: number }
 }
 
+/** 서 있을 때 보는 곳 (방마다 lookAhead 가 없으면): 내 캐릭터 너머 앞쪽 눈높이 — 바닥만 내려다보지 않게 */
+export const DEFAULT_LOOK = { ahead: 4, y: 1.6 }
+
 /** 내 캐릭터를 그리고, 매 프레임 이동·문·상호작용·카메라를 처리한다 */
 export function PlayerController({ nickname, outfitId, look, badges, spots, ceiling, seatedCamera, constrainCamera, lookAhead }: PlayerControllerProps) {
   const rig = useRef<THREE.Group>(null)
@@ -423,7 +426,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     }
     if (roomChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 7))
-    const la = lookRef.current
+    const la = lookRef.current ?? DEFAULT_LOOK
     if (la) _look.set(c.x - Math.sin(input.yaw) * la.ahead, la.y + lift, c.z - Math.cos(input.yaw) * la.ahead)
     else _look.set(c.x, 1.2 + lift, c.z)
     camera.lookAt(_look)

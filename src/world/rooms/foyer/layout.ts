@@ -5,12 +5,13 @@
  *  - 가운데 좁은 남북 복도: 화평홀과 기쁨홀 사이
  *  - 남쪽 복도: 커피숍 남동 계단으로 들어온다. 1F 사랑홀 로비로 가는 계단(남벽), Information, 남동 로비의 자모실·유리 양문(→ 지상주차장 · 두란노 서점)
  * 좌표계: x 서(-)=커피숍 ↔ 동(+), z 북(-) ↔ 남(+), 바닥 y=0.
- * 바닥 32×26 (x -16..16, z -13..13). 순수 데이터라 three 없이 테스트한다.
+ * 바닥 48×44 (x -24..24, z -22..22). 순수 데이터라 three 없이 테스트한다.
  */
 import type { Box } from '../../../config/church'
 
 /** 바닥 48×38 (사용자 요청: 화평홀·기쁨홀을 바깥에서도 크게, 복도가 길어져도 된다) */
-export const FLOOR = { x: 0, z: 0, w: 48, d: 38 }
+/** (남·북 복도 폭 8m: 사용자 요청으로 넓혔다) */
+export const FLOOR = { x: 0, z: 0, w: 48, d: 44 }
 export const HALF_W = FLOOR.w / 2
 export const HALF_D = FLOOR.d / 2
 /** 천장 높이 (매입등 평천장) — 사용자 요청으로 높였다 (3.7 → 5) */
@@ -24,8 +25,8 @@ export const JOY_BLOCK = { x0: 3.2, x1: HALF_W, z0: -14, z1: 14 }
 
 /** 둥근 우물천장 (가장자리에 빛 고리): 북쪽 복도 대기석 위 + 남동 로비(유리 양문 앞) */
 export const COVES: { x: number; z: number; r: number; h: number }[] = [
-  { x: 5.5, z: -16.3, r: 2, h: CEIL + 0.55 },
-  { x: 19, z: 16.5, r: 2, h: CEIL + 0.45 },
+  { x: 5.5, z: -18, r: 2.2, h: CEIL + 0.55 },
+  { x: 19, z: 18, r: 2.2, h: CEIL + 0.45 },
 ]
 
 /**
@@ -37,8 +38,8 @@ export const STAIR_DOOR: [number, number] = [8, HALF_D - 1.2]
 export const STAIR_ARRIVAL: [number, number] = [8, HALF_D - 3.7]
 /** 커피숍(북동·남동 계단)에서 내려오는 계단 2개: 서쪽 벽(화평홀 덩어리 북·남)을 뚫고 바깥(서)으로 올라간다. z 중심, 폭 w */
 export const CAFE_STAIRS: { z: number; pair: string }[] = [
-  { z: -16, pair: 'cafe-foyer-n' },
-  { z: 16, pair: 'cafe-foyer-s' },
+  { z: -17.5, pair: 'cafe-foyer-n' },
+  { z: 17.5, pair: 'cafe-foyer-s' },
 ]
 export const CAFE_STAIR = { w: 3.2, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
 export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + 1.2, z]
@@ -56,7 +57,7 @@ export interface ClosedDoor { name: string; wall: 'N' | 'E'; at: number }
 export const CLOSED_DOORS: ClosedDoor[] = [
   { name: '믿음홀', wall: 'N', at: 0 },
   { name: '온유홀', wall: 'N', at: 12 },
-  { name: '자모실', wall: 'E', at: 16.3 },
+  { name: '자모실', wall: 'E', at: 17.5 },
 ]
 /** 준비 중 문 앞 걸을 수 있는 자리 */
 export function closedSpot(d: ClosedDoor): [number, number] {
@@ -99,12 +100,8 @@ export const VENDING = { x: -19, w: 1.0, d: 0.8, h: 1.85 }
 /** 원기둥: 아래 짙은 갈색, 위 금빛 */
 export const COLUMN_R = 0.45
 export const COLUMN_SPLIT = 1.5
-export const COLUMNS: [number, number][] = [
-  [-0.4, -16.5],
-  [9.2, -16.5],
-  [-0.4, 16.5],
-  [13, 16.2],
-]
+/** 복도 가운데 기둥은 없앴다 (사용자 요청: 복도를 넓게) */
+export const COLUMNS: [number, number][] = []
 
 /** 나무 팔걸이 대기 의자 줄: 첫 의자 x0, z, n개, 간격 0.62, facing(+z 쪽을 보면 0, 북쪽 π) */
 export interface ChairRow { x0: number; z: number; n: number; ry: number }
@@ -112,8 +109,8 @@ export const CHAIR_STEP = 0.62
 export const CHAIR = { w: 0.56, d: 0.58 }
 export const CHAIR_ROWS: ChairRow[] = [
   // 북쪽 복도 우물천장 밑 대기석 (북쪽을 본다)
-  { x0: 4.5, z: -15.6, n: 4, ry: Math.PI },
-  { x0: 4.5, z: -16.8, n: 4, ry: Math.PI },
+  { x0: 4.5, z: -HALF_D + 4.6, n: 4, ry: Math.PI },
+  { x0: 4.5, z: -HALF_D + 3.4, n: 4, ry: Math.PI },
 ]
 /** 의자 줄의 각 의자 자리 (ry 가 ±π/2 면 z 를 따라 늘어선다) */
 export function chairSeats(r: ChairRow): [number, number][] {
@@ -122,9 +119,9 @@ export function chairSeats(r: ChairRow): [number, number][] {
 }
 
 /** 나무 Information 안내데스크 (남쪽 복도, 유리 양문 서쪽, 앞면이 북쪽을 본다) */
-export const DESK = { x0: 14.2, x1: 17.6, z0: 16.6, z1: 17.4, h: 1.05 }
+export const DESK = { x0: 14.2, x1: 17.6, z0: HALF_D - 2.4, z1: HALF_D - 1.6, h: 1.05 }
 /** 데스크 뒤 일하는 자리 (남벽까지) */
-const DESK_BACK = { x0: 14.2, x1: 17.6, z0: 16.6, z1: HALF_D }
+const DESK_BACK = { x0: 14.2, x1: 17.6, z0: HALF_D - 2.4, z1: HALF_D }
 
 /** 검은 철제 계단 (위로, 막힘): 북쪽 복도 동쪽 끝, 북벽을 따라 서쪽으로 올라간다 (약도 믿음홀 옆 계단). 나무 판 난간 */
 export const STEEL_STAIR = { x0: 16.5, x1: 22.5, z0: -HALF_D, z1: -HALF_D + 1.4, steps: 14, rise: 0.22 }
@@ -145,12 +142,12 @@ export const MAT = { x: GLASS_DOOR[0], z: HALF_D - 2.1, w: 3.6, d: 2.6 }
 
 /** 점광원 (x, y, z, 세기, 거리) — 6개 이하 */
 export const FOYER_LIGHTS: [number, number, number, number, number][] = [
-  [-14, 4.6, -16, 0.42, 16],
-  [5, 4.8, -16.3, 0.45, 18],
+  [-14, 4.6, -17.5, 0.44, 18],
+  [5, 4.8, -18, 0.46, 20],
   [-0.4, 4.6, 0, 0.45, 18],
   [-14, 4.6, 16, 0.42, 16],
-  [4, 4.6, 16.3, 0.44, 18],
-  [19, 4.7, 16.5, 0.44, 14],
+  [4, 4.6, 18, 0.46, 20],
+  [19, 4.7, 18, 0.46, 16],
 ]
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })

@@ -52,10 +52,10 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
     expect(reach(SPAWN, LOBBY_DOOR)).toBe(true)
   })
 
-  it('벽화 건물·차·광장 둘레 건물 안은 걸을 수 없다', () => {
+  it('벽화 건물·광장 둘레 건물 안은 걸을 수 없고, 차는 없는 빈 주차장', () => {
     expect(isWalkable(room, MURAL_BUILDING.x0 + 2, 50)).toBe(false)
     expect(isWalkable(room, PLAZA.cx - PLAZA.r - 1, 0)).toBe(false)
-    expect(isWalkable(room, -60, 50)).toBe(false) // 차 줄
+    expect(isWalkable(room, -60, 52)).toBe(true) // 차는 모두 없앴다 (사용자 요청)
     expect(isWalkable(room, PARKING.x0 + 2, 64)).toBe(true)
   })
 

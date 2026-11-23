@@ -32,15 +32,11 @@ export const STONE_BUILDING = { x0: -100, x1: STAIRS.x0, z0: 26, z1: STAIRS.z1, 
 export const GLASS_TUNNEL = { x: STAIRS.x0 - 4, z0: STAIRS.z1, z1: STAIRS.z1 + 6, r: 1.4 }
 
 /** 주차된 차 줄: x 시작·끝, z (차 한 대 2.0×4.6) */
-export const CAR_ROWS: { x0: number; x1: number; z: number }[] = [
-  { x0: -96, x1: -52, z: 52 },
-  { x0: -96, x1: -52, z: 58 },
-  { x0: -96, x1: -40, z: 74 },
-  { x0: -96, x1: -40, z: 80 },
-]
+/** 주차된 차 줄 — 사용자 요청으로 차는 모두 없앴다 (빈 주차장) */
+export const CAR_ROWS: { x0: number; x1: number; z: number }[] = []
 export const CAR = { w: 2.0, l: 4.6, h: 1.5, gap: 2.6 }
 /** 노란 승합차 (벽화 앞) */
-export const BUS = { x: STAIRS.x1 - 3.2, z: 50, w: 2.3, l: 7 }
+export const BUS = { x: STAIRS.x1 - 3.2, z: 50, w: 2.3, l: 7, show: false }
 /** 라바콘 줄 [x, z] 시작 → 끝, 개수 */
 export const CONE_LINES: [[number, number], [number, number], number][] = [
   [[STAIRS.x0 + 2, 44.5], [STAIRS.x1 - 2, 44.5], 10],
@@ -68,7 +64,7 @@ export const ENTRY = { z: 83.5, w: 2.4 }
 export const BOOKSTORE_DOOR: [number, number] = [DURANNO_HALL.x0 - 0.8, ENTRY.z]
 export const BOOKSTORE_LANDING: [number, number] = [DURANNO_HALL.x0 - 3.4, ENTRY.z]
 /** 건물 앞에 세운 차 (길이가 x 방향, 건물을 본다) */
-export const FRONT_CARS: [number, number][] = [76.6, 79.2, 87.8, 90.4].map((z): [number, number] => [DURANNO_HALL.x0 - 4.2, z])
+export const FRONT_CARS: [number, number][] = []
 /** 분리수거함 · 노란 차단벽 · 관목 (건물 앞 오른쪽) */
 export const BINS: [number, number][] = [93.2, 94.3].map((z): [number, number] => [DURANNO_HALL.x0 - 0.7, z])
 export const BARRIERS: [number, number][] = [96, 97.6].map((z): [number, number] => [DURANNO_HALL.x0 - 1, z])
@@ -115,7 +111,7 @@ export function outsideArea(x: number, z: number): string {
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
 export const OUTSIDE_OBSTACLES: Box[] = [
   ...CAR_ROWS.map((r) => box(r.x0 - CAR.w / 2, r.x1 + CAR.w / 2, r.z - CAR.l / 2, r.z + CAR.l / 2)),
-  box(BUS.x - BUS.w / 2, BUS.x + BUS.w / 2, BUS.z - BUS.l / 2, BUS.z + BUS.l / 2),
+  ...(BUS.show ? [box(BUS.x - BUS.w / 2, BUS.x + BUS.w / 2, BUS.z - BUS.l / 2, BUS.z + BUS.l / 2)] : []),
   ...FRONT_CARS.map(([x, z]) => box(x - CAR.l / 2, x + CAR.l / 2, z - CAR.w / 2, z + CAR.w / 2)),
   box(TENT.x - TENT.w / 2, TENT.x + TENT.w / 2, TENT.z - TENT.d / 2, TENT.z + TENT.d / 2),
   box(GLASS_TUNNEL.x - GLASS_TUNNEL.r, GLASS_TUNNEL.x + GLASS_TUNNEL.r, GLASS_TUNNEL.z0, GLASS_TUNNEL.z1),

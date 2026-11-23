@@ -248,12 +248,16 @@ export function buildOutside(): OutsideScene {
     })
     for (const [c, items] of byColor)
       instanced(new THREE.BoxGeometry(CAR.w, 0.8, CAR.l).translate(0, 0.65, 0), M(c, { metalness: 0.4, roughness: 0.35 }), items)
-    instanced(new THREE.BoxGeometry(CAR.w - 0.25, 0.55, CAR.l * 0.5).translate(0, 1.3, -0.1), M(P.curtainGlass, { metalness: 0.5, roughness: 0.2 }), cars)
-    instanced(new THREE.CylinderGeometry(0.33, 0.33, CAR.w + 0.05, 12).rotateZ(Math.PI / 2).translate(0, 0.33, CAR.l * 0.32), M(P.coneBlack), cars)
-    instanced(new THREE.CylinderGeometry(0.33, 0.33, CAR.w + 0.05, 12).rotateZ(Math.PI / 2).translate(0, 0.33, -CAR.l * 0.32), M(P.coneBlack), cars)
-    // 노란 승합차
-    box(BUS.w, 2.1, BUS.l, M(P.busYellow, { roughness: 0.5 }), BUS.x, 1.35, BUS.z)
-    box(BUS.w + 0.02, 0.7, BUS.l * 0.8, M(P.curtainGlass, { metalness: 0.4, roughness: 0.2 }), BUS.x, 1.9, BUS.z - 0.3)
+    if (cars.length) {
+      instanced(new THREE.BoxGeometry(CAR.w - 0.25, 0.55, CAR.l * 0.5).translate(0, 1.3, -0.1), M(P.curtainGlass, { metalness: 0.5, roughness: 0.2 }), cars)
+      instanced(new THREE.CylinderGeometry(0.33, 0.33, CAR.w + 0.05, 12).rotateZ(Math.PI / 2).translate(0, 0.33, CAR.l * 0.32), M(P.coneBlack), cars)
+      instanced(new THREE.CylinderGeometry(0.33, 0.33, CAR.w + 0.05, 12).rotateZ(Math.PI / 2).translate(0, 0.33, -CAR.l * 0.32), M(P.coneBlack), cars)
+    }
+    // 노란 승합차 (지금은 없음)
+    if (BUS.show) {
+      box(BUS.w, 2.1, BUS.l, M(P.busYellow, { roughness: 0.5 }), BUS.x, 1.35, BUS.z)
+      box(BUS.w + 0.02, 0.7, BUS.l * 0.8, M(P.curtainGlass, { metalness: 0.4, roughness: 0.2 }), BUS.x, 1.9, BUS.z - 0.3)
+    }
   }
 
   // ===== 광장: 돌 바닥 원 (높이 PLAZA_Y) + 빨간 곡선 띠 + 남쪽 옹벽 =====

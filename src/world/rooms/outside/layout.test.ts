@@ -87,9 +87,10 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
     constrainOutsideCamera(c, PLAZA.cx, 0)
     expect(Math.hypot(c.x - PLAZA.cx, c.z)).toBeLessThan(PLAZA.r)
     expect(c.y).toBeGreaterThan(PLAZA_Y)
-    const p = { x: 30, y: 30, z: 60 }
-    constrainOutsideCamera(p, -20, 60)
-    expect(p.x).toBeLessThan(MURAL_BUILDING.x0)
+    // ② 본당 안으로 들어간 카메라는 남쪽(벽화) 면 앞으로 밀려 나온다
+    const p = { x: 0, y: 30, z: 40 }
+    constrainOutsideCamera(p, 0, 70)
+    expect(p.z).toBeGreaterThan(MURAL_BUILDING.z1)
     expect(p.y).toBeLessThanOrEqual(CAM_MAX_ABOVE)
     for (const f of ['build.ts', 'Outside.tsx']) {
       const src = readFileSync(resolve(__dirname, f), 'utf8')

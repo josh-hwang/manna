@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { FACADE, facadeX } from '../lobby/layout'
 import {
-  BARRIERS, BINS, BUSHES, MURAL_IMAGE, BUS, CAR, CAR_ROWS, CURTAIN, DIVIDER, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, outsideFloorY, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
+  ANNEX_T, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DIVIDER, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, outsideFloorY, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
 } from './layout'
 
 export interface OutsideScene {
@@ -46,7 +46,9 @@ export function buildOutside(): OutsideScene {
     return m
   }
   const basic = (o: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial(o)
-  const add = <O extends THREE.Object3D>(o: O) => (S.add(o), o)
+  /** 지금 물체를 넣는 곳 (보통 S, ③ 별관처럼 돌려 놓는 덩어리는 그 그룹) */
+  let target: THREE.Object3D = S
+  const add = <O extends THREE.Object3D>(o: O) => (target.add(o), o)
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, ry = 0) => {
     const m = new THREE.Mesh(geo, mat)
     m.position.set(x, y, z)
@@ -94,7 +96,7 @@ export function buildOutside(): OutsideScene {
   }
 
   // ===== 배경: 하늘 그라데이션 돔 · 겹겹 산 · 숲 · 구름 · 먼 땅 (카메라 far 140 안쪽) =====
-  const CX = -46, CZ = 34
+  const CX = -20, CZ = 40
   {
     const skyTex = tex(8, 256, (g, W, H) => {
       const gr = g.createLinearGradient(0, 0, 0, H)
@@ -105,7 +107,7 @@ export function buildOutside(): OutsideScene {
       g.fillRect(0, 0, W, H)
     })
     skyTex.wrapS = skyTex.wrapT = THREE.ClampToEdgeWrapping
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(128, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), basic({ map: skyTex, side: THREE.BackSide, fog: false }))
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), basic({ map: skyTex, side: THREE.BackSide, fog: false }))
     dome.position.set(CX, -6, CZ)
     add(dome)
     // 해 둘레 은은한 빛
@@ -132,7 +134,7 @@ export function buildOutside(): OutsideScene {
     }
     instanced(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: hex(P.cloud), transparent: true, opacity: 0.85, fog: false }), puffs)
     // 먼 땅
-    const g = new THREE.PlaneGeometry(320, 320)
+    const g = new THREE.PlaneGeometry(400, 400)
     g.rotateX(-Math.PI / 2)
     mesh(g, M(P.hillMid, { roughness: 1 }), CX, -0.06, CZ)
     // 겹겹 산 (둘레 원통 띠, 위 가장자리가 능선)
@@ -157,7 +159,7 @@ export function buildOutside(): OutsideScene {
       g2.closePath()
       g2.fill()
     })
-    for (const [r, h, color, seed, peaks] of [[118, 46, P.hillFar, 3, 9], [104, 32, P.hillMid, 11, 13], [92, 20, P.hillNear, 29, 17]] as const) {
+    for (const [r, h, color, seed, peaks] of [[138, 52, P.hillFar, 3, 9], [126, 36, P.hillMid, 11, 13], [114, 24, P.hillNear, 29, 17]] as const) {
       const t = ridge(seed, peaks)
       const band = new THREE.Mesh(
         new THREE.CylinderGeometry(r, r, h, 96, 1, true),
@@ -177,12 +179,13 @@ export function buildOutside(): OutsideScene {
     const scatter = (x0: number, x1: number, z0: number, z1: number, n: number) => {
       for (let i = 0; i < n; i++) spots.push([x0 + r() * (x1 - x0), z0 + r() * (z1 - z0)])
     }
-    scatter(-100, 20, 101, 116, 80) // 주차장 남쪽 너머
-    scatter(-118, -104, -20, 100, 60) // 서쪽 언덕
-    scatter(-100, 10, -62, -36, 70) // 광장 북쪽 건물 너머
-    scatter(42, 54, -40, 100, 40) // 동쪽 (사랑홀 건물 너머)
+    scatter(-110, 70, 111, 128, 90) // 길 건너 남쪽
+    scatter(-122, -104, -30, 100, 60) // 서쪽 언덕
+    scatter(-100, 20, -62, -36, 70) // 광장 북쪽 건물 너머 (숙소동 뒤)
+    scatter(64, 82, -30, 100, 50) // 동쪽 (별관 너머)
     // 주차장 서쪽 가장자리 화단 나무 한 줄
-    for (let z = 46; z <= 94; z += 4.5) spots.push([-101.5, z])
+    for (let z = 46; z <= 98; z += 4.5) spots.push([-101.5, z])
+    for (let z = 60; z <= 98; z += 4.5) spots.push([61.5, z])
     const trunks: Item[] = [], crowns = new Map<string, Item[]>()
     const colors = [P.treeGreen, P.treeGreen, P.treeAutumn, P.treeGold, P.treeRed, P.leafGreen]
     for (const [x, z] of spots) {
@@ -411,49 +414,55 @@ export function buildOutside(): OutsideScene {
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, side: THREE.DoubleSide })
   }
 
-  // ===== 주차장 동쪽 사랑홀 건물 + 큰 벽화 (예수님과 양) =====
+  // ===== ② 본당 (계단 오른쪽에 붙음) + 남쪽 면(주차장 정면) 큰 벽화 (예수님과 양) =====
   {
     const b = MURAL_BUILDING
     const w = b.x1 - b.x0, d = b.z1 - b.z0
     box(w, b.h, d, [stoneFacade(d, b.h), stoneFacade(d, b.h), M(P.graniteLight), M(P.graniteLight), stoneFacade(w, b.h), stoneFacade(w, b.h)], (b.x0 + b.x1) / 2, b.h / 2, (b.z0 + b.z1) / 2)
-    // 자주색 띠 · 세로 창 홈 · 꼭대기 작은 창 (벽화 앞쪽 계단 가까운 쪽)
-    facadeDetails('z', b.z0, MURAL.z0 - 1, b.x0, -1, b.h)
-    // 벽화 남쪽(오른쪽) 벽에도 띠·창 홈 (띠는 벽화에서 끊긴다)
-    facadeDetails('z', MURAL.z1 + 1, b.z1, b.x0, -1, b.h)
+    // 자주색 띠 · 세로 창 홈 · 꼭대기 작은 창: 서쪽 면(계단 쪽) 전체, 남쪽 면은 벽화 양옆 (띠는 벽화에서 끊긴다)
+    facadeDetails('z', b.z0 + 6, b.z1, b.x0, -1, b.h)
+    facadeDetails('x', b.x0, MURAL.x0 - 1, b.z1, 1, b.h)
+    facadeDetails('x', MURAL.x1 + 1, b.x1, b.z1, 1, b.h)
     // 벽화: 실제 벽화 사진 (public/textures) — 불러오는 동안은 하늘·풀빛 바탕
-    // 배경(단순한 낮은 다각형 산·나무)과 어울리게 단순화: 작게 줄였다 키워 부드럽게 + 색 단계 줄이기(포스터) + 채도 살짝 낮추기
+    // 원본 해상도·선명도 그대로, 파스텔 톤으로 (채도·대비 낮추고 밝게 + 크림빛을 옅게 덮기) — 나머지 그래픽과 같은 결
     const muralCanvas = document.createElement('canvas')
-    muralCanvas.width = 256
-    muralCanvas.height = 308
+    muralCanvas.width = 638
+    muralCanvas.height = 768
     const mural = new THREE.CanvasTexture(muralCanvas)
     mural.colorSpace = THREE.SRGBColorSpace
     own.push(mural)
     {
       const img = new Image()
       img.onload = () => {
-        // 부드럽게(흐림) · 채도·대비 낮추기 · 둘레 돌벽 톤을 옅게 덮기 → 단순한 배경(낮은 다각형 산·나무)과 같은 결
+        // 파스텔: 채도·대비 낮추고 밝게, 크림빛 옅게
         const g2 = muralCanvas.getContext('2d')!
-        g2.filter = 'blur(2.2px) saturate(0.78) contrast(0.88) brightness(1.04)'
+        g2.filter = 'saturate(0.68) contrast(0.82) brightness(1.12)'
         g2.drawImage(img, 0, 0, muralCanvas.width, muralCanvas.height)
         g2.filter = 'none'
-        g2.globalAlpha = 0.16
-        g2.fillStyle = P.facadeStone
+        g2.globalAlpha = 0.2
+        g2.fillStyle = P.cream
         g2.fillRect(0, 0, muralCanvas.width, muralCanvas.height)
         g2.globalAlpha = 1
         mural.needsUpdate = true
       }
       img.src = MURAL_IMAGE
     }
-    const mw = MURAL.z1 - MURAL.z0, mh = MURAL.y1 - MURAL.y0
-    // 사진 자체에 빛이 들어 있으니 조명을 다시 받지 않게(Basic) 하고, 둘레 돌벽 톤에 맞게 옅은 따뜻한 틴트 · 먼 곳은 하늘 안개를 받는다
-    plane(mw, mh, new THREE.MeshBasicMaterial({ map: mural, color: hex(P.muralTint) }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)
+    mural.anisotropy = 8
+    const mw = MURAL.x1 - MURAL.x0, mh = MURAL.y1 - MURAL.y0
+    // 사진 자체에 빛이 들어 있으니 조명을 다시 받지 않게(Basic) 하고, 둘레 돌벽 톤에 맞게 옅은 따뜻한 틴트
+    plane(mw, mh, new THREE.MeshBasicMaterial({ map: mural, color: hex(P.muralTint) }), (MURAL.x0 + MURAL.x1) / 2, MURAL.y0 + mh / 2, b.z1 + 0.06, 0)
     // 벽화 둘레 들어간 틀 (짙은 돌)
-    box(0.2, mh + 0.6, 0.3, M(P.facadeBand), b.x0 - 0.1, MURAL.y0 + mh / 2, MURAL.z0 - 0.15)
-    box(0.2, mh + 0.6, 0.3, M(P.facadeBand), b.x0 - 0.1, MURAL.y0 + mh / 2, MURAL.z1 + 0.15)
+    box(0.3, mh + 0.6, 0.2, M(P.facadeBand), MURAL.x0 - 0.15, MURAL.y0 + mh / 2, b.z1 + 0.1)
+    box(0.3, mh + 0.6, 0.2, M(P.facadeBand), MURAL.x1 + 0.15, MURAL.y0 + mh / 2, b.z1 + 0.1)
   }
 
-  // ===== 두란노홀 복도로 들어가는 2층 돌 건물 (사진 IMG_7056) =====
+  // ===== ③ 별관 (서점·러빙핸드·경찬홀, 사진 IMG_7056): 로컬(앞면 -x)로 짓고 돌려서 본당 오른쪽, 앞면이 남(주차장) =====
   {
+    const annex = new THREE.Group()
+    annex.rotation.y = Math.PI / 2
+    annex.position.set(ANNEX_T.x, 0, ANNEX_T.z)
+    S.add(annex)
+    target = annex
     const b = DURANNO_HALL
     const w = b.x1 - b.x0, d = b.z1 - b.z0
     const fx = b.x0 - 0.02 // 서쪽 면 (주차장 쪽)
@@ -541,6 +550,50 @@ export function buildOutside(): OutsideScene {
       g.add(body, cab)
       add(g)
     })
+    target = S
+  }
+
+  // ===== 주차 관리 부스 · 차단기 · P 표지판 · 남쪽 큰 길 · 횡단보도 · 울타리 =====
+  {
+    const b = BOOTH
+    box(b.w, b.h - 0.3, b.d, M(P.boothYellow, { roughness: 0.6 }), b.x, (b.h - 0.3) / 2, b.z)
+    box(b.w + 0.5, 0.3, b.d + 0.5, M(P.facadeBand, { roughness: 0.6 }), b.x, b.h - 0.15, b.z)
+    plane(b.w - 0.6, 0.9, new THREE.MeshStandardMaterial({ color: hex(P.curtainGlass), metalness: 0.4, roughness: 0.2 }), b.x, 1.6, b.z + b.d / 2 + 0.01)
+    // 차단기 팔 (노랑·검정)
+    box(0.25, 1.0, 0.25, M(P.steelDark), b.x + 2, 0.5, b.z + 1.6)
+    box(6, 0.12, 0.12, M(P.safetyYellow), b.x + 5, 1.0, b.z + 1.6)
+    // P 표지판
+    const ps = tex(128, 128, (g, W, H) => {
+      g.fillStyle = P.carNavy
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = P.white
+      g.font = `700 ${H * 0.75}px sans-serif`
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.fillText('P', W / 2, H / 2 + 4)
+    })
+    const [sx, sz] = P_SIGN
+    box(0.1, 2.6, 0.1, M(P.steel), sx, 1.3, sz)
+    plane(0.9, 0.9, basic({ map: ps, side: THREE.DoubleSide }), sx, 2.7, sz + 0.06)
+    // 큰 길 (아스팔트) + 흰 횡단보도 + 노란 중앙선
+    const rg = new THREE.PlaneGeometry(PARKING.x1 - PARKING.x0 + 40, ROAD.z1 - ROAD.z0)
+    rg.rotateX(-Math.PI / 2)
+    mesh(rg, M(P.carGrey, { roughness: 0.95 }), (PARKING.x0 + PARKING.x1) / 2, 0.01, (ROAD.z0 + ROAD.z1) / 2)
+    const stripes: Item[] = []
+    for (let i = 0; i < 8; i++) stripes.push({ p: [8 + i * 1.2, 0.02, (ROAD.z0 + ROAD.z1) / 2] })
+    const sg = new THREE.PlaneGeometry(0.6, ROAD.z1 - ROAD.z0 - 1)
+    sg.rotateX(-Math.PI / 2)
+    instanced(sg, M(P.white, { roughness: 0.8 }), stripes)
+    const cl = new THREE.PlaneGeometry(PARKING.x1 - PARKING.x0 + 40, 0.18)
+    cl.rotateX(-Math.PI / 2)
+    mesh(cl, M(P.safetyYellow, { roughness: 0.8 }), (PARKING.x0 + PARKING.x1) / 2, 0.02, ROAD.z1 - 2)
+    // 주차장과 길 사이 울타리 (출입구 자리만 비움)
+    const fence = M(P.steel, { metalness: 0.6, roughness: 0.35 })
+    for (const [x0, x1] of [[PARKING.x0, -8], [12, PARKING.x1]] as const) {
+      box(x1 - x0, 0.06, 0.06, fence, (x0 + x1) / 2, 1.0, PARKING.z1 - 0.3)
+      box(x1 - x0, 0.06, 0.06, fence, (x0 + x1) / 2, 0.5, PARKING.z1 - 0.3)
+      for (let x = x0; x <= x1; x += 2.5) box(0.06, 1.05, 0.06, fence, x, 0.52, PARKING.z1 - 0.3)
+    }
   }
 
   // ===== 계단 왼쪽 큰 돌 건물 (계단에 붙음): 큰 파란 세로 유리창 · 세로 현수막 · 자주색 띠 =====

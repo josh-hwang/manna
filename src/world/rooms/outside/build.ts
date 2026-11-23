@@ -93,14 +93,112 @@ export function buildOutside(): OutsideScene {
     return add(new THREE.Mesh(g, mat))
   }
 
-  // ===== 하늘 + 먼 땅 =====
+  // ===== 배경: 하늘 그라데이션 돔 · 겹겹 산 · 숲 · 구름 · 먼 땅 (카메라 far 140 안쪽) =====
+  const CX = -37, CZ = 28
   {
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(260, 32, 16), basic({ color: hex(P.daySky), side: THREE.BackSide }))
-    sky.position.set(-35, 0, 30)
-    add(sky)
-    const g = new THREE.PlaneGeometry(600, 600)
+    const skyTex = tex(8, 256, (g, W, H) => {
+      const gr = g.createLinearGradient(0, 0, 0, H)
+      gr.addColorStop(0, P.skyZenith)
+      gr.addColorStop(0.55, P.daySky)
+      gr.addColorStop(1, P.skyHorizon)
+      g.fillStyle = gr
+      g.fillRect(0, 0, W, H)
+    })
+    skyTex.wrapS = skyTex.wrapT = THREE.ClampToEdgeWrapping
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(128, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), basic({ map: skyTex, side: THREE.BackSide, fog: false }))
+    dome.position.set(CX, -6, CZ)
+    add(dome)
+    // 해 둘레 은은한 빛
+    const sunTex = tex(128, 128, (g, W, H) => {
+      const gr = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, W / 2)
+      gr.addColorStop(0, 'rgba(255,250,230,1)')
+      gr.addColorStop(0.25, 'rgba(255,240,200,0.55)')
+      gr.addColorStop(1, 'rgba(255,240,200,0)')
+      g.fillStyle = gr
+      g.fillRect(0, 0, W, H)
+    })
+    const sun = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), basic({ map: sunTex, transparent: true, depthWrite: false, fog: false }))
+    sun.position.set(CX - 95, 70, CZ + 45)
+    sun.lookAt(CX, 10, CZ)
+    add(sun)
+    // 구름: 납작한 흰 공 무리
+    const puffs: Item[] = []
+    const rnd = (() => { let t = 7; return () => ((t = (t * 9301 + 49297) % 233280) / 233280) })()
+    for (let c = 0; c < 9; c++) {
+      const a = (c / 9) * Math.PI * 2 + rnd() * 0.4
+      const r = 70 + rnd() * 35
+      const x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, y = 48 + rnd() * 22
+      for (let k = 0; k < 5; k++) puffs.push({ p: [x + (k - 2) * 4.5 + rnd() * 2, y + rnd() * 2, z + (rnd() - 0.5) * 5], s: [5 + rnd() * 3, 2.2 + rnd(), 4 + rnd() * 2] })
+    }
+    instanced(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: hex(P.cloud), transparent: true, opacity: 0.85, fog: false }), puffs)
+    // 먼 땅
+    const g = new THREE.PlaneGeometry(320, 320)
     g.rotateX(-Math.PI / 2)
-    mesh(g, M(P.daySkyLow, { roughness: 1 }), -35, -0.05, 30)
+    mesh(g, M(P.hillMid, { roughness: 1 }), CX, -0.06, CZ)
+    // 겹겹 산 (둘레 원통 띠, 위 가장자리가 능선)
+    const ridge = (seed: number, peaks: number) => tex(1024, 256, (g2, W, H) => {
+      g2.clearRect(0, 0, W, H)
+      let t = seed
+      const r2 = () => ((t = (t * 9301 + 49297) % 233280) / 233280)
+      g2.fillStyle = P.white
+      g2.beginPath()
+      g2.moveTo(0, H)
+      const n = 64
+      const hs = Array.from({ length: peaks }, () => 0.25 + r2() * 0.6)
+      for (let i = 0; i <= n; i++) {
+        const u = i / n
+        const f = u * peaks
+        const i0 = Math.floor(f) % peaks, i1 = (i0 + 1) % peaks
+        const k = f - Math.floor(f)
+        const h = hs[i0] * (1 - (1 - Math.cos(k * Math.PI)) / 2) + hs[i1] * ((1 - Math.cos(k * Math.PI)) / 2)
+        g2.lineTo(u * W, H - h * H)
+      }
+      g2.lineTo(W, H)
+      g2.closePath()
+      g2.fill()
+    })
+    for (const [r, h, color, seed, peaks] of [[118, 46, P.hillFar, 3, 9], [104, 32, P.hillMid, 11, 13], [92, 20, P.hillNear, 29, 17]] as const) {
+      const t = ridge(seed, peaks)
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r, h, 96, 1, true),
+        new THREE.MeshBasicMaterial({ color: hex(color), alphaMap: t, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false }),
+      )
+      band.position.set(CX, h / 2 - 1, CZ)
+      band.renderOrder = -1
+      add(band)
+    }
+  }
+
+  // ===== 숲: 둘레 나무 (초록 · 가을 주황 · 금빛 · 붉은) =====
+  {
+    let t = 42
+    const r = () => ((t = (t * 9301 + 49297) % 233280) / 233280)
+    const spots: [number, number][] = []
+    const scatter = (x0: number, x1: number, z0: number, z1: number, n: number) => {
+      for (let i = 0; i < n; i++) spots.push([x0 + r() * (x1 - x0), z0 + r() * (z1 - z0)])
+    }
+    scatter(-90, 12, 96, 112, 70) // 주차장 남쪽 너머
+    scatter(-110, -82, -30, 100, 60) // 서쪽 언덕
+    scatter(-90, 10, -62, -36, 60) // 광장 북쪽 건물 너머
+    scatter(42, 52, -40, 100, 40) // 동쪽 (사랑홀 건물 너머)
+    scatter(-80, -60, 42, 92, 0)
+    // 주차장 서쪽 가장자리 화단 나무 한 줄
+    for (let z = 46; z <= 86; z += 5) spots.push([-80.5, z])
+    const trunks: Item[] = [], crowns = new Map<string, Item[]>()
+    const colors = [P.treeGreen, P.treeGreen, P.treeAutumn, P.treeGold, P.treeRed, P.leafGreen]
+    for (const [x, z] of spots) {
+      const s = 0.8 + r() * 0.9
+      trunks.push({ p: [x, 0, z], s: [s, s, s] })
+      const c = colors[Math.floor(r() * colors.length)]
+      const list = crowns.get(c) ?? []
+      list.push({ p: [x, 3.6 * s, z], s: [2.3 * s, 2.6 * s, 2.3 * s] })
+      list.push({ p: [x + 0.9 * s, 2.9 * s, z + 0.4 * s], s: [1.6 * s, 1.7 * s, 1.6 * s] })
+      crowns.set(c, list)
+    }
+    instanced(new THREE.CylinderGeometry(0.16, 0.24, 2.6, 6).translate(0, 1.3, 0), M(P.woodDeep, { roughness: 0.9 }), trunks)
+    const crownGeo = new THREE.IcosahedronGeometry(1, 1)
+    for (const [c, items] of crowns) instanced(crownGeo.clone(), M(c, { roughness: 0.85, flatShading: true }), items)
+    crownGeo.dispose()
   }
 
   // ===== 지상주차장: 부채꼴 돌바닥 + 라바콘 + 차 + 노란 승합차 =====

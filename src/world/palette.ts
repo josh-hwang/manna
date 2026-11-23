@@ -423,6 +423,17 @@ export const PALETTE = {
   cobbleLine: '#8f897f',
   carSilver: '#c9ccd0',
   busYellow: '#e7c43a',
+  // 바깥 배경: 하늘 그라데이션 · 겹겹 산 · 가을 나무 · 구름
+  skyZenith: '#7fb3e0',
+  skyHorizon: '#e6f1f7',
+  hillFar: '#a9c2c4',
+  hillMid: '#86a77a',
+  hillNear: '#5f8550',
+  treeGreen: '#557a45',
+  treeAutumn: '#d08a45',
+  treeGold: '#e2b957',
+  treeRed: '#c2603f',
+  cloud: '#ffffff',
 } as const
 
 /** three 재질용 숫자 색 */

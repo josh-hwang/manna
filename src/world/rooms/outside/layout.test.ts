@@ -75,6 +75,13 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
     expect(best).toBeLessThan(1)
   })
 
+  it('주차장 남쪽 끝 유리문 ↔ 두란노 서점 앞 지상주차장 유리 양문 짝', () => {
+    const plaza = CHURCH.rooms.plaza
+    expect(room.doors.find((d) => d.to === 'plaza')!.pair).toBe('parking-bookstore')
+    expect(plaza.doors.find((d) => d.to === 'outside')!.pair).toBe('parking-bookstore')
+    expect(reach(SPAWN, room.doors.find((d) => d.to === 'plaza')!.at)).toBe(true)
+  })
+
   it('카메라는 광장 원·주차장 안, 그 자리 바닥 위, 색은 PALETTE 만, 점광원 없음', () => {
     const c = { x: PLAZA.cx - 60, y: 1, z: 0 }
     constrainOutsideCamera(c, PLAZA.cx, 0)

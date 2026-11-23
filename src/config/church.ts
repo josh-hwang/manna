@@ -5,7 +5,7 @@ import {
 } from '../world/rooms/foyer/layout'
 import { HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
 import {
-  FLOOR as OUTSIDE_FLOOR, LOBBY_DOOR as OUTSIDE_LOBBY_DOOR, LOBBY_LANDING as OUTSIDE_LOBBY_LANDING, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
+  BOOKSTORE_DOOR as OUTSIDE_BOOKSTORE_DOOR, BOOKSTORE_LANDING as OUTSIDE_BOOKSTORE_LANDING, FLOOR as OUTSIDE_FLOOR, LOBBY_DOOR as OUTSIDE_LOBBY_DOOR, LOBBY_LANDING as OUTSIDE_LOBBY_LANDING, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
   outsideFloorY, outsideWalkable,
 } from '../world/rooms/outside/layout'
 import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
@@ -19,7 +19,7 @@ import {
   SPAWN as LOBBY2F_SPAWN, on2F,
 } from '../world/rooms/lobby2f/layout'
 import {
-  BOOK_ARRIVAL, BOOK_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
+  BOOK_ARRIVAL, BOOK_DOOR, PARKING_DOOR as PLAZA_PARKING_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
 } from '../world/rooms/plaza/layout'
 import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
 import {
@@ -246,8 +246,15 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       cameraFollowsFloor: true,
       spawn: OUTSIDE_SPAWN,
       arriveFacing: Math.PI, // 주차장에서 계단(북쪽)을 본다
-      doors: [{ to: 'lobby', at: OUTSIDE_LOBBY_DOOR, pair: 'plaza-lobby' }],
-      landings: { 'plaza-lobby': { at: OUTSIDE_LOBBY_LANDING, facing: -Math.PI / 2 } },
+      doors: [
+        { to: 'lobby', at: OUTSIDE_LOBBY_DOOR, pair: 'plaza-lobby' },
+        // 주차장 남쪽 끝 유리문 → 두란노 서점 앞 지붕길
+        { to: 'plaza', at: OUTSIDE_BOOKSTORE_DOOR, pair: 'parking-bookstore' },
+      ],
+      landings: {
+        'plaza-lobby': { at: OUTSIDE_LOBBY_LANDING, facing: -Math.PI / 2 },
+        'parking-bookstore': { at: OUTSIDE_BOOKSTORE_LANDING, facing: Math.PI },
+      },
       obstacles: OUTSIDE_OBSTACLES,
     },
     plaza: {
@@ -260,7 +267,10 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       doors: [
         { to: 'foyer', at: PLAZA_FOYER_DOOR }, // 서쪽 건물 벽 유리 양문 (서점 바로 옆) → B1 로비
         { to: 'duranno', at: BOOK_DOOR }, // 북쪽 세로 나무 띠 외벽의 서점 입구
+        // 오른편 금색 틀 유리 양문 → 지상주차장 (교회 바깥)
+        { to: 'outside', at: [PLAZA_PARKING_DOOR.x - 0.7, PLAZA_PARKING_DOOR.z], pair: 'parking-bookstore' },
       ],
+      landings: { 'parking-bookstore': { at: [PLAZA_PARKING_DOOR.x - 3.2, PLAZA_PARKING_DOOR.z], facing: -Math.PI / 2 } },
       arrivals: { foyer: PLAZA_FOYER_ARRIVAL, duranno: BOOK_ARRIVAL },
       // 로비에서 나오면 바로 옆 서점 입구(북쪽)를 본다
       arriveFacing: Math.PI,

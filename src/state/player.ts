@@ -35,9 +35,10 @@ interface PlayerState {
  * 여기에는 ~10Hz·멈출 때·방 이동 때만 쓴다 (Task 6이 5Hz로 방송).
  */
 export const usePlayer = create<PlayerState>((set, get) => ({
-  room: 'lobby',
-  pos: [...CHURCH.rooms.lobby.spawn],
-  facing: Math.PI,
+  // 앱을 열면 교회 바깥 지상주차장에서 시작해 계단·광장을 지나 사랑홀 로비로 들어간다
+  room: 'outside',
+  pos: [...CHURCH.rooms.outside.spawn],
+  facing: CHURCH.rooms.outside.arriveFacing ?? Math.PI,
   target: null,
   pose: 'stand',
   seated: false,

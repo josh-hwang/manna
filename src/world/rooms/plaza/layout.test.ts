@@ -31,7 +31,7 @@ function reach(room: Room, from: [number, number], to: [number, number], tol = 0
 }
 
 describe('두란노 서점 앞 (plaza) 방 설정', () => {
-  it('이름·층·바닥·문 2개(foyer 유리문, 서점 입구)·장애물', () => {
+  it('이름·층·바닥·문 3개(foyer 유리문, 서점 입구, 지상주차장 유리 양문)·장애물', () => {
     expect(plaza.id).toBe('plaza')
     expect(plaza.name).toBe('두란노 서점 앞')
     expect(plaza.floorLabel).toBe('1F')
@@ -39,6 +39,7 @@ describe('두란노 서점 앞 (plaza) 방 설정', () => {
     expect(plaza.doors).toEqual([
       { to: 'foyer', at: FOYER_DOOR },
       { to: 'duranno', at: BOOK_DOOR },
+      { to: 'outside', at: [PARKING_DOOR.x - 0.7, PARKING_DOOR.z], pair: 'parking-bookstore' },
     ])
     expect(plaza.obstacles).toBe(PLAZA_OBSTACLES)
     expect(plaza.spawn).toEqual(plaza.arrivals!.foyer)

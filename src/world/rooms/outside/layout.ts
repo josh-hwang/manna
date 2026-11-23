@@ -45,6 +45,10 @@ export const CONE_LINES: [[number, number], [number, number], number][] = [
 /** 사랑홀 로비 가운데 유리문 (← → 로비, pair 'plaza-lobby') */
 export const LOBBY_DOOR: [number, number] = [facadeX(0) - 1, 0]
 export const LOBBY_LANDING: [number, number] = [facadeX(0) - 3.4, 0]
+/** 주차장 남쪽 끝 유리 출입문 (→ 두란노 서점 앞 지붕길, pair 'parking-bookstore') */
+export const BOOKSTORE_ENTRY = { x0: -16, x1: -4, z0: PARKING.z1, z1: PARKING.z1 + 5, h: 4.5 }
+export const BOOKSTORE_DOOR: [number, number] = [-10, PARKING.z1 - 1.4]
+export const BOOKSTORE_LANDING: [number, number] = [-10, PARKING.z1 - 4]
 /** 처음 들어오면: 지상주차장 계단 아래, 계단(북쪽)을 본다 */
 export const SPAWN: [number, number] = [FACADE.cx, 47]
 

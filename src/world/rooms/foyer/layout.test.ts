@@ -234,7 +234,7 @@ describe('로비 너머 방들: plaza · duranno · duranno2f', () => {
   })
   it('foyer ↔ plaza ↔ duranno ↔ duranno2f 로 이어진다', () => {
     const to = (id: keyof typeof CHURCH.rooms) => CHURCH.rooms[id].doors.map((d) => d.to).sort()
-    expect(to('plaza')).toEqual(['duranno', 'foyer'])
+    expect(to('plaza')).toEqual(['duranno', 'foyer', 'outside'])
     expect(to('duranno')).toEqual(['duranno2f', 'plaza'])
     expect(to('duranno2f')).toEqual(['duranno'])
   })

@@ -2,13 +2,13 @@ import { beforeEach, expect, it } from 'vitest'
 import { CHURCH } from '../config/church'
 import { usePlayer } from './player'
 
-beforeEach(() => usePlayer.getState().changeRoom('lobby'))
-
-it('starts in the lobby at its spawn', () => {
-  const s = usePlayer.getState()
-  expect(s.room).toBe('lobby')
-  expect(s.pos).toEqual(CHURCH.rooms.lobby.spawn)
+it('앱을 열면 교회 바깥 지상주차장 spawn 에서 시작한다', () => {
+  const s = usePlayer.getInitialState()
+  expect(s.room).toBe('outside')
+  expect(s.pos).toEqual(CHURCH.rooms.outside.spawn)
 })
+
+beforeEach(() => usePlayer.getState().changeRoom('lobby'))
 
 it('changeRoom moves to the target room spawn and clears target/seated', () => {
   usePlayer.getState().setTarget([1, 1])

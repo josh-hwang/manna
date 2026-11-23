@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { FACADE, facadeX } from '../lobby/layout'
 import {
-  BUS, CAR, CAR_ROWS, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
+  BOOKSTORE_ENTRY, BUS, CAR, CAR_ROWS, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
 } from './layout'
 
 export interface OutsideScene {
@@ -302,6 +302,27 @@ export function buildOutside(): OutsideScene {
     })
     const mw = MURAL.z1 - MURAL.z0, mh = MURAL.y1 - MURAL.y0
     plane(mw, mh, new THREE.MeshStandardMaterial({ map: mural, roughness: 0.8 }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)
+  }
+
+  // ===== 주차장 남쪽 끝: 유리 출입문 (두란노 서점 · 지하 1층) =====
+  {
+    const b = BOOKSTORE_ENTRY
+    const w = b.x1 - b.x0
+    box(w, b.h, b.z1 - b.z0, stoneFacade(w, b.h), (b.x0 + b.x1) / 2, b.h / 2, (b.z0 + b.z1) / 2)
+    const cx = (b.x0 + b.x1) / 2
+    box(3.2, 3.0, 0.12, M(P.gold, { metalness: 0.5, roughness: 0.4 }), cx, 1.5, b.z0 - 0.02)
+    plane(2.8, 2.8, new THREE.MeshStandardMaterial({ color: hex(P.glass), transparent: true, opacity: 0.45, metalness: 0.3, roughness: 0.1 }), cx, 1.4, b.z0 - 0.1, Math.PI)
+    for (const dx of [-0.15, 0.15]) box(0.07, 0.9, 0.07, M(P.rope, { roughness: 0.8 }), cx + dx, 1.1, b.z0 - 0.18)
+    const sign = tex(768, 128, (g, W, H) => {
+      g.fillStyle = P.dark
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = P.light
+      g.font = `600 ${H * 0.45}px sans-serif`
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.fillText('두란노 서점 · 지하 1층 →', W / 2, H / 2)
+    })
+    plane(4.2, 0.7, basic({ map: sign }), cx, 3.5, b.z0 - 0.08, Math.PI)
   }
 
   // ===== 계단 위 왼쪽 돌 건물 (파란 세로창 + 노란 현수막) =====

@@ -231,14 +231,19 @@ export function buildOutside(): OutsideScene {
     instanced(new THREE.ConeGeometry(0.22, 0.75, 12).translate(0, 0.375, 0), M(P.coneBlack, { roughness: 0.6 }), cones)
     instanced(new THREE.CylinderGeometry(0.15, 0.17, 0.1, 12).translate(0, 0.42, 0), M(P.white, { roughness: 0.5 }), cones)
     // 차 (몸통 + 유리 지붕)
-    const cars: Item[] = [], tint: string[] = [P.white, P.carSilver, P.steelDark, P.white]
+    const cars: Item[] = []
+    // 흰·검정·은색이 많고 사이사이 빨강·남색·하늘·회색·베이지·초록·버건디·주황·민트
+    const tint: string[] = [
+      P.white, P.carSilver, P.steelDark, P.carRed, P.white, P.carNavy, P.carSky, P.carGrey, P.white, P.carBeige,
+      P.steelDark, P.carGreen, P.carBurgundy, P.carSilver, P.carOrange, P.carMint,
+    ]
     const byColor = new Map<string, Item[]>()
     CAR_ROWS.forEach((r, ri) => {
       for (let x = r.x0, k = 0; x <= r.x1 + 1e-6; x += CAR.gap, k++) {
         if ((k + ri) % 5 === 3) continue // 빈 자리
         const it: Item = { p: [x, 0, r.z] }
         cars.push(it)
-        const c = tint[(k * 7 + ri) % tint.length]
+        const c = tint[(k * 7 + ri * 5 + Math.floor(k / 3)) % tint.length]
         byColor.set(c, [...(byColor.get(c) ?? []), it])
       }
     })

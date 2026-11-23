@@ -45,7 +45,7 @@ export const CAFE_STAIR = { w: 3.2, steps: 14, run: 0.32, rise: 0.19, openH: 3.0
 export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + 1.2, z]
 export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + 3.7, z]
 /** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 자모실과 같은 동쪽 벽 · 자모실 남쪽 옆, 빨간 천 감은 손잡이) — 사용자 표시 */
-export const GLASS_DOOR_Z = 19.4
+export const GLASS_DOOR_Z = 18.2
 export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]
 export const GLASS_DOOR_W = 2.8
 export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.7, GLASS_DOOR_Z]
@@ -58,7 +58,7 @@ export interface ClosedDoor { name: string; wall: 'N' | 'E'; at: number }
 export const CLOSED_DOORS: ClosedDoor[] = [
   { name: '믿음홀', wall: 'N', at: 0 },
   { name: '온유홀', wall: 'N', at: 12 },
-  { name: '자모실', wall: 'E', at: 15.5 },
+  { name: '자모실', wall: 'E', at: 15.1 },
 ]
 /** 준비 중 문 앞 걸을 수 있는 자리 */
 export function closedSpot(d: ClosedDoor): [number, number] {
@@ -120,9 +120,10 @@ export function chairSeats(r: ChairRow): [number, number][] {
 }
 
 /** 나무 Information 안내데스크 (남쪽 복도, 유리 양문 서쪽, 앞면이 북쪽을 본다) */
-export const DESK = { x0: 14.2, x1: 17.6, z0: HALF_D - 2.4, z1: HALF_D - 1.6, h: 1.05 }
+/** 남동 구석(동쪽 벽·남쪽 벽이 만나는 곳)에 붙은 안내데스크 — 유리 양문 바로 남쪽 옆 (사용자 표시) */
+export const DESK = { x0: HALF_W - 3.4, x1: HALF_W, z0: HALF_D - 2.0, z1: HALF_D - 1.2, h: 1.05 }
 /** 데스크 뒤 일하는 자리 (남벽까지) */
-const DESK_BACK = { x0: 14.2, x1: 17.6, z0: HALF_D - 2.4, z1: HALF_D }
+const DESK_BACK = { x0: DESK.x0, x1: DESK.x1, z0: DESK.z0, z1: HALF_D }
 
 /** 검은 철제 계단 (위로, 막힘): 북쪽 복도 동쪽 끝, 북벽을 따라 서쪽으로 올라간다 (약도 믿음홀 옆 계단). 나무 판 난간 */
 export const STEEL_STAIR = { x0: 16.5, x1: 22.5, z0: -HALF_D, z1: -HALF_D + 1.4, steps: 14, rise: 0.22 }

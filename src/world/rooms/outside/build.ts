@@ -425,7 +425,8 @@ export function buildOutside(): OutsideScene {
     mural.colorSpace = THREE.SRGBColorSpace
     own.push(mural)
     const mw = MURAL.z1 - MURAL.z0, mh = MURAL.y1 - MURAL.y0
-    plane(mw, mh, new THREE.MeshStandardMaterial({ map: mural, color: hex(P.white), roughness: 0.85 }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)
+    // 사진 자체에 빛이 들어 있으니 조명을 다시 받지 않게(Basic) 하고, 둘레 돌벽 톤에 맞게 옅은 따뜻한 틴트 · 먼 곳은 하늘 안개를 받는다
+    plane(mw, mh, new THREE.MeshBasicMaterial({ map: mural, color: hex(P.muralTint) }), b.x0 - 0.06, MURAL.y0 + mh / 2, (MURAL.z0 + MURAL.z1) / 2, -Math.PI / 2)
     // 벽화 둘레 들어간 틀 (짙은 돌)
     box(0.2, mh + 0.6, 0.3, M(P.facadeBand), b.x0 - 0.1, MURAL.y0 + mh / 2, MURAL.z0 - 0.15)
     box(0.2, mh + 0.6, 0.3, M(P.facadeBand), b.x0 - 0.1, MURAL.y0 + mh / 2, MURAL.z1 + 0.15)

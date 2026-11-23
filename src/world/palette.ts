@@ -450,6 +450,8 @@ export const PALETTE = {
   joySeat: '#2f3034',
   joyCarpet: '#55524c',
   joyStage: '#8a5a32',
+  /** 벽화 사진을 둘레 돌벽·햇빛 톤에 맞추는 옅은 따뜻한 틴트 */
+  muralTint: '#e9dccb',
 } as const
 
 /** three 재질용 숫자 색 */

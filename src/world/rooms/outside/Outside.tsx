@@ -24,9 +24,12 @@ export default function Outside() {
   }, [three])
   return (
     <group>
-      <hemisphereLight args={[hex(PALETTE.skyZenith), hex(PALETTE.hillMid), 0.55]} />
-      <ambientLight args={[hex(PALETTE.ambient), 0.06]} />
+      {/* 땅 반사는 따뜻한 돌빛(풀빛이면 그늘 벽이 올리브색이 된다) */}
+      <hemisphereLight args={[hex(PALETTE.skyZenith), hex(PALETTE.facadeStone), 0.6]} />
+      <ambientLight args={[hex(PALETTE.ambient), 0.12]} />
       <directionalLight args={[hex(PALETTE.sun), 0.9]} position={[-120, 90, 60]} />
+      {/* 반대쪽 보조 햇빛: 그늘 진 벽도 햇빛 받는 벽과 같은 베이지로 */}
+      <directionalLight args={[hex(PALETTE.sun), 0.6]} position={[120, 70, -60]} />
       <primitive object={scene.root} />
     </group>
   )

@@ -634,28 +634,14 @@ export function buildOutside(): OutsideScene {
     arcWall(PLAZA.r, -half, half, PLAZA_Y, PLAZA_Y + DOOR_H, glass, 2.4)
     // 유리 너머 로비 안 (따뜻한 나무 판넬 빛)
     arcWall(PLAZA.r + 2.5, -half - 2, half + 2, PLAZA_Y, PLAZA_Y + CAN_Y1, M(P.woodDeep, { roughness: 0.7, side: THREE.DoubleSide }), 4)
-    // 위쪽 파란 반사 유리: 판마다 위→아래 하늘빛 그라데이션, 판 사이 짙은 줄눈
-    const blueTex = tex(256, 320, (g, W, H) => {
-      const cols = 4, rows = 5, cw = W / cols, ch = H / rows
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const gr = g.createLinearGradient(0, r * ch, 0, (r + 1) * ch)
-        gr.addColorStop(0, r < 2 ? P.lobbyGlassSky : P.glassBlue)
-        gr.addColorStop(1, P.lobbyGlassDeep)
-        g.fillStyle = gr
-        g.fillRect(c * cw, r * ch, cw, ch)
-        // 대각 하이라이트 (반사)
-        g.fillStyle = 'rgba(255,255,255,0.08)'
-        g.beginPath()
-        g.moveTo(c * cw, r * ch + ch * 0.7); g.lineTo(c * cw + cw * 0.6, r * ch); g.lineTo(c * cw + cw * 0.85, r * ch); g.lineTo(c * cw, r * ch + ch)
-        g.fill()
-      }
-      g.strokeStyle = P.lobbyGlassLine
-      g.lineWidth = 2
-      for (let c = 0; c <= cols; c++) { g.beginPath(); g.moveTo(c * cw, 0); g.lineTo(c * cw, H); g.stroke() }
-      for (let r = 0; r <= rows; r++) { g.beginPath(); g.moveTo(0, r * ch); g.lineTo(W, r * ch); g.stroke() }
-    })
-    blueTex.wrapS = THREE.RepeatWrapping
-    arcWall(PLAZA.r - 0.02, -half, half, PLAZA_Y + CAN_Y1, PLAZA_Y + TOP, new THREE.MeshStandardMaterial({ map: blueTex, metalness: 0.45, roughness: 0.12, side: THREE.DoubleSide }), 6.4)
+    // 위쪽 파란 유리: TORCH TRINITY 유리와 같은 재질·색 (민무늬 파란 유리 + 스테인리스 세로·가로 살)
+    arcWall(PLAZA.r - 0.02, -half, half, PLAZA_Y + CAN_Y1, PLAZA_Y + TOP, new THREE.MeshStandardMaterial({ color: hex(P.glassBlue), metalness: 0.6, roughness: 0.12, side: THREE.DoubleSide }), 3)
+    const mullion = M(P.steel, { metalness: 0.6, roughness: 0.3 })
+    for (let a = -half + 2; a <= half - 1.9; a += 4) {
+      const x = PLAZA.cx + (PLAZA.r - 0.12) * Math.cos(deg(a)), z = PLAZA.cz + (PLAZA.r - 0.12) * Math.sin(deg(a))
+      box(0.14, TOP - CAN_Y1, 0.14, mullion, x, PLAZA_Y + (CAN_Y1 + TOP) / 2, z)
+    }
+    for (const y of [CAN_Y1 + 0.05, CAN_Y1 + 2.4, CAN_Y1 + 4.7, TOP - 0.2]) arcWall(PLAZA.r - 0.16, -half, half, PLAZA_Y + y, PLAZA_Y + y + 0.18, M(P.steel, { side: THREE.DoubleSide }), 3)
     // 문 줄 청동 기둥(굵게) · 문 위 가로대 · 바닥 문턱
     const bronze = M(P.bronzeDark, { metalness: 0.3, roughness: 0.4 })
     const posts: Item[] = []

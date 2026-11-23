@@ -452,10 +452,6 @@ export const PALETTE = {
   joyStage: '#8a5a32',
   /** 벽화 사진을 둘레 돌벽·햇빛 톤에 맞추는 옅은 따뜻한 틴트 */
   muralTint: '#f2e2cc',
-  /** 사랑홀 정면 위쪽 짙은 파란 반사 유리 (사진 IMG 사랑홀 정면) */
-  lobbyGlassDeep: '#1d3d7c',
-  lobbyGlassSky: '#6b9bd8',
-  lobbyGlassLine: '#2a3442',
   /** 처마 아래 작은 조명 */
   canopyLight: '#fff1cf',
   /** 광장 베이지 큰 돌판 · 짙은 붉은 화강석 띠 */

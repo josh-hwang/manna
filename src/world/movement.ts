@@ -2,8 +2,8 @@ import { isWalkable, type Room, type RoomId } from '../config/church'
 
 export type Vec2 = [number, number]
 
-/** 레퍼런스 걷기 속도 (m/s) */
-export const WALK_SPEED = 4.2
+/** 걷기 속도 (m/s) — 넓어진 공간에 맞게 빠르게 (사용자 요청, 예전 4.2) */
+export const WALK_SPEED = 6.5
 /** 조이스틱 데드존 (레퍼런스 loop()의 mag>.08) */
 const DEAD_ZONE = 0.08
 

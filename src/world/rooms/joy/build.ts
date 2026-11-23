@@ -74,9 +74,9 @@ export function buildJoy(): JoyScene {
   }
 
   const W2 = HALF_W * 2, D2 = HALF_D * 2
-  const black = M(P.steelDark, { roughness: 0.6 })
+  const black = M(P.joyCeiling, { roughness: 0.7 })
   const woodDeep = M(P.woodDeep, { roughness: 0.6 })
-  const woodStage = M(P.wood, { roughness: 0.45 })
+  const woodStage = M(P.joyStage, { roughness: 0.45 })
   const white = M(P.white, { roughness: 0.5 })
   const steel = M(P.steel, { metalness: 0.7, roughness: 0.3 })
   const glass = new THREE.MeshStandardMaterial({ color: hex(P.glass), transparent: true, opacity: 0.28, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false })
@@ -84,7 +84,7 @@ export function buildJoy(): JoyScene {
   // ===== 바닥: 회색 카펫 =====
   {
     const carpet = canvasTex(128, 128, (g, W, H) => {
-      g.fillStyle = P.carpetGrey
+      g.fillStyle = P.joyCarpet
       g.fillRect(0, 0, W, H)
       g.globalAlpha = 0.25
       for (let i = 0; i < 900; i++) {
@@ -103,10 +103,10 @@ export function buildJoy(): JoyScene {
   {
     const panel = canvasTex(256, 512, (g, W, H) => {
       // 세로 판 하나 (폭 = W): 왼쪽 밝은 면 / 오른쪽 그늘 면, 아래는 삼각 접힘
-      g.fillStyle = P.fabricBeige
+      g.fillStyle = P.joyWall
       g.fillRect(0, 0, W, H)
-      g.fillStyle = P.fabricSeam
-      g.globalAlpha = 0.35
+      g.fillStyle = P.joyWallShade
+      g.globalAlpha = 0.6
       g.fillRect(W / 2, 0, W / 2, H)
       g.globalAlpha = 0.5
       const fy = H * (1 - FOLD_H / (CEIL - WAINSCOT))
@@ -197,7 +197,7 @@ export function buildJoy(): JoyScene {
       new THREE.BoxGeometry(0.5, 0.12, 0.52).translate(0.02, 0.44, 0),
       new THREE.BoxGeometry(0.12, 0.62, 0.52).translate(-0.24, 0.8, 0),
     ])!
-    instanced(cushion, M(P.chairGrey, { roughness: 0.85 }), all.map(([x, z]) => ({ p: [x, 0, z] })))
+    instanced(cushion, M(P.joySeat, { roughness: 0.6 }), all.map(([x, z]) => ({ p: [x, 0, z] })))
     instanced(new THREE.BoxGeometry(0.46, 0.38, 0.06).translate(-0.02, 0.19, 0), black, all.map(([x, z]) => ({ p: [x, 0, z + 0.29] })))
     instanced(new THREE.BoxGeometry(0.42, 0.04, 0.06), M(P.woodLight, { roughness: 0.45 }), all.map(([x, z]) => ({ p: [x, 0.66, z + 0.29] })))
     void SEAT_ROW_X

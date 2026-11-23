@@ -412,15 +412,15 @@ export const PALETTE = {
   screenWhite: '#f1efe9',
   exitGreen: '#3f9a62',
   // 교회 바깥 (영상): 돌 외벽 · 갈색 띠 · 벽화 · 파란 유리 · 주차장 돌 · 차
-  facadeStone: '#d9d5cd',
-  facadeBand: '#6b4f3e',
+  facadeStone: '#c7ae96',
+  facadeBand: '#6a3a36',
   muralSky: '#9cc0dc',
   muralHill: '#7c9a5e',
   muralRobe: '#2f4f8f',
   muralWool: '#efece4',
   glassBlue: '#3e6fb8',
-  cobble: '#b9b4ab',
-  cobbleLine: '#8f897f',
+  cobble: '#8d8984',
+  cobbleLine: '#625e59',
   carSilver: '#c9ccd0',
   carRed: '#b8333a',
   carNavy: '#2f4268',
@@ -443,6 +443,13 @@ export const PALETTE = {
   treeGold: '#e2b957',
   treeRed: '#c2603f',
   cloud: '#ffffff',
+  // 기쁨홀 진한 색감 (영상): 검은 천장 · 따뜻한 베이지 벽 · 짙은 극장 의자 · 갈색 무대
+  joyCeiling: '#141210',
+  joyWall: '#d8c29a',
+  joyWallShade: '#b39c74',
+  joySeat: '#2f3034',
+  joyCarpet: '#55524c',
+  joyStage: '#8a5a32',
 } as const
 
 /** three 재질용 숫자 색 */

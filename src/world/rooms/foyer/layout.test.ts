@@ -7,7 +7,7 @@ import { placeLabel } from '../../place'
 import { CAFE_STAIRS as CAFE_SIDE_STAIRS, HALL_DOORS as CAFE_HALL_DOORS, stairLanding as cafeLanding } from '../cafe/layout'
 import {
   CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
-  STAIR_DOOR, STEEL_STAIR, cafeStairArrival, cafeStairDoor, chairSeats, closedSpot, constrainFoyerCamera,
+  STEEL_STAIR, cafeStairArrival, cafeStairDoor, chairSeats, closedSpot, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
 
@@ -46,7 +46,6 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     expect(foyer.doors).toEqual([
       { to: 'cafe', at: cafeStairDoor(CAFE_STAIRS[0].z), pair: 'cafe-foyer-n' },
       { to: 'cafe', at: cafeStairDoor(CAFE_STAIRS[1].z), pair: 'cafe-foyer-s' },
-      { to: 'lobby', at: STAIR_DOOR, pair: 'foyer-1f' },
       { to: 'plaza', at: GLASS_DOOR },
       // 화평홀 출입문 4곳 → 화평홀 안
       ...HP_DOORS.map((d) => ({ to: 'hwapyeong', at: d.at, pair: d.pair })),
@@ -64,7 +63,6 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
   it('도착 지점(landings·arrivals): 걸을 수 있고, 모든 문에서 1.5m 이상, 자기 문에서 3.5m 안', () => {
     const own: [[number, number], [number, number]][] = [
       ...CAFE_STAIRS.map((c): [[number, number], [number, number]] => [cafeStairArrival(c.z), cafeStairDoor(c.z)]),
-      [foyer.landings!['foyer-1f'].at, STAIR_DOOR],
       [foyer.arrivals!.plaza!, GLASS_DOOR],
     ]
     for (const [p, door] of own) {
@@ -79,10 +77,6 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     usePlayer.getState().changeRoom('foyer', 'cafe-foyer-s')
     expect(usePlayer.getState().pos).toEqual(cafeStairArrival(CAFE_STAIRS[1].z))
     expect(usePlayer.getState().facing).toBeCloseTo(Math.PI / 2)
-    usePlayer.setState({ room: 'lobby' })
-    usePlayer.getState().changeRoom('foyer', 'foyer-1f')
-    expect(usePlayer.getState().pos).toEqual(foyer.landings!['foyer-1f'].at)
-    expect(usePlayer.getState().facing).toBeCloseTo(Math.PI)
     usePlayer.setState({ room: 'plaza' })
     usePlayer.getState().changeRoom('foyer')
     expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.plaza)
@@ -101,7 +95,8 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
   it('약도대로: 커피숍 계단은 서쪽 벽 북서·남서, 1F 계단은 남쪽, 유리 양문은 남동', () => {
     for (const c of CAFE_STAIRS) expect(cafeStairDoor(c.z)[0]).toBeLessThan(-HALF_W + 1.5)
     expect(CAFE_STAIRS.map((c) => Math.sign(c.z))).toEqual([-1, 1])
-    expect(STAIR_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
+    // 남쪽 1F 계단은 없앴다 (사용자 요청: 그냥 벽)
+    expect(foyer.doors.some((d) => d.to === 'lobby')).toBe(false)
     expect(GLASS_DOOR[1]).toBeGreaterThan(HALF_D - 1.5)
     expect(GLASS_DOOR[0]).toBeGreaterThan(8)
   })
@@ -182,7 +177,6 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
   it('문·홀 문 앞 접근로(문 앞 1.6m 띠)는 막히지 않는다', () => {
     // 1F 계단·유리 양문: 북쪽으로, 커피숍 계단: 동쪽으로, 홀 문: 문이 보는 쪽(복도)으로 1.6m
     const lanes: { from: [number, number]; dir: [number, number] }[] = [
-      { from: [STAIR_DOOR[0], Math.min(STAIR_DOOR[1], HALF_D - 1)], dir: [0, -1] },
       { from: [GLASS_DOOR[0], Math.min(GLASS_DOOR[1], HALF_D - 1)], dir: [0, -1] },
       ...CAFE_STAIRS.map((c) => ({ from: [-HALF_W + 1, c.z] as [number, number], dir: [1, 0] as [number, number] })),
       ...HALLS.map((h) => {
@@ -203,7 +197,6 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
     for (const h of HALLS) expect(reach(foyer, start, h.spot), h.name).toBe(true)
     for (const c of CLOSED_DOORS) expect(reach(foyer, start, closedSpot(c)), c.name).toBe(true)
     expect(reach(foyer, start, GLASS_DOOR)).toBe(true)
-    expect(reach(foyer, start, STAIR_DOOR)).toBe(true)
     expect(reach(foyer, start, cafeStairDoor(CAFE_STAIRS[1].z))).toBe(true)
   })
 })

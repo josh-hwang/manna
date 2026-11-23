@@ -64,7 +64,7 @@ export const UP_S = at(SPIRAL_S, RM, SPIRAL_S.a0 - deg(1.5))
 export const FOOT_N: [number, number] = [-3, -9.4]
 export const FOOT_S: [number, number] = [-3, 9.4]
 
-/** 아래로 내려가는 계단실 (끝 벽 쪽으로 내려간다): 북 → B1 원형커피숍, 남 → B1 화평홀·기쁨홀 */
+/** 아래로 내려가는 계단실 (끝 벽 쪽으로 내려간다): 남·북 모두 → B1 원형커피숍 (북서·남서 계단) */
 export const PIT_N = { x: 3.2, w: 2, z0: -15.4, z1: -END_Z, steps: 7, rise: 0.27 }
 export const PIT_S = { x: 3.2, w: 2, z0: 15.4, z1: END_Z, steps: 7, rise: 0.27 }
 export type Pit = typeof PIT_N

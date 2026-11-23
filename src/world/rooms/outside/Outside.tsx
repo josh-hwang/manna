@@ -16,7 +16,7 @@ export default function Outside() {
   useEffect(() => {
     const bg = three.background, fog = three.fog
     three.background = new THREE.Color(hex(PALETTE.skyHorizon))
-    three.fog = new THREE.Fog(hex(PALETTE.skyHorizon), 95, 140)
+    three.fog = new THREE.Fog(hex(PALETTE.skyHorizon), 110, 150)
     return () => {
       three.background = bg
       three.fog = fog
@@ -24,9 +24,9 @@ export default function Outside() {
   }, [three])
   return (
     <group>
-      <hemisphereLight args={[hex(PALETTE.skyZenith), hex(PALETTE.hillMid), 1.0]} />
-      <ambientLight args={[hex(PALETTE.ambient), 0.2]} />
-      <directionalLight args={[hex(PALETTE.sun), 1.1]} position={[-120, 90, 60]} />
+      <hemisphereLight args={[hex(PALETTE.skyZenith), hex(PALETTE.hillMid), 0.55]} />
+      <ambientLight args={[hex(PALETTE.ambient), 0.06]} />
+      <directionalLight args={[hex(PALETTE.sun), 0.9]} position={[-120, 90, 60]} />
       <primitive object={scene.root} />
     </group>
   )

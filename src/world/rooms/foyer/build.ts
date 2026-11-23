@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR, GLASS_DOOR_W, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
-  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STAIRS, STEEL_STAIR, VENDING, WOOD_DOORS,
+  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
   WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -124,10 +124,8 @@ export function buildFoyer(): FoyerScene {
   plane(W2, CEIL, concrete, 0, CEIL / 2, -HALF_D, 0, CONCRETE_M)
   // 남: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
   {
-    const gx0 = STAIRS.x - STAIRS.w / 2, gx1 = STAIRS.x + STAIRS.w / 2
-    for (const [a, b] of [[-HALF_W, gx0], [gx1, HALF_W]]) plane(b - a, CEIL, concrete, (a + b) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
-    plane(STAIRS.w, CEIL - STAIRS.openH, M(P.cream, { roughness: 0.9 }), STAIRS.x, (CEIL + STAIRS.openH) / 2, HALF_D, Math.PI)
-    box(STAIRS.w + 0.1, 0.06, 0.12, woodDeep, STAIRS.x, STAIRS.openH - 0.03, HALF_D - 0.03)
+    // 남쪽 1F 계단은 없앴다 (사용자 요청: 그냥 벽)
+    plane(W2, CEIL, concrete, 0, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
   }
   // 서: 노출콘크리트 (커피숍 계단 2곳만 뚫고 위는 낮은 턱; 가운데는 화평홀 덩어리가 막는다)
   {
@@ -169,7 +167,7 @@ export function buildFoyer(): FoyerScene {
     const [n, so] = CAFE_STAIRS.map((c) => c.z)
     for (const [a, b] of [[-HALF_D, n - CAFE_STAIR.w / 2], [n + CAFE_STAIR.w / 2, so - CAFE_STAIR.w / 2], [so + CAFE_STAIR.w / 2, HALF_D]]) box(0.03, 0.1, b - a, dark, -HALF_W + 0.015, 0.05, (a + b) / 2)
   }
-  for (const [a, b] of [[-HALF_W, STAIRS.x - STAIRS.w / 2], [STAIRS.x + STAIRS.w / 2, HALF_W]]) box(b - a, 0.1, 0.03, dark, (a + b) / 2, 0.05, HALF_D - 0.015)
+  box(W2, 0.1, 0.03, dark, 0, 0.05, HALF_D - 0.015)
 
   // ===== 천장: 평천장 + 둥근 우물천장(빛 고리) + 매입등 =====
   {
@@ -435,11 +433,6 @@ export function buildFoyer(): FoyerScene {
     gmesh(new THREE.PlaneGeometry(2.6, 0.38), basic({ map: T.sign(label, { bg: P.dark, fg: P.light, w: 560, h: 80 }) }), 0, (CEIL + openH) / 2, -0.02, Math.PI)
   }
   {
-    // 남쪽: 1F 로비(사랑홀 남동 계단)로
-    const G = add(new THREE.Group())
-    G.position.set(STAIRS.x, 0, HALF_D)
-    wideStair(G, STAIRS.w, STAIRS.steps, STAIRS.run, STAIRS.rise, STAIRS.openH, '↑ 1F 로비 · 사랑홀')
-    G.name = 'stairs-to-1f'
     // 서쪽 북서·남서: 원형커피숍으로
     for (const c of CAFE_STAIRS) {
       const g = add(new THREE.Group())

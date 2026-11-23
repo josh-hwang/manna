@@ -1,7 +1,7 @@
 import { CAFE_OBSTACLES, CAFE_STAIRS, cafeFloorY, stairDoor as cafeStairDoorAt, stairLanding as cafeLanding } from '../world/rooms/cafe/layout'
 import {
   CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
-  STAIR_DOOR as FOYER_STAIR_DOOR, cafeStairArrival, cafeStairDoor,
+  cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
 import { HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
 import {
@@ -84,9 +84,9 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 남북 끝 대칭 곡선 계단 → 2F 로비
         { to: 'lobby2f', at: UP_N, pair: 'lobby-up-n' },
         { to: 'lobby2f', at: UP_S, pair: 'lobby-up-s' },
-        // 북쪽 끝 계단실 → B1 원형커피숍, 남쪽 끝 계단실 → B1 화평홀·기쁨홀 (약도: 사랑홀 남쪽 계단)
+        // 남북 끝 계단실 → B1 원형커피숍 (북서·남서 계단)
         { to: 'cafe', at: LOBBY_DOWN_N, pair: 'b1-stair-n' },
-        { to: 'foyer', at: LOBBY_DOWN_S, pair: 'foyer-1f' },
+        { to: 'cafe', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
         // 가운데 청동틀 유리문 → 바깥 광장
         { to: 'outside', at: [facadeX(0) + 0.8, 0], pair: 'plaza-lobby' },
       ],
@@ -94,15 +94,13 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'lobby-up-n': { at: FOOT_N, facing: Math.PI / 2 },
         'lobby-up-s': { at: FOOT_S, facing: Math.PI / 2 },
         'b1-stair-n': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
-        // 커피숍 남서 계단도 같은 북쪽 계단실로 올라온다
-        'b1-stair-s': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
-        'foyer-1f': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
+        'b1-stair-s': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
         // 바깥 광장에서 유리문으로 들어오면 사랑홀 정문 쪽(동)을 본다
         'plaza-lobby': { at: [facadeX(0) + 2.8, 0], facing: Math.PI / 2 },
       },
       // pair 없이 들어올 때 (사랑홀 문, HUD 🚪)
-      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, foyer: B1_S, lobby2f: FOOT_N },
-      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceTo(B1_N, SANCTUARY_ARRIVAL), foyer: faceTo(B1_S, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
+      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, lobby2f: FOOT_N },
+      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceTo(B1_N, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
       obstacles: LOBBY_OBSTACLES,
     },
     lobby2f: {
@@ -189,8 +187,6 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       doors: [
         // 서쪽 북서·남서 계단 → 원형커피숍 북동·남동 계단
         ...FOYER_CAFE_STAIRS.map((c) => ({ to: 'cafe' as const, at: cafeStairDoor(c.z), pair: c.pair })),
-        // 남쪽 계단 → 1F 로비 (사랑홀 남동 계단)
-        { to: 'lobby', at: FOYER_STAIR_DOOR, pair: 'foyer-1f' },
         // 남동 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길
         { to: 'plaza', at: GLASS_DOOR },
         // 화평홀 출입문 4곳 → 화평홀 안
@@ -200,7 +196,6 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       ],
       landings: {
         ...Object.fromEntries(FOYER_CAFE_STAIRS.map((c) => [c.pair, { at: cafeStairArrival(c.z), facing: Math.PI / 2 }])),
-        'foyer-1f': { at: FOYER_1F_ARRIVAL, facing: Math.PI },
         // 화평홀에서 나오면 그 문 앞, 복도 쪽을 본다
         ...Object.fromEntries([...HP_DOORS, ...JOY_DOORS].map((d) => [d.pair, { at: d.land, facing: d.face }])),
       },

@@ -518,7 +518,7 @@ export function buildLobby(): LobbyScene {
     box(0.05, 0.8, 0.05, gold, x + 1.2, 3.95, z0 - s * 0.1)
   }
   pit(PITS[0], '↓ B1 원형커피숍')
-  pit(PITS[1], '↓ B1 화평홀 · 기쁨홀')
+  pit(PITS[1], '↓ B1 원형커피숍')
 
   return {
     root: S,

@@ -12,8 +12,8 @@ export default function JoyHall() {
   const lamp = hex(PALETTE.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(PALETTE.hemiSky), hex(PALETTE.ground), 0.6]} />
-      <ambientLight args={[hex(PALETTE.ambient), 0.16]} />
+      <hemisphereLight args={[hex(PALETTE.hemiSky), hex(PALETTE.ground), 0.28]} />
+      <ambientLight args={[hex(PALETTE.ambient), 0.05]} />
       {LIGHTS.map(([x, y, z, i, d]) => (
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}

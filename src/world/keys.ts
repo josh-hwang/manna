@@ -10,8 +10,22 @@ const MAP: Record<string, KeyAction> = {
   Escape: 'escape',
 }
 
-export function keyOf(code: string): KeyAction | null {
-  return MAP[code] ?? null
+/**
+ * e.code 가 비어 오는 브라우저·앱 안 브라우저 화면(웹뷰)도 있다 → 그때는 e.key 로: 방향키 이름, 영문 wasd/e, 한글 자판 ㅈㅁㄴㅇㄷ,
+ * 옛 브라우저의 'Up'·'Down'… 이름까지.
+ */
+const BY_KEY: Record<string, KeyAction> = {
+  ArrowUp: 'up', Up: 'up', w: 'up', W: 'up', ㅈ: 'up', ㅉ: 'up',
+  ArrowDown: 'down', Down: 'down', s: 'down', S: 'down', ㄴ: 'down',
+  ArrowLeft: 'left', Left: 'left', a: 'left', A: 'left', ㅁ: 'left',
+  ArrowRight: 'right', Right: 'right', d: 'right', D: 'right', ㅇ: 'right',
+  e: 'act', E: 'act', ㄷ: 'act', ㄸ: 'act',
+  Escape: 'escape', Esc: 'escape',
+}
+
+/** 키 조작: e.code 를 먼저 (한글 IME 에서도 자리 그대로), 없거나 모르는 값이면 e.key 로 */
+export function keyOf(code: string, key?: string): KeyAction | null {
+  return MAP[code] ?? (key !== undefined ? BY_KEY[key] ?? null : null)
 }
 
 /** 입력창·textarea·contentEditable 에서 친 키는 조작으로 쓰지 않는다 */

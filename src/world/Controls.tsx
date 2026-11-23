@@ -123,17 +123,17 @@ export function useKeyboard() {
     const down = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target as HTMLElement | null)) return
       if (anyModalOpen()) return // 모달 위에서는 걷기·상호작용 없음
-      const k = keyOf(e.code)
+      const k = keyOf(e.code, e.key)
       if (!k) return
       // 방향키가 페이지를 스크롤하지 않게
-      if (e.code.startsWith('Arrow')) e.preventDefault()
+      if (k !== 'act' && k !== 'escape') e.preventDefault()
       input.keys.add(k)
       if (k === 'act') runNear()
       // 양육 중에는 Esc로 일어나지 않는다 (일어나면 대화가 사라진다 — '양육 마치기'·'일어나기' 버튼으로만)
       if (k === 'escape' && usePlayer.getState().seated && !useMentoring.getState().session) usePlayer.getState().stand()
     }
     const up = (e: KeyboardEvent) => {
-      const k = keyOf(e.code)
+      const k = keyOf(e.code, e.key)
       if (k) input.keys.delete(k)
     }
     const clear = () => input.keys.clear()

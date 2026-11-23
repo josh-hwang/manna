@@ -13,7 +13,22 @@ it('e.code로 매핑해서 한글 IME에서도 움직인다', () => {
   expect(keyOf('KeyE')).toBe('act')
   expect(keyOf('Escape')).toBe('escape')
   expect(keyOf('KeyQ')).toBeNull()
-  expect(keyOf('ㅈ')).toBeNull() // e.key 값은 쓰지 않는다
+  expect(keyOf('ㅈ')).toBeNull() // code 칸에 key 값이 들어와도 code 로는 모른다
+})
+
+it('e.code 가 비어 오는 브라우저(웹뷰)에서는 e.key 로: 방향키·wasd·한글 자판', () => {
+  expect(keyOf('', 'ArrowUp')).toBe('up')
+  expect(keyOf('', 'Up')).toBe('up')
+  expect(keyOf('', 'ArrowLeft')).toBe('left')
+  expect(keyOf('', 'ㅈ')).toBe('up')
+  expect(keyOf('', 'ㅁ')).toBe('left')
+  expect(keyOf('', 'ㄴ')).toBe('down')
+  expect(keyOf('', 'ㅇ')).toBe('right')
+  expect(keyOf('', 'e')).toBe('act')
+  expect(keyOf('Unidentified', 'ArrowDown')).toBe('down')
+  expect(keyOf('KeyQ', 'q')).toBeNull()
+  // code 가 맞으면 code 를 쓴다
+  expect(keyOf('KeyW', 'ㅈ')).toBe('up')
 })
 
 it('입력창에서 친 키는 무시한다', () => {

@@ -11,7 +11,7 @@ import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type Ac
 import OtherPlayers from './OtherPlayers'
 import { areaOf, placeLabel } from './place'
 import LobbyHall from './rooms/lobby/LobbyHall'
-import { CLOSED_DOORS, WEST_H, closedSpot, constrainLobbyCamera } from './rooms/lobby/layout'
+import { CLOSED_DOORS, WEST_H, TREE_SPOT, closedSpot, constrainLobbyCamera } from './rooms/lobby/layout'
 import Lobby2F from './rooms/lobby2f/Lobby2F'
 import Sarang2F from './rooms/sarang2f/Sarang2F'
 import HwapyeongHall from './rooms/hwapyeong/HwapyeongHall'
@@ -35,6 +35,8 @@ import Duranno1F from './rooms/duranno/Duranno1F'
 import Duranno2F from './rooms/duranno/Duranno2F'
 import { CEIL_1F as DURANNO_CEIL, H2 as DURANNO2F_CEIL, constrainDuranno1FCamera, constrainDuranno2FCamera } from './rooms/duranno/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
+import TreePanel from '../tree/TreePanel'
+import { useTreeLetters } from '../tree/letters'
 import { CAFE_SPOTS } from '../cafe/spots'
 import QtPanel, { useQtPanel } from '../qt/QtPanel'
 import { QT_SPOTS } from '../qt/spots'
@@ -91,10 +93,14 @@ const ROOMS: Record<RoomId, RoomView> = {
     ceiling: WEST_H,
     Scene: LobbyHall,
     // 약도의 다른 방: 이름 붙은 문 앞 '준비 중'
-    spots: CLOSED_DOORS.map((c) => {
-      const [x, z] = closedSpot(c.x)
-      return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
-    }),
+    spots: [
+      // 바닥 둥근 무늬 가운데 크리스마스트리: 편지 쓰고 걸기 · 걸린 편지 읽기
+      { x: TREE_SPOT[0], z: TREE_SPOT[1], radius: 2.6, label: '🎄 트리에 편지 걸기', run: () => useTreeLetters.getState().show() },
+      ...CLOSED_DOORS.map((c) => {
+        const [x, z] = closedSpot(c.x)
+        return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
+      }),
+    ],
     constrainCamera: constrainLobbyCamera,
   },
   lobby2f: { ceiling: LOBBY2F_H, Scene: Lobby2F, spots: [], constrainCamera: constrainLobby2FCamera },
@@ -228,6 +234,7 @@ export default function World() {
           <SermonPicker />
         </>
       )}
+      {room === 'lobby' && <TreePanel />}
       {room === 'cafe' && (
         <>
           <CoffeeMenu />

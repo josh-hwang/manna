@@ -110,6 +110,20 @@ export const SPAWN: [number, number] = [-3, 0]
 
 /** 바닥 가운데 고동 둥근 무늬 (정문 앞) */
 export const MEDALLION = { x: 0.5, z: 0, r: 3 }
+/** 바닥 둥근 무늬 가운데 크리스마스트리 (편지를 걸 수 있다): 밑동 반지름 r, 높이 h(별 포함) */
+export const TREE = { x: MEDALLION.x, z: MEDALLION.z, r: 1.25, h: 4.7 }
+/** 트리 앞(광장 유리문 쪽, 서) '편지 쓰기' 지점 */
+export const TREE_SPOT: [number, number] = [TREE.x - 2.2, TREE.z]
+/** 트리 잎 바깥 반지름 (높이 y, 바닥 0 기준) — 편지 봉투가 이 겉면에 걸린다 */
+export const treeRadiusAt = (y: number) => Math.max(0.12, TREE.r * (1 - (y - 0.45) / (TREE.h - 0.9)))
+/** i 번째 편지 자리 (황금각 나선: 아래부터 위로, 위로 갈수록 좁아진다): x, y, z, 바깥을 보는 각 */
+export function treeSlot(i: number, n: number): [number, number, number, number] {
+  const t = n <= 1 ? 0.5 : i / (n - 1)
+  const y = 0.85 + t * 2.75
+  const a = i * 2.39996
+  const r = treeRadiusAt(y) + 0.06
+  return [TREE.x + Math.cos(a) * r, y, TREE.z + Math.sin(a) * r, Math.atan2(Math.cos(a), Math.sin(a))]
+}
 
 /** 세로 홈 나무 원기둥 — 사용자 요청으로 없앴다 (로비를 탁 트이게) */
 export const COLUMN_R = 0.6
@@ -136,6 +150,7 @@ export const LOBBY_OBSTACLES: Box[] = [
   ...CHAIRS.map((p) => centered(p, 0.8, 0.8)),
   ...CABINETS_Z.map((z) => box(EAST_X - CABINET.d, EAST_X, z - CABINET.w / 2, z + CABINET.w / 2)),
   ...RACKS.map((p) => centered(p, RACK.w, RACK.d)),
+  centered([TREE.x, TREE.z], TREE.r * 1.9, TREE.r * 1.9),
 ]
 
 const CL = 0.3

@@ -5,6 +5,7 @@
 import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../palette'
 import { buildLobby } from './build'
+import ChristmasTree from './ChristmasTree'
 
 export const LIGHTS: [number, number, number, number, number][] = [
   // x, y, z, 세기, 거리 — 1F 천장(6m) 밑: 유리문 쪽 3 + 사랑홀 쪽 3
@@ -30,6 +31,7 @@ export default function LobbyHall() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.6]} position={[x, y, z]} />
       ))}
       <primitive object={lobby.root} />
+      <ChristmasTree />
     </group>
   )
 }

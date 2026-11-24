@@ -460,6 +460,18 @@ export const PALETTE = {
   plazaPavingLine: '#c4b7a5',
   redGranite: '#3c1214',
   bronzeDark: '#2c2116',
+  /** 크리스마스트리: 잎(짙은·밝은) · 줄기 · 별 · 작은 전구 · 편지 봉투 5색 (빨강·금·초록·파랑·흰) */
+  treeFir: '#163a22',
+  treeFirLight: '#1f4a2b',
+  treeSkirt: '#7a1f1c',
+  treeTrunk: '#6b4a2e',
+  treeStar: '#f4cf5a',
+  treeBulb: '#ffe6a6',
+  letterRed: '#c8463f',
+  letterGold: '#e3b450',
+  letterGreen: '#5f9a5c',
+  letterBlue: '#5a83c4',
+  letterWhite: '#f4efe4',
   sarangPink: '#9c1462',
 } as const
 

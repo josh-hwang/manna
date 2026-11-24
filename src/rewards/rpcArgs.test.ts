@@ -85,7 +85,7 @@ describe('applyRpc 인자 ↔ SQL 시그니처', () => {
       expect(sigs[m![1]], m![1]).toEqual(keys)
     }
     expect(new Set(direct.map((a) => a.match(/^'(\w+)'/)![1]))).toEqual(
-      new Set(['redeem_mentor_code', 'open_mentoring', 'join_mentoring', 'mentoring_heartbeat', 'leave_mentoring', 'save_mentoring_note', 'get_mentoring_note']),
+      new Set(['redeem_mentor_code', 'open_mentoring', 'join_mentoring', 'mentoring_heartbeat', 'leave_mentoring', 'save_mentoring_note', 'get_mentoring_note', 'hang_tree_letter']),
     )
   })
 

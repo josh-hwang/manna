@@ -69,9 +69,55 @@ export const FIRST_R0 = SPIRAL_N.rIn + 0.4
 export const FIRST_R1 = SPIRAL_N.rOut - 0.3
 const at = (s: Spiral, r: number, a: number): [number, number] => [s.cx + r * Math.cos(a), s.cz + r * Math.sin(a)]
 const RM = (SPIRAL_N.rIn + SPIRAL_N.rOut) / 2
-/** 위로 → 2F 문: 첫 단 위 */
-export const UP_N = at(SPIRAL_N, RM, SPIRAL_N.a0 + deg(1.5))
-export const UP_S = at(SPIRAL_S, RM, SPIRAL_S.a0 - deg(1.5))
+/** 계단 위 t 지점 (가운데 반지름) */
+export const stairAt = (s: Spiral, t: number): [number, number] => at(s, RM, s.a0 + (s.a1 - s.a0) * t)
+/** 계단을 내려가는 방향 (facing) — t 지점에서 발치 쪽 */
+export const stairDownFacing = (s: Spiral, t: number) => {
+  const a = s.a0 + (s.a1 - s.a0) * t, sg = Math.sign(s.a1 - s.a0)
+  return Math.atan2(sg * Math.sin(a), -sg * Math.cos(a))
+}
+export const stairUpFacing = (s: Spiral, t: number) => stairDownFacing(s, t) + Math.PI
+/**
+ * 곡선 계단을 실제로 걸어서 오르내린다 (순간이동 없음): 1F 는 계단 전체(t 0..1)를 걷고 높이가 단마다 오른다.
+ * 꼭대기(t 1) 문을 밟으면 2F 의 같은 계단 위(t STAIR_SWAP_UP)로, 2F 에서 내려오다 t STAIR_DOOR_2F 문을 밟으면 1F 같은 계단 위(t STAIR_SWAP_DOWN)로 — 거의 같은 자리라 이어서 걷는 것처럼 보인다.
+ */
+export const STAIR_SWAP_UP = 0.9
+export const STAIR_SWAP_DOWN = 0.7
+export const STAIR_DOOR_2F = 0.6
+/** 위로 → 2F 문: 계단 꼭대기 */
+export const UP_N = stairAt(SPIRAL_N, 1)
+export const UP_S = stairAt(SPIRAL_S, 1)
+/** 2F 에서 계단으로 내려와 1F 쪽 계단 위에 이어지는 자리 (내려가는 쪽을 본다) */
+export const STAIR_MID_N = stairAt(SPIRAL_N, STAIR_SWAP_DOWN)
+export const STAIR_MID_S = stairAt(SPIRAL_S, STAIR_SWAP_DOWN)
+/** 계단 디딤판 윗면 높이 (t 0..1, 단마다) */
+export const stairFloor = (s: Spiral, t: number) => (t <= 0 ? 0 : t >= 1 ? BALCONY_TOP : (Math.min(s.steps, Math.floor(t * s.steps) + 1) / s.steps) * BALCONY_TOP)
+/** 계단 디딤판 위인가 (가운데 띠 r rIn+CL..rOut-CL, t 범위) → 그 계단과 t */
+export function onStair(x: number, z: number, t0 = 0, t1 = 1): { s: Spiral; t: number } | null {
+  for (const s of SPIRALS) {
+    const r = spiralR(s, x, z)
+    if (r < s.rIn + 0.3 || r > s.rOut - 0.3) continue
+    const t = spiralT(s, x, z)
+    if (t >= t0 && t <= t1) return { s, t }
+  }
+  return null
+}
+/** 1F 로비 바닥 높이: 계단 위면 디딤판 높이, 아니면 0 */
+export function lobbyFloorY(x: number, z: number): number {
+  const o = onStair(x, z)
+  return o ? stairFloor(o.s, o.t) : 0
+}
+/** 2F 바닥 구멍(계단 자리) 위인가 — 카메라가 계단 위로 올라갈 수 있는 곳 */
+export function overStairHole(x: number, z: number, m = 0.4): boolean {
+  for (const s of SPIRALS) {
+    const r = spiralR(s, x, z)
+    if (r > s.rOut + m) continue
+    const t = spiralT(s, x, z)
+    const clt = m / Math.max(r, 1) / Math.abs(s.a1 - s.a0)
+    if (t >= -clt && t <= 1 + clt) return true
+  }
+  return false
+}
 /** 2F 에서 내려와 도착하는 곳 (계단 발치 앞, 사랑홀 쪽을 본다) */
 export const FOOT_N: [number, number] = [-3, -9.4]
 export const FOOT_S: [number, number] = [-3, 9.4]
@@ -184,7 +230,8 @@ export function lobbyWalkable(x: number, z: number): boolean {
     const t = spiralT(s, x, z)
     const clt = CL / r / Math.abs(s.a1 - s.a0)
     if (t < 0 || t > 1 + clt) continue
-    if (t <= deg(FIRST_DEG) / Math.abs(s.a1 - s.a0) && r >= FIRST_R0 && r <= FIRST_R1) continue
+    // 디딤판 가운데 띠는 발치부터 꼭대기까지 걸어 오른다
+    if (t <= 1 && r >= s.rIn + CL && r <= s.rOut - CL) continue
     return false
   }
   return true
@@ -202,5 +249,6 @@ export function constrainLobbyCamera(cam: { x: number; y: number; z: number }, p
   cam.x = clamp(cam.x, facadeX(cam.z) + 0.4, EAST_X - 0.4)
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.6
-  cam.y = clamp(cam.y, 0.8, BALCONY_H - 0.35)
+  // 계단 구멍 위에서는 2F 천장까지 (계단을 오르는 모습을 따라간다), 그 밖은 2F 바닥 밑
+  cam.y = clamp(cam.y, 0.8, overStairHole(cam.x, cam.z) ? WEST_H - 0.35 : BALCONY_H - 0.35)
 }

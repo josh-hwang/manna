@@ -3,7 +3,7 @@
  * 좌표는 1F 와 같은 x·z, 이 방의 바닥 y=0 은 1F 위층 바닥 윗면(BALCONY_TOP 5.4). 서쪽은 광장 쪽 유리벽.
  * 순수 데이터라 three 없이 테스트한다.
  */
-import { BALCONY_TOP, EAST_X, END_Z, SPIRALS, WEST_H, deg, facadeX, faceTo, spiralR, spiralT } from '../lobby/layout'
+import { BALCONY_TOP, EAST_X, END_Z, SPIRALS, STAIR_DOOR_2F, STAIR_SWAP_UP, WEST_H, facadeX, onStair, overStairHole, spiralR, spiralT, stairAt, stairFloor, stairUpFacing } from '../lobby/layout'
 
 /** 2F 바닥에서 천장(1F 복층 천장 9m)까지 */
 export const H = WEST_H - BALCONY_TOP
@@ -27,19 +27,27 @@ export function on2F(x: number, z: number): boolean {
 
 /** 사랑홀 쪽 벽 남북 끝 사랑홀 입구 → (1F) 사랑홀 */
 export const SARANG_DOORS_2F: [number, number][] = [[EAST_X - 0.8, -15.5], [EAST_X - 0.8, 15.5]]
-/** 곡선 계단 꼭대기 바로 너머 문 → 1F 로비 */
-const top = (s: (typeof SPIRALS)[number], extra: number): [number, number] => {
-  const a = s.a1 + Math.sign(s.a1 - s.a0) * deg(extra)
-  const r = (s.rIn + s.rOut) / 2
-  return [s.cx + r * Math.cos(a), s.cz + r * Math.sin(a)]
+/**
+ * 곡선 계단을 걸어서 내려간다: 2F 에서는 계단 윗부분(t STAIR_DOOR_2F..1)을 걷고(바닥 높이는 1F 디딤판 - BALCONY_TOP),
+ * t STAIR_DOOR_2F 문을 밟으면 1F 의 같은 계단 위로 이어진다. 1F 에서 꼭대기까지 올라오면 여기 t STAIR_SWAP_UP 에 이어서 선다.
+ */
+export const DOWN_N = stairAt(SPIRALS[0], STAIR_DOOR_2F)
+export const DOWN_S = stairAt(SPIRALS[1], STAIR_DOOR_2F)
+/** 1F 에서 계단을 올라와 이어지는 자리 (계단 위, 올라가는 쪽을 본다) */
+export const HEAD_N: [number, number] = stairAt(SPIRALS[0], STAIR_SWAP_UP)
+export const HEAD_S: [number, number] = stairAt(SPIRALS[1], STAIR_SWAP_UP)
+export const HEAD_FACE_N = stairUpFacing(SPIRALS[0], STAIR_SWAP_UP)
+export const HEAD_FACE_S = stairUpFacing(SPIRALS[1], STAIR_SWAP_UP)
+/** 2F 계단 위 (t 0.5..1) 또는 2F 바닥 위 */
+export const onStair2F = (x: number, z: number) => onStair(x, z, STAIR_DOOR_2F - 0.1, 1.06)
+export function lobby2FWalkable(x: number, z: number): boolean {
+  return on2F(x, z) || !!onStair2F(x, z)
 }
-export const DOWN_N = top(SPIRALS[0], 18)
-export const DOWN_S = top(SPIRALS[1], 18)
-/** 계단을 올라와 도착하는 곳 (꼭대기에서 끝 띠를 따라 사랑홀 쪽으로 조금), 2F 가운데 쪽을 본다 */
-export const HEAD_N: [number, number] = [1.5, -END_Z + 2.5]
-export const HEAD_S: [number, number] = [1.5, END_Z - 2.5]
-export const HEAD_FACE_N = faceTo(HEAD_N, [5, 0])
-export const HEAD_FACE_S = faceTo(HEAD_S, [5, 0])
+/** 2F 바닥 높이: 계단 위면 (1F 디딤판 높이 - 2F 바닥 높이), 아니면 0 */
+export function lobby2FFloorY(x: number, z: number): number {
+  const o = onStair2F(x, z)
+  return o && o.t < 1 ? stairFloor(o.s, o.t) - BALCONY_TOP : 0
+}
 /** 처음(다른 길 없이) 들어오면: 사랑홀 쪽 띠 가운데 */
 export const SPAWN: [number, number] = [5, 0]
 
@@ -62,5 +70,6 @@ export function constrainLobby2FCamera(cam: { x: number; y: number; z: number },
   cam.x = clamp(cam.x, facadeX(cam.z) + 0.4, EAST_X - 0.4)
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.6
-  cam.y = clamp(cam.y, 0.8, H - 0.35)
+  // 계단 구멍 위에서는 아래로도 (계단을 내려가는 모습을 따라간다), 그 밖은 2F 바닥 위
+  cam.y = clamp(cam.y, overStairHole(cam.x, cam.z) ? 0.8 - BALCONY_TOP : 0.8, H - 0.35)
 }

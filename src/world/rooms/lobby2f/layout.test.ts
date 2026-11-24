@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
-import { BALCONY_TOP, EAST_X, SPIRALS, facadeX, underBalcony } from '../lobby/layout'
+import { BALCONY_TOP, EAST_X, SPIRALS, facadeX, stairAt, underBalcony } from '../lobby/layout'
 import { DOWN_N, DOWN_S, H, HEAD_N, HEAD_S, LIGHTS_2F, SARANG_DOORS_2F, SPAWN, constrainLobby2FCamera, on2F } from './layout'
 
 const room = CHURCH.rooms.lobby2f
@@ -56,9 +56,17 @@ describe('2F 로비 — 1F 사랑홀 로비 바로 위, 바닥이 전부 덮인 
     expect(on2F(5, 0)).toBe(true)
   })
 
-  it('계단 구멍 위는 걸을 수 없다', () => {
-    expect(isWalkable(room, -5.5, -14)).toBe(false)
-    expect(isWalkable(room, -5.5, 14)).toBe(false)
+  it('계단 구멍: 아랫부분은 못 걷고(1F 몫), 윗부분 디딤판은 걸어 내려간다 (바닥이 2F 보다 낮다)', () => {
+    for (const s of SPIRALS) {
+      const low = stairAt(s, 0.3), high = stairAt(s, 0.8)
+      expect(isWalkable(room, ...low)).toBe(false)
+      expect(isWalkable(room, ...high)).toBe(true)
+      expect(room.floorY!(...high)).toBeLessThan(0)
+      expect(room.floorY!(...high)).toBeGreaterThan(-BALCONY_TOP)
+      // 계단 난간 밖(구멍 가장자리)은 여전히 못 걷는다
+      const a = s.a0 + (s.a1 - s.a0) * 0.8
+      expect(isWalkable(room, s.cx + Math.cos(a) * 0.9, s.cz + Math.sin(a) * 0.9)).toBe(false)
+    }
   })
 
   it('spawn·도착은 걸을 수 있고 모든 문에서 1.5m 이상, 문은 걸을 수 있는 점에서 1m 안', () => {

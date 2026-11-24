@@ -11,12 +11,12 @@ import {
 import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
 import { DOORS as HWAPYEONG_DOORS, FLOOR as HWAPYEONG_FLOOR, HWAPYEONG_OBSTACLES } from '../world/rooms/hwapyeong/layout'
 import {
-  B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, FOOT_S, HALL_DOORS, LOBBY_OBSTACLES,
-  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, faceTo, facadeX, lobbyWalkable,
+  B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, HALL_DOORS, LOBBY_OBSTACLES,
+  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, SPIRAL_N, SPIRAL_S, STAIR_MID_N, STAIR_MID_S, STAIR_SWAP_DOWN, faceTo, facadeX, lobbyFloorY, lobbyWalkable, stairDownFacing,
 } from '../world/rooms/lobby/layout'
 import {
   DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_DOORS_2F,
-  SPAWN as LOBBY2F_SPAWN, on2F,
+  SPAWN as LOBBY2F_SPAWN, lobby2FFloorY, lobby2FWalkable,
 } from '../world/rooms/lobby2f/layout'
 import {
   BOOK_ARRIVAL, BOOK_DOOR, PARKING_DOOR as PLAZA_PARKING_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
@@ -76,12 +76,15 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       // 사랑홀 로비: 광장 쪽 청동틀 유리문(서) ↔ 사랑홀 입구 6(동), 남북 끝에 대칭 곡선 계단 — 배치는 rooms/lobby/layout.ts
       floor: LOBBY_FLOOR,
       walkable: lobbyWalkable,
+      // 곡선 계단을 걸어 오르내린다: 디딤판 높이 + 카메라도 따라 올라간다
+      floorY: lobbyFloorY,
+      cameraFollowsFloor: true,
       spawn: LOBBY_SPAWN, // 가운데 유리문 안쪽
       arriveFacing: Math.PI / 2, // 처음엔 사랑홀 정문(동)을 본다
       doors: [
         // 동쪽 벽 사랑홀 나무 양문 6개 (어느 문이든 사랑홀 뒤쪽 출입구로)
         ...HALL_DOORS.map((at) => ({ to: 'sanctuary' as const, at })),
-        // 남북 끝 대칭 곡선 계단 → 2F 로비
+        // 남북 끝 대칭 곡선 계단을 걸어 올라 꼭대기 → 2F 로비 (같은 계단 위로 이어진다)
         { to: 'lobby2f', at: UP_N, pair: 'lobby-up-n' },
         { to: 'lobby2f', at: UP_S, pair: 'lobby-up-s' },
         // 남북 끝 계단실 → B1 원형커피숍 (북서·남서 계단)
@@ -91,8 +94,9 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         ...PLAZA_DOORS.map((d): Room['doors'][number] => ({ to: 'outside', at: [facadeX(d.z) + 0.8, d.z], pair: d.pair })),
       ],
       landings: {
-        'lobby-up-n': { at: FOOT_N, facing: Math.PI / 2 },
-        'lobby-up-s': { at: FOOT_S, facing: Math.PI / 2 },
+        // 2F 에서 계단을 내려오면 1F 의 같은 계단 위에 이어서 (내려가는 쪽을 본다)
+        'lobby-up-n': { at: STAIR_MID_N, facing: stairDownFacing(SPIRAL_N, STAIR_SWAP_DOWN) },
+        'lobby-up-s': { at: STAIR_MID_S, facing: stairDownFacing(SPIRAL_S, STAIR_SWAP_DOWN) },
         'b1-stair-n': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
         'b1-stair-s': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
         // 바깥 광장에서 유리문으로 들어오면 사랑홀 정문 쪽(동)을 본다
@@ -109,13 +113,15 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floorLabel: '2F',
       // 1F 사랑홀 로비 위 ㄷ자 발코니 (같은 x·z, 이 방 바닥 = 1F 발코니 윗면) — rooms/lobby2f/layout.ts
       floor: LOBBY_FLOOR,
-      walkable: on2F,
+      walkable: lobby2FWalkable,
+      floorY: lobby2FFloorY,
+      cameraFollowsFloor: true,
       spawn: LOBBY2F_SPAWN,
       doors: [
         // 사랑홀 쪽 벽 남북 끝 사랑홀 입구 → 사랑홀 2층 (뒤 발코니)
         { to: 'sanctuary2f', at: SARANG_DOORS_2F[0], pair: 'sarang-2f-n' },
         { to: 'sanctuary2f', at: SARANG_DOORS_2F[1], pair: 'sarang-2f-s' },
-        // 곡선 계단 꼭대기 → 1F 로비 계단 발치
+        // 곡선 계단을 걸어 내려가다 → 1F 로비 같은 계단 위로 이어진다
         { to: 'lobby', at: UPPER_DOWN_N, pair: 'lobby-up-n' },
         { to: 'lobby', at: UPPER_DOWN_S, pair: 'lobby-up-s' },
       ],

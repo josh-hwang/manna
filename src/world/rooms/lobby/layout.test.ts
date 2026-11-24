@@ -4,9 +4,9 @@ import { PALETTE } from '../../palette'
 import { pickArrival } from '../../movement'
 import { LIGHTS } from './LobbyHall'
 import {
-  BALCONY_H, B1_N, B1_S, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z, FOOT_N, FOOT_S, HALL_DOORS, HALL_DOOR_Z,
+  BALCONY_H, B1_N, B1_S, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z,  HALL_DOORS, HALL_DOOR_Z,
   LOBBY_OBSTACLES, MEDALLION, PITS, SPAWN, SPIRALS, SPIRAL_N, SPIRAL_S, UP_N, UP_S, WEST_H, closedSpot, constrainLobbyCamera, facadeX,
-  spiralR, spiralT, underBalcony,
+  BALCONY_TOP, STAIR_SWAP_DOWN, stairAt, underBalcony,
   PLAZA_DOORS,
 } from './layout'
 
@@ -100,24 +100,39 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('곡선 계단 위 걸을 수 있는 곳은 모두 그 계단 위층 문 반경 1m 안', () => {
+  it('곡선 계단은 발치부터 꼭대기까지 걸어 오른다: 디딤판 높이가 단마다 오르고, 꼭대기에 2F 문', () => {
     for (const [s, door] of [[SPIRAL_N, UP_N], [SPIRAL_S, UP_S]] as const) {
-      let n = 0
-      for (let i = 0; i <= 200; i++)
-        for (let r = s.rIn; r <= s.rOut + 1e-9; r += 0.05) {
-          const a = s.a0 + (s.a1 - s.a0) * (i / 200)
-          const p: [number, number] = [s.cx + r * Math.cos(a), s.cz + r * Math.sin(a)]
-          if (isWalkable(lobby, ...p)) {
-            n++
-            expect(dist(p, door), `${p}`).toBeLessThan(1)
-          }
-        }
-      expect(n).toBeGreaterThan(0)
-      // 계단 몸체 가운데는 막힘
+      let prev = -1
+      for (let i = 0; i <= 40; i++) {
+        const p = stairAt(s, i / 40)
+        expect(isWalkable(lobby, ...p), `${p}`).toBe(true)
+        const y = lobby.floorY!(...p)
+        expect(y).toBeGreaterThanOrEqual(prev)
+        prev = y
+      }
+      expect(lobby.floorY!(...stairAt(s, 0.01))).toBeLessThan(0.4)
+      expect(prev).toBeCloseTo(BALCONY_TOP)
+      expect(dist(door, stairAt(s, 1))).toBeLessThan(0.01)
+      // 계단 밖(로비 바닥)은 높이 0, 디딤판 가장자리(난간 쪽)는 막힘
+      expect(lobby.floorY!(0, 0)).toBe(0)
       const a = (s.a0 + s.a1) / 2
-      expect(isWalkable(lobby, s.cx + 2.5 * Math.cos(a), s.cz + 2.5 * Math.sin(a))).toBe(false)
-      expect(spiralT(s, s.cx + 2.5 * Math.cos(a), s.cz + 2.5 * Math.sin(a))).toBeCloseTo(0.5)
-      expect(spiralR(s, s.cx + 2.5 * Math.cos(a), s.cz + 2.5 * Math.sin(a))).toBeCloseTo(2.5)
+      for (const r of [s.rIn + 0.1, s.rOut - 0.1]) expect(isWalkable(lobby, s.cx + Math.cos(a) * r, s.cz + Math.sin(a) * r)).toBe(false)
+      // 로비 가운데에서 계단 꼭대기까지 걸어서 간다
+      expect(reach(lobby.spawn, stairAt(s, 0.95))).toBe(true)
+    }
+  })
+
+  it('층이 바뀌는 자리는 같은 계단 위 거의 같은 곳 (순간이동처럼 보이지 않게)', () => {
+    const up = CHURCH.rooms.lobby2f
+    for (const [s, pair] of [[SPIRAL_N, 'lobby-up-n'], [SPIRAL_S, 'lobby-up-s']] as const) {
+      // 1F 에서 올라가다 문(꼭대기) 1m 안에 들어서는 곳 ↔ 2F 에 서는 곳
+      const into2F = pickArrival(up, 'lobby', pair).at
+      expect(dist(into2F, stairAt(s, 1))).toBeLessThan(1.1)
+      expect(up.floorY!(...into2F) + BALCONY_TOP).toBeCloseTo(lobby.floorY!(...into2F), 5)
+      // 2F 에서 내려오다 문에 들어서는 곳 ↔ 1F 에 서는 곳
+      const into1F = pickArrival(lobby, 'lobby2f', pair).at
+      const door2F = up.doors.find((d) => d.pair === pair)!.at
+      expect(dist(into1F, door2F)).toBeLessThan(1.3)
     }
   })
 
@@ -146,8 +161,8 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
   })
 
   it('탄 계단 쪽에 도착: 2F 북쪽 계단 → 북쪽 계단 발치, B1 커피숍 북서 → 북쪽 계단실 앞, 남서 → 남쪽 계단실 앞', () => {
-    expect(pickArrival(lobby, 'lobby2f', 'lobby-up-n').at).toEqual(FOOT_N)
-    expect(pickArrival(lobby, 'lobby2f', 'lobby-up-s').at).toEqual(FOOT_S)
+    expect(pickArrival(lobby, 'lobby2f', 'lobby-up-n').at).toEqual(stairAt(SPIRAL_N, STAIR_SWAP_DOWN))
+    expect(pickArrival(lobby, 'lobby2f', 'lobby-up-s').at).toEqual(stairAt(SPIRAL_S, STAIR_SWAP_DOWN))
     expect(pickArrival(lobby, 'cafe', 'b1-stair-n').at).toEqual(B1_N)
     expect(pickArrival(lobby, 'cafe', 'b1-stair-s').at).toEqual(B1_S)
     // 사랑홀에서 나오면 정문 앞, 유리문 쪽(서)을 본다

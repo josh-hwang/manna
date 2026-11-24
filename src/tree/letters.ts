@@ -36,6 +36,27 @@ export const letterError = (m?: string) => Object.entries(ERR).find(([k]) => m?.
 export const chars = (s: string) => [...s].length
 export const tidy = (s: string) => s.replace(/^\s+|\s+$/g, '')
 
+/** 처음부터 트리에 걸려 있는 편지들 (모두에게 보인다, 실제 편지 뒤에 붙는다) */
+export const SAMPLE_LETTERS: TreeLetter[] = (
+  [
+    ['온누리 청년부', '메리 크리스마스! 올 한 해도 함께해 주셔서 감사해요 🎄', 0],
+    ['새가족부', '처음 온 교회인데 따뜻하게 맞아 주셔서 감사했어요. 기쁜 성탄 보내세요!', 1],
+    ['찬양팀', '성탄 찬양으로 함께 예배해요. 주님 오심을 기뻐하며 ✨', 2],
+    ['주일학교 선생님', '우리 아이들 모두 건강하게 자라길 기도해요. 사랑해요!', 3],
+    ['하은 엄마', '아기 예수님처럼 낮은 곳을 섬기는 우리 가정 되게 해 주세요', 4],
+    ['권사님', '모두 평안한 성탄 되시고 새해에도 강건하세요. 축복합니다', 1],
+    ['카페 봉사팀', '원형커피숍에서 따뜻한 커피 한 잔 하고 가세요 ☕', 0],
+    ['민준', '올해 소망: 매일 QT 하기! 같이 해요 🙏', 2],
+    ['성가대', '고요한 밤 거룩한 밤, 성탄 예배에서 만나요', 3],
+    ['선교부', '먼 곳에서 성탄을 맞는 선교사님들을 위해 함께 기도해 주세요', 4],
+    ['서윤', '할머니 빨리 나으시게 기도해 주세요. 메리 크리스마스!', 0],
+    ['청년 1부', '내년에도 사랑홀에서 함께 예배해요. 임마누엘 🌟', 1],
+    ['장로님', '빛으로 오신 주님의 은혜가 모든 가정에 넘치길 바랍니다', 2],
+    ['지호', '친구랑 처음 교회 왔어요! 트리 너무 예뻐요 🎁', 3],
+  ] as const
+).map(([nickname, body, color], i) => ({ id: -(i + 1), nickname, body, color, created_at: `2026-11-${String(10 + i).padStart(2, '0')}T10:00:00+09:00` }))
+const withSamples = (l: TreeLetter[]) => [...l.filter((x) => !SAMPLE_LETTERS.some((s) => s.id === x.id)), ...SAMPLE_LETTERS]
+
 const KEY = 'manna.treeLetters'
 const readLocal = (): TreeLetter[] => {
   try {
@@ -74,13 +95,13 @@ export const useTreeLetters = create<LettersState>((set, get) => ({
   },
   hide: () => set({ open: false }),
   async load() {
-    if (isPreview(import.meta.env)) return set({ letters: readLocal() })
+    if (isPreview(import.meta.env)) return set({ letters: withSamples(readLocal()) })
     const { data, error } = await supabase
       .from('tree_letters')
       .select('id, nickname, body, color, created_at')
       .order('created_at', { ascending: false })
       .limit(SHOW_MAX)
-    if (!error && data) set({ letters: data as TreeLetter[] })
+    set({ letters: withSamples(!error && data ? (data as TreeLetter[]) : []) })
   },
   async hang(body, color) {
     const text = tidy(body)
@@ -88,7 +109,7 @@ export const useTreeLetters = create<LettersState>((set, get) => ({
     set({ busy: true })
     try {
       if (isPreview(import.meta.env)) {
-        const mine = get().letters.filter((l) => l.id < 0 && today(l.created_at) === today(new Date().toISOString()))
+        const mine = get().letters.filter((l) => l.id < -1000 && today(l.created_at) === today(new Date().toISOString()))
         if (mine.length >= DAILY_LETTERS) throw new Error(ERR.letter_limit)
         const letter: TreeLetter = {
           id: -Date.now(),
@@ -98,13 +119,13 @@ export const useTreeLetters = create<LettersState>((set, get) => ({
           created_at: new Date().toISOString(),
         }
         const letters = [letter, ...get().letters]
-        writeLocal(letters)
+        writeLocal(letters.filter((l) => l.id < -1000))
         set({ letters })
         return true
       }
       const { data, error } = await supabase.rpc('hang_tree_letter', { p_body: text, p_color: color })
       if (error || !data) throw new Error(letterError(error?.message))
-      set({ letters: [data as TreeLetter, ...get().letters].slice(0, SHOW_MAX) })
+      set({ letters: [data as TreeLetter, ...get().letters] })
       return true
     } finally {
       set({ busy: false })

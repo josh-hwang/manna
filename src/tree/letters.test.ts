@@ -42,3 +42,14 @@ it('편지 봉투는 잎 겉면에, 아래에서 위로 걸린다', () => {
     expect(y).toBeLessThan(TREE.h - 0.5)
   }
 })
+
+it('처음부터 트리에 편지가 여러 통 걸려 있다 (내 편지는 그 앞에)', async () => {
+  await useTreeLetters.getState().load()
+  expect(useTreeLetters.getState().letters.length).toBeGreaterThanOrEqual(10)
+  await useTreeLetters.getState().hang('내 편지', 2)
+  expect(useTreeLetters.getState().letters[0].body).toBe('내 편지')
+  // 다시 불러와도 같은 편지가 두 번 걸리지 않는다 (저장소가 없는 환경이면 0, 있으면 1)
+  await useTreeLetters.getState().load()
+  expect(useTreeLetters.getState().letters.filter((l) => l.body === '내 편지').length).toBeLessThanOrEqual(1)
+  expect(useTreeLetters.getState().letters.filter((l) => l.nickname === '새가족부')).toHaveLength(1)
+})

@@ -15,6 +15,18 @@ export const FACADE = { cx: -40, r: 32 }
 export function facadeX(z: number): number {
   return FACADE.cx + Math.sqrt(FACADE.r * FACADE.r - z * z)
 }
+
+/**
+ * 바깥 광장 ↔ 로비 청동틀 유리문 (들어갈 수 있는 문 5곳, 정면 유리문 줄의 칸 가운데): z, 짝 이름. 가운데가 'plaza-lobby'.
+ * 로비 쪽 문 = facadeX(z)+0.8, 도착 = +2.8 · 바깥 쪽 문 = facadeX(z)-1, 도착 = -3.4
+ */
+export const PLAZA_DOORS: { z: number; pair: string }[] = [
+  { z: -12, pair: 'plaza-lobby-n2' },
+  { z: -4.8, pair: 'plaza-lobby-n1' },
+  { z: 0, pair: 'plaza-lobby' },
+  { z: 4.8, pair: 'plaza-lobby-s1' },
+  { z: 12, pair: 'plaza-lobby-s2' },
+]
 /** 바닥 사각형 (유리문 줄이 가장 서쪽으로 물러난 양 끝까지 덮는다; 실제 걷기는 lobbyWalkable 이 유리문 안쪽으로 자른다) */
 export const FLOOR = { x: -3.5, z: 0, w: 23, d: END_Z * 2 }
 export const HALF_D = END_Z

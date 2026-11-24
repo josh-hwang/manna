@@ -60,7 +60,9 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
   })
 
   it('광장 ↔ 로비 가운데 유리문 짝: 도착 지점·방향, 문 거리 규칙', () => {
-    expect(lobby.doors.find((d) => d.to === 'outside')!.pair).toBe('plaza-lobby')
+    // 유리문 5곳: 양쪽 다 같은 짝 이름, 가운데는 'plaza-lobby'
+    expect(lobby.doors.filter((d) => d.to === 'outside').map((d) => d.pair)).toEqual(room.doors.filter((d) => d.to === 'lobby').map((d) => d.pair))
+    expect(lobby.doors.filter((d) => d.to === 'outside').map((d) => d.pair)).toContain('plaza-lobby')
     expect(pickArrival(room, 'lobby', 'plaza-lobby').at).toEqual(LOBBY_LANDING)
     const inLobby = pickArrival(lobby, 'outside', 'plaza-lobby')
     expect(inLobby.at[0]).toBeGreaterThan(facadeX(0))

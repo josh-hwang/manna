@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
-import { FACADE, facadeX } from '../lobby/layout'
+import { FACADE, PLAZA_DOORS, facadeX } from '../lobby/layout'
 import {
   ANNEX_T, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DIVIDER, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, outsideFloorY, CONE_LINES, GLASS_TUNNEL, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
 } from './layout'
@@ -656,6 +656,38 @@ export function buildOutside(): OutsideScene {
         return new THREE.Vector3(facadeX(z) - 0.08, y, z)
       })
       add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, t, 4), bronze))
+    }
+    // 들어갈 수 있는 문 5곳 (PLAZA_DOORS): 양쪽 문짝 틀 · 밝은 문 유리 · 세로 손잡이 한 쌍 · 문 앞 짙은 매트
+    {
+      const leafGlass = new THREE.MeshStandardMaterial({ color: hex(P.curtainGlassLight), transparent: true, opacity: 0.5, metalness: 0.3, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false })
+      const handle = M(P.steel, { metalness: 0.7, roughness: 0.25 })
+      const mat = M(P.dark, { roughness: 0.95 })
+      for (const d of PLAZA_DOORS) {
+        const fx = facadeX(d.z)
+        const ry = Math.atan2(FACADE.cx - fx, -d.z) // 광장(원 중심) 쪽을 본다
+        const nx = Math.sin(ry), nz = Math.cos(ry)
+        const tx = Math.cos(ry), tz = -Math.sin(ry) // 문 줄 방향
+        const at = (off: number, side: number): [number, number] => [fx + nx * off + tx * side, d.z + nz * off + tz * side]
+        for (const side of [-0.56, 0.56]) {
+          const [x, z] = at(0.2, side)
+          plane(1.0, 2.55, leafGlass, x, PLAZA_Y + 1.3, z, ry)
+          // 문짝 틀 (위·아래·바깥 세로)
+          box(1.08, 0.08, 0.06, bronze, x, PLAZA_Y + 2.6, z, ry)
+          box(1.08, 0.1, 0.06, bronze, x, PLAZA_Y + 0.07, z, ry)
+          const [ox, oz] = at(0.2, side * 1.95)
+          box(0.07, 2.6, 0.06, bronze, ox, PLAZA_Y + 1.3, oz, ry)
+        }
+        const [cx, cz] = at(0.2, 0)
+        box(0.06, 2.6, 0.06, bronze, cx, PLAZA_Y + 1.3, cz, ry)
+        for (const side of [-0.14, 0.14]) {
+          const [hx, hz] = at(0.32, side)
+          box(0.05, 1.0, 0.05, handle, hx, PLAZA_Y + 1.15, hz, ry)
+        }
+        const [mx, mz] = at(1.4, 0)
+        const mg = new THREE.PlaneGeometry(2.4, 2.0)
+        mg.rotateX(-Math.PI / 2)
+        mesh(mg, mat, mx, PLAZA_Y + 0.015, mz, ry)
+      }
     }
     // 처마: 윗면 · 아랫면(조명) · 두꺼운 앞 띠 (광장 쪽 3m)
     const DEPTH = 3

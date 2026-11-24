@@ -5,14 +5,14 @@ import {
 } from '../world/rooms/foyer/layout'
 import { HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
 import {
-  BOOKSTORE_DOOR as OUTSIDE_BOOKSTORE_DOOR, BOOKSTORE_LANDING as OUTSIDE_BOOKSTORE_LANDING, FLOOR as OUTSIDE_FLOOR, LOBBY_DOOR as OUTSIDE_LOBBY_DOOR, LOBBY_LANDING as OUTSIDE_LOBBY_LANDING, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
+  BOOKSTORE_DOOR as OUTSIDE_BOOKSTORE_DOOR, BOOKSTORE_LANDING as OUTSIDE_BOOKSTORE_LANDING, FLOOR as OUTSIDE_FLOOR, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
   outsideFloorY, outsideWalkable,
 } from '../world/rooms/outside/layout'
 import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
 import { DOORS as HWAPYEONG_DOORS, FLOOR as HWAPYEONG_FLOOR, HWAPYEONG_OBSTACLES } from '../world/rooms/hwapyeong/layout'
 import {
   B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, FOOT_S, HALL_DOORS, LOBBY_OBSTACLES,
-  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, faceTo, facadeX, lobbyWalkable,
+  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, faceTo, facadeX, lobbyWalkable,
 } from '../world/rooms/lobby/layout'
 import {
   DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_DOORS_2F,
@@ -87,8 +87,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 남북 끝 계단실 → B1 원형커피숍 (북서·남서 계단)
         { to: 'cafe', at: LOBBY_DOWN_N, pair: 'b1-stair-n' },
         { to: 'cafe', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
-        // 가운데 청동틀 유리문 → 바깥 광장
-        { to: 'outside', at: [facadeX(0) + 0.8, 0], pair: 'plaza-lobby' },
+        // 청동틀 유리문 5곳 → 바깥 광장
+        ...PLAZA_DOORS.map((d): Room['doors'][number] => ({ to: 'outside', at: [facadeX(d.z) + 0.8, d.z], pair: d.pair })),
       ],
       landings: {
         'lobby-up-n': { at: FOOT_N, facing: Math.PI / 2 },
@@ -96,7 +96,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'b1-stair-n': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
         'b1-stair-s': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
         // 바깥 광장에서 유리문으로 들어오면 사랑홀 정문 쪽(동)을 본다
-        'plaza-lobby': { at: [facadeX(0) + 2.8, 0], facing: Math.PI / 2 },
+        ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) + 2.8, d.z] as [number, number], facing: Math.PI / 2 }])),
       },
       // pair 없이 들어올 때 (사랑홀 문, HUD 🚪)
       arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, lobby2f: FOOT_N },
@@ -242,12 +242,13 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       spawn: OUTSIDE_SPAWN,
       arriveFacing: Math.PI, // 주차장에서 계단(북쪽)을 본다
       doors: [
-        { to: 'lobby', at: OUTSIDE_LOBBY_DOOR, pair: 'plaza-lobby' },
+        // 사랑홀 로비 청동틀 유리문 5곳
+        ...PLAZA_DOORS.map((d): Room['doors'][number] => ({ to: 'lobby', at: [facadeX(d.z) - 1, d.z], pair: d.pair })),
         // 주차장 남쪽 끝 유리문 → 두란노 서점 앞 지붕길
         { to: 'plaza', at: OUTSIDE_BOOKSTORE_DOOR, pair: 'parking-bookstore' },
       ],
       landings: {
-        'plaza-lobby': { at: OUTSIDE_LOBBY_LANDING, facing: -Math.PI / 2 },
+        ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) - 3.4, d.z] as [number, number], facing: -Math.PI / 2 }])),
         'parking-bookstore': { at: OUTSIDE_BOOKSTORE_LANDING, facing: Math.PI },
       },
       obstacles: OUTSIDE_OBSTACLES,

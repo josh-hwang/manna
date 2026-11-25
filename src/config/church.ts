@@ -28,7 +28,7 @@ import {
 } from '../world/rooms/sarang2f/layout'
 import {
   DURANNO_1F_OBSTACLES, DURANNO_2F_OBSTACLES, ENTRY_ARRIVAL, ENTRY_DOOR, FLOOR_1F, FLOOR_2F, STAIR_DOWN_DOOR, STAIR_FOOT, STAIR_HEAD,
-  STAIR_UP_DOOR, duranno1FFloorY,
+  STAIR_UP_DOOR, duranno1FFloorY, duranno2FFloorY,
 } from '../world/rooms/duranno/layout'
 
 export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'outside' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
@@ -292,15 +292,16 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       spawn: ENTRY_ARRIVAL,
       doors: [
         { to: 'plaza', at: ENTRY_DOOR }, // 앞벽 유리문 → 두란노 서점 앞
-        { to: 'duranno2f', at: STAIR_UP_DOOR }, // WHY JESUS 계단참에서 직선 계단 첫 단 → 2F
+        { to: 'duranno2f', at: STAIR_UP_DOOR }, // WHY JESUS 계단을 걸어 올라 꼭대기 → 2F 같은 계단 위
       ],
       arrivals: { plaza: ENTRY_ARRIVAL, duranno2f: STAIR_FOOT },
       // 입구에서 매장 안쪽(북쪽)을 본다
       arriveFacing: Math.PI,
-      // 계단을 내려오면 매장(입구 쪽)을 본다
-      arriveFacings: { duranno2f: 0 },
+      // 2F 에서 계단을 내려오면 1F 같은 계단 위에서 내려가는 쪽(-x)을 본다
+      arriveFacings: { duranno2f: -Math.PI / 2 },
       obstacles: DURANNO_1F_OBSTACLES,
       floorY: duranno1FFloorY,
+      cameraFollowsFloor: true,
     },
     duranno2f: {
       id: 'duranno2f',
@@ -309,11 +310,13 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       // 시안 2F (y 만 4.5 내림) — 카페 + 계단 도착 로비 + 41 세미나실
       floor: FLOOR_2F,
       spawn: STAIR_HEAD,
-      doors: [{ to: 'duranno', at: STAIR_DOWN_DOOR }], // 계단 꼭대기 → 1F
+      doors: [{ to: 'duranno', at: STAIR_DOWN_DOOR }], // 계단을 걸어 내려가다 → 1F 같은 계단 위
       arrivals: { duranno: STAIR_HEAD },
-      // 계단을 올라와 카페(입구 쪽 +z)를 본다
-      arriveFacing: 0,
+      // 1F 에서 계단을 올라와 같은 계단 위, 올라가는 쪽(+x)을 본다
+      arriveFacing: Math.PI / 2,
       obstacles: DURANNO_2F_OBSTACLES,
+      floorY: duranno2FFloorY,
+      cameraFollowsFloor: true,
     },
   },
 }

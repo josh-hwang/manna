@@ -34,26 +34,38 @@ export const RISER = ['', '많은 방황 끝에 만난 예수는', '나의 삶�
 /** 계단실 바깥 벽(흰 슬랫) 액자 문구 */
 export const FRAME_WORDS = ['감사', '기도', '평안', '소망', '사랑']
 
-/** 1F 바닥 높이: 꺾임 3단은 경사, 계단참 0.75, 그 밖 0 (시안 heights()) */
+/** 직선 계단 위(디딤판 가운데 띠)면 그 단 윗면 높이 (1F 기준, 0.75 + 단 × 0.25), 아니면 null */
+export function runFloor(x: number, z: number): number | null {
+  if (z < RUN.z - RUN.w / 2 || z > RUN.z + RUN.w / 2) return null
+  const u = x - RUN.x0
+  if (u < 0 || u > RUN.run * RUN.steps) return null
+  return LANDING.y + Math.min(RUN.steps, Math.floor(u / RUN.run) + 1) * RUN.rise
+}
+/** 1F 바닥 높이: 꺾임 3단은 경사, 계단참 0.75, 직선 계단은 단마다 (걸어서 끝까지 오른다), 그 밖 0 (시안 heights()) */
 export function duranno1FFloorY(x: number, z: number): number {
   if (x > -4.4 && x < -2.8 && z > -0.05 && z < 1.6) return Math.max(0, ((1.6 - z) / 1.6) * 0.75)
   if (x > -4.4 && x < -2.6 && z > -1.95 && z <= 0) return LANDING.y
-  return 0
+  return runFloor(x, z) ?? 0
+}
+/** 2F 바닥 높이: 직선 계단 윗부분(걸어 내려간다)은 1F 디딤판 높이 - F2, 그 밖 0 */
+export function duranno2FFloorY(x: number, z: number): number {
+  const y = runFloor(x, z)
+  return y === null ? 0 : y - F2
 }
 
 // ---------- 문 · 도착 ----------
 /** 1F 입구 유리문 (앞벽 z 16, 유리 멀리언 -1.5 와 1 사이) → 두란노 서점 앞. 도착은 문에서 3.3m 안쪽 (등 뒤 카메라가 유리벽에 눌리지 않게) */
 export const ENTRY_DOOR: [number, number] = [-0.25, 15.3]
 export const ENTRY_ARRIVAL: [number, number] = [-0.25, 12]
-/** 1F 계단참에서 직선 계단 첫 단 → 2F. 2F 에서 내려오면 꺾임 계단 발치(매장 쪽)에 선다 */
-export const STAIR_UP_DOOR: [number, number] = [-1.9, -1]
-export const STAIR_FOOT: [number, number] = [-3.5, 3.2]
 /**
- * 2F 계단 꼭대기 (직선 계단 마지막 단 x 5.8..6.4) → 1F. 1F 에서 올라오면 계단 도착 로비 끝, GOD is LOVE 유리 옆에 선다
- * (로비가 1.7m 로 좁아 그 안에 서면 등 뒤 카메라가 계단실 벽에 눌려 내려다보기만 한다)
+ * WHY JESUS 계단은 걸어서 오르내린다 (순간이동 없음, 사용자 요청):
+ * 1F 는 꺾임 3단 → 참 → 직선 15단 꼭대기까지 걷고, 꼭대기 문(STAIR_UP_DOOR)을 밟으면 2F 의 같은 계단 위(STAIR_HEAD)에 이어서 선다.
+ * 2F 는 직선 계단 윗부분을 걸어 내려가다 중간 문(STAIR_DOWN_DOOR)을 밟으면 1F 의 같은 계단 위(STAIR_FOOT)로 이어진다.
  */
-export const STAIR_DOWN_DOOR: [number, number] = [6.1, -1]
-export const STAIR_HEAD: [number, number] = [8.4, 1.2]
+export const STAIR_UP_DOOR: [number, number] = [6.1, RUN.z]
+export const STAIR_FOOT: [number, number] = [3.3, RUN.z]
+export const STAIR_DOWN_DOOR: [number, number] = [3.0, RUN.z]
+export const STAIR_HEAD: [number, number] = [5.7, RUN.z]
 
 // ---------- 1F 가구 (시안 build() 1F 절) ----------
 export type Cloth = 'gingham' | 'white' | 'floral' | 'grey'
@@ -66,7 +78,6 @@ export const CLOTH_TABLES: ClothTable[] = [
   { x: -1.7, z: 12.3, w: 1.6, d: 2.2, cloth: 'white', darkBase: false },
   { x: -1.7, z: 9.6, w: 1.6, d: 2.6, cloth: 'gingham', darkBase: true },
   { x: -1.7, z: 6.9, w: 1.6, d: 2.2, cloth: 'white', darkBase: false },
-  { x: -1.7, z: 4.4, w: 1.6, d: 2.2, cloth: 'gingham', darkBase: true },
   { x: -5, z: 10.6, w: 2.4, d: 1.5, cloth: 'grey', darkBase: true },
   { x: -7.6, z: 3.2, w: 2.6, d: 1.3, cloth: 'white', darkBase: false },
   { x: -9.4, z: 5.4, w: 1.4, d: 2.6, cloth: 'floral', darkBase: true },
@@ -115,7 +126,10 @@ function wireRackBox([x, z, ry]: [number, number, number]): Box {
 /** 1F 매장 뒤 벽(z 0) 아래 막는 곳: 계단 입구(x -4.6..-2.6)만 열려 있다 */
 const BACK_1F: Box[] = [
   box(-12, -4.7, -3, 0.05), // 뒷벽 왼쪽 + 계단 왼쪽 끝 막음 벽
-  box(-2.3, 12, -3, 0.05), // 뒷벽 오른쪽 (그 뒤 직선 계단은 문으로)
+  // 뒷벽 오른쪽 · 직선 계단 양옆 (디딤판 가운데 띠는 걸어 오른다)
+  box(-2.3, 12, -0.15, 0.05),
+  box(-2.3, 12, -3, RUN.z - RUN.w / 2 - 0.0),
+  box(RUN.x0 + RUN.run * RUN.steps, 12, -3, 0.05),
   box(-4.7, -2.3, -3, -2.0), // 계단참 뒤 흰 슬랫 벽
 ]
 
@@ -153,28 +167,35 @@ export const LONG_TABLES: [number, number][] = [
 export const CAFE_TABLES: [number, number, number][] = [
   [9.6, 2.6, Math.PI / 2], [9.6, 5.6, Math.PI / 2], [9.6, 8.6, Math.PI / 2], [9.6, 11.6, Math.PI / 2],
   [-7.5, 1.6, 0], [-3.4, 1.6, 0], [1.2, 1.6, 0],
-  [-7, 7, 0], [-2.5, 7.5, 0], [2.5, 8, 0], [5.6, 5.4, 0],
-  [-7, 10.5, 0], [-1.5, 10.8, 0],
+  [-5.9, 7, 0], [-2, 7.5, 0], [2.5, 8, 0], [5.6, 5.4, 0],
+  [-5.9, 10.5, 0], [-1.5, 10.8, 0],
 ]
 /** 카페 테이블 바닥 자리 (상판 1.3×0.8 + 양옆 의자 → 시안 Box3: 폭 2.34, 깊이 0.8) */
 export function cafeTableBox([x, z, ry]: [number, number, number]): Box {
   const hw = 1.17, hd = 0.4
   return Math.abs(Math.sin(ry)) > 0.5 ? centered(x, z, hd * 2, hw * 2) : centered(x, z, hw * 2, hd * 2)
 }
-/** 2F 카운터 (뒤쪽 z 14.3) */
+/** 2F 카운터 (시안 좌표: 뒤쪽 z 14.3) — 사용자 요청으로 왼쪽 벽에 돌려 놓는다 (build: 세계 = T + R(-π/2)·시안) */
 export const CAFE_COUNTER = { x: -1, z: 14.3, w: 7, d: 0.9 }
+export const CAFE_COUNTER_T = { x: 4.7, z: 11 }
+/** 시안 좌표 → 세계 (카운터 묶음) */
+export const counterToWorld = (x: number, z: number): [number, number] => [CAFE_COUNTER_T.x - z, CAFE_COUNTER_T.z + x]
 
 export const DURANNO_2F_OBSTACLES: Box[] = [
-  box(-12, 6.4, -2.3, 0.35), // 계단 보이드 + 유리난간 (z 0.3)
+  // 계단 보이드 + 유리난간 (z 0.3) — 직선 계단 윗부분(x 2.3..6.4)의 디딤판 가운데 띠만 걸어 내려간다
+  box(-12, 2.3, -2.3, 0.35),
+  box(2.3, 6.4, -2.3, RUN.z - RUN.w / 2),
+  box(2.3, 6.4, RUN.z + RUN.w / 2, 0.35),
   box(-12, 3.5, -7.5, -2.3), // 세미나실 왼쪽 (계단실 바깥 벽 너머)
   box(3.5, SEMINAR_DOOR.x0, -2.3, -2.0), // 세미나실 앞벽 (문 왼쪽)
   box(SEMINAR_DOOR.x1, 12, -2.3, -2.0), // 세미나실 앞벽 (문 오른쪽)
   box(10.4, 11, -1.3, 0.1), // 반납하는 곳
   box(6.4, 7.8, 0.35, 0.55), // GOD is LOVE 프로스트 유리
-  box(-4.5, 2.9, 13.4, 15.2), // 카운터
+  box(-10.6, -8.6, 6.4, 14), // 카운터 (왼쪽 벽) — 시안 (-4.5..2.9, 13.4..15.2) 을 돌린 자리
+  box(-11, -10.4, 5.3, 14.8), // 카운터 뒤 일하는 자리 (벽까지)
   box(3.8, 8.2, 15.2, 16), // 머그 선반
-  box(-11, -10.4, 8.6, 12), // 왼쪽 벽 선반
-  box(-5.8, -5, 12.8, 13.6), // 서빙 로봇
+  box(-3.3, 0.3, 15.2, 16), // 뒤쪽 벽 머그 선반 (예전 왼쪽 벽 선반)
+  box(-8.9, -8.1, 5.2, 6), // 서빙 로봇 (카운터 옆)
   box(-11, -10.1, 3.1, 5.9), // 기도 벽 촛불대
   ...CAFE_TABLES.map(cafeTableBox),
   ...LONG_TABLES.map(([x, z]) => box(x - 1.45, x + 1.45, z - 0.95, z + 0.95)),
@@ -224,7 +245,8 @@ export function constrainDuranno2FCamera(cam: { x: number; y: number; z: number 
   }
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.3
-  cam.y = clamp(cam.y, 0.6, H2 - 0.25)
+  // 계단을 걸어 내려가는 사람을 따라 아래로도
+  cam.y = clamp(cam.y, Math.min(0.6, duranno2FFloorY(px, pz) + 0.8), H2 - 0.25)
 }
 
 // ---------- 시안 사람들 (서 있거나 앉은 손님·직원, 움직이지 않는다) ----------
@@ -237,7 +259,7 @@ export const STANDING_1F: [number, number, number, Wear, Wear, boolean][] = [
   [-6.5, 9, 2.4, 'wearOat', 'drPants', true],
 ]
 export const STANDING_2F: [number, number, number, Wear, Wear, boolean][] = [
-  [-1, 15.1, Math.PI, 'wearBlack', 'drInk', false], // 카페 직원
+  [-10.5, 10, Math.PI / 2, 'wearBlack', 'drInk', false], // 카페 직원 (왼쪽 벽 카운터 뒤)
 ]
 /** 앉은 사람 [윗옷, 긴 머리] 또는 빈자리 — 긴 테이블은 의자 6 (i*2+j), 카페 테이블은 의자 2 */
 export type Seat = [Wear, boolean] | null

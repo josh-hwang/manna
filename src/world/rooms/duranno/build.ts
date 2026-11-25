@@ -11,7 +11,7 @@ import { disposeTree, mergeStatic } from '../sarang/build'
 import { rng } from '../lobby/textures'
 import {
   CAFE_PEOPLE, CAFE_TABLES, CARD_STANDS, CLOTH_TABLES, F2, FRAME_WORDS, H2, LIGHTS_1F, LIGHTS_2F, LONG_TABLES, LONG_TABLE_PEOPLE,
-  BUNTING, RISER, STANDING_1F, WREATHS, STANDING_2F, TALL_SHELVES_Z, WIRE_RACKS, type ClothTable, type Seat,
+  BUNTING, CAFE_COUNTER_T, RISER, STANDING_1F, WREATHS, STANDING_2F, TALL_SHELVES_Z, WIRE_RACKS, type ClothTable, type Seat,
 } from './layout'
 import { makeDurannoTextures, type DurannoTextures } from './textures'
 
@@ -565,7 +565,17 @@ export function buildDuranno2F(): DurannoScene {
   box(1.4, 2.4, 0.05, new THREE.MeshStandardMaterial({ color: hex(P.drFrost), transparent: true, opacity: 0.75 }), 7.1, 1.2, 0.45)
   plane(1.3, 0.9, T.godIsLove(), 7.1, 1.5, 0.48, 0, { transparent: true }).name = 'god-is-love'
 
-  // ---- 카운터 (뒤쪽 z=15.6) ----
+  // ---- 카운터 · 메뉴보드 · 검정 프레임 선반 · 커피머신 · 서빙 로봇 ----
+  // 사용자 요청: 왼쪽 벽(예전 나무문·머그 선반 자리)으로. 시안 좌표(뒤쪽 z 15.6, 앞이 -z)로 지은 뒤 통째로 돌려 놓는다:
+  // 세계 = CAFE_COUNTER_T + R(-π/2)·시안 → 카운터 앞이 +x(매장 쪽)를 본다
+  const counterG = new THREE.Group()
+  counterG.position.set(CAFE_COUNTER_T.x, 0, CAFE_COUNTER_T.z)
+  counterG.rotation.y = -Math.PI / 2
+  counterG.updateMatrix()
+  const CM = counterG.matrix
+  const nBefore = S.children.length
+  {
+    const ibox = (key: string, mat: THREE.Material, w: number, h: number, d: number, m: THREE.Matrix4, c?: string) => k.ibox(key, mat, w, h, d, mul(CM, m), c)
   box(7, 1.05, 0.9, M(P.drCafeCounter), -1, 0.52, 14.3).name = 'cafe-counter'
   box(7.1, 0.05, 1, M(P.drCounter), -1, 1.07, 14.3)
   box(2.6, 0.55, 0.7, new THREE.MeshStandardMaterial({ color: hex(P.drShowcase), transparent: true, opacity: 0.5 }), 1.4, 1.37, 13.8).name = 'pastry-showcase'
@@ -584,13 +594,6 @@ export function buildDuranno2F(): DurannoScene {
   for (const x of [-5.1, -2.9]) box(0.04, 1.2, 0.04, fr, x, 2.6, 15.1)
   for (let i = 0; i < 4; i++) ibox('frame-shelf-item', M(P.drInk), 0.25, 0.3, 0.05, xf(-4.8 + i * 0.5, 2.48, 15.2))
   box(9, H2, 0.3, M(P.drBackWall), -1, H2 / 2, 15.85)
-  // 오른쪽 라벤더/화이트 머그 선반
-  shelfUnit(4.4, 2.8, 0.45, 6, 0, 15.55, Math.PI, T.mugShelf(), P.drMugWood)
-  // 아이비 커튼
-  plane(1.4, H2 - 0.2, T.ivy(), 3.4, H2 / 2, 14.7, Math.PI / 2, { side: THREE.DoubleSide }).name = 'ivy-curtain'
-  // 왼쪽 벽: 나무문 + 선반 + 기도벽
-  box(1.1, 2.3, 0.08, M(P.drDoorWood), -10.95, 1.15, 13.4, Math.PI / 2)
-  shelfUnit(3.4, 2.6, 0.4, -10.8, 0, 10.3, Math.PI / 2, T.mugShelf(), P.drMugWood)
   // 서빙 로봇
   {
     const rb = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.2, 20), M(P.bookWhite, { roughness: 0.3 }))
@@ -602,6 +605,15 @@ export function buildDuranno2F(): DurannoScene {
     face.position.set(-5.4, 1.32, 13.45)
     S.add(rb, rh, face)
   }
+  }
+  for (const o of S.children.slice(nBefore)) counterG.add(o)
+  S.add(counterG)
+  // 카운터가 있던 뒤쪽 벽: 나무문 · 머그 선반 2개 · 아이비 커튼
+  box(1.1, 2.3, 0.08, M(P.drDoorWood), -5, 1.15, 15.9)
+  shelfUnit(3.4, 2.6, 0.4, -1.5, 0, 15.55, Math.PI, T.mugShelf(), P.drMugWood)
+  shelfUnit(4.4, 2.8, 0.45, 6, 0, 15.55, Math.PI, T.mugShelf(), P.drMugWood)
+  plane(1.4, H2 - 0.2, T.ivy(), 3.4, H2 / 2, 14.7, Math.PI / 2, { side: THREE.DoubleSide }).name = 'ivy-curtain'
+
   // 기도 벽 & 촛불대 (기능 없음: 초는 꺼져 있다)
   plane(4, 2, T.prayerBoard(), -10.98, 1.8, 4.5, Math.PI / 2).name = 'prayer-wall'
   plane(2.6, 0.4, T.label('기도 제목 나누는 곳', 2.6, 0.4, P.drPrayerSign, P.bookWhite, 18), -10.98, 3.05, 4.5, Math.PI / 2).name = 'sign-prayer'

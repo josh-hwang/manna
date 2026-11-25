@@ -11,11 +11,14 @@
 | concert-c9lt4l | praise |
 | concert-11azh23 | quiz |
 | concert-12ev4c | prayer |
+| concert-psfa0vqal | bible |
+| concert-r4f8qjqal | bible |
+| concert-rcx1mwqal | bible |
+| concert-xiiet1qal | bible |
 | concert-1sf5y94 | gallery |
 | concert-fzd6wu | gallery |
 | concert-orzs0p | gallery |
 | concert-b2dcoe | connect |
 
-> **참고**: 말씀방(bible) 유닛은 현재 과제-정의서에 항목이 없습니다.
-> 기획 앱에서 "큐티·성경통독" 항목을 추가한 뒤 이 파일을 업데이트해야 합니다.
+> **참고**: 말씀방(bible) 유닛의 정의서 항목 4개(오늘의 말씀, 큐티 묵상 쓰기, 성경통독방, 릴레이 성경 타이핑)를 11/25에 강사가 추가해 위 표에 연결했습니다.
 > 달란트 시스템은 lobby 유닛의 공통 기능으로 포함되며 별도 정의서 항목은 없습니다.

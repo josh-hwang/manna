@@ -6,11 +6,12 @@
  */
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
+import { buildCrowd } from '../../avatar/blockyCrowd'
 import { disposeTree, mergeStatic } from '../sarang/build'
 import { rng } from '../lobby/textures'
 import {
   CAFE_PEOPLE, CAFE_TABLES, CARD_STANDS, CLOTH_TABLES, F2, FRAME_WORDS, H2, LIGHTS_1F, LIGHTS_2F, LONG_TABLES, LONG_TABLE_PEOPLE,
-  RISER, STANDING_1F, STANDING_2F, TALL_SHELVES_Z, WIRE_RACKS, type ClothTable, type Seat,
+  BUNTING, RISER, STANDING_1F, WREATHS, STANDING_2F, TALL_SHELVES_Z, WIRE_RACKS, type ClothTable, type Seat,
 } from './layout'
 import { makeDurannoTextures, type DurannoTextures } from './textures'
 
@@ -114,34 +115,34 @@ function kit(S: THREE.Group, T: DurannoTextures, seed: number) {
     g.add(b, p)
   }
 
-  /** 시안 person(): 원통 몸 + 구 머리 (서 있거나 앉음) */
+  /**
+   * 사람: 내 캐릭터와 같은 블록(레고) 캐릭터로 통일 (사용자 요청). 여기서는 자리만 모아 두고,
+   * 정적 메시를 합친 뒤 addPeople() 가 캐릭터를 만든다 (공용 기하·재질이라 합치기·disposeTree 대상이 아니다).
+   */
+  const people: { m: THREE.Matrix4; top: Col; bottom: Col; sit: boolean; long: boolean }[] = []
   const person = (parent: THREE.Matrix4, top: Col, bottom: Col, sit: boolean, long: boolean) => {
-    const by = sit ? 0.45 : 0
-    if (!sit) inst('person-legs', () => new THREE.CylinderGeometry(0.16, 0.13, 0.8, 10), tinted('person'), mul(parent, xf(0, 0.4, 0)), bottom)
-    else ibox('person-lap', tinted('person'), 0.32, 0.16, 0.5, mul(parent, xf(0, 0.5, 0.22)), bottom)
-    const bodyY = by + 0.75 + (sit ? -0.2 : 0.36)
-    inst('person-body', () => new THREE.CylinderGeometry(0.2, 0.24, 0.62, 12), tinted('person'), mul(parent, xf(0, bodyY, 0)), top)
-    const hy = bodyY + 0.48
-    inst('person-head', () => new THREE.SphereGeometry(0.15, 14, 10), M(P.drSkin), mul(parent, xf(0, hy, 0)))
-    if (long) {
-      inst('person-hair-long', () => new THREE.SphereGeometry(0.16, 14, 10, 0, 7, 0, 2.1), M(P.drHair), mul(parent, xf(0, hy + 0.02, 0, { rx: 0.25 })))
-      ibox('person-tail', M(P.drHair), 0.3, 0.4, 0.1, mul(parent, xf(0, hy - 0.2, -0.1)))
-    } else inst('person-hair', () => new THREE.SphereGeometry(0.16, 14, 10, 0, 7, 0, 1.5), M(P.drHair), mul(parent, xf(0, hy + 0.02, 0, { rx: 0.25 })))
+    people.push({ m: parent, top, bottom, sit, long })
+  }
+  const addPeople = () => {
+    const crowd = buildCrowd(people.map((p, i) => ({ ...p, seed: `duranno-${seed}-${i}` })))
+    S.add(crowd.group)
+    return crowd.dispose
   }
 
-  return { M, texMat, box, plane, floor, inst, ibox, tinted, flush, rnd, pick, shelfUnit, person, T }
+  return { M, texMat, box, plane, floor, inst, ibox, tinted, flush, rnd, pick, shelfUnit, person, addPeople, T }
 }
 type Kit = ReturnType<typeof kit>
 
 /** 시안 조명: 반구광 0.85 + 환경광 0.18 + 해 0.45 (그림자 끔) + 점광원 (≤ 6) */
 function lights(S: THREE.Group, points: [number, number, number, number, number][], y0: number) {
-  S.add(new THREE.HemisphereLight(hex(P.drHemi), hex(P.drHemiGround), 0.85))
-  S.add(new THREE.AmbientLight(0xffffff, 0.18))
-  const sun = new THREE.DirectionalLight(hex(P.drSun), 0.45)
+  // 다른 방(로비·커피숍)과 같은 따뜻한 톤: 반구광을 줄이고 환경광은 따뜻한 빛, 점광원은 전구색
+  S.add(new THREE.HemisphereLight(hex(P.drHemi), hex(P.drHemiGround), 0.55))
+  S.add(new THREE.AmbientLight(hex(P.ambient), 0.12))
+  const sun = new THREE.DirectionalLight(hex(P.drSun), 0.35)
   sun.position.set(6, 30 + y0, 12)
   S.add(sun, sun.target)
   for (const [x, y, z, i, d] of points) {
-    const l = new THREE.PointLight(hex(P.drLamp), i, d, 1)
+    const l = new THREE.PointLight(hex(P.lamp), i * 1.4, d, 1)
     l.position.set(x, y, z)
     S.add(l)
   }
@@ -360,12 +361,40 @@ export function buildDuranno1F(): DurannoScene {
   box(0.3, H2, 2.6, white, 11.15, F2 + H2 / 2, -1)
   box(0.55, 1.1, 1.3, M(P.drCounter), 10.75, F2 + 0.55, -0.6) // 반납하는 곳 (계단 위로 보인다)
 
+  // ---- 크리스마스 장식 (원본 영상): 천장 밑 삼각 깃발 줄 · 리스 ----
+  {
+    const flagGeo = () => {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute([-0.09, 0, 0, 0.09, 0, 0, 0, -0.2, 0], 3))
+      g.computeVertexNormals()
+      return g
+    }
+    const flagMat = tinted('flag', { side: THREE.DoubleSide, roughness: 0.9 })
+    const cols = [P.drFlagRed, P.drFlagCream, P.drFlagGreen, P.drFlagMustard]
+    for (const b of BUNTING) {
+      const n = Math.round((b.x1 - b.x0) / 0.26)
+      for (let i = 0; i <= n; i++) {
+        const t = i / n
+        const x = b.x0 + (b.x1 - b.x0) * t
+        const sag = Math.sin(t * Math.PI) * 0.18
+        inst('bunting-flag', flagGeo, flagMat, xf(x, b.y - sag, b.z), cols[i % cols.length])
+      }
+      // 줄
+      ibox('bunting-string', M(P.drInk), b.x1 - b.x0, 0.008, 0.008, xf((b.x0 + b.x1) / 2, b.y - 0.09, b.z))
+    }
+    for (const [x, y, z] of WREATHS) {
+      inst('wreath', () => new THREE.TorusGeometry(0.32, 0.1, 8, 20), M(P.drWreath, { roughness: 0.9 }), xf(x, y, z))
+      ibox('wreath-bow', M(P.drBow, { roughness: 0.6 }), 0.22, 0.14, 0.06, xf(x, y - 0.3, z + 0.08))
+    }
+  }
+
   // ---- 1F 손님·직원 (시안 person) ----
   for (const [x, z, ry, top, bottom, long] of STANDING_1F) person(xf(x, 0, z, { ry }), P[top], P[bottom], false, long)
 
   k.flush()
   mergeStatic(S, named(S))
-  return { root: S, dispose: () => (disposeTree(S), T.dispose()) }
+  const removePeople = k.addPeople()
+  return { root: S, dispose: () => (removePeople(), disposeTree(S), T.dispose()) }
 }
 
 // =====================================================================
@@ -602,5 +631,6 @@ export function buildDuranno2F(): DurannoScene {
 
   k.flush()
   mergeStatic(S, named(S))
-  return { root: S, dispose: () => (disposeTree(S), T.dispose()) }
+  const removePeople = k.addPeople()
+  return { root: S, dispose: () => (removePeople(), disposeTree(S), T.dispose()) }
 }

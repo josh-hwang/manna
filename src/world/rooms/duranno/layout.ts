@@ -58,14 +58,28 @@ export const STAIR_HEAD: [number, number] = [8.4, 1.2]
 // ---------- 1F 가구 (시안 build() 1F 절) ----------
 export type Cloth = 'gingham' | 'white' | 'floral' | 'grey'
 export interface ClothTable { x: number; z: number; w: number; d: number; cloth: Cloth; darkBase: boolean }
-/** 천 덮인 진열 테이블 (시안 clothTable 호출 순서) */
+/**
+ * 천 덮인 진열 테이블 — 원본 영상(IMG_6785 끝)처럼 입구에서 안쪽 duranno 계산대까지 가운데 통로 왼쪽에 한 줄로,
+ * 흰 천 · 남색 체크 천이 번갈아. 왼쪽 벽 쪽에 몇 개 더.
+ */
 export const CLOTH_TABLES: ClothTable[] = [
-  { x: -1.2, z: 8.2, w: 3, d: 1.6, cloth: 'gingham', darkBase: true },
-  { x: 1.6, z: 6.2, w: 2.4, d: 1.5, cloth: 'white', darkBase: false },
-  { x: 3.9, z: 4.6, w: 1.4, d: 1.2, cloth: 'floral', darkBase: true },
-  { x: -4.4, z: 10.8, w: 2.4, d: 1.5, cloth: 'grey', darkBase: true },
+  { x: -1.7, z: 12.3, w: 1.6, d: 2.2, cloth: 'white', darkBase: false },
+  { x: -1.7, z: 9.6, w: 1.6, d: 2.6, cloth: 'gingham', darkBase: true },
+  { x: -1.7, z: 6.9, w: 1.6, d: 2.2, cloth: 'white', darkBase: false },
+  { x: -1.7, z: 4.4, w: 1.6, d: 2.2, cloth: 'gingham', darkBase: true },
+  { x: -5, z: 10.6, w: 2.4, d: 1.5, cloth: 'grey', darkBase: true },
   { x: -7.6, z: 3.2, w: 2.6, d: 1.3, cloth: 'white', darkBase: false },
   { x: -9.4, z: 5.4, w: 1.4, d: 2.6, cloth: 'floral', darkBase: true },
+]
+/** 크리스마스 깃발 줄 (천장 밑, 통로를 가로질러): z, x0..x1, 높이 */
+export const BUNTING: { z: number; x0: number; x1: number; y: number }[] = [
+  { z: 4.6, x0: -5, x1: 5, y: 3.92 },
+  { z: 9.6, x0: -5, x1: 5, y: 3.92 },
+]
+/** 리스 (duranno 간판 왼쪽 기둥 위 · 계단 난간) [x, y, z] */
+export const WREATHS: [number, number, number][] = [
+  [-1.1, 3.55, 1.85],
+  [-3.5, 3.0, 0.4],
 ]
 /** 계산대 (3.4×1.05×0.9) + 앞 앤틱 콘솔 */
 export const COUNTER = { x: 2, z: 3.4, w: 3.4, d: 0.9, h: 1.05 }
@@ -80,7 +94,7 @@ export const TALL_SHELVES_Z = [3, 7.3, 11.6]
 /** 철제 와이어 랙 [x, z, ry] */
 export const WIRE_RACKS: [number, number, number][] = [
   [-4.9, 1.2, 0],
-  [-1.8, 2.6, -0.3],
+  [-7.5, 8.6, -0.3],
 ]
 /** 입구 왼쪽 카드 진열대 x */
 export const CARD_STANDS: [number, number][] = [

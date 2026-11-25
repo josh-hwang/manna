@@ -163,18 +163,18 @@ export const PALETTE = {
   trunk: '#5a4434',
   // ---- 두란노 서점 1F · 2F 카페 (docs/reference/duranno.html 시안 색 그대로) ----
   /** 1F 연회색 폴리싱 바닥 / 줄눈 · 2F 밝은 바닥 / 줄눈 */
-  drFloor: '#d9d8d4',
-  drFloorJoint: '#c8c6c1',
-  drCafeFloor: '#f2f0ec',
-  drCafeFloorJoint: '#e3e0da',
+  drFloor: '#d6c8b3',
+  drFloorJoint: '#c4b39b',
+  drCafeFloor: '#eee3d1',
+  drCafeFloorJoint: '#ddcdb6',
   /** 흰 벽 · 검정 천장/프레임 · 유리 · 틸 벽 */
-  drWhite: '#f5f4f1',
-  drBlack: '#1c1c1e',
+  drWhite: '#f3eadb',
+  drBlack: '#2a221d',
   drGlass: '#d8e8ee',
   drTeal: '#2f5b5c',
   /** 흰 슬랫월 / 홈 */
-  drSlat: '#f7f7f5',
-  drSlatLine: '#d4d4d0',
+  drSlat: '#f2e8d8',
+  drSlatLine: '#d9c9b0',
   /** 앞벽 우드 슬랫 3색 + 틈 */
   drWoodA: '#c99a63',
   drWoodB: '#d4a56c',
@@ -268,11 +268,11 @@ export const PALETTE = {
   drRose: '#c46b7d',
   drCocoa: '#6a5a4a',
   /** 2F: 천장 · 라인 조명 몸체 · 다운라이트 테 · 에어컨 / 그릴 · 로비 벽 */
-  drCeiling: '#fafaf8',
+  drCeiling: '#f1e7d6',
   drDownRing: '#888888',
   drAc: '#f2f2f0',
   drAcGrille: '#dcdcd8',
-  drLobbyWall: '#f6f5f2',
+  drLobbyWall: '#f3ead9',
   /** 창 블라인드 / 줄 · 창밖 하늘 위 / 아래 / 먼 나무 */
   drBlind: '#fbfaf7',
   drBlindLine: '#e8e5df',
@@ -316,7 +316,7 @@ export const PALETTE = {
   promoBlue: '#5e8fd6',
   promoGold: '#d9b54a',
   /** 세미나실 벽 · 선풍기 테 / 날개 · 의자 원목 · 기타 케이스 */
-  drSeminarWall: '#f7f3ec',
+  drSeminarWall: '#f3eadb',
   drFan: '#333333',
   drFanBlade: '#dddddd',
   drChairWood: '#c9a473',
@@ -398,8 +398,15 @@ export const PALETTE = {
   wearDusk: '#3d4a5c',
   /** 시안 조명: 반구광 하늘 / 땅 · 해 · 1F 점광원 · 트랙 조명 알 · 2F 다운라이트 알 */
   drHemi: '#fffaf0',
-  drHemiGround: '#8a8078',
+  drHemiGround: '#9c8466',
   drSun: '#fff4e0',
+  /** 두란노 크리스마스 장식: 깃발 4색 · 리스 잎 · 리본 */
+  drFlagRed: '#c8473d',
+  drFlagCream: '#f4e9d2',
+  drFlagGreen: '#4f7d4f',
+  drFlagMustard: '#d9a441',
+  drWreath: '#2f5a34',
+  drBow: '#b8312c',
   drLamp: '#ffe6c4',
   drTrack: '#fff6dc',
   drSpot: '#fff8e8',

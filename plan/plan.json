@@ -558,6 +558,18 @@
       ],
       "pairItems": []
     },
+    "말씀방 (bible)": {
+      "slug": "bible",
+      "lead": "",
+      "pair": "",
+      "leadItems": [
+        "concert-psfa0vqal",
+        "concert-r4f8qjqal",
+        "concert-rcx1mwqal",
+        "concert-xiiet1qal"
+      ],
+      "pairItems": []
+    },
     "갤러리 (gallery)": {
       "slug": "gallery",
       "lead": "임재필",

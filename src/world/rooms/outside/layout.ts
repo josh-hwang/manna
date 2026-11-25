@@ -50,6 +50,13 @@ export const CONE_LINES: [[number, number], [number, number], number][] = [
 /** 하얀 천막 (돌 건물 앞) · 빨간 줄 차단선 */
 /** 사랑홀 앞 광장 한가운데 큰 크리스마스트리 (사진, 사용자: 더 크게·광장 중앙): 밑동 반지름 r, 높이 h */
 export const PLAZA_TREE = { x: PLAZA.cx, z: PLAZA.cz, r: 3.8, h: 16 }
+/** 트리 반짝임: 트리 가운데에서 SPARKLE_FAR 안으로 들어오면 시작해 SPARKLE_NEAR 에서 가장 세다 (0..1) */
+export const SPARKLE_NEAR = 8
+export const SPARKLE_FAR = 18
+export function sparkleLevel(x: number, z: number): number {
+  const d = Math.hypot(x - PLAZA_TREE.x, z - PLAZA_TREE.z)
+  return Math.max(0, Math.min(1, (SPARKLE_FAR - d) / (SPARKLE_FAR - SPARKLE_NEAR)))
+}
 export const TENT = { x: STAIRS.x0 - 12, z: 46.5, w: 4, d: 4 }
 export const ROPE_LINE: [[number, number], [number, number]] = [[-96, 43.5], [STAIRS.x0 - 6, 43.5]]
 

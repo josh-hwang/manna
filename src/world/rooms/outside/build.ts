@@ -11,6 +11,8 @@ import {
 
 export interface OutsideScene {
   root: THREE.Group
+  /** 광장 트리 반짝임 (Outside.tsx 가 사람이 다가가면 움직인다) */
+  tree: { bulbs: THREE.InstancedMesh; star: THREE.Group; sparkles: THREE.Points; base: Float32Array }
   dispose(): void
 }
 
@@ -49,6 +51,7 @@ export function buildOutside(): OutsideScene {
   /** 지금 물체를 넣는 곳 (보통 S, ③ 별관처럼 돌려 놓는 덩어리는 그 그룹) */
   let target: THREE.Object3D = S
   const add = <O extends THREE.Object3D>(o: O) => (target.add(o), o)
+  let treeBulbs!: THREE.InstancedMesh, treeStar!: THREE.Group, treeSparkles!: THREE.Points, sparkleBase!: Float32Array
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, ry = 0) => {
     const m = new THREE.Mesh(geo, mat)
     m.position.set(x, y, z)
@@ -570,7 +573,34 @@ export function buildOutside(): OutsideScene {
     // 금빛 작은 전구 (빛을 받지 않고 스스로 밝게)
     const gold: Item[] = []
     for (let i = 0; i < 2200; i++) gold.push({ p: onCone(0.3 + (i / 2200) * (coneH - 0.7), i * 2.39996, 0.04) })
-    instanced(new THREE.SphereGeometry(0.1, 6, 4), basic({ color: hex(P.bigTreeGold) }), gold)
+    treeBulbs = instanced(new THREE.SphereGeometry(0.1, 6, 4), basic({ color: hex(P.white) }), gold)
+    const gc = new THREE.Color(hex(P.bigTreeGold))
+    for (let i = 0; i < gold.length; i++) treeBulbs.setColorAt(i, gc)
+    // 다가가면 트리 둘레로 올라가는 반짝이 가루 (처음엔 안 보임)
+    const N = 220
+    sparkleBase = new Float32Array(N * 3)
+    for (let i = 0; i < N; i++) {
+      const h = Math.random() * (coneH + 1)
+      const a = Math.random() * Math.PI * 2
+      const r = T.r * Math.max(0, 1 - h / coneH) + 0.4 + Math.random() * 1.6
+      sparkleBase.set([T.x + Math.cos(a) * r, y0 + h, T.z + Math.sin(a) * r], i * 3)
+    }
+    const sg = new THREE.BufferGeometry()
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sparkleBase.slice(), 3))
+    const glint = tex(64, 64, (g, W, H) => {
+      const gr = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2)
+      gr.addColorStop(0, 'rgba(255,255,255,1)')
+      gr.addColorStop(0.25, 'rgba(255,226,150,0.9)')
+      gr.addColorStop(1, 'rgba(255,200,90,0)')
+      g.fillStyle = gr
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = 'rgba(255,255,255,0.9)'
+      g.fillRect(W / 2 - 1, 4, 2, H - 8)
+      g.fillRect(4, H / 2 - 1, W - 8, 2)
+    })
+    treeSparkles = new THREE.Points(sg, new THREE.PointsMaterial({ map: glint, size: 0.55, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
+    treeSparkles.frustumCulled = false
+    add(treeSparkles)
     // 빨간 방울
     const balls: Item[] = []
     for (let i = 0; i < 150; i++) balls.push({ p: onCone(0.5 + (i / 150) * (coneH - 1.4), i * 1.7, 0.12) })
@@ -610,7 +640,14 @@ export function buildOutside(): OutsideScene {
     // 꼭대기 흰 별 (빛나는 네모서리 별, 두 겹 엇갈려 어느 쪽에서도 보인다)
     const topStar = star4(1.2, 0.26)
     const white = basic({ color: hex(P.white), side: THREE.DoubleSide })
-    for (const ry of [0, Math.PI / 2]) mesh(topStar, white, T.x, y0 + coneH + 1.1, T.z, ry)
+    treeStar = new THREE.Group()
+    treeStar.position.set(T.x, y0 + coneH + 1.1, T.z)
+    for (const ry of [0, Math.PI / 2]) {
+      const m = new THREE.Mesh(topStar, white)
+      m.rotation.y = ry
+      treeStar.add(m)
+    }
+    add(treeStar)
   }
 
   // ===== 주차 관리 부스 · 차단기 · P 표지판 · 남쪽 큰 길 · 횡단보도 · 울타리 =====
@@ -906,6 +943,7 @@ export function buildOutside(): OutsideScene {
 
   return {
     root: S,
+    tree: { bulbs: treeBulbs, star: treeStar, sparkles: treeSparkles, base: sparkleBase },
     dispose() {
       S.traverse((o) => {
         const m = o as THREE.Mesh

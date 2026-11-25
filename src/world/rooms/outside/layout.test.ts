@@ -100,3 +100,12 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
     }
   })
 })
+
+import { PLAZA_TREE as TREE_FOR_SPARKLE, SPARKLE_FAR, SPARKLE_NEAR, sparkleLevel } from './layout'
+it('광장 트리 반짝임: 멀면 0, 다가가면 커지고, 가까우면 1', () => {
+  expect(sparkleLevel(TREE_FOR_SPARKLE.x + SPARKLE_FAR + 1, TREE_FOR_SPARKLE.z)).toBe(0)
+  const mid = sparkleLevel(TREE_FOR_SPARKLE.x + (SPARKLE_FAR + SPARKLE_NEAR) / 2, TREE_FOR_SPARKLE.z)
+  expect(mid).toBeGreaterThan(0.3)
+  expect(mid).toBeLessThan(0.7)
+  expect(sparkleLevel(TREE_FOR_SPARKLE.x + SPARKLE_NEAR - 1, TREE_FOR_SPARKLE.z)).toBe(1)
+})

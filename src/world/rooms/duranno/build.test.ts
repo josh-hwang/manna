@@ -7,7 +7,7 @@ import { buildDuranno1F, buildDuranno2F } from './build'
 beforeAll(() => {
   const noop = () => {}
   const ctx = new Proxy({} as Record<string, unknown>, {
-    get: (t, k) => (k in t ? t[k as string] : k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop),
+    get: (t, k) => (k in t ? t[k as string] : k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : noop),
     set: (t, k, v) => ((t[k as string] = v), true),
   })
   HTMLCanvasElement.prototype.getContext = (() => ctx) as never

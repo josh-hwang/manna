@@ -4,4 +4,6 @@ import type { RootState } from '@react-three/fiber'
 export function setupRenderer({ gl }: Pick<RootState, 'gl'>) {
   gl.useLegacyLights = true
   gl.toneMappingExposure = 1.05
+  // 재질별 잘라 그리기 (두란노 서점 유리 너머 풍경을 유리 바깥만 그릴 때)
+  gl.localClippingEnabled = true
 }

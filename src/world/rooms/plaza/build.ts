@@ -23,7 +23,11 @@ const NORTH_H = 11
 const SOUTH_H = 8.5
 const WEST_H = 12
 
-export function buildPlaza(): PlazaScene {
+/**
+ * asView: 다른 방(두란노 서점 1F)의 유리문 너머로 보이는 풍경으로 쓸 때 — 서점 입구 쪽 외벽(나무 띠·들여다보이는 가짜 서점 안)은 빼서
+ * 서점 안에서 이 길(화강암 벽 · B1 로비 유리 양문 · 커튼월 · 데크)이 그대로 보이게 한다
+ */
+export function buildPlaza(opts: { asView?: boolean } = {}): PlazaScene {
   const S = new THREE.Group()
   S.name = 'plaza'
   const T = makePlazaTextures()
@@ -151,7 +155,7 @@ export function buildPlaza(): PlazaScene {
   }
 
   // ===== 북쪽: 두란노 서점 입구 — 세로 나무 띠 외벽 + 위 유리 커튼월 + 들여다보이는 서점 안 =====
-  {
+  if (!opts.asView) {
     const ex0 = BOOK_DOOR[0] - ENTRANCE.w / 2, ex1 = BOOK_DOOR[0] + ENTRANCE.w / 2
     const slat = texMat(T.slat, { roughness: 0.6 })
     const sTile = { w: SLAT_M, h: SLAT_M }

@@ -268,7 +268,7 @@ export function buildFoyer(): FoyerScene {
     const items: Item[] = SOFAS.map(([x, z]): Item => ({ p: [x, 0, z], ry: SOFA_FACING }))
     instanced(body, M(P.sofaFabric, { roughness: 0.95 }), items).name = 'lobby-sofas'
     instanced(cushion, M(P.sofaCushion, { roughness: 0.95 }), items)
-    instanced(legs, M(P.woodDeep, { roughness: 0.5 }), items)
+    instanced(legs, M(P.dark, { roughness: 0.5 }), items)
   }
 
   // ===== 화평홀·기쁨홀 나무 양문 + 금속 글자 (덩어리 벽, 복도 쪽) =====

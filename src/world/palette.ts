@@ -406,8 +406,8 @@ export const PALETTE = {
   // B1 화평홀 내부 (영상): 베이지 천 벽판넬 · 카펫 타일 · 빛 천장 · 비상구 표시
   fabricBeige: '#d9c7a4',
   /** B1 로비 1인 소파: 짙은 모카 천 · 원목 다리 */
-  sofaFabric: '#8a6a52',
-  sofaCushion: '#a5846a',
+  sofaFabric: '#4a2c1c',
+  sofaCushion: '#603a24',
   fabricSeam: '#b9a684',
   carpetBeige: '#b8ab95',
   carpetBeigeDark: '#a3967f',

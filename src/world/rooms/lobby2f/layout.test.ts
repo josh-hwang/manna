@@ -5,8 +5,8 @@ import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
 import { BALCONY_TOP, EAST_X, SPIRALS, facadeX, stairAt, underBalcony } from '../lobby/layout'
 import {
-  CHAIR_BLOCK, CHAIR_COL_Z, CHAIR_ROWS_X, COLUMNS_2F, DOWN_N, DOWN_S, H, HEAD_N, HEAD_S, HIGH_TABLES_2F, LECTERN_2F, LIGHTS_2F, LOBBY2F_OBSTACLES,
-  SARANG_DOORS_2F, SPAWN, STATUE_2F, TV_2F, constrainLobby2FCamera, on2F,
+  CHAIR_BLOCKS, CHAIR_COL_DZ, CHAIR_ROWS_X, COLUMNS_2F, DOWN_N, DOWN_S, GATHER_Z, H, HEAD_N, HEAD_S, HIGH_TABLES_2F, LECTERNS_2F, LIGHTS_2F, LOBBY2F_OBSTACLES,
+  SARANG_DOORS_2F, SPAWN, STATUE_2F, TV_2F, TV_CABINET_2F, constrainLobby2FCamera, on2F,
 } from './layout'
 
 const room = CHURCH.rooms.lobby2f
@@ -121,15 +121,24 @@ describe('2F 로비 — 1F 사랑홀 로비 바로 위, 바닥이 전부 덮인 
     expect(w.y).toBeGreaterThan(1.5)
   })
 
-  it('영상 속 2F 가구: TV 를 보는 의자 4줄×10, 막힌 곳은 못 걷고, 문·계단·처음 자리로는 다 걸어간다', () => {
+  it('영상 속 2F 가구: 모임 자리는 로비 양쪽 옆(남·북)에 하나씩, TV 와 의자 사이는 사람이 지나다니는 통로', () => {
     expect(room.obstacles).toBe(LOBBY2F_OBSTACLES)
+    // 양쪽 옆에 하나씩, 가운데는 비어 있다
+    expect(GATHER_Z).toHaveLength(2)
+    expect(GATHER_Z[0]).toBeCloseTo(-GATHER_Z[1])
+    expect(Math.abs(GATHER_Z[0])).toBeGreaterThan(6)
+    for (const b of CHAIR_BLOCKS) expect(b.z0 > 2 || b.z1 < -2).toBe(true)
+    for (let x = -5; x <= 7; x += 0.5) expect(isWalkable(room, x, 0), `가운데 ${x},0`).toBe(true)
     expect(CHAIR_ROWS_X).toHaveLength(4)
-    expect(CHAIR_COL_Z).toHaveLength(10)
-    // TV 는 사랑홀 쪽 벽, 의자는 그 서쪽에서 TV 를 본다
-    expect(TV_2F.y + TV_2F.h / 2).toBeLessThan(2.4) // '사랑홀 2층' 간판 밑
-    for (const x of CHAIR_ROWS_X) expect(x).toBeLessThan(EAST_X - 3)
-    expect(isWalkable(room, (CHAIR_BLOCK.x0 + CHAIR_BLOCK.x1) / 2, 0)).toBe(false)
-    for (const p of [...COLUMNS_2F, ...HIGH_TABLES_2F, LECTERN_2F, [STATUE_2F.x, STATUE_2F.z] as [number, number]]) {
+    expect(CHAIR_COL_DZ).toHaveLength(8)
+    expect(TV_2F.y + TV_2F.h / 2).toBeLessThan(2.4)
+    // TV 장 앞 ↔ 맨 앞줄 의자 사이 통로 4m 이상, 그 통로를 따라 걸어 지나갈 수 있다
+    const walkway = EAST_X - TV_CABINET_2F.d - (CHAIR_ROWS_X[0] + 0.32)
+    expect(walkway).toBeGreaterThan(4)
+    const wx = (EAST_X - TV_CABINET_2F.d + CHAIR_ROWS_X[0] + 0.32) / 2
+    for (const gz of GATHER_Z) for (let z = gz - 3; z <= gz + 3; z += 0.5) expect(isWalkable(room, wx, z), `통로 ${wx},${z}`).toBe(true)
+    for (const b of CHAIR_BLOCKS) expect(isWalkable(room, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)).toBe(false)
+    for (const p of [...COLUMNS_2F, ...HIGH_TABLES_2F, ...LECTERNS_2F, [STATUE_2F.x, STATUE_2F.z] as [number, number]]) {
       expect(isWalkable(room, ...p), `${p}`).toBe(false)
       expect(on2F(...p), `${p} 는 2F 바닥 위`).toBe(true)
     }

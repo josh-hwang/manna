@@ -1,6 +1,6 @@
 /**
  * 2F 사랑홀 로비 가구 (사용자 영상 기준) — 1F 건물(lobby/build.ts)을 내려 놓은 위에 2F 에만 보이는 것.
- * 사랑홀 쪽 벽 가운데 큰 TV·나무 장·강대상, TV 를 보는 모임 의자(앞줄 나무 팔걸이, 뒤 은빛 접이식),
+ * 로비 양쪽 옆(남·북) 사랑홀 쪽 벽에 큰 TV·나무 장·강대상, 통로 건너 TV 를 보는 모임 의자(앞줄 나무 팔걸이, 뒤 은빛 접이식),
  * 세로 홈 나무 기둥, 남북 끝 벽 흰 접이식 칸막이, 북쪽 끝 세족 청동 조각상, 검은 스탠딩 테이블.
  * 좌표는 이 방(바닥 y=0), 배치는 layout.ts.
  */
@@ -10,7 +10,7 @@ import { PALETTE as P, hex } from '../../palette'
 import { canvasTex } from '../tex'
 import { EAST_X, END_Z } from '../lobby/layout'
 import {
-  CHAIR_COL_Z, CHAIR_ROWS_X, COLUMNS_2F, COLUMN_2F_R, H, HIGH_TABLES_2F, HIGH_TABLE_R, LECTERN_2F, PARTITION_H, PARTITION_X,
+  CHAIR_COL_DZ, CHAIR_ROWS_X, COLUMNS_2F, COLUMN_2F_R, GATHER_Z, H, HIGH_TABLES_2F, HIGH_TABLE_R, LECTERNS_2F, PARTITION_H, PARTITION_X,
   STATUE_2F, TV_2F, TV_CABINET_2F,
 } from './layout'
 
@@ -76,7 +76,7 @@ export function buildLobby2F(): Lobby2FScene {
   const gold = M(P.gold, { metalness: 0.6, roughness: 0.35 })
   const black = M(P.foldSeat, { roughness: 0.5 })
 
-  // ===== 사랑홀 쪽 벽 가운데: 큰 TV + 나무 장 + 강대상 =====
+  // ===== 양쪽 옆 사랑홀 쪽 벽: 큰 TV + 나무 장 + 강대상 =====
   {
     const tvTex = canvasTex(512, 288, (g, W, Hh) => {
       const grd = g.createLinearGradient(0, 0, W, Hh)
@@ -95,17 +95,21 @@ export function buildLobby2F(): Lobby2FScene {
     })
     texs.push(tvTex)
     const x = EAST_X - 0.04
-    add(new THREE.BoxGeometry(0.07, TV_2F.h + 0.06, TV_2F.w + 0.06), M(P.tvBezel, { roughness: 0.4 }), x, TV_2F.y, TV_2F.z)
+    const bezel = M(P.tvBezel, { roughness: 0.4 })
     const screen = new THREE.MeshBasicMaterial({ map: tvTex })
     mats.push(screen)
-    add(new THREE.PlaneGeometry(TV_2F.w, TV_2F.h), screen, x - 0.04, TV_2F.y, TV_2F.z, -Math.PI / 2)
     const c = TV_CABINET_2F
-    add(new THREE.BoxGeometry(c.d, c.h, c.w), wood, EAST_X - c.d / 2, c.h / 2, c.z)
-    add(new THREE.BoxGeometry(c.d + 0.04, 0.04, c.w + 0.04), woodDeep, EAST_X - c.d / 2, c.h + 0.02, c.z)
+    for (const z of GATHER_Z) {
+      add(new THREE.BoxGeometry(0.07, TV_2F.h + 0.06, TV_2F.w + 0.06), bezel, x, TV_2F.y, z)
+      add(new THREE.PlaneGeometry(TV_2F.w, TV_2F.h), screen, x - 0.04, TV_2F.y, z, -Math.PI / 2)
+      add(new THREE.BoxGeometry(c.d, c.h, c.w), wood, EAST_X - c.d / 2, c.h / 2, z)
+      add(new THREE.BoxGeometry(c.d + 0.04, 0.04, c.w + 0.04), woodDeep, EAST_X - c.d / 2, c.h + 0.02, z)
+    }
     // 강대상: 몸통 + 비스듬한 윗판 (서쪽 의자들을 본다)
-    const [lx, lz] = LECTERN_2F
-    add(merge([bx(0.45, 1.02, 0.55, 0, 0.51, 0), bx(0.6, 0.05, 0.62, -0.03, 1.08, 0, 0, -0.25)]), wood, lx, 0, lz)
-    add(new THREE.BoxGeometry(0.47, 0.06, 0.57), woodDeep, lx, 0.03, lz)
+    for (const [lx, lz] of LECTERNS_2F) {
+      add(merge([bx(0.45, 1.02, 0.55, 0, 0.51, 0), bx(0.6, 0.05, 0.62, -0.03, 1.08, 0, 0, -0.25)]), wood, lx, 0, lz)
+      add(new THREE.BoxGeometry(0.47, 0.06, 0.57), woodDeep, lx, 0.03, lz)
+    }
   }
 
   // ===== 모임 의자: TV(동, +x) 를 본다 — 의자 앞이 로컬 +z, ry π/2 로 +x =====
@@ -118,7 +122,7 @@ export function buildLobby2F(): Lobby2FScene {
       bx(0.58, 0.52, 0.05, 0, 0.88, -0.25, -0.12),
     ])
     const armCushion = merge([bx(0.48, 0.08, 0.46, 0, 0.5, 0.01), bx(0.44, 0.36, 0.05, 0, 0.86, -0.21, -0.12)])
-    const front = CHAIR_COL_Z.map((z) => ({ p: [CHAIR_ROWS_X[0], 0, z] as [number, number, number], ry: face }))
+    const front = GATHER_Z.flatMap((gz) => CHAIR_COL_DZ.map((dz) => ({ p: [CHAIR_ROWS_X[0], 0, gz + dz] as [number, number, number], ry: face })))
     instanced(armWood, M(P.armchairWood, { roughness: 0.55 }), front)
     instanced(armCushion, M(P.cushionBeige, { roughness: 0.9 }), front)
     // 은빛 접이식 의자 (뒤 줄)
@@ -128,7 +132,7 @@ export function buildLobby2F(): Lobby2FScene {
       bx(0.4, 0.02, 0.02, 0, 0.12, 0.19), bx(0.4, 0.02, 0.02, 0, 0.12, -0.2),
     ])
     const foldSeat = merge([bx(0.42, 0.035, 0.4, 0, 0.46, 0), bx(0.4, 0.2, 0.025, 0, 0.76, -0.21, -0.1)])
-    const back = CHAIR_ROWS_X.slice(1).flatMap((x) => CHAIR_COL_Z.map((z) => ({ p: [x, 0, z] as [number, number, number], ry: face })))
+    const back = GATHER_Z.flatMap((gz) => CHAIR_ROWS_X.slice(1).flatMap((x) => CHAIR_COL_DZ.map((dz) => ({ p: [x, 0, gz + dz] as [number, number, number], ry: face }))))
     instanced(foldFrame, M(P.foldSteel, { metalness: 0.75, roughness: 0.3 }), back)
     instanced(foldSeat, black, back)
   }

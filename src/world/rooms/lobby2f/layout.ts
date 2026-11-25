@@ -53,16 +53,26 @@ export function lobby2FFloorY(x: number, z: number): number {
 export const SPAWN: [number, number] = [5, 0]
 
 // ===== 영상(2F 사랑홀 로비) 기준 가구 — 이 방 좌표, 바닥 y=0 =====
-/** 사랑홀 쪽 벽 가운데 큰 TV (아래 '사랑홀 2층' 간판 밑), 그 밑 나무 장, 옆 나무 강대상 */
-export const TV_2F = { z: 0, y: 1.6, w: 2.0, h: 1.13 }
-export const TV_CABINET_2F = { z: 0, w: 2.4, d: 0.55, h: 0.8 }
-export const LECTERN_2F: [number, number] = [EAST_X - 1.6, -2.3]
-/** 모임 의자 줄: TV(동) 를 본다. 맨 앞줄은 나무 팔걸이 의자, 뒤는 은빛 접이식 의자 */
-export const CHAIR_ROWS_X = [3.6, 2.6, 1.6, 0.6]
-export const CHAIR_COL_Z = Array.from({ length: 10 }, (_, i) => -3.15 + i * 0.7)
-export const CHAIR_BLOCK = { x0: CHAIR_ROWS_X[CHAIR_ROWS_X.length - 1] - 0.32, x1: CHAIR_ROWS_X[0] + 0.32, z0: -3.5, z1: 3.5 }
+/**
+ * 모임 자리는 로비 가운데가 아니라 양쪽 옆(남·북)에 하나씩 (사용자 지적): 사랑홀 쪽 벽에 큰 TV + 그 밑 나무 장 + 옆 나무 강대상.
+ * 가운데('사랑홀 2층' 간판 밑)는 비워 둔다.
+ */
+export const GATHER_Z = [-9, 9]
+export const TV_2F = { y: 1.6, w: 2.0, h: 1.13 }
+export const TV_CABINET_2F = { w: 2.4, d: 0.55, h: 0.8 }
+/** 강대상: 나무 장 옆, 로비 가운데 쪽 */
+export const LECTERNS_2F: [number, number][] = GATHER_Z.map((z) => [EAST_X - 0.5, z - Math.sign(z) * 1.8])
+/**
+ * 모임 의자 줄: TV(동) 를 본다. 맨 앞줄은 나무 팔걸이 의자, 뒤는 은빛 접이식 의자.
+ * TV 장과 맨 앞줄 사이는 사람이 지나다니는 통로 (4m 넘게)
+ */
+export const CHAIR_ROWS_X = [2.8, 1.8, 0.8, -0.2]
+export const CHAIR_COL_DZ = Array.from({ length: 8 }, (_, i) => -2.45 + i * 0.7)
+export const CHAIR_BLOCKS: Box[] = GATHER_Z.map((z) => ({
+  x0: CHAIR_ROWS_X[CHAIR_ROWS_X.length - 1] - 0.32, x1: CHAIR_ROWS_X[0] + 0.32, z0: z - 2.8, z1: z + 2.8,
+}))
 /** 세로 홈 나무 원기둥 (2F 에만, 계단 구멍 동쪽) */
-export const COLUMNS_2F: [number, number][] = [[0.8, -11.5], [0.8, 11.5]]
+export const COLUMNS_2F: [number, number][] = [[0.6, -14.6], [0.6, 14.6]]
 export const COLUMN_2F_R = 0.55
 /** 남북 끝 벽 흰 접이식 칸막이 (x0..x1) */
 export const PARTITION_X: [number, number] = [-1.6, 6.2]
@@ -75,9 +85,9 @@ export const HIGH_TABLE_R = 0.35
 
 const centered = ([x, z]: [number, number], w: number, d: number): Box => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 })
 export const LOBBY2F_OBSTACLES: Box[] = [
-  CHAIR_BLOCK,
-  { x0: EAST_X - TV_CABINET_2F.d, x1: EAST_X, z0: -TV_CABINET_2F.w / 2, z1: TV_CABINET_2F.w / 2 },
-  centered(LECTERN_2F, 0.55, 0.6),
+  ...CHAIR_BLOCKS,
+  ...GATHER_Z.map((z) => ({ x0: EAST_X - TV_CABINET_2F.d, x1: EAST_X, z0: z - TV_CABINET_2F.w / 2, z1: z + TV_CABINET_2F.w / 2 })),
+  ...LECTERNS_2F.map((p) => centered(p, 0.55, 0.6)),
   ...COLUMNS_2F.map((p) => centered(p, COLUMN_2F_R * 2, COLUMN_2F_R * 2)),
   centered([STATUE_2F.x, STATUE_2F.z], STATUE_2F.w, STATUE_2F.d),
   ...HIGH_TABLES_2F.map((p) => centered(p, HIGH_TABLE_R * 2, HIGH_TABLE_R * 2)),

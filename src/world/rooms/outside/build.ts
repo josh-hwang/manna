@@ -559,7 +559,7 @@ export function buildOutside(): OutsideScene {
   // ===== 사랑홀 앞 광장 큰 크리스마스트리 (사진): 짙은 잎 원뿔 · 금빛 작은 전구 · 빨간 방울 · 분홍 네모서리 별 · 'Merry Christmas' · 꼭대기 흰 별 =====
   {
     const T = PLAZA_TREE, y0 = PLAZA_Y
-    const coneH = T.h - 1.4
+    const coneH = T.h - 2
     mesh(new THREE.ConeGeometry(T.r, coneH, 24, 6), M(P.bigTreeFir, { roughness: 1, flatShading: true }), T.x, y0 + coneH / 2, T.z)
     // 밑동 둘레 받침
     mesh(new THREE.CylinderGeometry(T.r + 0.15, T.r + 0.25, 0.35, 24), M(P.bigTreeFir, { roughness: 0.95 }), T.x, y0 + 0.17, T.z)
@@ -569,12 +569,12 @@ export function buildOutside(): OutsideScene {
     }
     // 금빛 작은 전구 (빛을 받지 않고 스스로 밝게)
     const gold: Item[] = []
-    for (let i = 0; i < 1100; i++) gold.push({ p: onCone(0.3 + (i / 1100) * (coneH - 0.7), i * 2.39996, 0.04) })
-    instanced(new THREE.SphereGeometry(0.085, 6, 4), basic({ color: hex(P.bigTreeGold) }), gold)
+    for (let i = 0; i < 2200; i++) gold.push({ p: onCone(0.3 + (i / 2200) * (coneH - 0.7), i * 2.39996, 0.04) })
+    instanced(new THREE.SphereGeometry(0.1, 6, 4), basic({ color: hex(P.bigTreeGold) }), gold)
     // 빨간 방울
     const balls: Item[] = []
-    for (let i = 0; i < 70; i++) balls.push({ p: onCone(0.5 + (i / 70) * (coneH - 1.4), i * 1.7, 0.1) })
-    instanced(new THREE.SphereGeometry(0.16, 10, 8), M(P.bigTreeBall, { roughness: 0.3, metalness: 0.3 }), balls)
+    for (let i = 0; i < 150; i++) balls.push({ p: onCone(0.5 + (i / 150) * (coneH - 1.4), i * 1.7, 0.12) })
+    instanced(new THREE.SphereGeometry(0.22, 10, 8), M(P.bigTreeBall, { roughness: 0.3, metalness: 0.3 }), balls)
     // 분홍 네모서리 별 (광장 쪽을 본다)
     const star4 = (rOut: number, rIn: number) => {
       const sh = new THREE.Shape()
@@ -584,15 +584,16 @@ export function buildOutside(): OutsideScene {
       }
       return new THREE.ShapeGeometry(sh)
     }
-    const pinkGeo = star4(0.42, 0.12)
+    const pinkGeo = star4(0.6, 0.17)
     const pinkMat = basic({ color: hex(P.bigTreePink), side: THREE.DoubleSide })
-    for (const [h, da] of [[1.2, -0.5], [1.4, 0.55], [2.8, 0.05], [4.4, -0.35], [5.2, 0.3], [6.6, 0], [7.6, 0.2]] as const) {
-      // 광장 가운데 쪽 겉면 위, 바깥을 본다
-      const ang = Math.atan2(PLAZA.cz - T.z, PLAZA.cx - T.x) + da
-      const q = onCone(h, ang, 0.14)
+    // 광장 한가운데라 네 방향 어디서 봐도 별이 보이게, 아래에서 위로 돌아가며
+    for (let i = 0; i < 22; i++) {
+      const h = 1.3 + (i / 22) * (coneH - 3.5)
+      const ang = i * 2.39996
+      const q = onCone(h, ang, 0.16)
       mesh(pinkGeo, pinkMat, q[0], q[1], q[2], Math.atan2(Math.cos(ang), Math.sin(ang)))
     }
-    // 'Merry Christmas' 금빛 글씨 (광장 쪽)
+    // 'Merry Christmas' 금빛 글씨: 계단에서 올라오는 쪽(남)과 사랑홀 유리문 쪽(동)
     const merry = tex(512, 192, (g, W, H) => {
       g.clearRect(0, 0, W, H)
       g.fillStyle = P.bigTreeGold
@@ -602,15 +603,14 @@ export function buildOutside(): OutsideScene {
       g.fillText('Merry', W / 2, H * 0.3)
       g.fillText('Christmas', W / 2, H * 0.72)
     })
-    {
-      const ang = Math.atan2(PLAZA.cz - T.z, PLAZA.cx - T.x)
-      const q = onCone(5.9, ang, 0.25)
-      plane(2.8, 1.05, basic({ map: merry, transparent: true, depthWrite: false, side: THREE.DoubleSide }), q[0], q[1], q[2], Math.atan2(Math.cos(ang), Math.sin(ang)))
+    for (const ang of [Math.PI / 2, 0]) {
+      const q = onCone(coneH * 0.42, ang, 0.3)
+      plane(3.6, 1.35, basic({ map: merry, transparent: true, depthWrite: false, side: THREE.DoubleSide }), q[0], q[1], q[2], Math.atan2(Math.cos(ang), Math.sin(ang)))
     }
     // 꼭대기 흰 별 (빛나는 네모서리 별, 두 겹 엇갈려 어느 쪽에서도 보인다)
-    const topStar = star4(0.8, 0.18)
+    const topStar = star4(1.2, 0.26)
     const white = basic({ color: hex(P.white), side: THREE.DoubleSide })
-    for (const ry of [0, Math.PI / 2]) mesh(topStar, white, T.x, y0 + coneH + 0.75, T.z, ry)
+    for (const ry of [0, Math.PI / 2]) mesh(topStar, white, T.x, y0 + coneH + 1.1, T.z, ry)
   }
 
   // ===== 주차 관리 부스 · 차단기 · P 표지판 · 남쪽 큰 길 · 횡단보도 · 울타리 =====

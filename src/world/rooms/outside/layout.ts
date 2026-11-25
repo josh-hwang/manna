@@ -48,8 +48,8 @@ export const CONE_LINES: [[number, number], [number, number], number][] = [
   [[-48, 47], [-48, 66], 7],
 ]
 /** 하얀 천막 (돌 건물 앞) · 빨간 줄 차단선 */
-/** 사랑홀 앞 광장 큰 크리스마스트리 (사진: TORCH TRINITY 앞, 사랑홀 정문 쪽): 밑동 반지름 r, 높이 h */
-export const PLAZA_TREE = { x: PLAZA.cx + 20 * Math.cos(-0.8), z: PLAZA.cz + 20 * Math.sin(-0.8), r: 2.6, h: 11 }
+/** 사랑홀 앞 광장 한가운데 큰 크리스마스트리 (사진, 사용자: 더 크게·광장 중앙): 밑동 반지름 r, 높이 h */
+export const PLAZA_TREE = { x: PLAZA.cx, z: PLAZA.cz, r: 3.8, h: 16 }
 export const TENT = { x: STAIRS.x0 - 12, z: 46.5, w: 4, d: 4 }
 export const ROPE_LINE: [[number, number], [number, number]] = [[-96, 43.5], [STAIRS.x0 - 6, 43.5]]
 

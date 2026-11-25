@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { DrinkId } from '../cafe/drinks'
-import { CHURCH, type RoomId } from '../config/church'
-import { pickArrival, slide } from '../world/movement'
+import { CHURCH, isWalkable, type RoomId } from '../config/church'
+import { nearestWalkable, pickArrival, slide } from '../world/movement'
 
 export type Pose = 'stand' | 'sit' | 'kneel'
 
@@ -74,6 +74,20 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   stand() {
-    set({ pose: 'stand', seated: false, qt: false })
+    // 소파처럼 앉는 자리가 걸을 수 없는 곳이면, 보는 쪽(앞) 바닥으로 한 걸음 나와 선다 — 안 그러면 갇혀서 못 움직인다
+    const { room, pos, facing } = get()
+    const r = CHURCH.rooms[room]
+    let next = pos
+    if (!isWalkable(r, ...pos)) {
+      next = nearestWalkable(r, ...pos)
+      for (let d = 0.5; d <= 2.5; d += 0.1) {
+        const p: [number, number] = [pos[0] + Math.sin(facing) * d, pos[1] + Math.cos(facing) * d]
+        if (isWalkable(r, ...p)) {
+          next = p
+          break
+        }
+      }
+    }
+    set({ pose: 'stand', seated: false, qt: false, pos: next })
   },
 }))

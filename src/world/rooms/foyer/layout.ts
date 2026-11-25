@@ -125,7 +125,7 @@ export function chairSeats(r: ChairRow): [number, number][] {
  *  - 북쪽 벽 (믿음홀 왼쪽): 남쪽(복도)을 본다
  * 앞줄은 뒷줄 사이사이에 엇갈려 놓아 앉은 사람 얼굴이 보이게.
  */
-export const SOFA = { w: 1.0, d: 0.95, gap: 1.6 }
+export const SOFA = { w: 1.0, d: 0.95, gap: 1.8 }
 export interface SofaGroup { x0: number; wallZ: number; facing: number }
 export const SOFA_GROUPS: SofaGroup[] = [
   { x0: -11.5, wallZ: HALF_D, facing: Math.PI },
@@ -136,7 +136,7 @@ export const sofasOf = (g: SofaGroup): Sofa[] => {
   const s = -Math.sign(g.wallZ) // 벽에서 방 안쪽으로
   return [
     ...[0, 1, 2, 3, 4].map((i) => ({ x: g.x0 + i * SOFA.gap, z: g.wallZ + s * 0.65, facing: g.facing })),
-    ...[0, 1, 2, 3, 4].map((i) => ({ x: g.x0 + SOFA.gap / 2 + i * SOFA.gap, z: g.wallZ + s * 2.5, facing: g.facing })),
+    ...[0, 1, 2, 3, 4].map((i) => ({ x: g.x0 + SOFA.gap / 2 + i * SOFA.gap, z: g.wallZ + s * 2.9, facing: g.facing })),
   ]
 }
 export const SOFAS: Sofa[] = SOFA_GROUPS.flatMap(sofasOf)

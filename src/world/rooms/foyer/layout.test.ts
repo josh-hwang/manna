@@ -259,3 +259,20 @@ describe('벽 소파 (남쪽 벽 10 · 북쪽 벽 10)', () => {
     for (const spot of spots) expect(isWalkable(foyer, spot.x, spot.z)).toBe(true)
   })
 })
+
+import { usePlayer as usePlayerForSofa } from '../../../state/player'
+it('소파에 앉았다 일어나면 소파 앞 바닥에 서서 다시 걸을 수 있다', () => {
+  const foyer = CHURCH.rooms.foyer
+  for (const s of SOFAS) {
+    usePlayerForSofa.setState({ room: 'foyer', pos: [s.x, s.z], facing: s.facing })
+    usePlayerForSofa.getState().sit()
+    usePlayerForSofa.getState().stand()
+    const st = usePlayerForSofa.getState()
+    expect(st.seated).toBe(false)
+    expect(isWalkable(foyer, ...st.pos)).toBe(true)
+    // 앞으로 걸어 나간다
+    const before = st.pos
+    usePlayerForSofa.getState().moveBy(Math.sin(s.facing) * 0.3, Math.cos(s.facing) * 0.3)
+    expect(usePlayerForSofa.getState().pos).not.toEqual(before)
+  }
+})

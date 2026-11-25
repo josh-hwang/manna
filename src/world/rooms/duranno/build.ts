@@ -249,8 +249,17 @@ export function buildDuranno1F(): DurannoScene {
   box(4.5, 4.5, 0.3, wallM, 8.75, 2.25, 16.15)
   box(10, 0.6, 0.3, wallM, 0, 4.1, 16.15)
   // 앞 유리: 입구 쪽 x -5..1 만 유리, 그 오른쪽 두 칸(x 1..6.5)은 벽 (사용자 요청)
-  box(6, 3.8, 0.06, glass, -2, 1.9, 16.1).name = 'front-glass'
+  box(3.5, 3.8, 0.06, glass, -3.25, 1.9, 16.1).name = 'front-glass'
   for (const x of [-4, -1.5, 1]) ibox('front-mullion', black, 0.08, 3.8, 0.08, xf(x, 1.9, 16.1))
+  // 출입문 칸(x -1.5..1)은 뚫린 자동 유리문: 유리 문짝 두 장이 양옆으로 열려 있다 + 위 문틀 상자·센서
+  {
+    const leaf = new THREE.MeshStandardMaterial({ color: hex(P.drGlass), transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false })
+    box(1.25, 2.6, 0.04, leaf, -2.0, 1.3, 15.95).name = 'auto-door'
+    box(1.25, 2.6, 0.04, leaf, 1.55, 1.3, 15.95)
+    for (const x of [-2.6, -1.4, 0.95, 2.15]) box(0.04, 2.6, 0.05, black, x, 1.3, 15.95)
+    box(2.6, 0.32, 0.3, black, -0.25, 2.76, 16.05) // 문 위 레일 상자
+    box(0.28, 0.08, 0.08, M(P.drInk), -0.25, 2.56, 15.92) // 자동문 센서
+  }
   box(5.5, 4.5, 0.3, wallM, 3.75, 2.25, 16.15)
   // 그 벽을 따라 높은 책장 2개 (책으로 가득, 매장 쪽을 본다)
   shelfUnit(4.2, 2.6, 0.45, 3.4, 0, 15.75, Math.PI, T.spines(5, false))

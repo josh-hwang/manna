@@ -248,6 +248,65 @@ export function buildDuranno1F(): DurannoScene {
   box(10, 0.6, 0.3, wallM, 0, 4.1, 16.15)
   box(10, 3.8, 0.06, glass, 0, 1.9, 16.1).name = 'front-glass'
   for (let x = -4; x <= 6; x += 2.5) ibox('front-mullion', black, 0.08, 3.8, 0.08, xf(x, 1.9, 16.1))
+  // ---- 유리문 너머 바깥 (원본 영상: 지붕 덮인 회색 길 · 차양 · 돌바닥 주차장 · 라바콘 · 주택가 · 단풍 · 맑은 하늘) ----
+  // 빛을 받지 않는 그림(낮 햇빛처럼 밝게) — 걸어 나갈 수는 없다 (유리문 = 서점 앞 방으로 가는 문)
+  {
+    const out = (c: Col) => new THREE.MeshBasicMaterial({ color: hex(c) })
+    const flat = (w: number, d: number, mat: THREE.Material, x: number, y: number, z: number, down = false) => {
+      const g = new THREE.PlaneGeometry(w, d)
+      g.rotateX(down ? Math.PI / 2 : -Math.PI / 2)
+      const m = new THREE.Mesh(g, mat)
+      m.position.set(x, y, z)
+      S.add(m)
+    }
+    flat(30, 4, out(P.carGrey), 0, -0.01, 18.3) // 지붕 밑 회색 카펫 길
+    flat(30, 4.2, out(P.facadeStone), 0, 3.5, 18.2, true) // 차양 밑면
+    box(30, 0.35, 0.2, out(P.facadeBand), 0, 3.4, 20.3) // 차양 앞 띠
+    for (const x of [-9, -3, 3, 9]) box(0.18, 3.4, 0.18, out(P.steel), x, 1.7, 20.2) // 차양 기둥
+    flat(80, 24, out(P.cobble), 0, -0.02, 32.4) // 돌바닥 주차장
+    for (let i = 0; i < 7; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 10), out(P.flyerOrange))
+      cone.position.set(-9 + i * 3, 0.35, 24 + (i % 2) * 1.5)
+      S.add(cone)
+    }
+    // 멀리: 하늘 · 단풍 언덕 · 주택가 (한 장 그림)
+    const c = document.createElement('canvas')
+    c.width = 1024
+    c.height = 384
+    const g = c.getContext('2d')!
+    const sky = g.createLinearGradient(0, 0, 0, 260)
+    sky.addColorStop(0, P.skyZenith)
+    sky.addColorStop(1, P.skyHorizon)
+    g.fillStyle = sky
+    g.fillRect(0, 0, 1024, 384)
+    const r = rng(7)
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = [P.treeAutumn, P.treeGold, P.treeRed, P.treeGreen][i % 4]
+      g.beginPath()
+      g.arc(r() * 1024, 190 + r() * 40, 26 + r() * 30, 0, Math.PI * 2)
+      g.fill()
+    }
+    for (let x = 10; x < 1024; x += 70 + r() * 40) {
+      const w = 60 + r() * 50, h = 60 + r() * 50
+      g.fillStyle = r() < 0.5 ? P.facadeStone : P.bookBrick
+      g.fillRect(x, 300 - h, w, h + 84)
+      g.fillStyle = P.facadeBand
+      g.beginPath()
+      g.moveTo(x - 6, 300 - h)
+      g.lineTo(x + w / 2, 300 - h - 26)
+      g.lineTo(x + w + 6, 300 - h)
+      g.fill()
+      g.fillStyle = P.curtainGlass
+      for (let wx = x + 10; wx < x + w - 14; wx += 22) g.fillRect(wx, 300 - h + 16, 12, 14)
+    }
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(90, 34), new THREE.MeshBasicMaterial({ map: tex }))
+    back.position.set(0, 9, 44)
+    back.rotation.y = Math.PI
+    back.name = 'outside-view'
+    S.add(back)
+  }
 
   // ---- 뒤편 중앙: duranno 사인 & 계산대 ----
   box(7, 0.95, 0.25, M(P.drFascia), 2.3, 3.75, 1.6)

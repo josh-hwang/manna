@@ -105,7 +105,8 @@ export function onStair(x: number, z: number, t0 = 0, t1 = 1): { s: Spiral; t: n
 /** 1F 로비 바닥 높이: 계단 위면 디딤판 높이, 아니면 0 */
 export function lobbyFloorY(x: number, z: number): number {
   const o = onStair(x, z)
-  return o ? stairFloor(o.s, o.t) : 0
+  if (o) return stairFloor(o.s, o.t)
+  return pitFloor(x, z) ?? 0
 }
 /** 2F 바닥 구멍(계단 자리) 위인가 — 카메라가 계단 위로 올라갈 수 있는 곳 */
 export function overStairHole(x: number, z: number, m = 0.4): boolean {
@@ -127,11 +128,23 @@ export const PIT_N = { x: 3.2, w: 2, z0: -15.4, z1: -END_Z, steps: 7, rise: 0.27
 export const PIT_S = { x: 3.2, w: 2, z0: 15.4, z1: END_Z, steps: 7, rise: 0.27 }
 export type Pit = typeof PIT_N
 export const PITS = [PIT_N, PIT_S]
-export const DOWN_N: [number, number] = [PIT_N.x, -15.8]
-export const DOWN_S: [number, number] = [PIT_S.x, 15.8]
-/** 아래층에서 올라와 도착하는 곳 */
-export const B1_N: [number, number] = [PIT_N.x, -13.3]
-export const B1_S: [number, number] = [PIT_S.x, 13.3]
+/** 계단실은 걸어서 내려간다: 계단 아래 끝 문 → B1 원형커피숍 계단 위로 이어진다 */
+export const DOWN_N: [number, number] = [PIT_N.x, PIT_N.z0 - 1.55]
+export const DOWN_S: [number, number] = [PIT_S.x, PIT_S.z0 + 1.55]
+/** 아래층에서 계단을 올라와 이어서 서는 곳 (계단실 위쪽 디딤판, 로비 쪽을 본다) */
+export const B1_N: [number, number] = [PIT_N.x, PIT_N.z0 + 0.05]
+export const B1_S: [number, number] = [PIT_S.x, PIT_S.z0 - 0.05]
+/** 계단실 디딤판 위면 그 높이 (단마다 내려간다), 아니면 null */
+export function pitFloor(x: number, z: number): number | null {
+  for (const p of PITS) {
+    const s = Math.sign(p.z1)
+    const u = s * (z - p.z0)
+    if (u < 0 || Math.abs(x - p.x) > p.w / 2) continue
+    const run = Math.abs(p.z1 - p.z0) / p.steps
+    return -Math.min(p.steps, Math.floor(u / run) + 1) * p.rise
+  }
+  return null
+}
 /** (예전 이름) 남동 계단 = 남쪽 계단실 → 화평홀·기쁨홀 */
 export const SE_DOOR = DOWN_S
 export const SE_LANDING = B1_S
@@ -222,7 +235,8 @@ export function lobbyWalkable(x: number, z: number): boolean {
     const s = Math.sign(p.z1)
     const u = s * (z - p.z0) // 계단실 안쪽으로 들어간 거리
     const v = Math.abs(x - p.x)
-    if (u >= 0 && v <= p.w / 2 + CL) return u <= 0.9 && v <= p.w / 2 - CL
+    // 계단실 디딤판은 끝까지 걸어 내려간다 (끝 벽 앞 0.3m 까지)
+    if (u >= 0 && v <= p.w / 2 + CL) return u <= Math.abs(p.z1 - p.z0) - CL && v <= p.w / 2 - CL
   }
   for (const s of SPIRALS) {
     const r = spiralR(s, x, z)
@@ -250,5 +264,6 @@ export function constrainLobbyCamera(cam: { x: number; y: number; z: number }, p
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.6
   // 계단 구멍 위에서는 2F 천장까지 (계단을 오르는 모습을 따라간다), 그 밖은 2F 바닥 밑
-  cam.y = clamp(cam.y, 0.8, overStairHole(cam.x, cam.z) ? WEST_H - 0.35 : BALCONY_H - 0.35)
+  // 계단실로 내려가면 카메라도 따라 낮아질 수 있다
+  cam.y = clamp(cam.y, Math.min(0.8, (pitFloor(px, pz) ?? 0) + 0.8), overStairHole(cam.x, cam.z) ? WEST_H - 0.35 : BALCONY_H - 0.35)
 }

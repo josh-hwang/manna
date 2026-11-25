@@ -136,19 +136,21 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('계단실 구멍 위 걸을 수 있는 곳은 모두 그 계단실 문 반경 1m 안', () => {
+  it('계단실은 걸어 내려간다: 디딤판이 단마다 낮아지고, 아래 끝에 B1 문', () => {
     for (const [p, door] of [[PITS[0], DOWN_N], [PITS[1], DOWN_S]] as const) {
-      let n = 0
       const s = Math.sign(p.z1)
-      for (let u = 0; u <= Math.abs(p.z1 - p.z0); u += 0.05)
-        for (let x = p.x - p.w / 2; x <= p.x + p.w / 2; x += 0.05) {
-          const z = p.z0 + s * u
-          if (isWalkable(lobby, x, z)) {
-            n++
-            expect(dist([x, z], door), `${x},${z}`).toBeLessThan(1)
-          }
-        }
-      expect(n).toBeGreaterThan(0)
+      let prev = 0
+      for (let u = 0; u <= 1.5; u += 0.05) {
+        const z = p.z0 + s * u
+        expect(isWalkable(lobby, p.x, z), `${z}`).toBe(true)
+        const y = lobby.floorY!(p.x, z)
+        expect(y).toBeLessThanOrEqual(prev)
+        prev = y
+      }
+      expect(prev).toBeLessThan(-1)
+      expect(isWalkable(lobby, ...door)).toBe(true)
+      // 계단실 옆 난간 쪽은 막힘
+      expect(isWalkable(lobby, p.x + p.w / 2, p.z0 + s * 1)).toBe(false)
     }
   })
 

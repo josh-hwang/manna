@@ -51,9 +51,33 @@ export const CAFE_STAIRS: CafeStair[] = [
 ]
 /** 계단 모양 (width m, run 한 칸 깊이, rise 한 칸 높이). 위로 가는 계단은 r0 에서, 아래로 가는 계단은 벽(FLOOR_R)에서 시작 */
 export const STAIR_SHAPE = { width: 2.6, r0: 14.55, steps: 12, run: 0.42, rise: 0.3 }
-/** 계단 문 (원 반지름 14 안쪽) / 들어오면 서는 곳 (둘레 길, 원 가운데를 본다) */
-export const stairDoor = (s: CafeStair) => polar(s.bearing, 13.9)
+/**
+ * 계단은 걸어서 오르내린다 (순간이동 없음): 계단 첫 단(위로는 r0, 아래로는 벽 FLOOR_R)부터 끝까지 디딤판 위를 걷고,
+ * 계단 끝 문을 밟으면 건너편 방 계단 위로 이어진다. 건너편에서 오면 이 계단 위(끝에서 STAIR_ARRIVE_BACK m 안쪽)에 계단 아래를 보고 선다.
+ */
+export const stairStart = (s: CafeStair) => (s.dir > 0 ? STAIR_SHAPE.r0 : FLOOR_R)
+export const stairEnd = (s: CafeStair) => stairStart(s) + STAIR_SHAPE.run * STAIR_SHAPE.steps
+export const STAIR_ARRIVE_BACK = 2.2
+/** 계단 끝 문 */
+export const stairDoor = (s: CafeStair) => polar(s.bearing, stairEnd(s) - 0.4)
+/** 건너편 방에서 계단으로 내려/올라와 이어서 서는 곳 (계단 위) */
+export const stairArrive = (s: CafeStair) => polar(s.bearing, stairEnd(s) - STAIR_ARRIVE_BACK)
+/** 처음 들어오는 곳 (둘레 길, 원 가운데를 본다) */
 export const stairLanding = (s: CafeStair) => polar(s.bearing, 11.8)
+/** 계단 디딤판 위인가 → 그 계단과 계단 방향 거리(원 중심에서) */
+export function onCafeStair(x: number, z: number): { s: CafeStair; along: number } | null {
+  for (const s of CAFE_STAIRS) {
+    const [ux, uz] = polar(s.bearing, 1)
+    const along = x * ux + z * uz
+    const lateral = Math.abs(x * -uz + z * ux)
+    if (lateral <= STAIR_SHAPE.width / 2 - 0.3 && along >= 13.5 && along <= stairEnd(s) - 0.25) return { s, along }
+  }
+  return null
+}
+/** 걸을 수 있나: 원 안(벽에서 1m) 또는 계단 디딤판 위 */
+export function cafeWalkable(x: number, z: number): boolean {
+  return Math.hypot(x, z) <= FLOOR_R - 1 || !!onCafeStair(x, z)
+}
 /** 벽에서 계단 자리를 비우는 방위 반폭 */
 export const STAIR_GAP_HALF = 5.6
 /** (예전 이름) 북서 계단 */
@@ -66,6 +90,13 @@ export const PILLAR_RING = PLATFORM.r - 0.6
 export const PILLARS: [number, number][] = [10, 55, 100, 145, 190, 235, 280, 325].map((b) => polar(b, PILLAR_RING))
 /** 서 있는 곳의 바닥 높이: 가운데 단 위면 한 칸 위 */
 export function cafeFloorY(x: number, z: number): number {
+  const o = onCafeStair(x, z)
+  if (o) {
+    const u = o.along - stairStart(o.s)
+    if (u <= 0) return 0
+    const i = Math.min(STAIR_SHAPE.steps, Math.floor(u / STAIR_SHAPE.run) + 1)
+    return o.s.dir * i * STAIR_SHAPE.rise
+  }
   return Math.hypot(x, z) < PLATFORM.r ? PLATFORM.h : 0
 }
 
@@ -255,5 +286,6 @@ export function constrainCafeCamera(cam: { x: number; y: number; z: number }, px
     const h1 = Math.hypot(cam.x - px, cam.z - pz)
     if (h1 < h0) cam.y += (h0 - h1) * 0.6
   }
-  cam.y = Math.max(0.8, Math.min(CEIL.out - 0.35, cam.y))
+  // 계단을 내려가는 사람을 따라 아래로도 (계단실 바닥 높이 + 0.8)
+  cam.y = Math.max(Math.min(0.8, cafeFloorY(px, pz) + 0.8), Math.min(CEIL.out - 0.35, cam.y))
 }

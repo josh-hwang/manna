@@ -1,4 +1,4 @@
-import { CAFE_OBSTACLES, CAFE_STAIRS, cafeFloorY, stairDoor as cafeStairDoorAt, stairLanding as cafeLanding } from '../world/rooms/cafe/layout'
+import { CAFE_OBSTACLES, CAFE_STAIRS, cafeFloorY, cafeWalkable, stairArrive as cafeStairArrive, stairDoor as cafeStairDoorAt, stairLanding as cafeLanding } from '../world/rooms/cafe/layout'
 import {
   CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
   cafeStairArrival, cafeStairDoor,
@@ -166,13 +166,16 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'cafe',
       name: '원형커피숍',
       floorLabel: 'B1',
-      floor: { x: 0, z: 0, w: 30, d: 30 },
+      // 원 안 + 둘레 계단 4개 끝까지 (걸을 수 있는 곳은 cafeWalkable)
+      floor: { x: 0, z: 0, w: 44, d: 44 },
       shape: 'circle',
+      walkable: cafeWalkable,
+      cameraFollowsFloor: true,
       // 교회 약도 B1: 북서·남서 계단 → 1F 로비, 북동·남동 계단 → 화평홀·기쁨홀 로비 (배치는 rooms/cafe/layout.ts)
       doors: CAFE_STAIRS.map((s) => ({ to: s.to, at: cafeStairDoorAt(s), pair: s.pair })),
-      // 계단에서 원 안쪽으로 들어온 둘레 길, 원 가운데(테이블 가득한 단)를 본다
+      // 건너편 방 계단에서 이어져 이 계단 위에 선다, 원 가운데(계단 아래) 쪽을 본다
       landings: Object.fromEntries(CAFE_STAIRS.map((s) => {
-        const at = cafeLanding(s)
+        const at = cafeStairArrive(s)
         return [s.pair, { at, facing: Math.atan2(-at[0], -at[1]) }]
       })),
       spawn: cafeLanding(CAFE_STAIRS[0]),

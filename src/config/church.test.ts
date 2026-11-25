@@ -63,7 +63,7 @@ test('원형 방: 반지름-1 안쪽만 걸을 수 있다', () => {
   expect(c.shape).toBe('circle')
   expect(isWalkable(c, 14.5, 0)).toBe(false)
   expect(isWalkable(c, 13.5, 0)).toBe(true)
-  expect(isWalkable(c, 10.5, 10.5)).toBe(false)
+  expect(isWalkable(c, 0, 14.5)).toBe(false) // 계단 없는 쪽 벽 가까이
 })
 test('층 라벨', () => {
   expect(CHURCH.rooms.lobby.floorLabel).toBe('1F')

@@ -4,7 +4,7 @@ import { CAFE_SPOTS } from '../../../cafe/spots'
 import * as Toast from '../../../ui/Toast'
 import { usePlayer } from '../../../state/player'
 import { placeLabel } from '../../place'
-import { CAFE_STAIRS as CAFE_SIDE_STAIRS, HALL_DOORS as CAFE_HALL_DOORS, stairLanding as cafeLanding } from '../cafe/layout'
+import { CAFE_STAIRS as CAFE_SIDE_STAIRS, HALL_DOORS as CAFE_HALL_DOORS, stairArrive as cafeLanding } from '../cafe/layout'
 import {
   CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
   STEEL_STAIR, cafeStairArrival, cafeStairDoor, chairSeats, closedSpot, constrainFoyerCamera,
@@ -213,7 +213,7 @@ describe('원형커피숍 ↔ foyer 계단 짝', () => {
     expect(CAFE_SPOTS.some((s) => s.label === '화평홀 (준비 중)')).toBe(true)
   })
 
-  it('foyer 남서 계단으로 올라가면 커피숍 남동 계단 앞에 도착해 원 가운데를 본다', () => {
+  it('foyer 남서 계단으로 올라가면 커피숍 남동 계단 위에 이어져 원 가운데를 본다', () => {
     usePlayer.setState({ room: 'foyer' })
     usePlayer.getState().changeRoom('cafe', 'cafe-foyer-s')
     const at = cafeLanding(CAFE_SIDE_STAIRS.find((s) => s.pair === 'cafe-foyer-s')!)

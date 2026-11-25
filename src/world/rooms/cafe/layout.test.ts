@@ -14,7 +14,7 @@ describe('B1 원형커피숍 배치', () => {
     expect(cafe.name).toBe('원형커피숍')
     expect(cafe.floorLabel).toBe('B1')
     expect(cafe.shape).toBe('circle')
-    expect(cafe.floor).toEqual({ x: 0, z: 0, w: 30, d: 30 })
+    expect(cafe.floor).toEqual({ x: 0, z: 0, w: 44, d: 44 }) // 계단 끝까지 (걷기는 cafeWalkable)
     expect(FLOOR_R).toBe(15)
     expect(cafe.doors.map((d) => [d.to, d.pair])).toEqual([
       ['lobby', 'b1-stair-n'], ['lobby', 'b1-stair-s'], ['foyer', 'cafe-foyer-n'], ['foyer', 'cafe-foyer-s'],
@@ -45,11 +45,20 @@ describe('B1 원형커피숍 배치', () => {
     for (const l of Object.values(cafe.landings!)) expect(l.facing).toBeCloseTo(Math.atan2(-l.at[0], -l.at[1]))
   })
 
-  it('계단 문은 원 반지름 14 안쪽이고 그 계단 도착 자리에서 문까지 곧장 걸어갈 수 있다', () => {
+  it('계단은 걸어서 오르내린다: 둘레 길에서 계단 끝 문까지 곧장 걷고, 디딤판 높이가 단마다 오르거나 내려간다', () => {
     for (const st of CAFE_STAIRS) {
       const door = stairDoor(st)
-      expect(Math.hypot(...door)).toBeLessThan(14)
+      expect(Math.hypot(...door)).toBeGreaterThan(FLOOR_R + 3)
       expect(isWalkable(cafe, ...door)).toBe(true)
+      expect(cafeFloorY(...door)).toBeCloseTo(st.dir * 12 * 0.3)
+      let prev = 0
+      for (let r = 13; r <= Math.hypot(...door); r += 0.1) {
+        const y = cafeFloorY(...polar(st.bearing, r))
+        expect(st.dir * (y - prev)).toBeGreaterThanOrEqual(0)
+        prev = y
+      }
+      // 계단 옆 벽 쪽은 막힘
+      expect(isWalkable(cafe, ...polar(st.bearing + 8, 17))).toBe(false)
       const [sx, sz] = stairLanding(st)
       for (let t = 0; t <= 1; t += 0.05) expect(isWalkable(cafe, sx + (door[0] - sx) * t, sz + (door[1] - sz) * t), st.pair).toBe(true)
     }

@@ -48,6 +48,8 @@ export const CONE_LINES: [[number, number], [number, number], number][] = [
   [[-48, 47], [-48, 66], 7],
 ]
 /** 하얀 천막 (돌 건물 앞) · 빨간 줄 차단선 */
+/** 사랑홀 앞 광장 큰 크리스마스트리 (사진: TORCH TRINITY 앞, 사랑홀 정문 쪽): 밑동 반지름 r, 높이 h */
+export const PLAZA_TREE = { x: PLAZA.cx + 20 * Math.cos(-0.8), z: PLAZA.cz + 20 * Math.sin(-0.8), r: 2.6, h: 11 }
 export const TENT = { x: STAIRS.x0 - 12, z: 46.5, w: 4, d: 4 }
 export const ROPE_LINE: [[number, number], [number, number]] = [[-96, 43.5], [STAIRS.x0 - 6, 43.5]]
 
@@ -127,6 +129,7 @@ export function outsideArea(x: number, z: number): string {
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
 export const OUTSIDE_OBSTACLES: Box[] = [
+  box(PLAZA_TREE.x - PLAZA_TREE.r, PLAZA_TREE.x + PLAZA_TREE.r, PLAZA_TREE.z - PLAZA_TREE.r, PLAZA_TREE.z + PLAZA_TREE.r),
   ...CAR_ROWS.map((r) => box(r.x0 - CAR.w / 2, r.x1 + CAR.w / 2, r.z - CAR.l / 2, r.z + CAR.l / 2)),
   ...(BUS.show ? [box(BUS.x - BUS.w / 2, BUS.x + BUS.w / 2, BUS.z - BUS.l / 2, BUS.z + BUS.l / 2)] : []),
   ...FRONT_CARS.map(([x, z]) => box(x - CAR.l / 2, x + CAR.l / 2, z - CAR.w / 2, z + CAR.w / 2)),

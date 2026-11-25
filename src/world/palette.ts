@@ -463,6 +463,11 @@ export const PALETTE = {
   /** 크리스마스트리: 잎(짙은·밝은) · 줄기 · 별 · 작은 전구 · 편지 봉투 5색 (빨강·금·초록·파랑·흰) */
   treeFir: '#163a22',
   treeFirLight: '#1f4a2b',
+  /** 광장 큰 트리: 짙은 잎 · 금빛 전구 · 빨간 방울 · 분홍 별 */
+  bigTreeFir: '#06160d',
+  bigTreeGold: '#ffbf4a',
+  bigTreeBall: '#c21f2f',
+  bigTreePink: '#ff4f9a',
   treeSkirt: '#7a1f1c',
   treeTrunk: '#6b4a2e',
   treeStar: '#f4cf5a',

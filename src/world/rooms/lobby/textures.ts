@@ -43,6 +43,8 @@ export interface LobbyTextures {
   medallion: THREE.CanvasTexture
   panel: THREE.CanvasTexture
   column: THREE.CanvasTexture
+  /** 2F 바닥 회녹색 카펫 (CARPET_M 마다 반복) */
+  carpet: THREE.CanvasTexture
   curtain: THREE.CanvasTexture
   door: THREE.CanvasTexture
   goldPanel: THREE.CanvasTexture
@@ -155,6 +157,18 @@ export function makeLobbyTextures(): LobbyTextures {
     g.fillRect(0, 0, 3, H)
   }))
   panel.wrapS = panel.wrapT = THREE.RepeatWrapping
+
+  // ---- 2F 회녹색 카펫 (영상) ----
+  const carpet = keep(tex(256, 256, (g, W, H) => {
+    g.fillStyle = P.carpetSage
+    g.fillRect(0, 0, W, H)
+    const r = rng(2026)
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = r() < 0.6 ? `rgba(110,114,98,${0.12 + r() * 0.2})` : `rgba(235,236,224,${0.08 + r() * 0.15})`
+      g.fillRect(r() * W, r() * H, 1 + r() * 1.5, 1 + r() * 1.5)
+    }
+  }))
+  carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping
 
   // ---- 세로 홈 원기둥 ----
   const column = keep(tex(512, 64, (g, W, H) => {
@@ -305,7 +319,7 @@ export function makeLobbyTextures(): LobbyTextures {
   }
 
   return {
-    floor, medallion, panel, column, curtain, door, goldPanel, brochures, tv, sign,
+    floor, medallion, panel, column, carpet, curtain, door, goldPanel, brochures, tv, sign,
     dispose: () => {
       disposed = true
       made.forEach((t) => t.dispose())

@@ -16,7 +16,7 @@ import {
 } from '../world/rooms/lobby/layout'
 import {
   DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_DOORS_2F,
-  SPAWN as LOBBY2F_SPAWN, lobby2FFloorY, lobby2FWalkable,
+  SPAWN as LOBBY2F_SPAWN, LOBBY2F_OBSTACLES, lobby2FFloorY, lobby2FWalkable,
 } from '../world/rooms/lobby2f/layout'
 import {
   BOOK_ARRIVAL, BOOK_DOOR, PARKING_DOOR as PLAZA_PARKING_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
@@ -115,6 +115,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floor: LOBBY_FLOOR,
       walkable: lobby2FWalkable,
       floorY: lobby2FFloorY,
+      // 영상 속 모임 의자·TV 장·강대상·나무 기둥·세족 조각상·스탠딩 테이블
+      obstacles: LOBBY2F_OBSTACLES,
       cameraFollowsFloor: true,
       spawn: LOBBY2F_SPAWN,
       doors: [

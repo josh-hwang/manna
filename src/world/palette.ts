@@ -490,6 +490,22 @@ export const PALETTE = {
   letterBlue: '#5a83c4',
   letterWhite: '#f4efe4',
   sarangPink: '#9c1462',
+  // ---- 2F 사랑홀 로비 (영상) ----
+  /** 회녹색 카펫 / 결 */
+  carpetSage: '#a9ab9a',
+  carpetSageFleck: '#8e9180',
+  /** 흰 접이식 칸막이 벽 / 이음 그늘 */
+  partition: '#eeebe3',
+  partitionSeam: '#c9c4b8',
+  /** 접이식 의자 은빛 다리 / 검은 시트 */
+  foldSteel: '#b9bcbf',
+  foldSeat: '#26272a',
+  /** 나무 팔걸이 의자 중간 갈색 틀 / 베이지 쿠션 */
+  armchairWood: '#8a5a36',
+  cushionBeige: '#c9b48f',
+  /** 세족 청동 조각상 / 받침 */
+  statueBronze: '#3a2f25',
+  plinthDark: '#2b2a29',
 } as const
 
 /** three 재질용 숫자 색 */

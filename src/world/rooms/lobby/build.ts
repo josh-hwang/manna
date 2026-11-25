@@ -202,7 +202,8 @@ export function buildLobby(): LobbyScene {
     mesh(body, [M(P.cream, { roughness: 0.95 }), woodLight], 0, BALCONY_H, 0)
     const top = new THREE.ShapeGeometry(outline(), 4)
     top.rotateX(-Math.PI / 2)
-    mesh(top, new THREE.MeshStandardMaterial({ map: cloneTex(T.floor, 1 / FLOOR_TILE_M, 1 / FLOOR_TILE_M), roughness: 0.35 }), 0, BALCONY_TOP + 0.005, 0)
+    // 2F 바닥 윗면은 회녹색 카펫 (사용자 영상)
+    mesh(top, new THREE.MeshStandardMaterial({ map: cloneTex(T.carpet, 1 / 1.5, 1 / 1.5), roughness: 0.95 }), 0, BALCONY_TOP + 0.005, 0)
     // 계단 구멍 난간: 반원 호 + 지름 (꼭대기 도착 쪽은 비운다)
     for (const sp of SPIRALS) {
       const arc = Array.from({ length: 33 }, (_, i) => {

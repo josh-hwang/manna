@@ -3,6 +3,7 @@
  * 좌표는 1F 와 같은 x·z, 이 방의 바닥 y=0 은 1F 위층 바닥 윗면(BALCONY_TOP 5.4). 서쪽은 광장 쪽 유리벽.
  * 순수 데이터라 three 없이 테스트한다.
  */
+import type { Box } from '../../../config/church'
 import { BALCONY_TOP, EAST_X, END_Z, SPIRALS, STAIR_DOOR_2F, STAIR_SWAP_UP, WEST_H, facadeX, onStair, overStairHole, spiralR, spiralT, stairAt, stairFloor, stairUpFacing } from '../lobby/layout'
 
 /** 2F 바닥에서 천장(1F 복층 천장 9m)까지 */
@@ -50,6 +51,37 @@ export function lobby2FFloorY(x: number, z: number): number {
 }
 /** 처음(다른 길 없이) 들어오면: 사랑홀 쪽 띠 가운데 */
 export const SPAWN: [number, number] = [5, 0]
+
+// ===== 영상(2F 사랑홀 로비) 기준 가구 — 이 방 좌표, 바닥 y=0 =====
+/** 사랑홀 쪽 벽 가운데 큰 TV (아래 '사랑홀 2층' 간판 밑), 그 밑 나무 장, 옆 나무 강대상 */
+export const TV_2F = { z: 0, y: 1.6, w: 2.0, h: 1.13 }
+export const TV_CABINET_2F = { z: 0, w: 2.4, d: 0.55, h: 0.8 }
+export const LECTERN_2F: [number, number] = [EAST_X - 1.6, -2.3]
+/** 모임 의자 줄: TV(동) 를 본다. 맨 앞줄은 나무 팔걸이 의자, 뒤는 은빛 접이식 의자 */
+export const CHAIR_ROWS_X = [3.6, 2.6, 1.6, 0.6]
+export const CHAIR_COL_Z = Array.from({ length: 10 }, (_, i) => -3.15 + i * 0.7)
+export const CHAIR_BLOCK = { x0: CHAIR_ROWS_X[CHAIR_ROWS_X.length - 1] - 0.32, x1: CHAIR_ROWS_X[0] + 0.32, z0: -3.5, z1: 3.5 }
+/** 세로 홈 나무 원기둥 (2F 에만, 계단 구멍 동쪽) */
+export const COLUMNS_2F: [number, number][] = [[0.8, -11.5], [0.8, 11.5]]
+export const COLUMN_2F_R = 0.55
+/** 남북 끝 벽 흰 접이식 칸막이 (x0..x1) */
+export const PARTITION_X: [number, number] = [-1.6, 6.2]
+export const PARTITION_H = 3.1
+/** 북쪽 끝 벽 앞 세족 청동 조각상 받침 (가운데, 폭 w(x)·깊이 d(z)) */
+export const STATUE_2F = { x: 2, z: -END_Z + 0.75, w: 2.0, d: 0.9 }
+/** 검은 스탠딩 테이블 (둥근 상판) */
+export const HIGH_TABLES_2F: [number, number][] = [[4.7, -END_Z + 0.8], [2, END_Z - 0.8]]
+export const HIGH_TABLE_R = 0.35
+
+const centered = ([x, z]: [number, number], w: number, d: number): Box => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 })
+export const LOBBY2F_OBSTACLES: Box[] = [
+  CHAIR_BLOCK,
+  { x0: EAST_X - TV_CABINET_2F.d, x1: EAST_X, z0: -TV_CABINET_2F.w / 2, z1: TV_CABINET_2F.w / 2 },
+  centered(LECTERN_2F, 0.55, 0.6),
+  ...COLUMNS_2F.map((p) => centered(p, COLUMN_2F_R * 2, COLUMN_2F_R * 2)),
+  centered([STATUE_2F.x, STATUE_2F.z], STATUE_2F.w, STATUE_2F.d),
+  ...HIGH_TABLES_2F.map((p) => centered(p, HIGH_TABLE_R * 2, HIGH_TABLE_R * 2)),
+]
 
 /** 점광원 [x, y, z, 세기, 거리] — 이 방 좌표 */
 export const LIGHTS_2F: [number, number, number, number, number][] = [

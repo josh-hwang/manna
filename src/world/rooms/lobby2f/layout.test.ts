@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
 import { BALCONY_TOP, EAST_X, SPIRALS, facadeX, stairAt, underBalcony } from '../lobby/layout'
-import { DOWN_N, DOWN_S, H, HEAD_N, HEAD_S, LIGHTS_2F, SARANG_DOORS_2F, SPAWN, constrainLobby2FCamera, on2F } from './layout'
+import {
+  CHAIR_BLOCK, CHAIR_COL_Z, CHAIR_ROWS_X, COLUMNS_2F, DOWN_N, DOWN_S, H, HEAD_N, HEAD_S, HIGH_TABLES_2F, LECTERN_2F, LIGHTS_2F, LOBBY2F_OBSTACLES,
+  SARANG_DOORS_2F, SPAWN, STATUE_2F, TV_2F, constrainLobby2FCamera, on2F,
+} from './layout'
 
 const room = CHURCH.rooms.lobby2f
 const dist = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -50,7 +53,8 @@ describe('2F 로비 — 1F 사랑홀 로비 바로 위, 바닥이 전부 덮인 
     for (let z = -16.9; z <= 16.9; z += 0.5)
       for (let x = facadeX(z) + 0.7; x <= 6.9; x += 0.5) {
         const nearStair = SPIRALS.some((s) => Math.hypot(x - s.cx, z - s.cz) < s.rOut + 0.7)
-        if (!nearStair) expect(isWalkable(room, x, z), `${x},${z}`).toBe(true)
+        const nearThing = LOBBY2F_OBSTACLES.some((o) => x > o.x0 - 0.4 && x < o.x1 + 0.4 && z > o.z0 - 0.4 && z < o.z1 + 0.4)
+        if (!nearStair && !nearThing) expect(isWalkable(room, x, z), `${x},${z}`).toBe(true)
       }
     expect(on2F(-3, 0)).toBe(true)
     expect(on2F(5, 0)).toBe(true)
@@ -115,5 +119,24 @@ describe('2F 로비 — 1F 사랑홀 로비 바로 위, 바닥이 전부 덮인 
     const w = { x: 19, y: 1.5, z: 0 }
     constrainLobby2FCamera(w, 13, 0)
     expect(w.y).toBeGreaterThan(1.5)
+  })
+
+  it('영상 속 2F 가구: TV 를 보는 의자 4줄×10, 막힌 곳은 못 걷고, 문·계단·처음 자리로는 다 걸어간다', () => {
+    expect(room.obstacles).toBe(LOBBY2F_OBSTACLES)
+    expect(CHAIR_ROWS_X).toHaveLength(4)
+    expect(CHAIR_COL_Z).toHaveLength(10)
+    // TV 는 사랑홀 쪽 벽, 의자는 그 서쪽에서 TV 를 본다
+    expect(TV_2F.y + TV_2F.h / 2).toBeLessThan(2.4) // '사랑홀 2층' 간판 밑
+    for (const x of CHAIR_ROWS_X) expect(x).toBeLessThan(EAST_X - 3)
+    expect(isWalkable(room, (CHAIR_BLOCK.x0 + CHAIR_BLOCK.x1) / 2, 0)).toBe(false)
+    for (const p of [...COLUMNS_2F, ...HIGH_TABLES_2F, LECTERN_2F, [STATUE_2F.x, STATUE_2F.z] as [number, number]]) {
+      expect(isWalkable(room, ...p), `${p}`).toBe(false)
+      expect(on2F(...p), `${p} 는 2F 바닥 위`).toBe(true)
+    }
+    expect(isWalkable(room, ...SPAWN)).toBe(true)
+    for (const head of [HEAD_N, HEAD_S]) {
+      for (const d of SARANG_DOORS_2F) expect(reach(head, d), `${head} → ${d}`).toBe(true)
+      expect(reach(head, SPAWN)).toBe(true)
+    }
   })
 })

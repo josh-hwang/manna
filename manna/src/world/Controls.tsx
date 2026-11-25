@@ -1,0 +1,459 @@
+/**
+ * 조작 — 레퍼런스 sarang_hall.html 의 조이스틱 · WASD/방향키 · 드래그 시점(yaw/pitch) ·
+ * free() 축 분리 이동 · 3인칭 카메라 lerp 추적 이식. 추가: 짧은 탭 → 그 바닥 지점으로 자동 걷기.
+ *
+ * 성능: 매 프레임 상태는 모듈 ref(input/rig)만 바꾸고, zustand에는 ~10Hz·멈출 때·방 이동 때만 쓴다.
+ */
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { create } from 'zustand'
+import { CHURCH, type RoomId } from '../config/church'
+import { useMentoring } from '../mentoring/mentoring'
+import { usePlayer } from '../state/player'
+import { anyModalOpen, useUi } from '../state/ui'
+import { Avatar, type AvatarLook } from './avatar/Avatar'
+import { isTypingTarget, keyOf, type KeyAction } from './keys'
+import { arrivalYaw, followCamera } from './camera'
+import { WALK_SPEED, doorAt, doorHit, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
+
+// ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
+const input = {
+  jx: 0,
+  jy: 0,
+  keys: new Set<KeyAction>(),
+  yaw: 0,
+  pitch: 0.25,
+  lastDrag: 0,
+  /** 앉아서 고정 카메라로 보는 중 (드래그가 seatYaw/seatPitch 를 돌린다) */
+  seatMode: false,
+  seatYaw: 0,
+  seatPitch: 0,
+}
+
+// ---------- 상호작용 지점 ----------
+export interface ActionSpot {
+  x: number
+  z: number
+  label: string
+  run(): void
+  /** 버튼이 뜨는 거리 (기본 2.2m, 레퍼런스 SPOTS) */
+  radius?: number
+}
+
+export const useNear = create<{ spot: ActionSpot | null }>(() => ({ spot: null }))
+
+/** 테스트용: 지금 눌려 있는 게임 키 */
+export const heldKeys = (): ReadonlySet<KeyAction> => input.keys
+
+function runNear() {
+  const spot = useNear.getState().spot
+  if (spot && !usePlayer.getState().seated && !anyModalOpen()) spot.run()
+}
+
+// ---------- DOM 오버레이 ----------
+/** 왼쪽 아래 조이스틱 (레퍼런스 #joy/#knob: 118px, 반경 45px) */
+export function Joystick() {
+  const knob = useRef<HTMLDivElement>(null)
+  const pid = useRef<number | null>(null)
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    let dx = e.clientX - r.left - 59
+    let dy = e.clientY - r.top - 59
+    const l = Math.hypot(dx, dy)
+    const m = 45
+    if (l > m) {
+      dx *= m / l
+      dy *= m / l
+    }
+    input.jx = dx / m
+    input.jy = dy / m
+    if (knob.current) knob.current.style.transform = `translate(${dx}px,${dy}px)`
+  }
+  const end = (e: React.PointerEvent) => {
+    if (e.pointerId !== pid.current) return
+    pid.current = null
+    input.jx = input.jy = 0
+    if (knob.current) knob.current.style.transform = ''
+  }
+  useEffect(() => () => { input.jx = input.jy = 0 }, [])
+  return (
+    <div
+      className="joy"
+      onPointerDown={(e) => {
+        pid.current = e.pointerId
+        e.currentTarget.setPointerCapture(e.pointerId)
+        move(e)
+      }}
+      onPointerMove={(e) => e.pointerId === pid.current && move(e)}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      <div className="knob" ref={knob} />
+    </div>
+  )
+}
+
+/** 상호작용 지점 근처에서 하단 가운데 액션 버튼 (레퍼런스 #act) */
+export function ActionButton() {
+  const spot = useNear((s) => s.spot)
+  if (!spot) return null
+  return (
+    <button className="act" onClick={runNear}>
+      {spot.label}
+      <small>E</small>
+    </button>
+  )
+}
+
+/** 앉은(무릎 꿇은) 동안 하단 바 (레퍼런스 #seatbar). children = 방별 추가 버튼 (사랑홀 📖 말씀) */
+export function SeatBar({ children }: { children?: React.ReactNode }) {
+  const stand = usePlayer((s) => s.stand)
+  return (
+    <div className="seatbar">
+      {children}
+      <button className="dark" onClick={stand}>일어나기</button>
+    </div>
+  )
+}
+
+/** WASD/방향키 · E: 상호작용 · Esc: 일어나기(양육 중 제외) — e.code 기준이라 한글 IME에서도 동작 (R10) */
+export function useKeyboard() {
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target as HTMLElement | null)) return
+      if (anyModalOpen()) return // 모달 위에서는 걷기·상호작용 없음
+      const k = keyOf(e.code, e.key)
+      if (!k) return
+      // 방향키가 페이지를 스크롤하지 않게
+      if (k !== 'act' && k !== 'escape') e.preventDefault()
+      input.keys.add(k)
+      if (k === 'act') runNear()
+      // 양육 중에는 Esc로 일어나지 않는다 (일어나면 대화가 사라진다 — '양육 마치기'·'일어나기' 버튼으로만)
+      if (k === 'escape' && usePlayer.getState().seated && !useMentoring.getState().session) usePlayer.getState().stand()
+    }
+    const up = (e: KeyboardEvent) => {
+      const k = keyOf(e.code, e.key)
+      if (k) input.keys.delete(k)
+    }
+    const clear = () => input.keys.clear()
+    addEventListener('keydown', down)
+    addEventListener('keyup', up)
+    addEventListener('blur', clear)
+    // 모달이 열리면 누르고 있던 키를 놓은 것으로
+    const unsub = useUi.subscribe((st, prev) => {
+      if (st.modals > 0 && prev.modals === 0) clear()
+    })
+    return () => {
+      unsub()
+      removeEventListener('keydown', down)
+      removeEventListener('keyup', up)
+      removeEventListener('blur', clear)
+      clear()
+    }
+  }, [])
+}
+
+// ---------- 캔버스 안: 내 캐릭터 + 이동 + 카메라 ----------
+const TAP_PX = 8
+const TAP_MS = 250
+const STORE_HZ = 10
+/** 작은 방에서도 카메라가 너무 붙지 않게 벽 밖으로 이만큼 나갈 수 있다 (벽·문은 안쪽만 보이는 평면이라 밖에서는 안 가린다) */
+const CAM_OUTSIDE = 2.5
+const _ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+const _ndc = new THREE.Vector2()
+const _hit = new THREE.Vector3()
+const _camT = new THREE.Vector3()
+const _look = new THREE.Vector3()
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+
+/** 바닥 탭/드래그: 짧은 탭은 목적지, 그 외 드래그는 시점 회전 (레퍼런스 cv pointer 핸들러) */
+function usePointerControls(room: () => RoomId) {
+  const { gl, camera, raycaster } = useThree()
+  useEffect(() => {
+    const el = gl.domElement
+    let did: number | null = null
+    let lx = 0, ly = 0, sx = 0, sy = 0, st = 0
+    const down = (e: PointerEvent) => {
+      if (did !== null) return
+      did = e.pointerId
+      lx = sx = e.clientX
+      ly = sy = e.clientY
+      st = performance.now()
+      el.setPointerCapture(did)
+    }
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== did) return
+      const dx = e.clientX - lx, dy = e.clientY - ly
+      lx = e.clientX
+      ly = e.clientY
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) < TAP_PX) return // 탭일 수도 있으니 아직 돌리지 않음
+      if (input.seatMode) {
+        // 레퍼런스 seatLook: 앉은 자리에서 둘러보기 (좌우 ±1.2, 위아래 -.4~.6)
+        input.seatYaw = clamp(input.seatYaw - dx * 0.004, -1.2, 1.2)
+        input.seatPitch = clamp(input.seatPitch - dy * 0.003, -0.4, 0.6)
+        return
+      }
+      input.lastDrag = performance.now()
+      input.yaw -= dx * 0.006
+      input.pitch = clamp(input.pitch + dy * 0.004, 0.02, 1.1)
+    }
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== did) return
+      did = null
+      const tap = Math.hypot(e.clientX - sx, e.clientY - sy) < TAP_PX && performance.now() - st < TAP_MS
+      if (!tap || usePlayer.getState().seated) return
+      const r = el.getBoundingClientRect()
+      _ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      raycaster.setFromCamera(_ndc, camera)
+      if (!raycaster.ray.intersectPlane(_ground, _hit)) return
+      usePlayer.getState().setTarget(nearestWalkable(CHURCH.rooms[room()], _hit.x, _hit.z))
+    }
+    const cancel = (e: PointerEvent) => {
+      if (e.pointerId === did) did = null
+    }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', cancel)
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', cancel)
+    }
+  }, [gl, camera, raycaster, room])
+}
+
+export interface PlayerControllerProps {
+  nickname: string
+  outfitId: string
+  look: AvatarLook
+  badges?: string
+  spots: ActionSpot[]
+  /** 카메라가 넘지 않는 천장 높이 */
+  ceiling: number
+  /** 앉으면 이 고정 시점으로 가고 내 아바타를 숨긴다 (사랑홀). 없으면 3인칭 그대로 (기도실 무릎 꿇기) */
+  seatedCamera?: { position: [number, number, number]; lookAt: [number, number, number] }
+  /** 방 전용 카메라 제한. 주면 기본 클램프(벽 밖 2.5m·ceiling) 대신 이것만 쓴다. (px,pz) = 내 위치 */
+  constrainCamera?: (cam: THREE.Vector3, px: number, pz: number) => void
+  /** 카메라가 보는 곳: 내 캐릭터에서 앞으로 ahead m, 높이 y (없으면 내 캐릭터 1.2m). 강당처럼 먼 무대를 보여줄 때 */
+  lookAhead?: { ahead: number; y: number }
+}
+
+/** 서 있을 때 보는 곳 (방마다 lookAhead 가 없으면): 내 캐릭터 너머 앞쪽 눈높이 — 바닥만 내려다보지 않게 */
+export const DEFAULT_LOOK = { ahead: 4, y: 1.6 }
+
+/** 내 캐릭터를 그리고, 매 프레임 이동·문·상호작용·카메라를 처리한다 */
+export function PlayerController({ nickname, outfitId, look, badges, spots, ceiling, seatedCamera, constrainCamera, lookAhead }: PlayerControllerProps) {
+  const rig = useRef<THREE.Group>(null)
+  const marker = useRef<THREE.Mesh>(null)
+  const [walking, setWalking] = useState(false)
+  const seated = usePlayer((s) => s.seated)
+  const kneeling = usePlayer((s) => s.pose === 'kneel')
+  const drink = usePlayer((s) => s.drink)
+  const camera = useThree((s) => s.camera)
+  const spotsRef = useRef(spots)
+  spotsRef.current = spots
+  const ceilRef = useRef(ceiling)
+  ceilRef.current = ceiling
+  const seatCamRef = useRef(seatedCamera)
+  seatCamRef.current = seatedCamera
+  const constrainRef = useRef(constrainCamera)
+  constrainRef.current = constrainCamera
+  const lookRef = useRef(lookAhead)
+  lookRef.current = lookAhead
+
+  // 프레임 루프 전용 가변 상태
+  const cur = useRef({
+    room: null as RoomId | null,
+    synced: null as [number, number] | null, // 마지막으로 스토어와 맞춘 pos 객체
+    x: 0, z: 0, face: Math.PI,
+    y: 0, // 발 높이 (가운데 단처럼 한 칸 높은 바닥이면 부드럽게 올라선다)
+    walking: false, dirty: false, syncT: 0,
+    armed: false, // 방금 들어온 문 위에서 곧장 되돌아가지 않도록
+    seated: false,
+  })
+  const roomRef = useRef<() => RoomId>(() => usePlayer.getState().room)
+  usePointerControls(roomRef.current)
+
+  useEffect(() => () => {
+    useNear.setState({ spot: null })
+    input.seatMode = false
+  }, [])
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const c = cur.current
+    const s = usePlayer.getState()
+
+    // 스토어가 바깥에서 바뀌었으면(방 이동·방석 위치 등) 그 값을 받아들인다
+    const roomChanged = s.room !== c.room
+    if (roomChanged || s.pos !== c.synced) {
+      c.x = s.pos[0]
+      c.z = s.pos[1]
+      c.face = s.facing
+      c.synced = s.pos
+      if (roomChanged) {
+        c.room = s.room
+        c.armed = false
+        input.yaw = arrivalYaw(s.facing) // 들어올 때 내 등 뒤에서 (방마다 arriveFacing)
+        input.pitch = 0.25
+      }
+    }
+    const room = CHURCH.rooms[s.room]
+
+    // ----- 이동 -----
+    let moved = false
+    if (!s.seated) {
+      const k = input.keys
+      let ix = input.jx, iz = input.jy
+      if (k.has('up')) iz -= 1
+      if (k.has('down')) iz += 1
+      if (k.has('left')) ix -= 1
+      if (k.has('right')) ix += 1
+      let [dx, dz] = joystickToMove(ix, iz, input.yaw, WALK_SPEED, dt)
+      const manual = dx !== 0 || dz !== 0
+      let target = s.target
+      if (manual && target) {
+        s.setTarget(null)
+        target = null
+      }
+      if (!manual && target && Math.hypot(target[0] - c.x, target[1] - c.z) < 1e-3) {
+        s.setTarget(null) // 이미 그 자리
+        target = null
+      }
+      if (!manual && target) {
+        const n = step([c.x, c.z], target, WALK_SPEED, dt)
+        dx = n[0] - c.x
+        dz = n[1] - c.z
+      }
+      if (dx !== 0 || dz !== 0) {
+        const [nx, nz] = slide(room, [c.x, c.z], dx, dz)
+        moved = nx !== c.x || nz !== c.z
+        c.x = nx
+        c.z = nz
+        if (moved) c.face = turnToward(c.face, Math.atan2(dx, dz), Math.min(1, dt * 10))
+        // 도착했거나 벽·장애물에 완전히 막히면 목적지 취소
+        if (target && (!moved || Math.hypot(target[0] - nx, target[1] - nz) < 1e-3)) s.setTarget(null)
+        // 앞으로 걸을 때 카메라가 천천히 등 뒤로 (레퍼런스: 드래그 1.2초 후)
+        if (manual && moved && performance.now() - input.lastDrag > 1200 && iz < -0.3)
+          input.yaw = turnToward(input.yaw, c.face + Math.PI, Math.min(1, dt * 1.2))
+      }
+    }
+    if (moved !== c.walking) {
+      c.walking = moved
+      setWalking(moved)
+    }
+
+    // ----- 스토어 동기화 (거칠게) -----
+    if (moved) {
+      c.dirty = true
+      c.syncT += dt
+    }
+    if (c.dirty && (c.syncT >= 1 / STORE_HZ || !moved)) {
+      c.synced = [c.x, c.z]
+      c.dirty = false
+      c.syncT = 0
+      usePlayer.setState({ pos: c.synced, facing: c.face })
+    }
+
+    // ----- 문 -----
+    if (!c.armed) {
+      if (!doorAt(room, c.x, c.z, 1.5)) c.armed = true
+    } else if (moved) {
+      const d = doorHit(room, c.x, c.z)
+      if (d) s.changeRoom(d.to, d.pair)
+    }
+
+    // ----- 상호작용 지점 -----
+    let best: ActionSpot | null = null
+    if (!s.seated) {
+      let bd = Infinity
+      for (const sp of spotsRef.current) {
+        const d = Math.hypot(sp.x - c.x, sp.z - c.z)
+        if (d < (sp.radius ?? 2.2) && d < bd) {
+          bd = d
+          best = sp
+        }
+      }
+    }
+    if (best !== useNear.getState().spot) useNear.setState({ spot: best })
+
+    // ----- 내 캐릭터 -----
+    const fy = room.floorY?.(c.x, c.z) ?? 0
+    c.y = roomChanged || s.seated ? fy : c.y + (fy - c.y) * Math.min(1, dt * 14)
+    if (rig.current) {
+      rig.current.position.set(c.x, c.y, c.z)
+      rig.current.rotation.y = c.face
+    }
+    if (marker.current) {
+      const t = usePlayer.getState().target
+      marker.current.visible = !!t
+      if (t) marker.current.position.set(t[0], (room.floorY?.(t[0], t[1]) ?? 0) + 0.02, t[1])
+    }
+
+    // ----- 앉기 시점 (레퍼런스 sitDown/standUp) -----
+    const seatCam = seatCamRef.current
+    if (s.seated !== c.seated) {
+      c.seated = s.seated
+      if (s.seated) input.seatYaw = input.seatPitch = 0
+      else if (seatCam) input.yaw = 0 // standUp: 다시 강단 쪽을 보며
+    }
+    input.seatMode = s.seated && !!seatCam
+    if (input.seatMode && seatCam) {
+      const [px, py, pz] = seatCam.position
+      const dx = seatCam.lookAt[0] - px, dz = seatCam.lookAt[2] - pz, hl = Math.hypot(dx, dz)
+      const cs = Math.cos(input.seatYaw), sn = Math.sin(input.seatYaw)
+      _camT.set(px, py, pz)
+      if (roomChanged) camera.position.copy(_camT)
+      else camera.position.lerp(_camT, Math.min(1, dt * 3))
+      _look.set(px + dx * cs + dz * sn, seatCam.lookAt[1] + input.seatPitch * hl, pz - dx * sn + dz * cs)
+      camera.lookAt(_look)
+      return
+    }
+
+    // ----- 카메라 (레퍼런스 공식) -----
+    const { floor } = room
+    const { x: cx, y: cy0, z: cz } = followCamera(c.x, c.z, input.yaw, input.pitch)
+    // 높낮이가 큰 바깥(계단·광장)에서는 카메라·보는 곳도 내 발 높이만큼 올린다
+    const lift = room.cameraFollowsFloor ? c.y : 0
+    const cy = cy0 + lift
+    _camT.set(cx, cy, cz)
+    if (constrainRef.current) constrainRef.current(_camT, c.x, c.z)
+    else {
+      _camT.x = clamp(cx, floor.x - floor.w / 2 - CAM_OUTSIDE, floor.x + floor.w / 2 + CAM_OUTSIDE)
+      _camT.z = clamp(cz, floor.z - floor.d / 2 - CAM_OUTSIDE, floor.z + floor.d / 2 + CAM_OUTSIDE)
+      _camT.y = clamp(cy, 0.8, ceilRef.current - 0.35)
+    }
+    if (roomChanged) camera.position.copy(_camT)
+    else camera.position.lerp(_camT, Math.min(1, dt * 7))
+    const la = lookRef.current ?? DEFAULT_LOOK
+    if (la) _look.set(c.x - Math.sin(input.yaw) * la.ahead, la.y + lift, c.z - Math.cos(input.yaw) * la.ahead)
+    else _look.set(c.x, 1.2 + lift, c.z)
+    camera.lookAt(_look)
+  })
+
+  return (
+    <>
+      <group ref={rig}>
+        {!(seated && seatedCamera) && <Avatar
+          nickname={nickname}
+          outfitId={outfitId}
+          look={look}
+          position={[0, 0]}
+          facing={0}
+          walking={walking}
+          badges={badges}
+          isMe
+          kneeling={kneeling}
+          drink={drink}
+        />}
+      </group>
+      <mesh ref={marker} rotation-x={-Math.PI / 2} visible={false}>
+        <ringGeometry args={[0.18, 0.26, 24]} />
+        <meshBasicMaterial color={0xffd27a} transparent opacity={0.7} />
+      </mesh>
+    </>
+  )
+}

@@ -1,0 +1,81 @@
+/**
+ * 교회 바깥 (지상주차장 · 계단 · 광장) — 사용자가 보낸 영상 재현. 건축은 build.ts, 좌표는 layout.ts.
+ * 낮빛: 반구광 + 해 (점광원 없음).
+ */
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { PALETTE, hex } from '../../palette'
+import { usePeers } from '../../../net/presence'
+import { usePlayer } from '../../../state/player'
+import { buildOutside } from './build'
+import { sparkleLevel } from './layout'
+
+const GOLD = new THREE.Color(hex(PALETTE.bigTreeGold))
+const WHITE = new THREE.Color(hex(PALETTE.white))
+const DIM = new THREE.Color(hex(PALETTE.bigTreeGold)).multiplyScalar(0.45)
+const _c = new THREE.Color()
+
+export default function Outside() {
+  const scene = useMemo(buildOutside, [])
+  useEffect(() => () => scene.dispose(), [scene])
+  // 바깥에 있는 동안만: 하늘빛 배경 + 먼 곳이 하늘로 스미는 옅은 안개 (나가면 원래대로)
+  const three = useThree((s) => s.scene)
+  useEffect(() => {
+    const bg = three.background, fog = three.fog
+    three.background = new THREE.Color(hex(PALETTE.skyHorizon))
+    three.fog = new THREE.Fog(hex(PALETTE.skyHorizon), 110, 150)
+    return () => {
+      three.background = bg
+      three.fog = fog
+    }
+  }, [three])
+  // 사람이 트리에 다가가면 반짝반짝: 전구가 하나씩 깜빡이며 흰빛으로 빛나고, 반짝이 가루가 위로 오르고, 꼭대기 별이 숨 쉬듯 커졌다 작아진다
+  const level = useRef(0)
+  useFrame(({ clock }, dt) => {
+    const { bulbs, star, sparkles, base } = scene.tree
+    const me = usePlayer.getState().pos
+    let want = sparkleLevel(me[0], me[1])
+    for (const p of Object.values(usePeers.getState().peers)) want = Math.max(want, sparkleLevel(p.pos[0], p.pos[1]))
+    level.current += (want - level.current) * Math.min(1, dt * 2.5)
+    const L = level.current, t = clock.elapsedTime
+    const mat = sparkles.material as THREE.PointsMaterial
+    if (L < 0.01) {
+      if (mat.opacity !== 0) {
+        mat.opacity = 0
+        for (let i = 0; i < bulbs.count; i++) bulbs.setColorAt(i, GOLD)
+        bulbs.instanceColor!.needsUpdate = true
+        star.scale.setScalar(1)
+      }
+      return
+    }
+    for (let i = 0; i < bulbs.count; i++) {
+      const w = 0.5 + 0.5 * Math.sin(t * (2.2 + (i % 7) * 0.55) + i * 12.9898)
+      const k = w * w * w // 짧게 번쩍
+      _c.copy(GOLD).lerp(DIM, L * (1 - w) * 0.8).lerp(WHITE, L * k * 0.85)
+      bulbs.setColorAt(i, _c)
+    }
+    bulbs.instanceColor!.needsUpdate = true
+    star.scale.setScalar(1 + L * (0.18 + 0.12 * Math.sin(t * 3)))
+    star.rotation.y = t * 0.6 * L
+    mat.opacity = L * (0.75 + 0.25 * Math.sin(t * 7))
+    const pos = sparkles.geometry.getAttribute('position') as THREE.BufferAttribute
+    for (let i = 0; i < pos.count; i++) {
+      const rise = ((t * (0.5 + (i % 5) * 0.15) + i * 0.37) % 3) - 1
+      pos.setY(i, base[i * 3 + 1] + rise)
+      pos.setX(i, base[i * 3] + Math.sin(t + i) * 0.15)
+    }
+    pos.needsUpdate = true
+  })
+  return (
+    <group>
+      {/* 땅 반사는 따뜻한 돌빛(풀빛이면 그늘 벽이 올리브색이 된다) */}
+      <hemisphereLight args={[hex(PALETTE.skyZenith), hex(PALETTE.facadeStone), 0.6]} />
+      <ambientLight args={[hex(PALETTE.ambient), 0.12]} />
+      <directionalLight args={[hex(PALETTE.sun), 0.9]} position={[-120, 90, 60]} />
+      {/* 반대쪽 보조 햇빛: 그늘 진 벽도 햇빛 받는 벽과 같은 베이지로 */}
+      <directionalLight args={[hex(PALETTE.sun), 0.6]} position={[120, 70, -60]} />
+      <primitive object={scene.root} />
+    </group>
+  )
+}

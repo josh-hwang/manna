@@ -1,0 +1,219 @@
+/**
+ * B1 화평홀·기쁨홀 로비 배치 데이터 — 교회 약도 B1 (사용자가 보낸 확대 약도) + 실제 교회 영상의 재질.
+ * 원형커피숍 바로 동쪽에 화평홀(서쪽 덩어리), 그 동쪽에 기쁨홀(큰 덩어리)이 있고, 복도가 둘을 감싼다:
+ *  - 북쪽 복도: 커피숍 북동 계단으로 들어온다. 믿음홀·온유홀 문, 철제 계단(위층, 준비 중)
+ *  - 가운데 좁은 남북 복도: 화평홀과 기쁨홀 사이
+ *  - 남쪽 복도: 커피숍 남동 계단으로 들어온다. 1F 사랑홀 로비로 가는 계단(남벽), Information, 남동 로비의 자모실·유리 양문(→ 지상주차장 · 두란노 서점)
+ * 좌표계: x 서(-)=커피숍 ↔ 동(+), z 북(-) ↔ 남(+), 바닥 y=0.
+ * 바닥 48×44 (x -24..24, z -22..22). 순수 데이터라 three 없이 테스트한다.
+ */
+import type { Box } from '../../../config/church'
+
+/** 바닥 48×38 (사용자 요청: 화평홀·기쁨홀을 바깥에서도 크게, 복도가 길어져도 된다) */
+/** (남·북 복도 폭 8m: 사용자 요청으로 넓혔다) */
+export const FLOOR = { x: 0, z: 0, w: 48, d: 44 }
+export const HALF_W = FLOOR.w / 2
+export const HALF_D = FLOOR.d / 2
+/** 천장 높이 (매입등 평천장) — 사용자 요청으로 높였다 (3.7 → 5) */
+export const CEIL = 5
+
+/** 화평홀 덩어리 (커피숍 바로 동쪽) / 기쁨홀 덩어리 (동쪽 벽까지) — 걸을 수 없는 방 */
+/** 화평홀 덩어리 20×26 = 화평홀 안(hwapyeong) 크기 그대로 (안 x = 바깥 x + 14) */
+export const HWAPYEONG_BLOCK = { x0: -HALF_W, x1: -4, z0: -13, z1: 13 }
+/** 화평홀·기쁨홀 사이 남북 복도 폭 7.2m (사용자 요청: 4m 의 1.8배) */
+export const JOY_BLOCK = { x0: 3.2, x1: HALF_W, z0: -14, z1: 14 }
+
+/** 둥근 우물천장 (가장자리에 빛 고리): 북쪽 복도 대기석 위 + 남동 로비(유리 양문 앞) */
+export const COVES: { x: number; z: number; r: number; h: number }[] = [
+  { x: 5.5, z: -18, r: 2.2, h: CEIL + 0.55 },
+  { x: 19, z: 18, r: 2.2, h: CEIL + 0.45 },
+]
+
+/**
+ * 1F 로비(사랑홀 남동 계단)로 올라가는 넓은 계단 (짙은 원목 디딤판·스테인리스 난간·베이지 석재 벽): 남쪽 벽을 뚫고 바깥(남)으로 올라간다.
+ * x 중심, 폭 w, 한 칸 깊이 run, 높이 rise. 계단 발치 = 1F 로비로 가는 문 (pair foyer-1f).
+ */
+export const STAIRS = { x: 8, w: 3.8, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
+export const STAIR_DOOR: [number, number] = [8, HALF_D - 1.2]
+export const STAIR_ARRIVAL: [number, number] = [8, HALF_D - 3.7]
+/** 커피숍(북동·남동 계단)에서 내려오는 계단 2개: 서쪽 벽(화평홀 덩어리 북·남)을 뚫고 바깥(서)으로 올라간다. z 중심, 폭 w */
+export const CAFE_STAIRS: { z: number; pair: string }[] = [
+  { z: -17.5, pair: 'cafe-foyer-n' },
+  { z: 17.5, pair: 'cafe-foyer-s' },
+]
+export const CAFE_STAIR = { w: 3.2, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
+export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + 1.2, z]
+export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + 3.7, z]
+/** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 자모실과 같은 동쪽 벽 · 자모실 남쪽 옆, 빨간 천 감은 손잡이) — 사용자 표시 */
+export const GLASS_DOOR_Z = 18.2
+export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]
+export const GLASS_DOOR_W = 2.8
+export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.7, GLASS_DOOR_Z]
+/** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
+export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
+  { x: -21, z: -HALF_D, ry: 0 },
+]
+/** 약도의 다른 방 (작은 나무문 + 금속 글자, 다가가면 '준비 중'): 벽, 벽을 따른 위치 */
+export interface ClosedDoor { name: string; wall: 'N' | 'E'; at: number }
+export const CLOSED_DOORS: ClosedDoor[] = [
+  { name: '믿음홀', wall: 'N', at: 0 },
+  { name: '온유홀', wall: 'N', at: 12 },
+  { name: '자모실', wall: 'E', at: 15.1 },
+]
+/** 준비 중 문 앞 걸을 수 있는 자리 */
+export function closedSpot(d: ClosedDoor): [number, number] {
+  return d.wall === 'N' ? [d.at, -HALF_D + 1.4] : [HALF_W - 1.4, d.at]
+}
+
+/**
+ * 큰 홀 출입문 (덩어리 벽에 붙은 나무 양문): 다가가면 '준비 중'. (x, z) 문 가운데, ry 문이 보는 방향(복도 쪽), spot 문 앞 걸을 수 있는 자리.
+ * 사용자가 약도에 노랗게 표시한 대로 (IMG_6885): 화평홀 4곳 (북쪽 면 1, 가운데 복도 쪽 동쪽 면 2, 남쪽 면 1),
+ * 기쁨홀 3곳 (가운데 복도 쪽 서쪽 면).
+ */
+export type FoyerHallName = '화평홀' | '기쁨홀'
+export interface FoyerHall { name: FoyerHallName; x: number; z: number; ry: number; spot: [number, number] }
+const hpDoor = (x: number, z: number, ry: number): FoyerHall => ({
+  name: '화평홀', x, z, ry, spot: [x + Math.round(Math.sin(ry)) * 1.3, z + Math.round(Math.cos(ry)) * 1.3],
+})
+const joyDoor = (z: number): FoyerHall => ({ name: '기쁨홀', x: JOY_BLOCK.x0, z, ry: -Math.PI / 2, spot: [JOY_BLOCK.x0 - 1.0, z] })
+export const HALLS: FoyerHall[] = [
+  hpDoor(-10.9, HWAPYEONG_BLOCK.z0, Math.PI), // 북쪽 면 (북쪽 복도)
+  hpDoor(HWAPYEONG_BLOCK.x1, -7, Math.PI / 2), // 동쪽 면 위 (가운데 복도)
+  hpDoor(HWAPYEONG_BLOCK.x1, 7.2, Math.PI / 2), // 동쪽 면 아래
+  hpDoor(-10.9, HWAPYEONG_BLOCK.z1, 0), // 남쪽 면 (남쪽 복도)
+  joyDoor(-10),
+  joyDoor(-2),
+  joyDoor(8),
+]
+export const HALL_DOOR = { w: 2.3, h: 2.6 }
+/** 화평홀 출입문 4곳은 화평홀 안(hwapyeong)으로 들어간다: HALLS 의 화평홀 순서(북·동 위·동 아래·남)와 같은 pair */
+export const HP_PAIRS = ['hp-n', 'hp-e1', 'hp-e2', 'hp-s']
+const out = (h: FoyerHall, m: number): [number, number] => [h.x + Math.round(Math.sin(h.ry)) * m, h.z + Math.round(Math.cos(h.ry)) * m]
+/** 화평홀 문 지점 (문 바로 앞) / 화평홀에서 나와 서는 곳 */
+export const HP_DOORS = HALLS.filter((h) => h.name === '화평홀').map((h, i) => ({ pair: HP_PAIRS[i], at: out(h, 0.5), land: out(h, 2.2), face: h.ry }))
+/** 기쁨홀 출입문 3곳은 기쁨홀 안(joy)으로: HALLS 의 기쁨홀 순서(북→남)와 같은 pair */
+export const JOY_PAIRS = ['joy-1', 'joy-2', 'joy-3']
+export const JOY_DOORS = HALLS.filter((h) => h.name === '기쁨홀').map((h, i) => ({ pair: JOY_PAIRS[i], at: out(h, 0.5), land: out(h, 2.2), face: h.ry }))
+
+/** 북쪽 복도 자판기 (북벽, 화장실 옆) */
+export const VENDING = { x: -19, w: 1.0, d: 0.8, h: 1.85 }
+
+/** 원기둥: 아래 짙은 갈색, 위 금빛 */
+export const COLUMN_R = 0.45
+export const COLUMN_SPLIT = 1.5
+/** 복도 가운데 기둥은 없앴다 (사용자 요청: 복도를 넓게) */
+export const COLUMNS: [number, number][] = []
+
+/** 나무 팔걸이 대기 의자 줄: 첫 의자 x0, z, n개, 간격 0.62, facing(+z 쪽을 보면 0, 북쪽 π) */
+export interface ChairRow { x0: number; z: number; n: number; ry: number }
+export const CHAIR_STEP = 0.62
+export const CHAIR = { w: 0.56, d: 0.58 }
+export const CHAIR_ROWS: ChairRow[] = [
+  // 북쪽 복도 우물천장 밑 대기석 (북쪽을 본다)
+  { x0: 4.5, z: -HALF_D + 4.6, n: 4, ry: Math.PI },
+  { x0: 4.5, z: -HALF_D + 3.4, n: 4, ry: Math.PI },
+]
+/** 의자 줄의 각 의자 자리 (ry 가 ±π/2 면 z 를 따라 늘어선다) */
+export function chairSeats(r: ChairRow): [number, number][] {
+  const alongZ = Math.abs(Math.sin(r.ry)) > 0.5
+  return Array.from({ length: r.n }, (_, i) => (alongZ ? [r.x0, r.z + i * CHAIR_STEP] : [r.x0 + i * CHAIR_STEP, r.z]))
+}
+
+/**
+ * 벽을 등진 등받이 1인 소파 (사용자 표시): 2열 × 5 = 10개씩 두 곳.
+ *  - 남쪽 벽 (화평홀 남쪽 복도): 북쪽(복도)을 본다
+ *  - 북쪽 벽 (믿음홀 왼쪽): 남쪽(복도)을 본다
+ * 앞줄은 뒷줄 사이사이에 엇갈려 놓아 앉은 사람 얼굴이 보이게.
+ */
+export const SOFA = { w: 1.0, d: 0.95, gap: 1.8 }
+export interface SofaGroup { x0: number; wallZ: number; facing: number }
+export const SOFA_GROUPS: SofaGroup[] = [
+  { x0: -11.5, wallZ: HALF_D, facing: Math.PI },
+  { x0: -12.5, wallZ: -HALF_D, facing: 0 },
+]
+export interface Sofa { x: number; z: number; facing: number }
+export const sofasOf = (g: SofaGroup): Sofa[] => {
+  const s = -Math.sign(g.wallZ) // 벽에서 방 안쪽으로
+  return [
+    ...[0, 1, 2, 3, 4].map((i) => ({ x: g.x0 + i * SOFA.gap, z: g.wallZ + s * 0.65, facing: g.facing })),
+    ...[0, 1, 2, 3, 4].map((i) => ({ x: g.x0 + SOFA.gap / 2 + i * SOFA.gap, z: g.wallZ + s * 2.9, facing: g.facing })),
+  ]
+}
+export const SOFAS: Sofa[] = SOFA_GROUPS.flatMap(sofasOf)
+
+/** 나무 Information 안내데스크 (남쪽 복도, 유리 양문 서쪽, 앞면이 북쪽을 본다) */
+/** 남동 구석(동쪽 벽·남쪽 벽이 만나는 곳)에 붙은 안내데스크 — 유리 양문 바로 남쪽 옆 (사용자 표시) */
+export const DESK = { x0: HALF_W - 3.4, x1: HALF_W, z0: HALF_D - 2.0, z1: HALF_D - 1.2, h: 1.05 }
+/** 데스크 뒤 일하는 자리 (남벽까지) */
+const DESK_BACK = { x0: DESK.x0, x1: DESK.x1, z0: DESK.z0, z1: HALF_D }
+
+/** 검은 철제 계단 (위로, 막힘): 북쪽 복도 동쪽 끝, 북벽을 따라 서쪽으로 올라간다 (약도 믿음홀 옆 계단). 나무 판 난간 */
+export const STEEL_STAIR = { x0: 16.5, x1: 22.5, z0: -HALF_D, z1: -HALF_D + 1.4, steps: 14, rise: 0.22 }
+
+/** 계단 발치 오른쪽 하얀 테이블(초록 덮개) + 안내 게시판 (영상 f1) */
+export const GREEN_TABLE = { x: 10.9, z: HALF_D - 1.1, w: 1.6, d: 0.7, h: 0.76 }
+export const NOTICE_BOARD = { x: 12.6, z: HALF_D - 0.8, w: 0.8, h: 1.6 }
+
+/** 반들거리는 짙은 원목 바닥 구역 (다각형, [x, z]) — 회색 카펫 사이 */
+export const WOOD_ZONES: [number, number][][] = [
+  // 가운데 남북 복도 (화평홀·기쁨홀 사이)
+  [[-4, -13.6], [3.2, -13.6], [3.2, 13.6], [-4, 13.6]],
+  // 남동 로비 (Information·유리 양문 앞)
+  [[15, HALF_D], [HALF_W, HALF_D], [HALF_W, 14.6], [15, 14.6]],
+]
+/** 유리 양문 앞 짙은 회색 매트 (f7) */
+export const MAT = { x: HALF_W - 2.1, z: GLASS_DOOR_Z, w: 2.6, d: 3.6 }
+
+/** 점광원 (x, y, z, 세기, 거리) — 6개 이하 */
+export const FOYER_LIGHTS: [number, number, number, number, number][] = [
+  [-14, 4.6, -17.5, 0.44, 18],
+  [5, 4.8, -18, 0.46, 20],
+  [-0.4, 4.6, 0, 0.45, 18],
+  [-14, 4.6, 16, 0.42, 16],
+  [4, 4.6, 18, 0.46, 20],
+  [19, 4.7, 18, 0.46, 16],
+]
+
+const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
+const centered = (x: number, z: number, w: number, d: number) => box(x - w / 2, x + w / 2, z - d / 2, z + d / 2)
+
+/** 의자 줄 하나를 감싸는 상자 */
+function rowBox(r: ChairRow): Box {
+  const s = chairSeats(r)
+  const xs = s.map((p) => p[0]), zs = s.map((p) => p[1])
+  const alongZ = Math.abs(Math.sin(r.ry)) > 0.5
+  const hw = (alongZ ? CHAIR.d : CHAIR.w) / 2, hd = (alongZ ? CHAIR.w : CHAIR.d) / 2
+  return box(Math.min(...xs) - hw, Math.max(...xs) + hw, Math.min(...zs) - hd, Math.max(...zs) + hd)
+}
+
+export const FOYER_OBSTACLES: Box[] = [
+  ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),
+  ...CHAIR_ROWS.map(rowBox),
+  // 남쪽 벽 1인 소파 10개
+  ...SOFAS.map(({ x, z }) => centered(x, z, SOFA.w, SOFA.d)),
+  // Information 데스크 + 뒤 자리
+  box(DESK.x0, DESK.x1, DESK.z0, DESK.z1),
+  DESK_BACK,
+  // 검은 철제 계단 몸체
+  box(STEEL_STAIR.x0, STEEL_STAIR.x1, STEEL_STAIR.z0, STEEL_STAIR.z1),
+  // 화평홀 · 기쁨홀 (방 덩어리)
+  box(HWAPYEONG_BLOCK.x0, HWAPYEONG_BLOCK.x1, HWAPYEONG_BLOCK.z0, HWAPYEONG_BLOCK.z1),
+  box(JOY_BLOCK.x0, JOY_BLOCK.x1, JOY_BLOCK.z0, JOY_BLOCK.z1),
+  // 북쪽 복도 자판기 (북벽, 화장실 옆)
+  box(VENDING.x - VENDING.w / 2, VENDING.x + VENDING.w / 2, -HALF_D, -HALF_D + VENDING.d),
+  // 계단 발치 하얀 테이블 · 안내 게시판
+  centered(GREEN_TABLE.x, GREEN_TABLE.z, GREEN_TABLE.w, GREEN_TABLE.d),
+  centered(NOTICE_BOARD.x, NOTICE_BOARD.z, NOTICE_BOARD.w, 0.4),
+]
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+
+/** 로비 카메라: 네 벽 안쪽 0.4m 로 붙잡고, 벽에 막혀 못 물러난 만큼의 0.6배 위로. 높이는 천장 아래 */
+export function constrainFoyerCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
+  const h0 = Math.hypot(cam.x - px, cam.z - pz)
+  cam.x = clamp(cam.x, -HALF_W + 0.4, HALF_W - 0.4)
+  cam.z = clamp(cam.z, -HALF_D + 0.4, HALF_D - 0.4)
+  const h1 = Math.hypot(cam.x - px, cam.z - pz)
+  if (h1 < h0) cam.y += (h0 - h1) * 0.6
+  cam.y = clamp(cam.y, 0.8, CEIL - 0.35)
+}

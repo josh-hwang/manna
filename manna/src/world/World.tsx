@@ -1,0 +1,262 @@
+import { Canvas } from '@react-three/fiber'
+import { useMemo } from 'react'
+import type * as THREE from 'three'
+import type { RoomId } from '../config/church'
+import { usePlayer } from '../state/player'
+import { useProfile } from '../state/profile'
+import { useUi } from '../state/ui'
+import { setupRenderer } from './renderer'
+import { defaultLook } from './avatar/blocky'
+import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
+import OtherPlayers from './OtherPlayers'
+import { areaOf, placeLabel } from './place'
+import LobbyHall from './rooms/lobby/LobbyHall'
+import { CLOSED_DOORS, WEST_H, TREE_SPOT, closedSpot, constrainLobbyCamera } from './rooms/lobby/layout'
+import Lobby2F from './rooms/lobby2f/Lobby2F'
+import Sarang2F from './rooms/sarang2f/Sarang2F'
+import HwapyeongHall from './rooms/hwapyeong/HwapyeongHall'
+import JoyHall from './rooms/joy/JoyHall'
+import Outside from './rooms/outside/Outside'
+import { constrainOutsideCamera } from './rooms/outside/layout'
+import { CEIL as JOY_CEIL, constrainJoyCamera } from './rooms/joy/layout'
+import { CEIL as HWAPYEONG_CEIL, constrainHwapyeongCamera } from './rooms/hwapyeong/layout'
+import { H as SARANG2F_H, constrainSarang2FCamera } from './rooms/sarang2f/layout'
+import { H as LOBBY2F_H, constrainLobby2FCamera } from './rooms/lobby2f/layout'
+import { toast } from '../ui/Toast'
+import Cafe from './rooms/cafe/Cafe'
+import { CEIL as CAFE_CEIL, constrainCafeCamera } from './rooms/cafe/layout'
+import FoyerHall from './rooms/foyer/FoyerHall'
+import { CEIL as FOYER_CEIL, constrainFoyerCamera } from './rooms/foyer/layout'
+import { FOYER_SPOTS } from './rooms/foyer/spots'
+import { PLAZA_SPOTS } from './rooms/plaza/spots'
+import Plaza from './rooms/plaza/Plaza'
+import { constrainPlazaCamera } from './rooms/plaza/layout'
+import Duranno1F from './rooms/duranno/Duranno1F'
+import Duranno2F from './rooms/duranno/Duranno2F'
+import { CEIL_1F as DURANNO_CEIL, H2 as DURANNO2F_CEIL, constrainDuranno1FCamera, constrainDuranno2FCamera } from './rooms/duranno/layout'
+import CoffeeMenu from '../cafe/CoffeeMenu'
+import TreePanel from '../tree/TreePanel'
+import MiniMap from '../ui/MiniMap'
+import { useTreeLetters } from '../tree/letters'
+import { CAFE_SPOTS } from '../cafe/spots'
+import QtPanel, { useQtPanel } from '../qt/QtPanel'
+import { QT_SPOTS } from '../qt/spots'
+import MentoringPanel from '../mentoring/MentoringPanel'
+import { useMentoring } from '../mentoring/mentoring'
+import { mentorSpots } from '../mentoring/spots'
+import { isPreview } from '../state/previewData'
+import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
+import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
+import { usePeers } from '../net/presence'
+import { prayerSeatFor, seatFor } from './seats'
+import AttendanceButton from '../rewards/AttendanceButton'
+import PrayerTimer from '../rewards/PrayerTimer'
+import { Toaster } from '../ui/Toast'
+import SermonPicker from '../worship/SermonPicker'
+import HUD from '../ui/HUD'
+import { badgesFor } from '../ui/badges'
+import { WorshipPanel } from '../worship/WorshipScreen'
+import { useWorship } from '../worship/worship'
+
+interface RoomView {
+  ceiling: number
+  Scene: () => JSX.Element
+  spots: ActionSpot[]
+  /** 앉았을 때 내 자리 기준 고정 카메라 (없으면 3인칭 유지) */
+  seatedCamera?: (seat: [number, number]) => { position: [number, number, number]; lookAt: [number, number, number] }
+  /** 방 전용 카메라 제한 */
+  constrainCamera?: (cam: THREE.Vector3, px: number, pz: number) => void
+  /** 카메라가 내 캐릭터 너머 앞쪽을 본다 (강당 무대) */
+  lookAhead?: { ahead: number; y: number }
+  /** 앉은 동안 하단 바에 더할 버튼 */
+  SeatExtra?: () => JSX.Element
+}
+
+/** 사랑홀 하단 바: 앉으면 예배 도구, 무릎 꿇으면 기도 타이머 */
+function SanctuarySeatExtra() {
+  const kneeling = usePlayer((s) => s.pose === 'kneel')
+  return kneeling ? <PrayerTimer /> : <SarangSeatExtra />
+}
+
+/** 커피숍 하단 바: QT 중이면 QT 패널, 양육 중이면 양육 패널 다시 열기 */
+function CafeSeatExtra() {
+  const qt = usePlayer((s) => s.qt)
+  const mentoring = useMentoring((s) => !!s.session)
+  if (mentoring) return <button onClick={() => useMentoring.getState().showPanel()}>🤝 양육</button>
+  return qt ? <button onClick={() => useQtPanel.getState().show()}>📖 QT</button> : <></>
+}
+
+const myId = () => useProfile.getState().profile?.id ?? ''
+
+const ROOMS: Record<RoomId, RoomView> = {
+  // 카메라 높이 제한은 constrainLobbyCamera 가 위치별로 한다(발코니 밑 4.6 / 복층 9). ceiling 은 기본 클램프 전용이라 쓰이지 않는다 — 복층 높이로 둔다
+  lobby: {
+    ceiling: WEST_H,
+    Scene: LobbyHall,
+    // 약도의 다른 방: 이름 붙은 문 앞 '준비 중'
+    spots: [
+      // 바닥 둥근 무늬 가운데 크리스마스트리: 편지 쓰고 걸기 · 걸린 편지 읽기
+      { x: TREE_SPOT[0], z: TREE_SPOT[1], radius: 2.6, label: '🎄 트리에 편지 걸기', run: () => useTreeLetters.getState().show() },
+      ...CLOSED_DOORS.map((c) => {
+        const [x, z] = closedSpot(c.x)
+        return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
+      }),
+    ],
+    constrainCamera: constrainLobbyCamera,
+  },
+  lobby2f: { ceiling: LOBBY2F_H, Scene: Lobby2F, spots: [], constrainCamera: constrainLobby2FCamera },
+  sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: [], constrainCamera: constrainSarang2FCamera },
+  hwapyeong: { ceiling: HWAPYEONG_CEIL, Scene: HwapyeongHall, spots: [], constrainCamera: constrainHwapyeongCamera },
+  // 강당: 카메라를 낮게 두고 내 캐릭터 너머 무대 위(높이 1.8)를 본다
+  outside: { ceiling: 40, Scene: Outside, spots: [], constrainCamera: constrainOutsideCamera },
+  joy: { ceiling: JOY_CEIL, Scene: JoyHall, spots: [], constrainCamera: constrainJoyCamera, lookAhead: { ahead: 8, y: 1.9 } },
+  sanctuary: {
+    ceiling: 17,
+    Scene: SarangHall,
+    spots: [
+      {
+        x: SEAT_SPOT.x,
+        z: SEAT_SPOT.z,
+        label: '자리에 앉아 예배드리기',
+        run() {
+          usePlayer.setState({ pos: seatFor('sanctuary', myId()), facing: Math.PI })
+          usePlayer.getState().sit()
+        },
+      },
+      {
+        // 큰 왼쪽 스크린 아래 (강단 앞 통로)
+        x: SCREEN_SPOT.x,
+        z: SCREEN_SPOT.z,
+        label: '설교 선택',
+        run() {
+          useWorship.getState().openPicker()
+        },
+      },
+      {
+        // 강단 계단 앞 한 줄: 비어 있는 가까운 자리에 무릎 꿇는다
+        x: 0,
+        z: 1.6,
+        radius: 2.6,
+        label: '강단 앞에서 무릎 꿇고 기도하기',
+        run() {
+          const { pos } = usePlayer.getState()
+          const occupied = Object.values(usePeers.getState().peers)
+            .filter((p) => p.pose === 'kneel')
+            .map((p): [number, number] => [p.pos[0], p.pos[1]])
+          usePlayer.setState({ pos: prayerSeatFor(myId(), occupied, pos), facing: Math.PI })
+          usePlayer.getState().kneel()
+        },
+      },
+    ],
+    seatedCamera: ([x, z]) => seatedCameraAt(x, z),
+    constrainCamera: constrainSarangCamera,
+    SeatExtra: SanctuarySeatExtra,
+  },
+  cafe: {
+    ceiling: CAFE_CEIL.out,
+    Scene: Cafe,
+    // 양육 테이블 spot 은 양육자 여부에 따라 World 에서 더한다 (mentorSpots)
+    spots: [...CAFE_SPOTS, ...QT_SPOTS],
+    constrainCamera: constrainCafeCamera,
+    SeatExtra: CafeSeatExtra,
+  },
+  foyer: { ceiling: FOYER_CEIL, Scene: FoyerHall, spots: FOYER_SPOTS, constrainCamera: constrainFoyerCamera },
+  // 바깥: 카메라 높이는 constrainPlazaCamera 가 지붕 밑/광장 위로 나눠 제한한다. ceiling 은 기본 클램프 전용 — 광장 위 높이로
+  plaza: { ceiling: 9, Scene: Plaza, spots: PLAZA_SPOTS, constrainCamera: constrainPlazaCamera },
+  // 두란노 서점 1F · 2F 카페 (사용자 시안 포팅, 상호작용 없음). 카메라 높이는 constrain 함수가 구역별로 제한한다
+  duranno: { ceiling: DURANNO_CEIL, Scene: Duranno1F, spots: [], constrainCamera: constrainDuranno1FCamera },
+  duranno2f: { ceiling: DURANNO2F_CEIL, Scene: Duranno2F, spots: [], constrainCamera: constrainDuranno2FCamera },
+}
+
+/** 3D 교회: 지금 방 + 내 캐릭터 + 조작 UI */
+export default function World() {
+  const profile = useProfile((s) => s.profile)!
+  const room = usePlayer((s) => s.room)
+  const seated = usePlayer((s) => s.seated)
+  const pose = usePlayer((s) => s.pose)
+  const qt = usePlayer((s) => s.qt)
+  const paused = useUi((s) => s.modals > 0)
+  const isMentor = useProfile((s) => s.isMentor)
+  const table = useMentoring((s) => s.session?.table)
+  const look = useMemo(() => defaultLook(profile.id), [profile.id])
+  const view = ROOMS[room]
+  const spots = useMemo(
+    () => (room === 'cafe' ? [...view.spots, ...mentorSpots(isMentor, isPreview(import.meta.env))] : view.spots),
+    [room, view, isMentor],
+  )
+  const seatCam = useMemo(
+    // 고정 시점은 사랑홀에 앉았을 때만 (무릎 꿇고 기도할 때는 3인칭으로 내 모습을 본다)
+    () => (view.seatedCamera && pose === 'sit' ? view.seatedCamera(seatFor('sanctuary', profile.id)) : undefined),
+    [view, profile.id, pose],
+  )
+  // 방 안 영역(2F 41 세미나실)은 문자열로 골라 걸을 때마다 다시 그리지 않는다
+  const area = usePlayer((s) => areaOf(s.room, s.pos))
+  const place = placeLabel(room, pose, { qt, table: pose === 'sit' ? table : undefined, area })
+  useKeyboard()
+
+  return (
+    <div className="world">
+      <Canvas
+        legacy
+        dpr={[1, 1.75]}
+        camera={{ fov: 62, near: 0.1, far: 140, position: [0, 4.2, 9] }}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        onCreated={setupRenderer}
+        // 모달(상점·보물창고·설교 선택·말씀)이 열려 있으면 3D를 멈춘다
+        frameloop={paused ? 'never' : 'always'}
+      >
+        <color attach="background" args={['#15120f']} />
+        <view.Scene key={`scene-${room}`} />
+        <OtherPlayers key={`peers-${room}`} />
+        <PlayerController
+          nickname={profile.nickname ?? ''}
+          outfitId={profile.equipped_outfit}
+          badges={badgesFor(profile)}
+          look={look}
+          spots={spots}
+          ceiling={view.ceiling}
+          seatedCamera={seatCam}
+          constrainCamera={view.constrainCamera}
+          lookAhead={view.lookAhead}
+        />
+      </Canvas>
+      <div className="top">
+        <div className="pill place">
+          <b>{place.tag}</b>
+          {place.name}
+        </div>
+      </div>
+      <MiniMap />
+      <HUD />
+      <Toaster />
+      <AttendanceButton />
+      {room === 'sanctuary' && (
+        <>
+          <WorshipPanel />
+          <SermonPicker />
+        </>
+      )}
+      {room === 'lobby' && <TreePanel />}
+      {room === 'cafe' && (
+        <>
+          <CoffeeMenu />
+          <QtPanel />
+          <MentoringPanel />
+        </>
+      )}
+      {seated ? (
+        <SeatBar>{view.SeatExtra && <view.SeatExtra />}</SeatBar>
+      ) : (
+        <>
+          <ActionButton />
+          <Joystick />
+          <div className="hint">
+            드래그: 시점 회전 · 탭: 그 자리로 이동
+            <br />
+            WASD/방향키 · E: 상호작용
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

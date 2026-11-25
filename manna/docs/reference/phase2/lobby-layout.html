@@ -1,0 +1,63 @@
+<style>
+.map{position:relative;width:640px;max-width:100%;aspect-ratio:16/11;background:#ddd5c8;border-radius:14px;overflow:hidden;border:10px solid #e7d2b0}
+.dia{position:absolute;width:9px;height:9px;background:#5a4a3c;transform:rotate(45deg);opacity:.8}
+.wallN{position:absolute;left:0;right:0;top:0;height:7%;background:linear-gradient(#c29a64,#d9bd92)}
+.door{position:absolute;top:0;width:9%;height:9%;background:#b98b4e;border:2px solid #8a6534;border-top:none;border-radius:0 0 4px 4px;display:flex;align-items:flex-end;justify-content:center;font-size:9px;color:#fff;font-weight:700;padding-bottom:2px}
+.main{background:#c9a25a;outline:3px solid #f3d892}
+.glass{position:absolute;left:0;right:0;bottom:0;height:4%;background:repeating-linear-gradient(90deg,#bcd3e0 0 26px,#8a6f4e 26px 29px)}
+.rev{position:absolute;bottom:0;left:22%;width:12%;height:11%;border-radius:50% 50% 0 0;border:3px solid #8a6f4e;border-bottom:none;background:#cfe0ea}
+.col{position:absolute;width:22px;height:22px;border-radius:50%;background:repeating-conic-gradient(#c9a25a 0 10deg,#a8813f 10deg 20deg);box-shadow:0 0 0 2px #8a6534}
+.medal{position:absolute;left:34%;top:38%;width:24%;aspect-ratio:1;border-radius:50%;border:8px solid #8a5a3a;box-shadow:inset 0 0 0 4px #ddd5c8,inset 0 0 0 7px #8a5a3a}
+.stair{position:absolute;right:3%;top:22%;width:22%;height:52%;border-radius:50%;border:16px solid;border-color:#d9bd92 #d9bd92 transparent transparent;transform:rotate(15deg)}
+.lbl{position:absolute;font-size:11px;font-weight:700;color:#3b2f25;background:#f6efe2;padding:3px 8px;border-radius:999px;box-shadow:0 1px 2px #0002;white-space:nowrap}
+.con{position:absolute;top:7.5%;width:6%;height:5%;background:#d9b06a;border:1px solid #a8813f;border-radius:2px}
+.tv{position:absolute;top:6.5%;width:4%;height:2%;background:#334}
+.chair{position:absolute;bottom:6%;width:3.2%;height:5%;background:#efe1b8;border-radius:4px 4px 2px 2px;border:1px solid #c9b88a}
+.tbl{position:absolute;width:6%;height:3.5%;background:#fffaf2;border:1px solid #bbb}
+.rack{position:absolute;width:3%;height:4%;background:repeating-linear-gradient(0deg,#e57 0 3px,#59c 3px 6px,#fc6 6px 9px);border:1px solid #a8813f}
+.over{position:absolute;right:0;top:9%;width:45%;height:62%;border-left:3px dashed #8a6534;border-bottom:3px dashed #8a6534;border-radius:0 0 0 60%;background:#0000000a}
+.me{position:absolute;width:14px;height:14px;border-radius:50%;background:#e85a3a;box-shadow:0 0 0 3px #fff}
+.legend{font-size:12px;color:#5b4a3a;line-height:1.8;margin-top:8px}
+</style>
+
+<h2>1층 로비 — 영상 따라 다시 만든 배치 (위에서 본 그림)</h2>
+<p class="subtitle">사랑홀 문을 나서면 이 넓은 로비가 나와요. 톤은 A. 따뜻한 원목 &amp; 크림.</p>
+
+<div class="map">
+  <!-- floor diamonds -->
+  <div class="dia" style="left:10%;top:20%"></div><div class="dia" style="left:22%;top:20%"></div><div class="dia" style="left:34%;top:20%"></div><div class="dia" style="left:46%;top:20%"></div><div class="dia" style="left:58%;top:20%"></div>
+  <div class="dia" style="left:16%;top:34%"></div><div class="dia" style="left:28%;top:34%"></div><div class="dia" style="left:64%;top:34%"></div>
+  <div class="dia" style="left:10%;top:48%"></div><div class="dia" style="left:22%;top:48%"></div><div class="dia" style="left:64%;top:48%"></div>
+  <div class="dia" style="left:16%;top:62%"></div><div class="dia" style="left:28%;top:74%"></div><div class="dia" style="left:46%;top:74%"></div><div class="dia" style="left:58%;top:74%"></div><div class="dia" style="left:70%;top:74%"></div>
+  <div class="over"></div>
+  <div class="wallN"></div>
+  <div class="door" style="left:12%">문</div>
+  <div class="door main" style="left:44%">정문</div>
+  <div class="door" style="left:76%">문</div>
+  <div class="con" style="left:26%"></div><div class="tv" style="left:27%"></div>
+  <div class="con" style="left:58%"></div><div class="tv" style="left:59%"></div>
+  <div class="rack" style="left:5%;top:9%"></div><div class="rack" style="left:35%;top:9%"></div>
+  <div class="tbl" style="left:36%;top:15%"></div><div class="tbl" style="left:55%;top:15%"></div>
+  <div class="medal"></div>
+  <div class="stair"></div>
+  <div class="col" style="left:20%;top:55%"></div><div class="col" style="left:62%;top:28%"></div><div class="col" style="left:62%;top:62%"></div><div class="col" style="left:40%;top:80%"></div>
+  <div class="glass"></div><div class="rev"></div>
+  <div class="chair" style="left:52%"></div><div class="chair" style="left:56%"></div><div class="chair" style="left:60%"></div><div class="chair" style="left:64%"></div><div class="chair" style="left:68%"></div>
+  <div class="me" style="left:27%;top:80%"></div>
+
+  <div class="lbl" style="left:36%;top:10%;top:21%">🙋 안내팀 자리 · 주보 테이블</div>
+  <div class="lbl" style="left:2%;top:13%">주보·전단 꽂이</div>
+  <div class="lbl" style="left:24%;top:2%;background:#fff3d6">⬆ 사랑홀로 들어가는 나무 양문 3개</div>
+  <div class="lbl" style="left:38%;top:47%">바닥 둥근 무늬</div>
+  <div class="lbl" style="left:76%;top:28%">곡선 계단</div>
+  <div class="lbl" style="left:74%;top:66%">↓ B1 원형커피숍</div>
+  <div class="lbl" style="left:72%;top:13%">2층 발코니가 위로 둘러요</div>
+  <div class="lbl" style="left:14%;top:86%">🔴 처음 들어오는 곳 (회전문)</div>
+  <div class="lbl" style="left:52%;top:86%">크림색 의자 · 큰 유리창</div>
+  <div class="lbl" style="left:4%;top:63%">나무 원기둥</div>
+</div>
+<div class="legend">
+  ▪ 바닥: 베이지 돌 + 짙은 고동 마름모 · 벽: 나무 판넬 · 천장: 동그란 매입등 줄<br>
+  ▪ 사랑홀 문 사이엔 나무 장 + TV 안내 화면, 빨간 줄 차단봉<br>
+  ▪ 계단은 아래(B1 원형커피숍)로 내려갈 수 있어요. 위층(2층)은 나중에 열어요.
+</div>

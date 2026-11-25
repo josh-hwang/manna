@@ -252,6 +252,9 @@ export function buildDuranno1F(): DurannoScene {
   box(6, 3.8, 0.06, glass, -2, 1.9, 16.1).name = 'front-glass'
   for (const x of [-4, -1.5, 1]) ibox('front-mullion', black, 0.08, 3.8, 0.08, xf(x, 1.9, 16.1))
   box(5.5, 4.5, 0.3, wallM, 3.75, 2.25, 16.15)
+  // 그 벽을 따라 높은 책장 2개 (책으로 가득, 매장 쪽을 본다)
+  shelfUnit(4.2, 2.6, 0.45, 3.4, 0, 15.75, Math.PI, T.spines(5, false))
+  shelfUnit(4.0, 2.6, 0.45, 7.7, 0, 15.75, Math.PI, T.spines(5, true))
 
 
   // ---- 뒤편 중앙: duranno 사인 & 계산대 ----
@@ -406,7 +409,7 @@ export function buildDuranno1F(): DurannoScene {
   view.root.position.set(ENTRY_DOOR[0] - BOOK_DOOR[0], 0, 16.32 - FACADE_Z)
   view.root.name = 'plaza-view'
   // 그 방의 서점 쪽(광장 북쪽 돌바닥 등)이 서점 안으로 들어오지 않게 앞 유리 바깥만 그린다
-  const outside = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -16.2)]
+  const outside = [new THREE.Plane(new THREE.Vector3(0, 0, 1), -16.32)]
   view.root.traverse((o) => {
     const m = (o as THREE.Mesh).material
     if (m) for (const x of Array.isArray(m) ? m : [m]) x.clippingPlanes = outside

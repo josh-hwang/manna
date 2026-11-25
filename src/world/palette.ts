@@ -168,13 +168,13 @@ export const PALETTE = {
   drCafeFloor: '#eee3d1',
   drCafeFloorJoint: '#ddcdb6',
   /** 흰 벽 · 검정 천장/프레임 · 유리 · 틸 벽 */
-  drWhite: '#f3eadb',
+  drWhite: '#eee1c8',
   drBlack: '#2a221d',
   drGlass: '#d8e8ee',
   drTeal: '#2f5b5c',
   /** 흰 슬랫월 / 홈 */
-  drSlat: '#f2e8d8',
-  drSlatLine: '#d9c9b0',
+  drSlat: '#e2cda8',
+  drSlatLine: '#cdb58e',
   /** 앞벽 우드 슬랫 3색 + 틈 */
   drWoodA: '#c99a63',
   drWoodB: '#d4a56c',
@@ -268,19 +268,19 @@ export const PALETTE = {
   drRose: '#c46b7d',
   drCocoa: '#6a5a4a',
   /** 2F: 천장 · 라인 조명 몸체 · 다운라이트 테 · 에어컨 / 그릴 · 로비 벽 */
-  drCeiling: '#f1e7d6',
+  drCeiling: '#eee0c6',
   drDownRing: '#888888',
   drAc: '#f2f2f0',
   drAcGrille: '#dcdcd8',
-  drLobbyWall: '#f3ead9',
+  drLobbyWall: '#dfc8a0',
   /** 창 블라인드 / 줄 · 창밖 하늘 위 / 아래 / 먼 나무 */
-  drBlind: '#fbfaf7',
-  drBlindLine: '#e8e5df',
+  drBlind: '#efe2cb',
+  drBlindLine: '#dcc9a8',
   drViewSky: '#dfe6ea',
   drViewLow: '#b9c3c4',
   drViewTree: '#9aa39a',
   /** 시계 아트갤러리: 보드 / 나무 테 / 시계판 / 글씨 / 빨간 점 */
-  drGallery: '#f3ede1',
+  drGallery: '#ecdec3',
   drClockWood: '#d8b88a',
   drClockFace: '#fdfcf8',
   drInk: '#222222',
@@ -316,7 +316,7 @@ export const PALETTE = {
   promoBlue: '#5e8fd6',
   promoGold: '#d9b54a',
   /** 세미나실 벽 · 선풍기 테 / 날개 · 의자 원목 · 기타 케이스 */
-  drSeminarWall: '#f3eadb',
+  drSeminarWall: '#dfc8a0',
   drFan: '#333333',
   drFanBlade: '#dddddd',
   drChairWood: '#c9a473',
@@ -334,7 +334,7 @@ export const PALETTE = {
   drMachine: '#c8c8c8',
   drMenu: '#d8d4ee',
   drMenuInk: '#2f2a4a',
-  drBackWall: '#f1ece2',
+  drBackWall: '#dcc59c',
   /** 페이스트리 4색 */
   pastryGold: '#e2b56a',
   pastryBrown: '#c98b4a',
@@ -407,6 +407,8 @@ export const PALETTE = {
   drFlagMustard: '#d9a441',
   drWreath: '#2f5a34',
   drBow: '#b8312c',
+  /** 두란노 벽지: 따뜻한 아이보리 (사용자: 너무 하얘서) */
+  drWall: '#dcc49b',
   drLamp: '#ffe6c4',
   drTrack: '#fff6dc',
   drSpot: '#fff8e8',

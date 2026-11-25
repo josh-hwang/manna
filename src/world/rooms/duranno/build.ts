@@ -157,8 +157,8 @@ function stairwell(k: Kit, y0: number) {
   const white = M(P.drWhite)
   const stepW = M(P.drTread, { roughness: 0.55 }), nose = M(P.drNose, { metalness: 0.5, roughness: 0.3 }), riserM = M(P.drRiser)
   // 1F 뒷벽 (z=0) — 계단 입구(x -4.6~-2.6) 제외
-  box(6.4, 4.4, 0.3, white, -7.8, y0 + 2.2, -0.15)
-  box(13.6, 4.4, 0.3, white, 4.2, y0 + 2.2, -0.15)
+  box(6.4, 4.4, 0.3, M(P.drWall, { roughness: 0.9 }), -7.8, y0 + 2.2, -0.15)
+  box(13.6, 4.4, 0.3, M(P.drWall, { roughness: 0.9 }), 4.2, y0 + 2.2, -0.15)
   box(2, 1.2, 0.3, white, -3.6, y0 + 3.8, -0.15)
   // 꺾임 3단 (1F → 참)
   for (let i = 0; i < 3; i++) {
@@ -239,12 +239,13 @@ export function buildDuranno1F(): DurannoScene {
     }
   }
   // ---- 벽: 왼쪽 흰 벽, 오른쪽 틸 벽 ----
-  box(0.3, 4.5, 16, white, -11.15, 2.25, 8)
+  const wallM = M(P.drWall, { roughness: 0.9 })
+  box(0.3, 4.5, 16, wallM, -11.15, 2.25, 8)
   box(0.3, 4.5, 16, M(P.drTeal), 11.15, 2.25, 8)
   // 앞벽: 좌측 우드 슬랫, 유리문
   box(7, 4.5, 0.3, k.texMat(T.wood(), { roughness: 0.7 }), -7.5, 2.25, 16.15)
-  box(4.5, 4.5, 0.3, white, 8.75, 2.25, 16.15)
-  box(10, 0.6, 0.3, white, 0, 4.1, 16.15)
+  box(4.5, 4.5, 0.3, wallM, 8.75, 2.25, 16.15)
+  box(10, 0.6, 0.3, wallM, 0, 4.1, 16.15)
   box(10, 3.8, 0.06, glass, 0, 1.9, 16.1).name = 'front-glass'
   for (let x = -4; x <= 6; x += 2.5) ibox('front-mullion', black, 0.08, 3.8, 0.08, xf(x, 1.9, 16.1))
 
@@ -440,8 +441,9 @@ export function buildDuranno2F(): DurannoScene {
   S.add(cctv)
 
   // ---- 오른쪽(x=11) 창 + 블라인드 + 창밖 ----
-  box(0.3, 0.9, 18.4, white, 11.15, 0.45, 6.8)
-  box(0.3, 0.55, 18.4, white, 11.15, H2 - 0.27, 6.8)
+  const wallM = M(P.drWall, { roughness: 0.9 })
+  box(0.3, 0.9, 18.4, wallM, 11.15, 0.45, 6.8)
+  box(0.3, 0.55, 18.4, wallM, 11.15, H2 - 0.27, 6.8)
   box(0.06, 1.85, 18.4, glass, 11.1, 1.83, 6.8)
   const blindM = k.texMat(T.blinds())
   for (let z = -1.6; z < 16; z += 1.8) {
@@ -449,8 +451,8 @@ export function buildDuranno2F(): DurannoScene {
     inst('window-blind', () => new THREE.PlaneGeometry(1.6, 0.7), blindM, xf(10.98, 2.4, z + 0.9, { ry: -Math.PI / 2 }))
   }
   plane(18.4, 4, T.view(), 12.5, 1.6, 6.8, -Math.PI / 2, { emissive: 0xffffff, emissiveIntensity: 0.35, emissiveMap: T.view() }).name = 'window-view'
-  box(0.3, H2, 16.4, white, -11.15, H2 / 2, 8)
-  box(22, H2, 0.3, white, 0, H2 / 2, 16.15)
+  box(0.3, H2, 16.4, wallM, -11.15, H2 / 2, 8)
+  box(22, H2, 0.3, wallM, 0, H2 / 2, 16.15)
 
   // ---- 계단 보이드 유리난간 (z≈0.3) ----
   const rail = M(P.drRack, { metalness: 0.5, roughness: 0.4 })

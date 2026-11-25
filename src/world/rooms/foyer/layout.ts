@@ -119,6 +119,18 @@ export function chairSeats(r: ChairRow): [number, number][] {
   return Array.from({ length: r.n }, (_, i) => (alongZ ? [r.x0, r.z + i * CHAIR_STEP] : [r.x0 + i * CHAIR_STEP, r.z]))
 }
 
+/**
+ * 남쪽 벽(화평홀 남쪽 복도)을 등진 등받이 1인 소파 2열 × 5 = 10개, 모두 북쪽(복도)을 본다 (사용자 표시).
+ * 앞줄은 뒷줄 사이사이에 엇갈려 놓아 앉은 사람 얼굴이 보이게.
+ */
+export const SOFA = { w: 0.9, d: 0.85, gap: 1.45 }
+export const SOFAS: [number, number][] = [
+  ...[0, 1, 2, 3, 4].map((i): [number, number] => [-11 + i * SOFA.gap, HALF_D - 0.6]),
+  ...[0, 1, 2, 3, 4].map((i): [number, number] => [-11 + SOFA.gap / 2 + i * SOFA.gap, HALF_D - 2.3]),
+]
+/** 소파에 앉으면 보는 방향 (북쪽) */
+export const SOFA_FACING = Math.PI
+
 /** 나무 Information 안내데스크 (남쪽 복도, 유리 양문 서쪽, 앞면이 북쪽을 본다) */
 /** 남동 구석(동쪽 벽·남쪽 벽이 만나는 곳)에 붙은 안내데스크 — 유리 양문 바로 남쪽 옆 (사용자 표시) */
 export const DESK = { x0: HALF_W - 3.4, x1: HALF_W, z0: HALF_D - 2.0, z1: HALF_D - 1.2, h: 1.05 }
@@ -167,6 +179,8 @@ function rowBox(r: ChairRow): Box {
 export const FOYER_OBSTACLES: Box[] = [
   ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),
   ...CHAIR_ROWS.map(rowBox),
+  // 남쪽 벽 1인 소파 10개
+  ...SOFAS.map(([x, z]) => centered(x, z, SOFA.w, SOFA.d)),
   // Information 데스크 + 뒤 자리
   box(DESK.x0, DESK.x1, DESK.z0, DESK.z1),
   DESK_BACK,

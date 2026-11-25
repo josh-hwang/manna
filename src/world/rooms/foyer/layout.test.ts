@@ -235,3 +235,20 @@ describe('로비 너머 방들: plaza · duranno · duranno2f', () => {
     expect(to('duranno2f')).toEqual(['duranno'])
   })
 })
+
+import { SOFA, SOFAS } from './layout'
+
+describe('남쪽 벽 1인 소파', () => {
+  const foyer = CHURCH.rooms.foyer
+  it('2열 × 5 = 10개, 뒷줄은 남쪽 벽에 붙어 있고 소파 자리는 막힌다', () => {
+    expect(SOFAS).toHaveLength(10)
+    const zs = [...new Set(SOFAS.map((s) => s[1]))]
+    expect(zs).toHaveLength(2)
+    expect(Math.max(...zs) + SOFA.d / 2).toBeGreaterThan(CHURCH.rooms.foyer.floor.d / 2 - 0.3)
+    for (const s of SOFAS) expect(isWalkable(foyer, ...s)).toBe(false)
+  })
+  it('소파 앞 앉기 지점은 걸을 수 있다', () => {
+    const spot = FOYER_SPOTS.find((s) => s.label === '소파에 앉기')!
+    expect(isWalkable(foyer, spot.x, spot.z)).toBe(true)
+  })
+})

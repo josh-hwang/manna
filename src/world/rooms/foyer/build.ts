@@ -8,7 +8,7 @@ import { PALETTE as P, hex } from '../../palette'
 import {
   CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
   CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
-  WOOD_ZONES, chairSeats,
+  SOFA, SOFAS, SOFA_FACING, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
 
@@ -249,6 +249,26 @@ export function buildFoyer(): FoyerScene {
     const items: Item[] = CHAIR_ROWS.flatMap((r) => chairSeats(r).map(([x, z]): Item => ({ p: [x, 0, z], ry: r.ry })))
     instanced(frame, M(P.honey, { roughness: 0.45 }), items).name = 'waiting-chairs'
     instanced(cushion, M(P.chairGrey, { roughness: 0.95 }), items)
+  }
+
+  // ===== 남쪽 벽을 등진 등받이 1인 소파 10개 (2열, 북쪽을 본다) =====
+  {
+    const { w, d } = SOFA
+    const body = mergeGeometries([
+      new THREE.BoxGeometry(w, 0.3, d).translate(0, 0.27, 0), // 몸통
+      new THREE.BoxGeometry(w, 0.62, 0.18).translate(0, 0.62, -d / 2 + 0.09), // 등받이
+      new THREE.BoxGeometry(0.14, 0.32, d).translate(-w / 2 + 0.07, 0.56, 0), // 팔걸이
+      new THREE.BoxGeometry(0.14, 0.32, d).translate(w / 2 - 0.07, 0.56, 0),
+    ])!
+    const cushion = mergeGeometries([
+      new THREE.BoxGeometry(w - 0.3, 0.12, d - 0.26).translate(0, 0.48, 0.04),
+      new THREE.BoxGeometry(w - 0.3, 0.46, 0.1).rotateX(-0.1).translate(0, 0.74, -d / 2 + 0.22),
+    ])!
+    const legs = mergeGeometries([-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.BoxGeometry(0.06, 0.12, 0.06).translate(sx * (w / 2 - 0.08), 0.06, sz * (d / 2 - 0.08)))))!
+    const items: Item[] = SOFAS.map(([x, z]): Item => ({ p: [x, 0, z], ry: SOFA_FACING }))
+    instanced(body, M(P.sofaFabric, { roughness: 0.95 }), items).name = 'lobby-sofas'
+    instanced(cushion, M(P.sofaCushion, { roughness: 0.95 }), items)
+    instanced(legs, M(P.woodDeep, { roughness: 0.5 }), items)
   }
 
   // ===== 화평홀·기쁨홀 나무 양문 + 금속 글자 (덩어리 벽, 복도 쪽) =====

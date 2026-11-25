@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 만나(Manna) 3D 교회 앱은 별도 앱 (manna/ 안에서 따로 검사)
+    "manna/**",
   ]),
 ]);
 

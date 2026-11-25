@@ -36,6 +36,7 @@ import Duranno2F from './rooms/duranno/Duranno2F'
 import { CEIL_1F as DURANNO_CEIL, H2 as DURANNO2F_CEIL, constrainDuranno1FCamera, constrainDuranno2FCamera } from './rooms/duranno/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import TreePanel from '../tree/TreePanel'
+import MiniMap from '../ui/MiniMap'
 import { useTreeLetters } from '../tree/letters'
 import { CAFE_SPOTS } from '../cafe/spots'
 import QtPanel, { useQtPanel } from '../qt/QtPanel'
@@ -225,6 +226,7 @@ export default function World() {
           {place.name}
         </div>
       </div>
+      <MiniMap />
       <HUD />
       <Toaster />
       <AttendanceButton />

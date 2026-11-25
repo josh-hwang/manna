@@ -4,7 +4,7 @@ import type { ActionSpot } from '../../Controls'
 import { freeSeatFor } from '../../../cafe/spots'
 import { usePeers } from '../../../net/presence'
 import { usePlayer } from '../../../state/player'
-import { CLOSED_DOORS, HALLS, SOFAS, SOFA_FACING, closedSpot } from './layout'
+import { CLOSED_DOORS, HALLS, SOFA_GROUPS, closedSpot, sofasOf } from './layout'
 
 export const FOYER_SPOTS: ActionSpot[] = HALLS.filter(() => false).map((h): ActionSpot => ({
   x: h.spot[0],
@@ -16,19 +16,22 @@ export const FOYER_SPOTS: ActionSpot[] = HALLS.filter(() => false).map((h): Acti
   return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
 }))
 
-/** 남쪽 벽 소파: 다가가면 '소파에 앉기' → 비어 있는 가장 가까운 소파에 앉아 북쪽(복도)을 본다 */
-const SOFA_ROW_CENTER: [number, number] = [SOFAS.reduce((a, s) => a + s[0], 0) / SOFAS.length, Math.min(...SOFAS.map((s) => s[1])) - 1.2]
-FOYER_SPOTS.push({
-  x: SOFA_ROW_CENTER[0],
-  z: SOFA_ROW_CENTER[1],
-  radius: 4.2,
-  label: '소파에 앉기',
-  run() {
-    const occupied = Object.values(usePeers.getState().peers)
-      .filter((p) => p.pose === 'sit')
-      .map((p): [number, number] => [p.pos[0], p.pos[1]])
-    const seat = freeSeatFor(SOFAS, occupied, usePlayer.getState().pos)
-    usePlayer.setState({ pos: seat, facing: SOFA_FACING })
-    usePlayer.getState().sit()
-  },
-})
+/** 벽 소파 두 곳: 다가가면 '소파에 앉기' → 그 곳의 비어 있는 가장 가까운 소파에 앉아 복도를 본다 */
+for (const g of SOFA_GROUPS) {
+  const sofas = sofasOf(g)
+  const front = sofas.slice(5)
+  FOYER_SPOTS.push({
+    x: front.reduce((a, s) => a + s.x, 0) / front.length,
+    z: front[0].z - Math.sign(g.wallZ) * 1.3,
+    radius: 4.4,
+    label: '소파에 앉기',
+    run() {
+      const occupied = Object.values(usePeers.getState().peers)
+        .filter((p) => p.pose === 'sit')
+        .map((p): [number, number] => [p.pos[0], p.pos[1]])
+      const seat = freeSeatFor(sofas.map((s): [number, number] => [s.x, s.z]), occupied, usePlayer.getState().pos)
+      usePlayer.setState({ pos: seat, facing: g.facing })
+      usePlayer.getState().sit()
+    },
+  })
+}

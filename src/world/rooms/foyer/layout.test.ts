@@ -236,19 +236,26 @@ describe('로비 너머 방들: plaza · duranno · duranno2f', () => {
   })
 })
 
-import { SOFA, SOFAS } from './layout'
+import { SOFA, SOFAS, SOFA_GROUPS, sofasOf } from './layout'
 
-describe('남쪽 벽 1인 소파', () => {
+describe('벽 소파 (남쪽 벽 10 · 북쪽 벽 10)', () => {
   const foyer = CHURCH.rooms.foyer
-  it('2열 × 5 = 10개, 뒷줄은 남쪽 벽에 붙어 있고 소파 자리는 막힌다', () => {
-    expect(SOFAS).toHaveLength(10)
-    const zs = [...new Set(SOFAS.map((s) => s[1]))]
-    expect(zs).toHaveLength(2)
-    expect(Math.max(...zs) + SOFA.d / 2).toBeGreaterThan(CHURCH.rooms.foyer.floor.d / 2 - 0.3)
-    for (const s of SOFAS) expect(isWalkable(foyer, ...s)).toBe(false)
+  it('두 곳 × 2열 × 5 = 20개, 뒷줄은 벽에 붙어 있고 소파 자리는 막힌다, 복도를 본다', () => {
+    expect(SOFAS).toHaveLength(20)
+    for (const g of SOFA_GROUPS) {
+      const ss = sofasOf(g)
+      const back = Math.min(...ss.map((s) => Math.abs(g.wallZ - s.z)))
+      expect(back - SOFA.d / 2).toBeLessThan(0.3)
+      for (const s of ss) {
+        expect(isWalkable(foyer, s.x, s.z)).toBe(false)
+        // 보는 쪽이 벽 반대
+        expect(Math.cos(s.facing) * -Math.sign(g.wallZ)).toBeGreaterThan(0.9)
+      }
+    }
   })
-  it('소파 앞 앉기 지점은 걸을 수 있다', () => {
-    const spot = FOYER_SPOTS.find((s) => s.label === '소파에 앉기')!
-    expect(isWalkable(foyer, spot.x, spot.z)).toBe(true)
+  it('소파 앞 앉기 지점은 걸을 수 있다 (두 곳)', () => {
+    const spots = FOYER_SPOTS.filter((s) => s.label === '소파에 앉기')
+    expect(spots).toHaveLength(2)
+    for (const spot of spots) expect(isWalkable(foyer, spot.x, spot.z)).toBe(true)
   })
 })

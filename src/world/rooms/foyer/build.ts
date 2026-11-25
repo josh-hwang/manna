@@ -8,7 +8,7 @@ import { PALETTE as P, hex } from '../../palette'
 import {
   CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
   CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
-  SOFA, SOFAS, SOFA_FACING, WOOD_ZONES, chairSeats,
+  SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
 
@@ -251,7 +251,7 @@ export function buildFoyer(): FoyerScene {
     instanced(cushion, M(P.chairGrey, { roughness: 0.95 }), items)
   }
 
-  // ===== 남쪽 벽을 등진 등받이 1인 소파 10개 (2열, 북쪽을 본다) =====
+  // ===== 벽을 등진 등받이 1인 소파 (남쪽 벽 10 · 북쪽 벽 10) =====
   {
     const { w, d } = SOFA
     const body = mergeGeometries([
@@ -265,7 +265,7 @@ export function buildFoyer(): FoyerScene {
       new THREE.BoxGeometry(w - 0.3, 0.46, 0.1).rotateX(-0.1).translate(0, 0.74, -d / 2 + 0.22),
     ])!
     const legs = mergeGeometries([-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.BoxGeometry(0.06, 0.12, 0.06).translate(sx * (w / 2 - 0.08), 0.06, sz * (d / 2 - 0.08)))))!
-    const items: Item[] = SOFAS.map(([x, z]): Item => ({ p: [x, 0, z], ry: SOFA_FACING }))
+    const items: Item[] = SOFAS.map(({ x, z, facing }): Item => ({ p: [x, 0, z], ry: facing }))
     instanced(body, M(P.sofaFabric, { roughness: 0.95 }), items).name = 'lobby-sofas'
     instanced(cushion, M(P.sofaCushion, { roughness: 0.95 }), items)
     instanced(legs, M(P.dark, { roughness: 0.5 }), items)

@@ -120,16 +120,26 @@ export function chairSeats(r: ChairRow): [number, number][] {
 }
 
 /**
- * 남쪽 벽(화평홀 남쪽 복도)을 등진 등받이 1인 소파 2열 × 5 = 10개, 모두 북쪽(복도)을 본다 (사용자 표시).
+ * 벽을 등진 등받이 1인 소파 (사용자 표시): 2열 × 5 = 10개씩 두 곳.
+ *  - 남쪽 벽 (화평홀 남쪽 복도): 북쪽(복도)을 본다
+ *  - 북쪽 벽 (믿음홀 왼쪽): 남쪽(복도)을 본다
  * 앞줄은 뒷줄 사이사이에 엇갈려 놓아 앉은 사람 얼굴이 보이게.
  */
-export const SOFA = { w: 0.9, d: 0.85, gap: 1.45 }
-export const SOFAS: [number, number][] = [
-  ...[0, 1, 2, 3, 4].map((i): [number, number] => [-11 + i * SOFA.gap, HALF_D - 0.6]),
-  ...[0, 1, 2, 3, 4].map((i): [number, number] => [-11 + SOFA.gap / 2 + i * SOFA.gap, HALF_D - 2.3]),
+export const SOFA = { w: 1.0, d: 0.95, gap: 1.6 }
+export interface SofaGroup { x0: number; wallZ: number; facing: number }
+export const SOFA_GROUPS: SofaGroup[] = [
+  { x0: -11.5, wallZ: HALF_D, facing: Math.PI },
+  { x0: -12.5, wallZ: -HALF_D, facing: 0 },
 ]
-/** 소파에 앉으면 보는 방향 (북쪽) */
-export const SOFA_FACING = Math.PI
+export interface Sofa { x: number; z: number; facing: number }
+export const sofasOf = (g: SofaGroup): Sofa[] => {
+  const s = -Math.sign(g.wallZ) // 벽에서 방 안쪽으로
+  return [
+    ...[0, 1, 2, 3, 4].map((i) => ({ x: g.x0 + i * SOFA.gap, z: g.wallZ + s * 0.65, facing: g.facing })),
+    ...[0, 1, 2, 3, 4].map((i) => ({ x: g.x0 + SOFA.gap / 2 + i * SOFA.gap, z: g.wallZ + s * 2.5, facing: g.facing })),
+  ]
+}
+export const SOFAS: Sofa[] = SOFA_GROUPS.flatMap(sofasOf)
 
 /** 나무 Information 안내데스크 (남쪽 복도, 유리 양문 서쪽, 앞면이 북쪽을 본다) */
 /** 남동 구석(동쪽 벽·남쪽 벽이 만나는 곳)에 붙은 안내데스크 — 유리 양문 바로 남쪽 옆 (사용자 표시) */
@@ -180,7 +190,7 @@ export const FOYER_OBSTACLES: Box[] = [
   ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),
   ...CHAIR_ROWS.map(rowBox),
   // 남쪽 벽 1인 소파 10개
-  ...SOFAS.map(([x, z]) => centered(x, z, SOFA.w, SOFA.d)),
+  ...SOFAS.map(({ x, z }) => centered(x, z, SOFA.w, SOFA.d)),
   // Information 데스크 + 뒤 자리
   box(DESK.x0, DESK.x1, DESK.z0, DESK.z1),
   DESK_BACK,

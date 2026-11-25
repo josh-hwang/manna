@@ -248,8 +248,10 @@ export function buildDuranno1F(): DurannoScene {
   box(7, 4.5, 0.3, k.texMat(T.wood(), { roughness: 0.7 }), -7.5, 2.25, 16.15)
   box(4.5, 4.5, 0.3, wallM, 8.75, 2.25, 16.15)
   box(10, 0.6, 0.3, wallM, 0, 4.1, 16.15)
-  box(10, 3.8, 0.06, glass, 0, 1.9, 16.1).name = 'front-glass'
-  for (let x = -4; x <= 6; x += 2.5) ibox('front-mullion', black, 0.08, 3.8, 0.08, xf(x, 1.9, 16.1))
+  // 앞 유리: 입구 쪽 x -5..1 만 유리, 그 오른쪽 두 칸(x 1..6.5)은 벽 (사용자 요청)
+  box(6, 3.8, 0.06, glass, -2, 1.9, 16.1).name = 'front-glass'
+  for (const x of [-4, -1.5, 1]) ibox('front-mullion', black, 0.08, 3.8, 0.08, xf(x, 1.9, 16.1))
+  box(5.5, 4.5, 0.3, wallM, 3.75, 2.25, 16.15)
 
 
   // ---- 뒤편 중앙: duranno 사인 & 계산대 ----

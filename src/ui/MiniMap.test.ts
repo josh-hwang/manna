@@ -20,3 +20,24 @@ it('어느 장소를 눌러도 그 방, 걸을 수 있는 자리로 바로 간�
     expect(isWalkable(CHURCH.rooms[p.room], ...s.pos), `${p.label} ${s.pos}`).toBe(true)
   }
 })
+
+import { recordTrail, toMap, useTrail } from './MiniMap'
+it('어느 방에 있든 내 위치를 약도 안에 찍는다', () => {
+  for (const id of Object.keys(CHURCH.rooms) as (keyof typeof CHURCH.rooms)[]) {
+    const r = CHURCH.rooms[id]
+    const m = toMap(id, ...r.spawn)
+    expect(m, id).not.toBeNull()
+    expect(m![0]).toBeGreaterThanOrEqual(0)
+    expect(m![0]).toBeLessThanOrEqual(200)
+    expect(m![1]).toBeGreaterThanOrEqual(0)
+    expect(m![1]).toBeLessThanOrEqual(150)
+  }
+})
+it('동선은 0.5m 마다 한 점씩, 방이 바뀌면 새 점', () => {
+  useTrail.setState({ points: [] })
+  recordTrail('lobby', 0, 0)
+  recordTrail('lobby', 0.2, 0)
+  recordTrail('lobby', 0.8, 0)
+  recordTrail('lobby2f', 0.8, 0)
+  expect(useTrail.getState().points.map((p) => [p.room, p.x])).toEqual([['lobby', 0], ['lobby', 0.8], ['lobby2f', 0.8]])
+})

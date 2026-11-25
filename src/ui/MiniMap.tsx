@@ -2,7 +2,8 @@
  * 왼쪽 위 작은 '🗺 약도' 버튼 → 층별(B1·1F·2F) 간단한 약도. 장소를 누르면 바로 그곳으로 이동한다(점프).
  * 약도 모양은 사용자가 준 교회 약도를 단순하게 옮긴 것 (위 = 북, 아래 = 지상주차장 쪽).
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { create } from 'zustand'
 import { CHURCH, type RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
 import { TREE, TREE_SPOT } from '../world/rooms/lobby/layout'
@@ -47,6 +48,46 @@ export const MAP_PLACES: MapPlace[] = [
 
 const FLOORS: Floor[] = ['B1', '1F', '2F']
 
+// ---------- 내 위치 · 동선 ----------
+/** 방 좌표 (x, z) → 약도 좌표. 방의 대표 모양(그 방의 첫 장소, at 없는 것)에 방 바닥을 맞춰 넣는다 (x→가로, z→세로, 위 = 북) */
+export function toMap(room: RoomId, x: number, z: number): [number, number] | null {
+  if (room === 'outside') {
+    // 바깥은 광장 원(중심 -40,0 · 반지름 32)과 그 남쪽 주차장을 한 그림에 — 광장 원을 약도 원에 맞춘 같은 축척
+    const k = 30 / 32
+    return [clampV(52 + (x + 40) * k, 2, 198), clampV(52 + z * k, 2, 148)]
+  }
+  const p = MAP_PLACES.find((q) => q.room === room && !q.at)
+  if (!p) return null
+  const f = CHURCH.rooms[room].floor
+  if (p.shape.kind === 'circle') {
+    const R = room === 'cafe' ? 15 : Math.min(f.w, f.d) / 2
+    const k = p.shape.r / R
+    return [p.shape.cx + (x - f.x) * k, p.shape.cy + (z - f.z) * k]
+  }
+  const { x: sx, y: sy, w, h } = p.shape
+  const u = clampV((x - (f.x - f.w / 2)) / f.w, 0, 1), v = clampV((z - (f.z - f.d / 2)) / f.d, 0, 1)
+  return [sx + u * w, sy + v * h]
+}
+const clampV = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+
+interface TrailPoint { room: RoomId; x: number; z: number }
+const TRAIL_MAX = 400
+/** 걸어온 길 (최근 TRAIL_MAX 점, 0.5m 마다) — 앱이 켜져 있는 동안 늘 기록한다 */
+export const useTrail = create<{ points: TrailPoint[] }>(() => ({ points: [] }))
+export function recordTrail(room: RoomId, x: number, z: number) {
+  const pts = useTrail.getState().points
+  const last = pts[pts.length - 1]
+  if (last && last.room === room && Math.hypot(last.x - x, last.z - z) < 0.5) return
+  useTrail.setState({ points: [...pts.slice(-(TRAIL_MAX - 1)), { room, x, z }] })
+}
+let unsub: (() => void) | null = null
+function startTrail() {
+  if (unsub) return
+  const s = usePlayer.getState()
+  recordTrail(s.room, s.pos[0], s.pos[1])
+  unsub = usePlayer.subscribe((st) => recordTrail(st.room, st.pos[0], st.pos[1]))
+}
+
 /** 약도에서 고른 곳으로 바로 이동 (앉아 있어도 일어나서) */
 export function jumpTo(p: MapPlace) {
   const st = usePlayer.getState()
@@ -65,6 +106,9 @@ const floorOf = (room: RoomId): Floor => {
 
 export default function MiniMap() {
   const room = usePlayer((s) => s.room)
+  const pos = usePlayer((s) => s.pos)
+  const trail = useTrail((s) => s.points)
+  useEffect(startTrail, [])
   const [open, setOpen] = useState(false)
   const [floor, setFloor] = useState<Floor>(() => floorOf(room))
 
@@ -144,6 +188,39 @@ export default function MiniMap() {
                 </g>
               )
             })}
+            {/* 걸어온 길: 같은 방에서 이어진 점끼리 선으로 (문을 지나면 끊는다) */}
+            {(() => {
+              const segs: string[] = []
+              let cur: string[] = [], prevRoom: RoomId | null = null
+              for (const t of trail) {
+                const onFloor = floorOf(t.room) === floor
+                const m = onFloor ? toMap(t.room, t.x, t.z) : null
+                if (!m || t.room !== prevRoom) {
+                  if (cur.length > 1) segs.push(cur.join(' '))
+                  cur = []
+                }
+                if (m) cur.push(`${m[0].toFixed(1)},${m[1].toFixed(1)}`)
+                prevRoom = t.room
+              }
+              if (cur.length > 1) segs.push(cur.join(' '))
+              return segs.map((pts, i) => (
+                <polyline key={i} points={pts} fill="none" stroke="var(--brown)" strokeWidth={1.6} strokeDasharray="3 2" strokeLinecap="round" opacity={0.75} pointerEvents="none" />
+              ))
+            })()}
+            {/* 지금 내 위치 */}
+            {floorOf(room) === floor && (() => {
+              const m = toMap(room, pos[0], pos[1])
+              if (!m) return null
+              return (
+                <g pointerEvents="none">
+                  <circle cx={m[0]} cy={m[1]} r={6} fill="var(--ink)" opacity={0.18}>
+                    <animate attributeName="r" values="4;8;4" dur="1.6s" repeatCount="indefinite" />
+                  </circle>
+                  <circle cx={m[0]} cy={m[1]} r={3.4} fill="var(--ink)" stroke="#fff" strokeWidth={1.2} />
+                  <text x={m[0]} y={m[1] - 6} fontSize={7} fontWeight={700} textAnchor="middle" fill="var(--ink)">나</text>
+                </g>
+              )
+            })()}
           </svg>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
             {places.map((p) => (

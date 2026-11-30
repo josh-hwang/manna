@@ -12,6 +12,7 @@ import {
   WEST_H, facadeX, type Pit, type Spiral,
 } from './layout'
 import { FLOOR_TILE_M, makeLobbyTextures } from './textures'
+import { buildPlazaTree, type PlazaTree } from '../outside/plazaTree'
 
 export interface LobbyScene {
   root: THREE.Group
@@ -20,6 +21,7 @@ export interface LobbyScene {
 
 export function buildLobby(): LobbyScene {
   const S = new THREE.Group()
+  let plazaTree: PlazaTree | null = null
   S.name = 'lobby'
   const T = makeLobbyTextures()
 
@@ -316,6 +318,9 @@ export function buildLobby(): LobbyScene {
     )
     bld.position.set(FACADE.cx, 17, 0)
     add(bld)
+    // 광장 한가운데 큰 크리스마스트리 — 바깥 광장과 같은 트리 (1F 유리문·2F 유리벽 너머로 보인다)
+    plazaTree = buildPlazaTree(0)
+    add(plazaTree.root)
     const sky = new THREE.Mesh(new THREE.CylinderGeometry(95, 95, 90, 32, 1, true), basic({ color: hex(P.daySky), side: THREE.BackSide }))
     sky.position.set(FACADE.cx, 30, 0)
     add(sky)
@@ -339,8 +344,6 @@ export function buildLobby(): LobbyScene {
     add(th)
   }
   for (const z of HALL_DOOR_Z) hallDoor(z, 0, MAIN_DOOR_Z.includes(z))
-  // 2F 남북 끝 사랑홀 입구
-  for (const z of [-15.5, 15.5]) hallDoor(z, BALCONY_TOP, false)
   // 두 정문 사이 위 '사랑홀' (발코니 밑) / 2F 가운데 '사랑홀 2층'
   plane(2.4, 0.6, basic({ map: T.sign('사랑홀', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.1, 4.9, 0, -Math.PI / 2)
   plane(2.4, 0.6, basic({ map: T.sign('사랑홀 2층', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.1, BALCONY_TOP + 2.7, 0, -Math.PI / 2)
@@ -532,6 +535,7 @@ export function buildLobby(): LobbyScene {
       })
       disposables.forEach((t) => t.dispose())
       T.dispose()
+      plazaTree?.dispose()
     },
   }
 }

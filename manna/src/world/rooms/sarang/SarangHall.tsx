@@ -19,7 +19,7 @@ import { SCREEN_REDRAW_S, VERSES, drawClock, drawScreens, makeSquares, screensTo
 import { useWorship } from '../../../worship/worship'
 
 /** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
-const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 800)
+const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 150 : 250) // 두세 자리씩 띄워 여유 있게 (사용자: 다닥다닥 말 것)
 
 const STAGE_LIGHTS: [number, number, number, number][] = [[-10, 8, -4, 0.9], [10, 8, -4, 0.9], [0, 9, -2, 1.1], [0, 4, -6, 0.6]]
 /** 2차 톤: 강단은 따뜻한 흰빛(sun), 회중석은 아이보리 조명(lamp) */

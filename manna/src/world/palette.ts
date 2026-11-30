@@ -490,6 +490,40 @@ export const PALETTE = {
   letterBlue: '#5a83c4',
   letterWhite: '#f4efe4',
   sarangPink: '#9c1462',
+  // ---- 사랑홀 2층·3층 발코니 (영상 IMG_7576) ----
+  /** 단 디딤판 카펫 결 / 챌판 짙은 원목 / 단 끝 금속 띠 */
+  balRiser: '#6b4a2e',
+  balNose: '#9a9590',
+  /** 장의자 (짙은 갈색 광택) / 끝판 */
+  balPew: '#4e2f1d',
+  balPewEnd: '#3f2516',
+  /** 3층 주황 쿠션 의자 · 크롬 다리 · 나무 단 */
+  balChair: '#cf8a4e',
+  balChrome: '#c9ccd0',
+  balPlatform: '#8a5a36',
+  /** 큰 베이지 돌기둥 */
+  balStone: '#cdbb9c',
+  /** 맨 뒤 회색 벽 · 접이식 의자 검정 시트 */
+  balGrayWall: '#a3a09b',
+  balFoldSeat: '#2a2a2c',
+  /** 물결 천장판 / 매입등 */
+  balWave: '#efe4d0',
+  balLamp: '#fff4d6',
+  /** 계단실 나무 벽 / 손잡이 */
+  balWoodWall: '#c99a62',
+  balHandrail: '#8a5a2e',
+  /** 매단 TV 화면 */
+  balTv: '#2f5fa8',
+  // ---- 원형커피숍 가는 길 (영상 IMG_7579) ----
+  /** 입구 위 초록 원형 엠블럼 / 그 안 글자·선 */
+  emblemGreen: '#2f6f5e',
+  emblemLine: '#cfe3d6',
+  /** 노란 점자블록 */
+  tactileYellow: '#d9ac2c',
+  /** 유리문 너머 따뜻한 실내 빛 */
+  doorGlow: '#f1d6a2',
+  /** '추락주의' 주황 표지 */
+  fallWarn: '#e39a2a',
   // ---- 2F 사랑홀 로비 (영상) ----
   /** 회녹색 카펫 / 결 */
   carpetSage: '#a9ab9a',
@@ -506,28 +540,39 @@ export const PALETTE = {
   /** 세족 청동 조각상 / 받침 */
   statueBronze: '#3a2f25',
   plinthDark: '#2b2a29',
-  // ---- B2 지하 2층 (드림홀·식당·비전홀·샤론홀·충성홀·시온홀·JDS홀·B2주차장) ----
-  /** 드림홀 둘레 긴 주름 커튼 */
-  dreamCurtain: '#f3efe6',
-  /** 드림홀 빛 천장 격자 틀 */
-  dreamSkylightFrame: '#4a433d',
-  /** 드림홀 무대 그랜드피아노 */
-  pianoBlack: '#1d1b19',
-  /** 드림홀·샤론홀 회색 회전 의자 */
-  swivelGrey: '#59585c',
-  /** 식당 폴리싱 연회색 바닥 / 줄눈 */
-  cafeteriaFloor: '#c6c2bb',
-  cafeteriaFloorDark: '#aba69e',
-  /** B2 복도 짙은 갈회색 타일 바닥 */
+  // B1 원형커피숍 앞 통로 (영상 IMG_7580): 금빛 베이지 화강암 벽 · 반질한 밝은 돌 바닥 · 노란 점자 블록 · 유리 지붕 너머 하늘
+  passGranite: '#c8a982',
+  passGraniteDark: '#8f7355',
+  passFloor: '#ddd2c2',
+  passFloorLine: '#c3b6a3',
+  tactile: '#e7b51f',
+  passSky: '#cfe3f2',
+  passEmblem: '#3f7f78',
+  passSignBlue: '#2c4fa0',
+  passCafeRing: '#5a6fd6',
+  passFrost: '#e8ebee',
+  passFrostLine: '#c9ccd0',
+  passTreeGreen: '#2f6a3c',
+  passBrick: '#8a4a3a',
+  passBrickDark: '#6f3a2e',
+  passBush: '#4c6a3c',
+  passAsphalt: '#b9b4ad',
+  passTire: '#3c3a38',
+  passRedBase: '#7b2f2c',
+
+  // B2 (평강)
   b2CorridorFloor: '#5b4e44',
-  /** B2 주차장 회색 에폭시 바닥 / 흰 선 */
   b2ParkingFloor: '#4e5256',
   b2ParkingLine: '#e8e5dc',
-  /** 지하2층 자주색 방향 안내판 / 파란 방 명패 */
-  b2SignBurgundy: '#7d4652',
   b2PlaqueBlue: '#274b8c',
-  /** 샤론홀·비전홀A 밝은 바닥 / 비전홀B 무대 하늘 파랑 */
+  b2SignBurgundy: '#7d4652',
+  cafeteriaFloor: '#c6c2bb',
+  cafeteriaFloorDark: '#aba69e',
+  dreamCurtain: '#f3efe6',
+  dreamSkylightFrame: '#4a433d',
+  pianoBlack: '#1d1b19',
   sharonFloor: '#d4d8d6',
+  swivelGrey: '#59585c',
   visionBannerBlue: '#4d8bc9',
 } as const
 

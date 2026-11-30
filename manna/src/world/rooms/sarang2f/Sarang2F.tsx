@@ -4,7 +4,8 @@
  */
 import SarangHall from '../sarang/SarangHall'
 import { Door } from '../Lobby'
-import { BALCONY_FLOOR_Y, DOOR_N, DOOR_S } from './layout'
+import { CROSS, SIDE_EXIT } from '../sarang/balcony'
+import { BALCONY_FLOOR_Y } from './layout'
 
 export default function Sarang2F() {
   return (
@@ -12,9 +13,12 @@ export default function Sarang2F() {
       <group position={[0, -BALCONY_FLOOR_Y, 0]}>
         <SarangHall />
       </group>
-      {[DOOR_N, DOOR_S].map(([x]) => (
-        <Door key={x} position={[x, 31.85]} ry={Math.PI} kind="gold" label="2층 로비" />
-      ))}
+      {/* 2층 가로 통로 양끝 옆벽 출입구 계단 아래 문 → 2층 로비 */}
+      <group position-y={CROSS.y - SIDE_EXIT.steps * SIDE_EXIT.rise}>
+        {[-1, 1].map((s) => (
+          <Door key={s} position={[s * (SIDE_EXIT.x1 - 0.01), SIDE_EXIT.z]} ry={(-s * Math.PI) / 2} kind="gold" label="2층 로비" />
+        ))}
+      </group>
     </group>
   )
 }

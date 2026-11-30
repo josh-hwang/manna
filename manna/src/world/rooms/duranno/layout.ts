@@ -23,12 +23,22 @@ export const FLOOR_1F = { x: 0, z: 7, w: (WALK_X + 1) * 2, d: 19.4 }
 export const FLOOR_2F = { x: 0, z: 4.675, w: (WALK_X + 1) * 2, d: 24.05 }
 
 // ---------- WHY JESUS 계단 (시안 계단실) ----------
-/** 꺾임 3단 (1F → 참): x 중심 -3.5, 폭 1.8, 한 단 0.5 깊이·0.25 높이, 첫 단 z 1.35 */
-export const TURN = { x: -3.5, w: 1.8, steps: 3, z0: 1.35, run: 0.5, rise: 0.25 }
-/** 계단참: x -4.4..-2.6, z -1.95..0 (높이 0.75) */
-export const LANDING = { x: -3.5, w: 1.8, z: -1, d: 1.95, y: 0.75 }
-/** 직선 15단 (+x 방향): 첫 단 x -2.6, 한 단 0.6, 높이 0.25, 폭 1.7 (z -1.85..-0.15) */
-export const RUN = { x0: -2.6, run: 0.6, rise: 0.25, steps: 15, z: -1, w: 1.7 }
+/**
+ * 계단을 매장 쪽(+z)으로 넓힌 만큼 (사용자: 서점 계단 너비 넓혀줘 — 1.7 → 2.5m).
+ * 계단참~오른쪽 1F 뒷벽(시안 z 0)·그 벽에 붙은 서가/TV·2F 유리난간·2F 바닥 끝이 모두 이만큼 앞(+z)으로 온다.
+ * 계단참 왼쪽(x < -4.6)의 뒷벽·굿즈벽은 그대로.
+ */
+export const WIDEN = 0.8
+/** 계단실 매장 쪽 벽 안쪽면 z (시안 0) */
+export const WELL_Z = WIDEN
+/** 꺾임 3단 (1F → 참): x 중심 -3.5, 폭 1.8, 한 단 0.5 깊이·0.25 높이, 첫 단 z 1.35+WIDEN */
+export const TURN = { x: -3.5, w: 1.8, steps: 3, z0: 1.35 + WIDEN, run: 0.5, rise: 0.25 }
+/** 계단참: x -4.4..-2.6, z -1.95..WELL_Z (높이 0.75) */
+export const LANDING = { x: -3.5, w: 1.8, z: (-1.95 + WELL_Z) / 2, d: 1.95 + WIDEN, y: 0.75 }
+/** 직선 15단 (+x 방향): 첫 단 x -2.6, 한 단 0.6, 높이 0.25, 폭 2.5 (z -1.85..0.65) */
+export const RUN = { x0: -2.6, run: 0.6, rise: 0.25, steps: 15, z: -1 + WIDEN / 2, w: 1.7 + WIDEN }
+/** 2F 계단 보이드 유리난간 z (시안 0.3) */
+export const RAIL_Z = 0.3 + WIDEN
 /** 계단 챌판 문구 (아래→위, '#' = "계단에서 뛰지마세요" 스티커) — 시안 RISER */
 export const RISER = ['', '많은 방황 끝에 만난 예수는', '나의 삶을 송두리째 바꿔 놓았다,', '', '#', '왜 예수는 종교 이상인가?', '왜 예수여야 하는가!', '#', 'WHY JESUS', '', '왜 예수여야 하는가!', '#', 'MY JESUS', '', '']
 /** 계단실 바깥 벽(흰 슬랫) 액자 문구 */
@@ -43,8 +53,8 @@ export function runFloor(x: number, z: number): number | null {
 }
 /** 1F 바닥 높이: 꺾임 3단은 경사, 계단참 0.75, 직선 계단은 단마다 (걸어서 끝까지 오른다), 그 밖 0 (시안 heights()) */
 export function duranno1FFloorY(x: number, z: number): number {
-  if (x > -4.4 && x < -2.8 && z > -0.05 && z < 1.6) return Math.max(0, ((1.6 - z) / 1.6) * 0.75)
-  if (x > -4.4 && x < -2.6 && z > -1.95 && z <= 0) return LANDING.y
+  if (x > -4.4 && x < -2.8 && z > WELL_Z - 0.05 && z < WELL_Z + 1.6) return Math.max(0, ((WELL_Z + 1.6 - z) / 1.6) * 0.75)
+  if (x > -4.4 && x < -2.6 && z > -1.95 && z <= WELL_Z) return LANDING.y
   return runFloor(x, z) ?? 0
 }
 /** 2F 바닥 높이: 직선 계단 윗부분(걸어 내려간다)은 1F 디딤판 높이 - F2, 그 밖 0 */
@@ -90,7 +100,7 @@ export const BUNTING: { z: number; x0: number; x1: number; y: number }[] = [
 /** 리스 (duranno 간판 왼쪽 기둥 위 · 계단 난간) [x, y, z] */
 export const WREATHS: [number, number, number][] = [
   [-1.1, 3.55, 1.85],
-  [-3.5, 3.0, 0.4],
+  [-3.5, 3.0, 0.4 + WIDEN],
 ]
 /** 계산대 (3.4×1.05×0.9) + 앞 앤틱 콘솔 */
 export const COUNTER = { x: 2, z: 3.4, w: 3.4, d: 0.9, h: 1.05 }
@@ -126,10 +136,11 @@ function wireRackBox([x, z, ry]: [number, number, number]): Box {
 /** 1F 매장 뒤 벽(z 0) 아래 막는 곳: 계단 입구(x -4.6..-2.6)만 열려 있다 */
 const BACK_1F: Box[] = [
   box(-12, -4.7, -3, 0.05), // 뒷벽 왼쪽 + 계단 왼쪽 끝 막음 벽
+  box(-4.9, -4.7, 0.05, WELL_Z + 0.05), // 계단 왼쪽 끝 막음 벽 (넓힌 만큼)
   // 뒷벽 오른쪽 · 직선 계단 양옆 (디딤판 가운데 띠는 걸어 오른다)
-  box(-2.3, 12, -0.15, 0.05),
+  box(-2.3, 12, WELL_Z - 0.15, WELL_Z + 0.05),
   box(-2.3, 12, -3, RUN.z - RUN.w / 2 - 0.0),
-  box(RUN.x0 + RUN.run * RUN.steps, 12, -3, 0.05),
+  box(RUN.x0 + RUN.run * RUN.steps, 12, -3, WELL_Z + 0.05),
   box(-4.7, -2.3, -3, -2.0), // 계단참 뒤 흰 슬랫 벽
 ]
 
@@ -145,10 +156,10 @@ export const DURANNO_1F_OBSTACLES: Box[] = [
   box(-11, -10.4, 7.4, 11.6), // 좌측 벽 서가
   box(-11, -10.1, 4, 6.8),
   box(-11.2, -10.5, 0.3, 2.3), // 성경커버 서가 + 흰 벽 기둥
-  ...FASCIA_POSTS.map((x) => centered(x, 0.9, 0.25, 1.4)), // duranno 사인 기둥
-  box(-1, 5.6, 0, 0.45), // 사인 뒤 밝은 서가
+  ...FASCIA_POSTS.map((x) => centered(x, (WELL_Z + 1.6) / 2, 0.25, 1.6 - WELL_Z)), // duranno 사인 기둥 (넓힌 계단벽 ~ 간판)
+  box(-1, 5.6, WELL_Z, WELL_Z + 0.45), // 사인 뒤 밝은 서가
   box(1.3, 9.7, 15.5, 16.2), // 입구 오른쪽 앞벽 책장 2개
-  box(6.7, 10.3, 0, 0.53), // 신간 소개 TV 밑 서가
+  box(6.7, 10.3, WELL_Z, WELL_Z + 0.53), // 신간 소개 TV 밑 서가
 ]
 
 // ---------- 2F (시안 y 를 4.5 내림) ----------
@@ -184,14 +195,14 @@ export const counterToWorld = (x: number, z: number): [number, number] => [CAFE_
 
 export const DURANNO_2F_OBSTACLES: Box[] = [
   // 계단 보이드 + 유리난간 (z 0.3) — 직선 계단 윗부분(x 2.3..6.4)의 디딤판 가운데 띠만 걸어 내려간다
-  box(-12, 2.3, -2.3, 0.35),
+  box(-12, 2.3, -2.3, RAIL_Z + 0.05),
   box(2.3, 6.4, -2.3, RUN.z - RUN.w / 2),
-  box(2.3, 6.4, RUN.z + RUN.w / 2, 0.35),
+  box(2.3, 6.4, RUN.z + RUN.w / 2, RAIL_Z + 0.05),
   box(-12, 3.5, -7.5, -2.3), // 세미나실 왼쪽 (계단실 바깥 벽 너머)
   box(3.5, SEMINAR_DOOR.x0, -2.3, -2.0), // 세미나실 앞벽 (문 왼쪽)
   box(SEMINAR_DOOR.x1, 12, -2.3, -2.0), // 세미나실 앞벽 (문 오른쪽)
   box(10.4, 11, -1.3, 0.1), // 반납하는 곳
-  box(6.4, 7.8, 0.35, 0.55), // GOD is LOVE 프로스트 유리
+  box(6.4, 7.8, RAIL_Z + 0.05, RAIL_Z + 0.25), // GOD is LOVE 프로스트 유리
   box(-10.6, -8.6, 6.4, 14), // 카운터 (왼쪽 벽) — 시안 (-4.5..2.9, 13.4..15.2) 을 돌린 자리
   box(-11, -10.4, 5.3, 14.8), // 카운터 뒤 일하는 자리 (벽까지)
   box(3.8, 8.2, 15.2, 16), // 머그 선반
@@ -226,9 +237,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** 1F: 매장 안이면 벽 안쪽·검정 천장 아래, 계단참이면 계단실 안. 벽에 밀린 만큼 0.3배만 위로 (매장이 낮아 많이 들면 내려다보기만 한다) */
 export function constrainDuranno1FCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
   const h0 = Math.hypot(cam.x - px, cam.z - pz)
-  const stair = pz < 0.35
+  const stair = pz < WELL_Z + 0.35
   cam.x = clamp(cam.x, stair ? -4.4 : -10.8, stair ? 6.2 : 10.8)
-  cam.z = clamp(cam.z, stair ? -1.8 : 0.4, stair ? -0.3 : 15.9)
+  cam.z = clamp(cam.z, stair ? -1.8 : WELL_Z + 0.4, stair ? WELL_Z - 0.3 : 15.9)
   const h1 = Math.hypot(cam.x - px, cam.z - pz)
   if (h1 < h0) cam.y += (h0 - h1) * 0.3
   cam.y = clamp(cam.y, stair ? 1.6 : 0.6, stair ? 7.5 : 4.05)

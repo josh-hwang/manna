@@ -25,12 +25,4 @@ describe('placeLabel (왼쪽 위 장소 표시)', () => {
     expect(placeLabel('cafe', 'sit', { table: 2 })).toEqual({ tag: '양육 중', name: '테이블 2' })
     expect(placeLabel('cafe', 'sit', { qt: true })).toEqual({ tag: 'QT 중', name: '원형커피숍' })
   })
-  it('B2 드림홀·식당·비전홀·샤론홀·B2주차장은 B2', () => {
-    expect(placeLabel('dream', 'stand')).toEqual({ tag: 'B2', name: '드림홀' })
-    expect(placeLabel('b2', 'stand', { area: '식당' })).toEqual({ tag: 'B2', name: '식당' })
-    expect(placeLabel('visionA', 'stand')).toEqual({ tag: 'B2', name: '비전홀A' })
-    expect(placeLabel('visionB', 'stand')).toEqual({ tag: 'B2', name: '비전홀B' })
-    expect(placeLabel('sharon', 'stand')).toEqual({ tag: 'B2', name: '샤론홀' })
-    expect(placeLabel('b2parking', 'stand')).toEqual({ tag: 'B2', name: 'B2주차장' })
-  })
 })

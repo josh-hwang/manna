@@ -4,7 +4,9 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BAL, PEWS, PILLARS, PILLAR_R, SCREENS, STAIR_X, zf } from './layout'
+import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, zf } from './layout'
+import { CROSS, SIDE_EXIT, SLAB_Y, balconyY } from './balcony'
+import { buildBalcony } from './balconyBuild'
 import { clockCanvas, makeTextures, screenCanvas, type Screen } from './textures'
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
@@ -69,7 +71,13 @@ export function buildSarangHall(): SarangHallScene {
   for (let i = 0; i < 5; i++) box(40 - i * 4, 0.15, 0.6, M(0xdfd0b6), 0, 16.8, -6 + i * 4) // 천장 몰딩
   plane(48, 17, T.facet(16, true), 0, 8.5, -13.9) // 강단 뒤 파셋벽
   for (const s of [-1, 1]) {
-    plane(46, 10.6, T.facet(18, true), s * 23.9, 11.7, 9, (-s * Math.PI) / 2)
+    // 2층 가로 통로 끝 옆벽 출입구 자리는 뚫는다 (무늬는 그대로 이어지게 UV 를 판 전체 기준으로)
+    const lz0 = s > 0 ? SIDE_EXIT.z - SIDE_EXIT.w / 2 - 9 : 9 - (SIDE_EXIT.z + SIDE_EXIT.w / 2)
+    const fm = new THREE.Mesh(holedPlane(46, 10.6, lz0, lz0 + SIDE_EXIT.w, SLAB_Y + CROSS.y - 11.7, SLAB_Y + CROSS.y + 2.7 - 11.7),
+      new THREE.MeshStandardMaterial({ map: T.facet(18, true), roughness: 0.85 }))
+    fm.position.set(s * 23.9, 11.7, 9)
+    fm.rotation.y = (-s * Math.PI) / 2
+    S.add(fm)
     plane(46, 6, T.stone, s * 23.9, 3, 9, (-s * Math.PI) / 2)
   }
   plane(48, BAL + 0.1, T.lavender, 0, BAL / 2, 31.9, Math.PI)
@@ -194,17 +202,22 @@ export function buildSarangHall(): SarangHallScene {
 
   // ===== 발코니 (뒤 + 양옆) =====
   const shape = new THREE.Shape()
-  shape.moveTo(-24, -6); shape.lineTo(-19, -6); shape.lineTo(-19, zf(-19))
+  // 옆 발코니는 SIDE_BALCONY_Z0 부터 (그 앞 옆 발코니 자리는 1층으로 내려가는 흰 계단)
+  const zs = SIDE_BALCONY_Z0
+  shape.moveTo(-24, zs); shape.lineTo(-19, zs); shape.lineTo(-19, zf(-19))
   for (let x = -19; x <= 19; x += 0.5) shape.lineTo(x, zf(x))
-  shape.lineTo(19, -6); shape.lineTo(24, -6); shape.lineTo(24, 32); shape.lineTo(-24, 32); shape.lineTo(-24, -6)
+  shape.lineTo(19, zs); shape.lineTo(24, zs); shape.lineTo(24, 32); shape.lineTo(-24, 32); shape.lineTo(-24, zs)
   const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: false }), white)
   slab.rotation.x = Math.PI / 2
   slab.position.y = 6
   S.add(slab)
   // 하부 천장 띠(곡선 밴드)
-  const edge: [number, number][] = [[-19, -6]]
+  // 옆 발코니 앞선은 1m 마다 끊어 (뒤로 갈수록 단이 올라가 난간도 같이 올라간다)
+  const edge: [number, number][] = []
+  for (let z = SIDE_BALCONY_Z0; z < zf(-19); z += 1) edge.push([-19, z])
   for (let x = -19; x <= 19; x += 1) edge.push([x, zf(x)])
-  edge.push([19, -6])
+  for (let z = zf(19) - 1; z >= SIDE_BALCONY_Z0; z -= 1) edge.push([19, z])
+  edge.push([19, SIDE_BALCONY_Z0])
   const polyline = (pts: [number, number][], fn: (x: number, z: number, len: number, a: number) => void) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], len = Math.hypot(x1 - x0, z1 - z0)
@@ -212,10 +225,11 @@ export function buildSarangHall(): SarangHallScene {
       fn((x0 + x1) / 2, (z0 + z1) / 2, len, Math.atan2(x1 - x0, z1 - z0))
     }
   }
-  // 난간 (흰 패러핏 + 원목 핸드레일)
+  // 난간 (흰 패러핏 + 원목 핸드레일) — 뒤 단 높이만큼 올라간다 (계단식 발코니, balcony.ts)
   polyline(edge, (x, z, len, a) => {
-    box(0.25, 1.1, len + 0.02, white, x, 6.55, z, { ry: a })
-    box(0.32, 0.08, len + 0.04, M(0x8a5a2e, { roughness: 0.5 }), x, 7.13, z, { ry: a })
+    const h = balconyY(x + Math.sign(x) * 0.3, z + 0.3)
+    box(0.25, 1.1 + h, len + 0.02, white, x, 6 + (1.1 + h) / 2, z, { ry: a })
+    box(0.32, 0.08, len + 0.04, M(0x8a5a2e, { roughness: 0.5 }), x, 7.13 + h, z, { ry: a })
     box(0.3, 0.6, len + 0.02, white, x, 5.1, z, { ry: a })
   })
   for (const off of [3, 6.5]) {
@@ -227,7 +241,7 @@ export function buildSarangHall(): SarangHallScene {
   const dl: [number, number][] = [], df: [number, number][] = []
   for (let i = 0; i < 700; i++) {
     const x = rnd(-23, 23), z = rnd(-5, 31.5)
-    const inside = Math.abs(x) > 19.3 || z > zf(x) + 0.3
+    const inside = (Math.abs(x) > 19.3 && z > SIDE_BALCONY_Z0 + 0.3) || z > zf(x) + 0.3
     if (!inside) continue
     ;(Math.random() < 0.7 ? dl : df).push([x, z])
   }
@@ -243,21 +257,25 @@ export function buildSarangHall(): SarangHallScene {
   for (let i = 0; i < 80; i++) { o3.position.set(rnd(-17, 17), 16.84, rnd(-12, zf(0) - 1)); o3.updateMatrix(); ml.setMatrixAt(i, o3.matrix) }
   S.add(ml)
 
-  // ===== 양쪽 흰 사선 계단 (강단 옆 → 측면 발코니) =====
+  // ===== 양쪽 흰 계단 (옆 발코니 자리: 2층 옆 장의자 → 1층 강단 옆 바닥까지 쭉, 걸어서 오르내린다) =====
   const stairM = M(0xf4ecdd, { roughness: 0.6 }), railGold = M(0xc79a4a, { metalness: 0.55, roughness: 0.35 })
   const glassM = new THREE.MeshStandardMaterial({ color: 0xe8f0f2, transparent: true, opacity: 0.22, depthWrite: false })
-  for (const s of [-1, 1]) {
-    const N = 16, x = s * STAIR_X
-    for (let i = 0; i < N; i++) {
-      const y = 1.1 + (i + 1) * (4.9 / N), z = -1.2 + i * 0.6
-      box(2.6, 1.15, 0.62, stairM, x, y - 0.55, z)
-      box(2.6, 0.04, 0.62, M(0xe2d6c2), x, y + 0.01, z)
-    }
-    box(4.2, 0.6, 2.4, stairM, s * 18.1, 5.7, 9.6) // 상단 참
-    const len = Math.hypot(9.6, 4.9), ang = Math.atan2(4.9, 9.6)
-    for (const dx of [-1.3, 1.3]) {
-      box(0.1, 0.1, len, railGold, x + dx, 1.1 + 4.9 / 2 + 1, -1.2 + 4.8).rotation.x = -ang
-      box(0.04, 0.9, len, glassM, x + dx, 1.1 + 4.9 / 2 + 0.5, -1.2 + 4.8).rotation.x = -ang
+  {
+    const { x: cx, w, z0, z1, n, top } = SIDE_STAIR
+    const run = (z1 - z0) / n, rise = top / n
+    for (const s of [-1, 1]) {
+      const x = s * cx
+      for (let i = 0; i < n; i++) {
+        const y = (i + 1) * rise, z = z0 + i * run + run / 2
+        box(w, y, run + 0.02, stairM, x, y / 2, z)
+        box(w, 0.04, run + 0.02, M(0xe2d6c2), x, y + 0.01, z)
+        box(w, 0.03, 0.06, M(0xc8bba5), x, y + 0.03, z - run / 2 + 0.03) // 단 끝
+      }
+      // 안쪽(회중석 쪽) 유리 난간 + 금색 손잡이, 계단을 따라 비스듬히
+      const len = Math.hypot(z1 - z0, top), ang = Math.atan2(top, z1 - z0)
+      const rx = s * (cx - w / 2 - 0.06)
+      box(0.1, 0.1, len, railGold, rx, top / 2 + 1, (z0 + z1) / 2).rotation.x = -ang
+      box(0.04, 0.9, len, glassM, rx, top / 2 + 0.5, (z0 + z1) / 2).rotation.x = -ang
     }
   }
 
@@ -271,7 +289,7 @@ export function buildSarangHall(): SarangHallScene {
   }
 
   // ===== 뒤쪽 벽: 금색 문 + 빨간 디지털 시계 =====
-  for (const x of [-17, -7, 7, 17]) {
+  for (const x of BACK_DOOR_X) {
     box(2.2, 3, 0.1, M(0xc9a24a, { metalness: 0.5, roughness: 0.4 }), x, 1.5, 31.85)
     box(1.8, 2.7, 0.12, M(0xe4d2a0, { roughness: 0.5 }), x, 1.38, 31.82)
     box(0.06, 0.5, 0.08, M(0x8a6a2a, { metalness: 0.6 }), x + 0.5, 1.3, 31.75)
@@ -300,16 +318,21 @@ export function buildSarangHall(): SarangHallScene {
   S.add(seat, back, endp)
   // 측면 통로 놋쇠 난간
   const brass = M(0xc9a24a, { metalness: 0.7, roughness: 0.3 })
+  // 마지막 의자 줄까지만 (뒤 가로 통로는 옆 통로와 터 있다)
+  const railLen = SIDE_RAIL_Z1 - 14.5, railMid = (14.5 + SIDE_RAIL_Z1) / 2
   for (const s of [-1, 1]) {
-    for (let z = 14.5; z < 30.5; z += 2) box(0.05, 0.9, 0.05, brass, s * 19.2, 0.45, z)
-    box(0.06, 0.06, 16, brass, s * 19.2, 0.92, 22.5)
-    box(0.08, 0.75, 16, M(0x5a3a22), s * 19.05, 0.38, 22.5)
+    for (let z = 14.5; z <= SIDE_RAIL_Z1 + 0.01; z += railLen / Math.round(railLen / 2)) box(0.05, 0.9, 0.05, brass, s * 19.2, 0.45, z)
+    box(0.06, 0.06, railLen, brass, s * 19.2, 0.92, railMid)
+    box(0.08, 0.75, railLen, M(0x5a3a22), s * 19.05, 0.38, railMid)
   }
   // 기타
   const gtr = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), M(0xc98a3a))
   gtr.scale.set(1, 1.2, 0.3)
   gtr.position.set(1.2, 1.1 + 0.95, -3.3)
   S.add(gtr)
+
+  // ===== 2층·3층 발코니 (계단식 단·장의자·주황 의자·돌기둥·계단실·물결 천장·매단 TV) =====
+  buildBalcony(S, T)
 
   mergeStatic(S, dynamic)
   return {
@@ -321,6 +344,19 @@ export function buildSarangHall(): SarangHallScene {
       for (const t of Object.values(T)) if (t instanceof THREE.Texture) t.dispose()
     },
   }
+}
+
+/** 가운데 (0,0) w×h 세운 평면에 사각 구멍 (로컬 x hx0..hx1, y hy0..hy1). UV 는 판 전체 기준 0..1 */
+function holedPlane(w: number, h: number, hx0: number, hx1: number, hy0: number, hy1: number) {
+  const sh = new THREE.Shape()
+  sh.moveTo(-w / 2, -h / 2); sh.lineTo(w / 2, -h / 2); sh.lineTo(w / 2, h / 2); sh.lineTo(-w / 2, h / 2); sh.closePath()
+  const hole = new THREE.Path()
+  hole.moveTo(hx0, hy0); hole.lineTo(hx0, hy1); hole.lineTo(hx1, hy1); hole.lineTo(hx1, hy0); hole.closePath()
+  sh.holes.push(hole)
+  const g = new THREE.ShapeGeometry(sh)
+  const pos = g.attributes.position, uv = g.attributes.uv
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h)
+  return g
 }
 
 /**

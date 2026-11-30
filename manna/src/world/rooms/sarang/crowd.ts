@@ -2,6 +2,7 @@
  * 사랑홀 블록 군중 — 레퍼런스 OUTFITS · randomPerson · blockMaterials · crowd · animateCrowd 이식.
  * 기하·얼굴·팔 행렬은 avatar/blocky.ts 것을 그대로 쓴다 (공용 캐시라 여기서 dispose 하지 않는다).
  */
+import { SEAT_ROWS, SLAB_Y } from './balcony'
 import * as THREE from 'three'
 import {
   FACE_KEYS, HAIRS, L, PANTS, POSES, SKINS, armLocal, blockGeos, faceTexture, hairBackLocal, hairSideLocal, pixTex,
@@ -64,29 +65,31 @@ export function randomPerson(x: number, y: number, z: number, ry: number, o: { o
   }
 }
 
+/** 회중석·발코니에서 옆 사람까지 거리 (m) — 한 사람 폭 0.6 이라 두세 자리씩 빈다 */
+export const SEAT_GAP: [number, number] = [1.9, 2.8]
+
 /**
  * 레퍼런스 build()의 '사람들' 부분. 회중석·발코니 인원을 target 근처로 솎아 낸다(찬양팀은 항상).
  * pews: [x0,x1,z][] , zf: 뒤 발코니 앞선, skipPew: 비워 둘 줄
  */
 export function gatherPeople(
   pews: [number, number, number][],
-  zf: (x: number) => number,
+  _zf: (x: number) => number,
   skipPew: (x0: number, z: number) => boolean,
   target: number,
 ): Person[] {
   const audience: Person[] = []
+  // 옆 사람과 두세 자리씩 띄워 앉는다 (사용자: 다닥다닥 붙이지 말 것) — 이웃 간격 SEAT_GAP
+  const gap = () => rnd(SEAT_GAP[0], SEAT_GAP[1])
   for (const [x0, x1, z] of pews) {
     if (skipPew(x0, z)) continue
-    for (let x = x0 + 0.38; x < x1 - 0.3; x += rnd(0.62, 0.85)) {
-      if (Math.random() < 0.18) continue
+    for (let x = x0 + rnd(0.38, 1.2); x < x1 - 0.3; x += gap())
       audience.push(randomPerson(x + rnd(-0.05, 0.05), 0, z - 0.4, Math.PI + rnd(-0.3, 0.3)))
-    }
   }
-  for (let x = -18.5; x <= 18.5; x += rnd(0.62, 0.8)) {
-    const zz = zf(x) + rnd(0.6, 1.2)
-    audience.push(randomPerson(x, 6, zz, Math.PI + Math.atan2(x, zz + 10) * 0.6))
-  }
-  for (const s of [-1, 1]) for (let z = -4; z < 18; z += rnd(0.65, 0.85)) audience.push(randomPerson(s * rnd(19.7, 20.5), 6, z, (s * Math.PI) / 2 + Math.PI))
+  // 2층 장의자 · 3층 주황 의자 (계단식 발코니, balcony.ts) — 같은 띄워 앉기, 앉는 판 위에 강단을 보고
+  for (const r of SEAT_ROWS)
+    for (let x = r.x0 + rnd(0.3, 1.2); x < r.x1 - 0.3; x += gap())
+      audience.push(randomPerson(x, SLAB_Y + r.y, r.z + 0.5, Math.PI + rnd(-0.25, 0.25)))
 
   const team: Person[] = []
   // 찬양팀
@@ -101,8 +104,13 @@ export function gatherPeople(
     team.push(randomPerson(x, 1.1, z, 0, { outfit: 'team', face: 'sing', pose: 'down' }))
   team.push(randomPerson(1.2, 1.1, -3.6, 0, { outfit: 'team', face: 'joy', pose: 'book' })) // 기타 연주자
 
-  const keep = Math.min(1, Math.max(0, target - team.length) / Math.max(1, audience.length))
-  return [...audience.filter(() => Math.random() < keep), ...team]
+  // 목표 인원에 딱 맞춰 무작위로 고른다 (확률로 거르면 인원이 들쭉날쭉) — 자리에서 빼기만 하니 띄워 앉기는 그대로
+  const n = Math.min(audience.length, Math.max(0, target - team.length))
+  for (let i = audience.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[audience[i], audience[j]] = [audience[j], audience[i]]
+  }
+  return [...audience.slice(0, n), ...team]
 }
 
 /**

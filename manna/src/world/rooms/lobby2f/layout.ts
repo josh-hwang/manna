@@ -26,8 +26,9 @@ export function on2F(x: number, z: number): boolean {
   return true
 }
 
-/** 사랑홀 쪽 벽 남북 끝 사랑홀 입구 → (1F) 사랑홀 */
-export const SARANG_DOORS_2F: [number, number][] = [[EAST_X - 0.8, -15.5], [EAST_X - 0.8, 15.5]]
+/** 사랑홀 쪽 벽 문 → 사랑홀 2층 가로 통로 옆벽 출입구 (사용자 요청 — 예전 남북 끝 입구 ±15.5 는 없앴다) / 사랑홀에서 나오면 서는 곳 (광장 쪽 서를 본다) */
+export const SARANG_SIDE_DOORS_2F: [number, number][] = [[EAST_X - 0.8, -12.5], [EAST_X - 0.8, 12.5]]
+export const SARANG_SIDE_LANDINGS_2F: [number, number][] = [[EAST_X - 3, -12.5], [EAST_X - 3, 12.5]]
 /**
  * 곡선 계단을 걸어서 내려간다: 2F 에서는 계단 윗부분(t STAIR_DOOR_2F..1)을 걷고(바닥 높이는 1F 디딤판 - BALCONY_TOP),
  * t STAIR_DOOR_2F 문을 밟으면 1F 의 같은 계단 위로 이어진다. 1F 에서 꼭대기까지 올라오면 여기 t STAIR_SWAP_UP 에 이어서 선다.

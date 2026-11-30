@@ -1,21 +1,12 @@
-import { CAFE_OBSTACLES, CAFE_STAIRS, cafeFloorY, cafeWalkable, stairArrive as cafeStairArrive, stairDoor as cafeStairDoorAt, stairLanding as cafeLanding } from '../world/rooms/cafe/layout'
+import { CAFE_OBSTACLES, CAFE_STAIRS, PASS_DOOR as CAFE_PASS_DOOR, PASS_LANDING as CAFE_PASS_LANDING, cafeFloorY, cafeWalkable, stairArrive as cafeStairArrive, stairDoor as cafeStairDoorAt, stairLanding as cafeLanding } from '../world/rooms/cafe/layout'
 import {
-  B2_STAIR_ARRIVAL, B2_STAIR_DOOR, CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
+  CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
   cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
-import { B2_OBSTACLES, B2_ROOM_DOORS, B2_STAIRS, FLOOR as B2_FLOOR, b2FloorY, b2Walkable } from '../world/rooms/b2/layout'
-import { DOORS as DREAM_DOORS, DREAM_OBSTACLES, FLOOR as DREAM_FLOOR } from '../world/rooms/dream/layout'
-import { DOOR as VISION_A_DOOR, FLOOR as VISION_A_FLOOR, VISION_A_OBSTACLES } from '../world/rooms/visionA/layout'
-import { DOOR as VISION_B_DOOR, FLOOR as VISION_B_FLOOR, VISION_B_OBSTACLES } from '../world/rooms/visionB/layout'
-import { DOOR as SHARON_DOOR, FLOOR as SHARON_FLOOR, SHARON_OBSTACLES } from '../world/rooms/sharon/layout'
-import { DOOR as B2_PARKING_DOOR, DOOR_S as B2_PARKING_DOOR_S, FLOOR as B2_PARKING_FLOOR, B2_PARKING_OBSTACLES } from '../world/rooms/b2parking/layout'
-import { DOOR as TRINITY_DOOR, FLOOR as TRINITY_FLOOR, TRINITY_OBSTACLES } from '../world/rooms/trinity/layout'
-import { DOOR as ZION_DOOR, FLOOR as ZION_FLOOR, ZION_OBSTACLES } from '../world/rooms/zion/layout'
-import { DOOR as CHUNGSEONG_DOOR, FLOOR as CHUNGSEONG_FLOOR, CHUNGSEONG_OBSTACLES } from '../world/rooms/chungseong/layout'
-import { DOORS as JDS_DOORS, FLOOR as JDS_FLOOR, JDS_OBSTACLES } from '../world/rooms/jds/layout'
 import { HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
 import {
   BOOKSTORE_DOOR as OUTSIDE_BOOKSTORE_DOOR, BOOKSTORE_LANDING as OUTSIDE_BOOKSTORE_LANDING, FLOOR as OUTSIDE_FLOOR, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
+  PLAZA_PASS_DOOR, PLAZA_PASS_FACING, PLAZA_PASS_LANDING, PARKING_PASS_DOOR, PARKING_PASS_LANDING,
   outsideFloorY, outsideWalkable,
 } from '../world/rooms/outside/layout'
 import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
@@ -25,24 +16,28 @@ import {
   SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, SPIRAL_N, SPIRAL_S, STAIR_MID_N, STAIR_MID_S, STAIR_SWAP_DOWN, faceTo, facadeX, lobbyFloorY, lobbyWalkable, stairDownFacing,
 } from '../world/rooms/lobby/layout'
 import {
-  DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_DOORS_2F,
+  DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_SIDE_DOORS_2F, SARANG_SIDE_LANDINGS_2F,
   SPAWN as LOBBY2F_SPAWN, LOBBY2F_OBSTACLES, lobby2FFloorY, lobby2FWalkable,
 } from '../world/rooms/lobby2f/layout'
 import {
   BOOK_ARRIVAL, BOOK_DOOR, PARKING_DOOR as PLAZA_PARKING_DOOR, FOYER_ARRIVAL as PLAZA_FOYER_ARRIVAL, FOYER_DOOR as PLAZA_FOYER_DOOR, PLAZA_FLOOR, PLAZA_OBSTACLES,
 } from '../world/rooms/plaza/layout'
-import { SARANG_OBSTACLES } from '../world/rooms/sarang/layout'
+import { BACK_DOORS as SARANG_BACK_DOORS, SARANG_OBSTACLES, SIDE_STAIR_1F_LAND as SARANG_SIDE_STAIR_1F_LAND, SIDE_STAIR_UP as SARANG_SIDE_STAIR_UP, sarangFloorY } from '../world/rooms/sarang/layout'
 import {
-  DOOR_N as SARANG2F_DOOR_N, DOOR_S as SARANG2F_DOOR_S, LAND_N as SARANG2F_LAND_N, LAND_S as SARANG2F_LAND_S,
-  SPAWN as SARANG2F_SPAWN, onSarangBalcony,
+  FLOOR as SARANG2F_FLOOR, SARANG2F_OBSTACLES,
+  SIDE_DOOR_N as SARANG2F_SIDE_DOOR_N, SIDE_DOOR_S as SARANG2F_SIDE_DOOR_S, SIDE_LAND_FACE_N as SARANG2F_SIDE_LAND_FACE_N,
+  SIDE_LAND_FACE_S as SARANG2F_SIDE_LAND_FACE_S, SIDE_STAIR_2F_LAND as SARANG2F_SIDE_STAIR_2F_LAND, SIDE_STAIR_DOWN as SARANG2F_SIDE_STAIR_DOWN, SIDE_LAND_N as SARANG2F_SIDE_LAND_N, SIDE_LAND_S as SARANG2F_SIDE_LAND_S, SPAWN as SARANG2F_SPAWN, onSarangBalcony, sarang2FFloorY,
 } from '../world/rooms/sarang2f/layout'
 import {
   DURANNO_1F_OBSTACLES, DURANNO_2F_OBSTACLES, ENTRY_ARRIVAL, ENTRY_DOOR, FLOOR_1F, FLOOR_2F, STAIR_DOWN_DOOR, STAIR_FOOT, STAIR_HEAD,
   STAIR_UP_DOOR, duranno1FFloorY, duranno2FFloorY,
 } from '../world/rooms/duranno/layout'
+import {
+  CAFE_DOOR as PASS_CAFE_DOOR, CAFE_LANDING as PASS_CAFE_LANDING, FLOOR as PASS_FLOOR, PASS_OBSTACLES, PLAZA_DOOR as PASS_PLAZA_DOOR, PLAZA_LANDING as PASS_PLAZA_LANDING,
+  TUNNEL_DOOR as PASS_TUNNEL_DOOR, TUNNEL_LANDING as PASS_TUNNEL_LANDING, passFloorY, passWalkable,
+} from '../world/rooms/cafepass/layout'
 
-export type RoomId =
-  | 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'outside' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f'
+export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'outside' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f' | 'cafepass'
   | 'b2' | 'dream' | 'visionA' | 'visionB' | 'sharon' | 'b2parking' | 'trinity' | 'zion' | 'chungseong' | 'jds'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
@@ -57,7 +52,7 @@ export interface Room {
   floor: Rect
   /** 'circle'이면 반지름 floor.w/2 */
   shape?: 'rect' | 'circle'
-  floorLabel: 'B2' | '1F' | 'B1' | '2F'
+  floorLabel: '1F' | 'B1' | '2F'
   spawn: [number, number]
   /** pair: 서로 이어진 두 문이 같은 이름을 쓴다 → 건너편 방의 landings[pair] 에 도착 */
   doors: { to: RoomId; at: [number, number]; pair?: string }[]
@@ -133,8 +128,9 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       spawn: LOBBY2F_SPAWN,
       doors: [
         // 사랑홀 쪽 벽 남북 끝 사랑홀 입구 → 사랑홀 2층 (뒤 발코니)
-        { to: 'sanctuary2f', at: SARANG_DOORS_2F[0], pair: 'sarang-2f-n' },
-        { to: 'sanctuary2f', at: SARANG_DOORS_2F[1], pair: 'sarang-2f-s' },
+        // 사랑홀 쪽 벽 문 2개 → 사랑홀 2층 가로 통로 양끝 옆벽 출입구 계단
+        { to: 'sanctuary2f', at: SARANG_SIDE_DOORS_2F[0], pair: 'sarang-2f-side-n' },
+        { to: 'sanctuary2f', at: SARANG_SIDE_DOORS_2F[1], pair: 'sarang-2f-side-s' },
         // 곡선 계단을 걸어 내려가다 → 1F 로비 같은 계단 위로 이어진다
         { to: 'lobby', at: UPPER_DOWN_N, pair: 'lobby-up-n' },
         { to: 'lobby', at: UPPER_DOWN_S, pair: 'lobby-up-s' },
@@ -143,8 +139,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'lobby-up-n': { at: HEAD_N, facing: HEAD_FACE_N },
         'lobby-up-s': { at: HEAD_S, facing: HEAD_FACE_S },
         // 사랑홀 2층에서 나오면 그 입구 앞, 유리문 쪽(서)을 본다
-        'sarang-2f-n': { at: [SARANG_DOORS_2F[0][0] - 2, SARANG_DOORS_2F[0][1]], facing: -Math.PI / 2 },
-        'sarang-2f-s': { at: [SARANG_DOORS_2F[1][0] - 2, SARANG_DOORS_2F[1][1]], facing: -Math.PI / 2 },
+        'sarang-2f-side-n': { at: SARANG_SIDE_LANDINGS_2F[0], facing: -Math.PI / 2 },
+        'sarang-2f-side-s': { at: SARANG_SIDE_LANDINGS_2F[1], facing: -Math.PI / 2 },
       },
       arriveFacing: Math.PI / 2,
     },
@@ -155,26 +151,52 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floor: { x: 0, z: 9.05, w: 47, d: 44.7 },
       // 앞으로 당겨 둔 자리: 3인칭 카메라(뒤로 5.4m)가 뒤 벽(z 31.6 클램프)에 눌려 아바타 등에 붙지 않게
       spawn: [0, 26],
-      doors: [{ to: 'lobby', at: [0, 30.4] }],
-      obstacles: SARANG_OBSTACLES, // 강단·계단·기둥·장의자 섹션 (레퍼런스 block())
+      // 뒷벽 금색 문 4곳 + 가운데 통로 끝 → 1F 로비 (맨 뒤 의자와 벽 사이 가로 통로로 걸어간다)
+      doors: [
+        ...SARANG_BACK_DOORS.map((at) => ({ to: 'lobby' as const, at })),
+        // 강단 옆 흰 사선 계단을 걸어 올라 꼭대기 → 2층 옆 발코니 (같은 계단 위로 이어진다)
+        { to: 'sanctuary2f' as const, at: SARANG_SIDE_STAIR_UP[0], pair: 'sarang-stair-l' },
+        { to: 'sanctuary2f' as const, at: SARANG_SIDE_STAIR_UP[1], pair: 'sarang-stair-r' },
+      ],
+      landings: {
+        // 2층에서 계단을 내려오면 1층 같은 계단 위, 내려가는 쪽(강단 쪽)을 본다
+        'sarang-stair-l': { at: SARANG_SIDE_STAIR_1F_LAND[0], facing: Math.PI },
+        'sarang-stair-r': { at: SARANG_SIDE_STAIR_1F_LAND[1], facing: Math.PI },
+      },
+      floorY: sarangFloorY,
+      cameraFollowsFloor: true,
+      obstacles: SARANG_OBSTACLES, // 강단·계단 난간·기둥·장의자 섹션 (레퍼런스 block())
     },
     sanctuary2f: {
       id: 'sanctuary2f',
       name: '사랑홀',
       floorLabel: '2F',
-      // 사랑홀 뒤·옆 발코니 (같은 x·z, 이 방 바닥 = 발코니 윗면) — rooms/sarang2f/layout.ts
-      floor: { x: 0, z: 9.05, w: 47, d: 44.7 },
+      // 사랑홀 뒤·옆 발코니: 2층 장의자 계단식 단 → 가로 통로 → 3층 주황 의자 단 → 맨 뒤 통로 (영상 IMG_7576)
+      // 같은 x·z, 이 방 바닥 = 발코니 판 윗면. 단 높이·의자는 rooms/sarang/balcony.ts, 걷기·문은 rooms/sarang2f/layout.ts
+      floor: SARANG2F_FLOOR,
       walkable: onSarangBalcony,
+      floorY: sarang2FFloorY,
+      cameraFollowsFloor: true,
       spawn: SARANG2F_SPAWN,
       doors: [
-        { to: 'lobby2f', at: SARANG2F_DOOR_N, pair: 'sarang-2f-n' },
-        { to: 'lobby2f', at: SARANG2F_DOOR_S, pair: 'sarang-2f-s' },
+        // 2층 가로 통로 양끝 옆벽 출입구 계단 아래 문 → 2층 로비
+        { to: 'lobby2f', at: SARANG2F_SIDE_DOOR_N, pair: 'sarang-2f-side-n' },
+        { to: 'lobby2f', at: SARANG2F_SIDE_DOOR_S, pair: 'sarang-2f-side-s' },
+        // 옆 발코니 → 흰 사선 계단을 걸어 내려가다 → 1층 같은 계단 위로 이어진다
+        { to: 'sanctuary', at: SARANG2F_SIDE_STAIR_DOWN[0], pair: 'sarang-stair-l' },
+        { to: 'sanctuary', at: SARANG2F_SIDE_STAIR_DOWN[1], pair: 'sarang-stair-r' },
       ],
       landings: {
-        'sarang-2f-n': { at: SARANG2F_LAND_N, facing: Math.PI },
-        'sarang-2f-s': { at: SARANG2F_LAND_S, facing: Math.PI },
+        // 뒤 벽 양끝 나무 계단실 아래로 들어와 계단을 본다
+        // 옆벽 출입구로 들어오면 계단 위 가로 통로 끝, 사랑홀 안쪽을 본다
+        'sarang-2f-side-n': { at: SARANG2F_SIDE_LAND_N, facing: SARANG2F_SIDE_LAND_FACE_N },
+        'sarang-2f-side-s': { at: SARANG2F_SIDE_LAND_S, facing: SARANG2F_SIDE_LAND_FACE_S },
+        // 1층에서 계단을 올라오면 2층 같은 계단 위, 올라가는 쪽(뒤)을 본다
+        'sarang-stair-l': { at: SARANG2F_SIDE_STAIR_2F_LAND[0], facing: 0 },
+        'sarang-stair-r': { at: SARANG2F_SIDE_STAIR_2F_LAND[1], facing: 0 },
       },
       arriveFacing: Math.PI, // 강단을 본다
+      obstacles: SARANG2F_OBSTACLES,
     },
     cafe: {
       id: 'cafe',
@@ -186,19 +208,24 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       walkable: cafeWalkable,
       cameraFollowsFloor: true,
       // 교회 약도 B1: 북서·남서 계단 → 1F 로비, 북동·남동 계단 → 화평홀·기쁨홀 로비 (배치는 rooms/cafe/layout.ts)
-      doors: CAFE_STAIRS.map((s) => ({ to: s.to, at: cafeStairDoorAt(s), pair: s.pair })),
+      doors: [
+        ...CAFE_STAIRS.map((s): Room['doors'][number] => ({ to: s.to, at: cafeStairDoorAt(s), pair: s.pair })),
+        // 남쪽 '지상주차장' 유리문 → 커피숍 앞 통로 (→ 바깥 큰 돌계단 쉼 단 · 사랑홀 앞 광장)
+        { to: 'cafepass', at: CAFE_PASS_DOOR, pair: 'cafe-pass' },
+      ],
       // 건너편 방 계단에서 이어져 이 계단 위에 선다, 원 가운데(계단 아래) 쪽을 본다
-      landings: Object.fromEntries(CAFE_STAIRS.map((s) => {
-        const at = cafeStairArrive(s)
-        return [s.pair, { at, facing: Math.atan2(-at[0], -at[1]) }]
-      })),
-      spawn: cafeLanding(CAFE_STAIRS[0]),
-      arrivals: { lobby: cafeLanding(CAFE_STAIRS[0]), foyer: cafeLanding(CAFE_STAIRS[2]), b2: cafeLanding(CAFE_STAIRS[4]) },
-      arriveFacing: Math.atan2(-cafeLanding(CAFE_STAIRS[0])[0], -cafeLanding(CAFE_STAIRS[0])[1]),
-      arriveFacings: {
-        foyer: Math.atan2(-cafeLanding(CAFE_STAIRS[2])[0], -cafeLanding(CAFE_STAIRS[2])[1]),
-        b2: Math.atan2(-cafeLanding(CAFE_STAIRS[4])[0], -cafeLanding(CAFE_STAIRS[4])[1]),
+      landings: {
+        ...Object.fromEntries(CAFE_STAIRS.map((s) => {
+          const at = cafeStairArrive(s)
+          return [s.pair, { at, facing: Math.atan2(-at[0], -at[1]) }]
+        })),
+        // 통로에서 유리문으로 들어오면 원 가운데(북)를 본다
+        'cafe-pass': { at: CAFE_PASS_LANDING, facing: Math.atan2(-CAFE_PASS_LANDING[0], -CAFE_PASS_LANDING[1]) },
       },
+      spawn: cafeLanding(CAFE_STAIRS[0]),
+      arrivals: { lobby: cafeLanding(CAFE_STAIRS[0]), foyer: cafeLanding(CAFE_STAIRS[2]) },
+      arriveFacing: Math.atan2(-cafeLanding(CAFE_STAIRS[0])[0], -cafeLanding(CAFE_STAIRS[0])[1]),
+      arriveFacings: { foyer: Math.atan2(-cafeLanding(CAFE_STAIRS[2])[0], -cafeLanding(CAFE_STAIRS[2])[1]) },
       // 둥근 카운터·테이블·둘레 기둥 등
       obstacles: CAFE_OBSTACLES,
       floorY: cafeFloorY,
@@ -213,8 +240,6 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       doors: [
         // 서쪽 북서·남서 계단 → 원형커피숍 북동·남동 계단
         ...FOYER_CAFE_STAIRS.map((c) => ({ to: 'cafe' as const, at: cafeStairDoor(c.z), pair: c.pair })),
-        // 북쪽 믿음홀·온유홀 사이 계단 → B2 시온홀·충성홀·JDS홀 복도
-        { to: 'b2', at: B2_STAIR_DOOR, pair: 'foyer-b2-stair' },
         // 남동 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길
         { to: 'plaza', at: GLASS_DOOR },
         // 화평홀 출입문 4곳 → 화평홀 안
@@ -224,15 +249,14 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       ],
       landings: {
         ...Object.fromEntries(FOYER_CAFE_STAIRS.map((c) => [c.pair, { at: cafeStairArrival(c.z), facing: Math.PI / 2 }])),
-        'foyer-b2-stair': { at: B2_STAIR_ARRIVAL, facing: 0 },
         // 화평홀에서 나오면 그 문 앞, 복도 쪽을 본다
         ...Object.fromEntries([...HP_DOORS, ...JOY_DOORS].map((d) => [d.pair, { at: d.land, facing: d.face }])),
       },
-      arrivals: { cafe: cafeStairArrival(FOYER_CAFE_STAIRS[0].z), lobby: FOYER_1F_ARRIVAL, plaza: GLASS_ARRIVAL, hwapyeong: HP_DOORS[3].land, joy: JOY_DOORS[1].land, b2: B2_STAIR_ARRIVAL },
+      arrivals: { cafe: cafeStairArrival(FOYER_CAFE_STAIRS[0].z), lobby: FOYER_1F_ARRIVAL, plaza: GLASS_ARRIVAL, hwapyeong: HP_DOORS[3].land, joy: JOY_DOORS[1].land },
       // 커피숍 계단을 내려오면 복도(동쪽)를 본다
       arriveFacing: Math.PI / 2,
-      // 1F 에서 내려오거나 바깥에서 들어오면 복도(북쪽)를 보고, B2에서 올라오면 남쪽을 본다
-      arriveFacings: { lobby: Math.PI, plaza: Math.PI, b2: 0 },
+      // 1F 에서 내려오거나 바깥에서 들어오면 복도(북쪽)를 본다
+      arriveFacings: { lobby: Math.PI, plaza: Math.PI },
       obstacles: FOYER_OBSTACLES,
     },
     hwapyeong: {
@@ -275,10 +299,17 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         ...PLAZA_DOORS.map((d): Room['doors'][number] => ({ to: 'lobby', at: [facadeX(d.z) - 1, d.z], pair: d.pair })),
         // 주차장 남쪽 끝 유리문 → 두란노 서점 앞 지붕길
         { to: 'plaza', at: OUTSIDE_BOOKSTORE_DOOR, pair: 'parking-bookstore' },
+        // 지상주차장 → 계단 왼쪽 파란 유리 지붕길 끝 TORCH TRINITY 문장 유리문 → B1 원형커피숍 앞 통로 (커피숍 바로 앞)
+        { to: 'cafepass', at: PARKING_PASS_DOOR, pair: 'pass-parking' },
+        // 광장 서북쪽 TORCH TRINITY 옆 유리문 → 통로 유리 지붕 큰 계단 꼭대기
+        { to: 'cafepass', at: PLAZA_PASS_DOOR, pair: 'pass-plaza' },
       ],
       landings: {
         ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) - 3.4, d.z] as [number, number], facing: -Math.PI / 2 }])),
         'parking-bookstore': { at: OUTSIDE_BOOKSTORE_LANDING, facing: Math.PI },
+        // 통로에서 나오면: 유리 지붕길에서는 주차장(남)을, 광장에서는 트리를 본다
+        'pass-parking': { at: PARKING_PASS_LANDING, facing: 0 },
+        'pass-plaza': { at: PLAZA_PASS_LANDING, facing: PLAZA_PASS_FACING },
       },
       obstacles: OUTSIDE_OBSTACLES,
     },
@@ -338,165 +369,29 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       floorY: duranno2FFloorY,
       cameraFollowsFloor: true,
     },
-    b2: {
-      id: 'b2',
-      name: '식당 · B2 로비',
-      floorLabel: 'B2',
-      floor: B2_FLOOR,
-      walkable: b2Walkable,
-      floorY: b2FloorY,
+    cafepass: {
+      id: 'cafepass',
+      name: '원형커피숍 앞 통로',
+      floorLabel: 'B1',
+      // 사용자 영상 IMG_7580: 커피숍 남쪽 유리문 ↔ 화강암 복도 ↔ 문장 유리문(→ 계단 왼쪽 파란 유리 지붕길 · 지상주차장) · 유리 지붕 큰 계단(→ 사랑홀 앞 광장) — rooms/cafepass/layout.ts
+      floor: PASS_FLOOR,
+      walkable: passWalkable,
+      floorY: passFloorY,
       cameraFollowsFloor: true,
-      spawn: B2_STAIRS[0].landAt,
+      spawn: PASS_CAFE_LANDING,
+      doors: [
+        { to: 'cafe', at: PASS_CAFE_DOOR, pair: 'cafe-pass' },
+        { to: 'outside', at: PASS_TUNNEL_DOOR, pair: 'pass-parking' },
+        { to: 'outside', at: PASS_PLAZA_DOOR, pair: 'pass-plaza' },
+      ],
+      landings: {
+        // 커피숍에서 나오면 복도(남)를, 바깥 주차장에서 들어오면 복도(북 = 커피숍)를, 광장에서 들어오면 계단 아래(남)를 본다
+        'cafe-pass': { at: PASS_CAFE_LANDING, facing: 0 },
+        'pass-parking': { at: PASS_TUNNEL_LANDING, facing: Math.PI },
+        'pass-plaza': { at: PASS_PLAZA_LANDING, facing: 0 },
+      },
       arriveFacing: 0,
-      doors: [
-        ...B2_STAIRS.map((s) => ({ to: s.to, at: s.doorAt, pair: s.pair })),
-        ...Object.values(B2_ROOM_DOORS).map((d) => ({ to: d.to, at: d.at, pair: d.pair })),
-      ],
-      landings: {
-        ...Object.fromEntries(B2_STAIRS.map((s) => [s.pair, { at: s.landAt, facing: s.dir === 'E' ? -Math.PI / 2 : 0 }])),
-        ...Object.fromEntries(Object.values(B2_ROOM_DOORS).map((d) => [d.pair, { at: d.land, facing: d.face }])),
-      },
-      arrivals: {
-        cafe: B2_STAIRS[0].landAt,
-        foyer: B2_STAIRS[1].landAt,
-        dream: B2_ROOM_DOORS.dreamW.land,
-        visionA: B2_ROOM_DOORS.visionA.land,
-        visionB: B2_ROOM_DOORS.visionB.land,
-        sharon: B2_ROOM_DOORS.sharon.land,
-        b2parking: B2_ROOM_DOORS.parking.land,
-        trinity: B2_ROOM_DOORS.trinity.land,
-        zion: B2_ROOM_DOORS.zion.land,
-        chungseong: B2_ROOM_DOORS.chungseong.land,
-        jds: B2_ROOM_DOORS.jds1.land,
-      },
-      arriveFacings: {
-        dream: B2_ROOM_DOORS.dreamW.face,
-        visionA: B2_ROOM_DOORS.visionA.face,
-        visionB: B2_ROOM_DOORS.visionB.face,
-        sharon: B2_ROOM_DOORS.sharon.face,
-        b2parking: B2_ROOM_DOORS.parking.face,
-        trinity: B2_ROOM_DOORS.trinity.face,
-        zion: B2_ROOM_DOORS.zion.face,
-        chungseong: B2_ROOM_DOORS.chungseong.face,
-        jds: B2_ROOM_DOORS.jds1.face,
-        foyer: -Math.PI / 2,
-      },
-      obstacles: B2_OBSTACLES,
-    },
-    dream: {
-      id: 'dream',
-      name: '드림홀',
-      floorLabel: 'B2',
-      floor: DREAM_FLOOR,
-      shape: 'circle',
-      spawn: DREAM_DOORS[0].land,
-      arriveFacing: DREAM_DOORS[0].face,
-      doors: DREAM_DOORS.map((d) => ({ to: 'b2' as const, at: d.at, pair: d.pair })),
-      landings: Object.fromEntries(DREAM_DOORS.map((d) => [d.pair, { at: d.land, facing: d.face }])),
-      arrivals: { b2: DREAM_DOORS[0].land },
-      obstacles: DREAM_OBSTACLES,
-    },
-    visionA: {
-      id: 'visionA',
-      name: '비전홀A',
-      floorLabel: 'B2',
-      floor: VISION_A_FLOOR,
-      spawn: VISION_A_DOOR.land,
-      arriveFacing: VISION_A_DOOR.face,
-      doors: [{ to: 'b2', at: VISION_A_DOOR.at, pair: VISION_A_DOOR.pair }],
-      landings: { [VISION_A_DOOR.pair]: { at: VISION_A_DOOR.land, facing: VISION_A_DOOR.face } },
-      arrivals: { b2: VISION_A_DOOR.land },
-      obstacles: VISION_A_OBSTACLES,
-    },
-    visionB: {
-      id: 'visionB',
-      name: '비전홀B',
-      floorLabel: 'B2',
-      floor: VISION_B_FLOOR,
-      spawn: VISION_B_DOOR.land,
-      arriveFacing: VISION_B_DOOR.face,
-      doors: [{ to: 'b2', at: VISION_B_DOOR.at, pair: VISION_B_DOOR.pair }],
-      landings: { [VISION_B_DOOR.pair]: { at: VISION_B_DOOR.land, facing: VISION_B_DOOR.face } },
-      arrivals: { b2: VISION_B_DOOR.land },
-      obstacles: VISION_B_OBSTACLES,
-    },
-    sharon: {
-      id: 'sharon',
-      name: '샤론홀',
-      floorLabel: 'B2',
-      floor: SHARON_FLOOR,
-      spawn: SHARON_DOOR.land,
-      arriveFacing: SHARON_DOOR.face,
-      doors: [{ to: 'b2', at: SHARON_DOOR.at, pair: SHARON_DOOR.pair }],
-      landings: { [SHARON_DOOR.pair]: { at: SHARON_DOOR.land, facing: SHARON_DOOR.face } },
-      arrivals: { b2: SHARON_DOOR.land },
-      obstacles: SHARON_OBSTACLES,
-    },
-    b2parking: {
-      id: 'b2parking',
-      name: 'B2주차장',
-      floorLabel: 'B2',
-      floor: B2_PARKING_FLOOR,
-      spawn: B2_PARKING_DOOR.land,
-      arriveFacing: B2_PARKING_DOOR.face,
-      doors: [
-        { to: 'b2', at: B2_PARKING_DOOR.at, pair: B2_PARKING_DOOR.pair },
-        { to: 'b2', at: B2_PARKING_DOOR_S.at, pair: B2_PARKING_DOOR_S.pair },
-      ],
-      landings: {
-        [B2_PARKING_DOOR.pair]: { at: B2_PARKING_DOOR.land, facing: B2_PARKING_DOOR.face },
-        [B2_PARKING_DOOR_S.pair]: { at: B2_PARKING_DOOR_S.land, facing: B2_PARKING_DOOR_S.face },
-      },
-      arrivals: { b2: B2_PARKING_DOOR.land },
-      obstacles: B2_PARKING_OBSTACLES,
-    },
-    trinity: {
-      id: 'trinity',
-      name: '트리니티 학생식당',
-      floorLabel: 'B2',
-      floor: TRINITY_FLOOR,
-      spawn: TRINITY_DOOR.land,
-      arriveFacing: TRINITY_DOOR.face,
-      doors: [{ to: 'b2', at: TRINITY_DOOR.at, pair: TRINITY_DOOR.pair }],
-      landings: { [TRINITY_DOOR.pair]: { at: TRINITY_DOOR.land, facing: TRINITY_DOOR.face } },
-      arrivals: { b2: TRINITY_DOOR.land },
-      obstacles: TRINITY_OBSTACLES,
-    },
-    zion: {
-      id: 'zion',
-      name: '시온홀',
-      floorLabel: 'B2',
-      floor: ZION_FLOOR,
-      spawn: ZION_DOOR.land,
-      arriveFacing: ZION_DOOR.face,
-      doors: [{ to: 'b2', at: ZION_DOOR.at, pair: ZION_DOOR.pair }],
-      landings: { [ZION_DOOR.pair]: { at: ZION_DOOR.land, facing: ZION_DOOR.face } },
-      arrivals: { b2: ZION_DOOR.land },
-      obstacles: ZION_OBSTACLES,
-    },
-    chungseong: {
-      id: 'chungseong',
-      name: '충성홀',
-      floorLabel: 'B2',
-      floor: CHUNGSEONG_FLOOR,
-      spawn: CHUNGSEONG_DOOR.land,
-      arriveFacing: CHUNGSEONG_DOOR.face,
-      doors: [{ to: 'b2', at: CHUNGSEONG_DOOR.at, pair: CHUNGSEONG_DOOR.pair }],
-      landings: { [CHUNGSEONG_DOOR.pair]: { at: CHUNGSEONG_DOOR.land, facing: CHUNGSEONG_DOOR.face } },
-      arrivals: { b2: CHUNGSEONG_DOOR.land },
-      obstacles: CHUNGSEONG_OBSTACLES,
-    },
-    jds: {
-      id: 'jds',
-      name: 'JDS홀',
-      floorLabel: 'B2',
-      floor: JDS_FLOOR,
-      spawn: JDS_DOORS[0].land,
-      arriveFacing: JDS_DOORS[0].face,
-      doors: JDS_DOORS.map((d) => ({ to: 'b2' as const, at: d.at, pair: d.pair })),
-      landings: Object.fromEntries(JDS_DOORS.map((d) => [d.pair, { at: d.land, facing: d.face }])),
-      arrivals: { b2: JDS_DOORS[0].land },
-      obstacles: JDS_OBSTACLES,
+      obstacles: PASS_OBSTACLES,
     },
   },
 }

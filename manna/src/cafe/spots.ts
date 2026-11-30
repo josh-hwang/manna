@@ -1,9 +1,9 @@
-/** 원형커피숍 상호작용 지점: 카운터 '커피 받기' + 둘레 문 '준비 중' + 가운데 단 일반 테이블 '자리에 앉기'. QT·양육 spot 은 따로. */
+/** 원형커피숍 상호작용 지점: 카운터 '커피 받기' + 둘레 문 '준비 중'(열린 문 빼고) + 가운데 단 일반 테이블 '자리에 앉기'. QT·양육 spot 은 따로. */
 import { usePeers } from '../net/presence'
 import { usePlayer } from '../state/player'
 import { toast } from '../ui/Toast'
 import type { ActionSpot } from '../world/Controls'
-import { CAFE_TABLES, COUNTER_SPOT, HALL_DOORS } from '../world/rooms/cafe/layout'
+import { CAFE_TABLES, COUNTER_SPOT, HALL_DOORS, OPEN_HALL_DOORS } from '../world/rooms/cafe/layout'
 import { useCoffeeMenu } from './CoffeeMenu'
 
 /** 이 거리 안에 다른 사람이 앉아 있으면 그 의자는 찬 것으로 본다 */
@@ -22,7 +22,8 @@ export function freeSeatFor(
 
 export const CAFE_SPOTS: ActionSpot[] = [
   { x: COUNTER_SPOT.x, z: COUNTER_SPOT.z, label: '커피 받기', run: () => useCoffeeMenu.getState().show() },
-  ...HALL_DOORS.map((d): ActionSpot => ({
+  // 열린 문(지상주차장 → 통로)은 걸어 들어가므로 '준비 중' 아님
+  ...HALL_DOORS.filter((d) => !OPEN_HALL_DOORS.includes(d.name)).map((d): ActionSpot => ({
     x: d.x,
     z: d.z,
     label: `${d.name} (준비 중)`,

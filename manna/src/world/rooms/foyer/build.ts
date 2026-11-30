@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  B2_STAIR, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
+  CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
   CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
@@ -120,14 +120,8 @@ export function buildFoyer(): FoyerScene {
   }
 
   // ===== 벽 =====
-  // 북: 노출콘크리트 (믿음홀·온유홀 사이 B2 계단 자리만 뚫고 위는 낮은 턱)
-  {
-    const c0 = B2_STAIR.x - B2_STAIR.w / 2, c1 = B2_STAIR.x + B2_STAIR.w / 2
-    plane(c0 - -HALF_W, CEIL, concrete, (-HALF_W + c0) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
-    plane(HALF_W - c1, CEIL, concrete, (c1 + HALF_W) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
-    plane(c1 - c0, CEIL - B2_STAIR.openH, M(P.cream, { roughness: 0.9 }), B2_STAIR.x, (CEIL + B2_STAIR.openH) / 2, -HALF_D, 0)
-    box(c1 - c0 + 0.1, 0.06, 0.12, woodDeep, B2_STAIR.x, B2_STAIR.openH - 0.03, -HALF_D + 0.03)
-  }
+  // 북: 노출콘크리트 (유리 양문·유리문·나무 문)
+  plane(W2, CEIL, concrete, 0, CEIL / 2, -HALF_D, 0, CONCRETE_M)
   // 남: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
   {
     // 남쪽 1F 계단은 없앴다 (사용자 요청: 그냥 벽)
@@ -467,14 +461,6 @@ export function buildFoyer(): FoyerScene {
       g.rotation.y = -Math.PI / 2 // 로컬 +z → 서쪽
       wideStair(g, CAFE_STAIR.w, CAFE_STAIR.steps, CAFE_STAIR.run, CAFE_STAIR.rise, CAFE_STAIR.openH, '↑ 원형커피숍')
       g.name = `stairs-to-cafe-${c.pair}`
-    }
-    // 북쪽(믿음홀·온유홀 사이): B2 시온홀·충성홀·JDS홀 로 내려가는 계단
-    {
-      const g = add(new THREE.Group())
-      g.position.set(B2_STAIR.x, 0, -HALF_D)
-      g.rotation.y = Math.PI // 로컬 +z → 북쪽
-      wideStair(g, B2_STAIR.w, B2_STAIR.steps, B2_STAIR.run, -B2_STAIR.rise, B2_STAIR.openH, '↓ B2 시온홀 · 충성홀')
-      g.name = 'stairs-to-b2'
     }
   }
 

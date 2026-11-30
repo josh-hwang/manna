@@ -20,7 +20,6 @@ export const PLAZA_WALK_R = PLAZA.r - 1.2
  */
 export const STAIRS = { x0: FACADE.cx - 16, x1: FACADE.cx + 16, z0: 31, zl0: 36.5, zl1: 38.6, z1: 41, upper: 16, lower: 5 }
 export const LANDING_Y = 1.0
-export const DIVIDER = { x0: FACADE.cx - 1.6, x1: FACADE.cx + 1.6, z0: STAIRS.z0 - 1, z1: STAIRS.zl0 }
 /**
  * 정면(주차장·길 쪽, 남)에서 보면 건물 셋이 한 줄 (사용자 약도 정리): ① 원형홀동(계단 왼쪽 돌 건물) · ② 본당(벽화, 기쁨홀/2F 사랑홀) · ③ 별관(서점·러빙핸드·경찬홀).
  * 지상주차장은 세 건물 앞에 넓게, 그 남쪽 끝에 큰 길·횡단보도·울타리.
@@ -33,8 +32,15 @@ export const MURAL = { x0: -11.3, x1: 3.3, y0: 2.5, y1: 20.1 }
 export const MURAL_IMAGE = '/textures/mural-good-shepherd.jpg'
 /** 계단 왼쪽 큰 돌 건물 (TORCH TRINITY 돌 동: 큰 파란 세로 유리창 · 세로 현수막 · 자주색 띠) — 계단 왼쪽 끝에 붙는다 */
 export const STONE_BUILDING = { x0: -100, x1: STAIRS.x0, z0: 26, z1: STAIRS.z1, h: 20 }
-/** 계단 왼쪽 파란 유리 지붕 (아래로 내려가는 길, 보이기만): 돌 건물 앞 */
-export const GLASS_TUNNEL = { x: STAIRS.x0 - 4, z0: STAIRS.z1, z1: STAIRS.z1 + 6, r: 1.4 }
+/**
+ * 큰 돌계단 한가운데를 가르며 주차장 높이로 들어가는 파란 유리 지붕길 (사용자 영상 IMG_7579, 사용자 요청: 계단 가운데로):
+ * 주차장 → 북쪽으로 → 광장 아래 TORCH TRINITY 문장 유리문 → 자판기 · 화강암 복도 → B1 원형커피숍.
+ * 양옆 계단과는 돌 난간벽(두께 SUNKEN_WALL_T)으로 나뉘고, 유리 지붕은 계단 따라 비스듬히 내려온다. 계단은 그 좌우 두 갈래.
+ */
+export const SUNKEN = { x0: FACADE.cx - 1.6, x1: FACADE.cx + 1.6, z0: STAIRS.z0, z1: STAIRS.z1 }
+export const SUNKEN_WALL_T = 0.45
+/** 유리 지붕길 + 양옆 난간벽이 차지하는 x 범위 (계단 디딤판이 없는 곳) */
+export const SUNKEN_BAND = { x0: SUNKEN.x0 - SUNKEN_WALL_T, x1: SUNKEN.x1 + SUNKEN_WALL_T }
 
 /** 주차된 차 줄: x 시작·끝, z (차 한 대 2.0×4.6) */
 /** 주차된 차 줄 — 사용자 요청으로 차는 모두 없앴다 (빈 주차장) */
@@ -92,13 +98,31 @@ export const FRONT_CARS: [number, number][] = []
 export const BINS: [number, number][] = [93.2, 94.3].map((z): [number, number] => [DURANNO_HALL.x0 - 0.7, z])
 export const BARRIERS: [number, number][] = [96, 97.6].map((z): [number, number] => [DURANNO_HALL.x0 - 1, z])
 export const BUSHES: [number, number][] = [[DURANNO_HALL.x0 - 1.4, 98.8], [DURANNO_HALL.x0 - 2.6, 99.6]]
+/**
+ * B1 원형커피숍 앞 통로로 바로 가는 문 두 곳 (사용자 영상 IMG_7579 · IMG_7580):
+ *  - 지상주차장 → 계단 가운데 파란 유리 지붕길 끝, 광장 아래 TORCH TRINITY 문장 유리문 (pair 'pass-parking')
+ *  - 광장 서북쪽 TORCH TRINITY 둥근 유리 바로 옆 유리문 + '정숙' 안내판 — 통로 유리 지붕 큰 계단 꼭대기 (pair 'pass-plaza')
+ */
+export const PARKING_PASS_DOOR: [number, number] = [(SUNKEN.x0 + SUNKEN.x1) / 2, SUNKEN.z0 + 0.6]
+export const PARKING_PASS_LANDING: [number, number] = [(SUNKEN.x0 + SUNKEN.x1) / 2, SUNKEN.z0 + 3]
+/** 광장 둘레 방위(도, x = cx + r·cos, z = cz + r·sin): TORCH TRINITY 유리(238..302) 바로 남쪽 돌벽 */
+export const PLAZA_PASS_ANGLE = 232
+const onPlaza = (a: number, r: number): [number, number] => [PLAZA.cx + r * Math.cos((a * Math.PI) / 180), PLAZA.cz + r * Math.sin((a * Math.PI) / 180)]
+export const PLAZA_PASS_DOOR: [number, number] = onPlaza(PLAZA_PASS_ANGLE, PLAZA.r - 1.5)
+export const PLAZA_PASS_LANDING: [number, number] = onPlaza(PLAZA_PASS_ANGLE, PLAZA.r - 4)
+/** 통로에서 광장으로 나오면 트리 쪽을 본다 */
+export const PLAZA_PASS_FACING = Math.atan2(PLAZA_TREE.x - PLAZA_PASS_LANDING[0], PLAZA_TREE.z - PLAZA_PASS_LANDING[1])
+
 /** 처음 들어오면: 지상주차장 계단 아래, 계단(북쪽)을 본다 */
 export const SPAWN: [number, number] = [FACADE.cx + 6, 47]
 
 const inPlaza = (x: number, z: number) => Math.hypot(x - PLAZA.cx, z - PLAZA.cz) <= PLAZA_WALK_R
 const inStairs = (x: number, z: number) =>
   x >= STAIRS.x0 + 0.5 && x <= STAIRS.x1 - 0.5 && z >= 24 && z <= STAIRS.z1 + 0.3 &&
-  !(x > DIVIDER.x0 - 0.3 && x < DIVIDER.x1 + 0.3 && z > DIVIDER.z0 && z < DIVIDER.z1 + 0.3)
+  // 가운데 유리 지붕길·난간벽 위로는 걷지 않는다 (광장 끝에서 떨어지지 않게 계단 위끝 조금 앞부터)
+  !(x > SUNKEN_BAND.x0 - 0.3 && x < SUNKEN_BAND.x1 + 0.3 && z > STAIRS.z0 - 0.2)
+/** 계단 가운데 파란 유리 지붕길 (주차장 높이) */
+const inSunken = (x: number, z: number) => x >= SUNKEN.x0 + 0.4 && x <= SUNKEN.x1 - 0.4 && z >= SUNKEN.z0 + 0.3 && z <= SUNKEN.z1 + 0.3
 const inParking = (x: number, z: number) => {
   if (x < PARKING.x0 + 1 || x > PARKING.x1 - 1 || z > PARKING.z1 - 1) return false
   if (x <= MURAL_BUILDING.x0 - 1) return z >= PARKING.z0 // ① 원형홀동·계단 앞
@@ -106,15 +130,16 @@ const inParking = (x: number, z: number) => {
   return z >= ANNEX_FRONT_Z + 1 // ③ 별관 앞
 }
 
-/** 걸을 수 있는 곳: 광장 · 계단 · 주차장 */
+/** 걸을 수 있는 곳: 광장 · 계단 · 계단 가운데 유리 지붕길 · 주차장 */
 export function outsideWalkable(x: number, z: number): boolean {
-  return inPlaza(x, z) || inStairs(x, z) || inParking(x, z)
+  return inPlaza(x, z) || inStairs(x, z) || inSunken(x, z) || inParking(x, z)
 }
 
 /** 서 있는 곳의 바닥 높이: 광장 PLAZA_Y, 계단은 위끝 z0 → 아래끝 z1 로 내려간다, 주차장 0 */
 export function outsideFloorY(x: number, z: number): number {
   if (z <= STAIRS.z0) return PLAZA_Y
   if (z >= STAIRS.z1) return 0
+  if (x > SUNKEN_BAND.x0 && x < SUNKEN_BAND.x1) return 0 // 계단 가운데 유리 지붕길은 주차장 높이 (난간벽 위는 걷지 않는다)
   if (x >= STAIRS.x0 && x <= STAIRS.x1) {
     if (z < STAIRS.zl0) {
       const step = Math.min(STAIRS.upper - 1, Math.floor(((z - STAIRS.z0) / (STAIRS.zl0 - STAIRS.z0)) * STAIRS.upper))
@@ -130,6 +155,7 @@ export function outsideFloorY(x: number, z: number): number {
 /** 바깥 영역 이름 (HUD) */
 export function outsideArea(x: number, z: number): string {
   if (z >= STAIRS.z1) return '지상주차장'
+  if (z > STAIRS.z0 && x > SUNKEN_BAND.x0 && x < SUNKEN_BAND.x1) return '원형커피숍 가는 길'
   if (z > STAIRS.z0 && x >= STAIRS.x0 && x <= STAIRS.x1) return '광장 계단'
   return '사랑홀 앞 광장'
 }
@@ -142,7 +168,6 @@ export const OUTSIDE_OBSTACLES: Box[] = [
   ...FRONT_CARS.map(([x, z]) => box(x - CAR.l / 2, x + CAR.l / 2, z - CAR.w / 2, z + CAR.w / 2)),
   box(TENT.x - TENT.w / 2, TENT.x + TENT.w / 2, TENT.z - TENT.d / 2, TENT.z + TENT.d / 2),
   box(BOOTH.x - BOOTH.w / 2, BOOTH.x + BOOTH.w / 2, BOOTH.z - BOOTH.d / 2, BOOTH.z + BOOTH.d / 2),
-  box(GLASS_TUNNEL.x - GLASS_TUNNEL.r, GLASS_TUNNEL.x + GLASS_TUNNEL.r, GLASS_TUNNEL.z0, GLASS_TUNNEL.z1),
 ]
 
 /** 바깥 전체 바닥 사각형 (걷기는 outsideWalkable 이 자른다) */

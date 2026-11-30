@@ -1,5 +1,7 @@
 import { Canvas } from '@react-three/fiber'
-import { useMemo } from 'react'
+import Effects from './Effects'
+import { QUALITY, detectQuality } from './quality'
+import { useMemo, useState } from 'react'
 import type * as THREE from 'three'
 import type { RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
@@ -34,29 +36,8 @@ import { constrainPlazaCamera } from './rooms/plaza/layout'
 import Duranno1F from './rooms/duranno/Duranno1F'
 import Duranno2F from './rooms/duranno/Duranno2F'
 import { CEIL_1F as DURANNO_CEIL, H2 as DURANNO2F_CEIL, constrainDuranno1FCamera, constrainDuranno2FCamera } from './rooms/duranno/layout'
-import B2Concourse from './rooms/b2/B2Concourse'
-import { CEIL as B2_CEIL, constrainB2Camera } from './rooms/b2/layout'
-import { B2_SPOTS } from './rooms/b2/spots'
-import DreamHall from './rooms/dream/DreamHall'
-import { CEIL as DREAM_CEIL, constrainDreamCamera } from './rooms/dream/layout'
-import { DREAM_SPOTS } from './rooms/dream/spots'
-import VisionAHall from './rooms/visionA/VisionAHall'
-import { CEIL as VISION_A_CEIL, constrainVisionACamera } from './rooms/visionA/layout'
-import VisionBHall from './rooms/visionB/VisionBHall'
-import { CEIL as VISION_B_CEIL, constrainVisionBCamera } from './rooms/visionB/layout'
-import SharonHall from './rooms/sharon/SharonHall'
-import { CEIL as SHARON_CEIL, constrainSharonCamera } from './rooms/sharon/layout'
-import B2Parking from './rooms/b2parking/B2Parking'
-import { CEIL as B2_PARKING_CEIL, constrainB2ParkingCamera } from './rooms/b2parking/layout'
-import TrinityHall from './rooms/trinity/TrinityHall'
-import { CEIL as TRINITY_CEIL, constrainTrinityCamera } from './rooms/trinity/layout'
-import { TRINITY_SPOTS } from './rooms/trinity/spots'
-import ZionHall, { ZION_SPOTS } from './rooms/zion/ZionHall'
-import { CEIL as ZION_CEIL, constrainZionCamera } from './rooms/zion/layout'
-import ChungseongHall, { CHUNGSEONG_SPOTS } from './rooms/chungseong/ChungseongHall'
-import { CEIL as CHUNGSEONG_CEIL, constrainChungseongCamera } from './rooms/chungseong/layout'
-import JdsHall, { JDS_SPOTS } from './rooms/jds/JdsHall'
-import { CEIL as JDS_CEIL, constrainJdsCamera } from './rooms/jds/layout'
+import CafePass from './rooms/cafepass/CafePass'
+import { constrainPassCamera } from './rooms/cafepass/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import TreePanel from '../tree/TreePanel'
 import MiniMap from '../ui/MiniMap'
@@ -189,17 +170,8 @@ const ROOMS: Record<RoomId, RoomView> = {
   // 두란노 서점 1F · 2F 카페 (사용자 시안 포팅, 상호작용 없음). 카메라 높이는 constrain 함수가 구역별로 제한한다
   duranno: { ceiling: DURANNO_CEIL, Scene: Duranno1F, spots: [], constrainCamera: constrainDuranno1FCamera },
   duranno2f: { ceiling: DURANNO2F_CEIL, Scene: Duranno2F, spots: [], constrainCamera: constrainDuranno2FCamera },
-  // B2 지하 2층: 식당·로비 복도, 드림홀, 비전홀A/B, 샤론홀, B2주차장
-  b2: { ceiling: B2_CEIL, Scene: B2Concourse, spots: B2_SPOTS, constrainCamera: constrainB2Camera },
-  dream: { ceiling: DREAM_CEIL.out, Scene: DreamHall, spots: DREAM_SPOTS, constrainCamera: constrainDreamCamera },
-  visionA: { ceiling: VISION_A_CEIL, Scene: VisionAHall, spots: [], constrainCamera: constrainVisionACamera },
-  visionB: { ceiling: VISION_B_CEIL, Scene: VisionBHall, spots: [], constrainCamera: constrainVisionBCamera },
-  sharon: { ceiling: SHARON_CEIL, Scene: SharonHall, spots: [], constrainCamera: constrainSharonCamera },
-  b2parking: { ceiling: B2_PARKING_CEIL, Scene: B2Parking, spots: [], constrainCamera: constrainB2ParkingCamera },
-  trinity: { ceiling: TRINITY_CEIL, Scene: TrinityHall, spots: TRINITY_SPOTS, constrainCamera: constrainTrinityCamera },
-  zion: { ceiling: ZION_CEIL, Scene: ZionHall, spots: ZION_SPOTS, constrainCamera: constrainZionCamera },
-  chungseong: { ceiling: CHUNGSEONG_CEIL, Scene: ChungseongHall, spots: CHUNGSEONG_SPOTS, constrainCamera: constrainChungseongCamera },
-  jds: { ceiling: JDS_CEIL, Scene: JdsHall, spots: JDS_SPOTS, constrainCamera: constrainJdsCamera },
+  // 커피숍 앞 통로: 카메라 높이는 constrainPassCamera 가 복도(낮은 천장)/계단실(유리 지붕)로 나눠 제한한다. ceiling 은 기본 클램프 전용
+  cafepass: { ceiling: 9, Scene: CafePass, spots: [], constrainCamera: constrainPassCamera },
 }
 
 /** 3D 교회: 지금 방 + 내 캐릭터 + 조작 UI */
@@ -214,6 +186,7 @@ export default function World() {
   const table = useMentoring((s) => s.session?.table)
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
+  const [quality] = useState(detectQuality)
   const spots = useMemo(
     () => (room === 'cafe' ? [...view.spots, ...mentorSpots(isMentor, isPreview(import.meta.env))] : view.spots),
     [room, view, isMentor],
@@ -232,9 +205,10 @@ export default function World() {
     <div className="world">
       <Canvas
         legacy
-        dpr={[1, 1.75]}
+        dpr={QUALITY[quality].dpr}
         camera={{ fov: 62, near: 0.1, far: 140, position: [0, 4.2, 9] }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        // 효과(AO·빛번짐)를 쓰면 다듬기는 SMAA 가 맡는다
+        gl={{ antialias: !QUALITY[quality].ao, powerPreference: 'high-performance', stencil: false }}
         onCreated={setupRenderer}
         // 모달(상점·보물창고·설교 선택·말씀)이 열려 있으면 3D를 멈춘다
         frameloop={paused ? 'never' : 'always'}
@@ -242,6 +216,8 @@ export default function World() {
         <color attach="background" args={['#15120f']} />
         <view.Scene key={`scene-${room}`} />
         <OtherPlayers key={`peers-${room}`} />
+        {/* 빛·그림자·재질 (기기에 맞춰 자동) */}
+        <Effects quality={quality} />
         <PlayerController
           nickname={profile.nickname ?? ''}
           outfitId={profile.equipped_outfit}

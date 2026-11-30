@@ -232,7 +232,7 @@ export function makeCafeTextures(): CafeTextures {
     g.strokeRect(0, 0, W, H)
   }))
 
-  // ---- 메뉴판 (카운터 뒤 벽) ----
+  // ---- 메뉴판 (계산대 위에 매달린 판) ----
   const menu = keep(textTex(512, 256, (g, W, H) => {
     g.fillStyle = P.dark
     g.fillRect(0, 0, W, H)

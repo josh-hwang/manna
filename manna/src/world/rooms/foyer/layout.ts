@@ -44,10 +44,6 @@ export const CAFE_STAIRS: { z: number; pair: string }[] = [
 export const CAFE_STAIR = { w: 3.2, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
 export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + 1.2, z]
 export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + 3.7, z]
-/** B2(시온홀·충성홀·JDS홀 앞 복도)로 내려가는 계단: 북벽 믿음홀·온유홀 사이 */
-export const B2_STAIR = { x: 8.8, w: 2.8, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
-export const B2_STAIR_DOOR: [number, number] = [B2_STAIR.x, -HALF_D + 1.2]
-export const B2_STAIR_ARRIVAL: [number, number] = [B2_STAIR.x, -HALF_D + 3.7]
 /** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 자모실과 같은 동쪽 벽 · 자모실 남쪽 옆, 빨간 천 감은 손잡이) — 사용자 표시 */
 export const GLASS_DOOR_Z = 18.2
 export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]

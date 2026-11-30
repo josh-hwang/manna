@@ -1,14 +1,19 @@
 import { CHURCH, type RoomId } from '../config/church'
 import type { Pose } from '../state/player'
-import { b2Area } from './rooms/b2/layout'
 import { inSeminar } from './rooms/duranno/layout'
 import { outsideArea } from './rooms/outside/layout'
+import { sarang2FArea } from './rooms/sarang2f/layout'
+import { passArea } from './rooms/cafepass/layout'
 
-/** 방 안의 영역 이름 (HUD 라벨을 바꾼다). 지금은 2F 카페 안의 41 세미나실 · 바깥 · B2 */
+/** 영역이 다른 층이면 그 층 표시 (사랑홀 2층 방 안의 3층 단) */
+const AREA_FLOOR: Record<string, string> = { '사랑홀 3층': '3F' }
+
+/** 방 안의 영역 이름 (HUD 라벨을 바꾼다): 2F 카페 안의 41 세미나실, 바깥 영역, 사랑홀 3층 단 */
 export function areaOf(room: RoomId, pos: [number, number]): string | undefined {
   if (room === 'duranno2f' && inSeminar(pos[0], pos[1])) return '41 세미나실'
   if (room === 'outside') return outsideArea(pos[0], pos[1])
-  if (room === 'b2') return b2Area(pos[0], pos[1])
+  if (room === 'sanctuary2f') return sarang2FArea(pos[0], pos[1])
+  if (room === 'cafepass') return passArea(pos[0], pos[1])
   return undefined
 }
 
@@ -27,5 +32,5 @@ export function placeLabel(
   if (room === 'sanctuary' && pose === 'kneel') return { tag: '기도 중', name: '사랑홀 강단 앞' }
   if (room === 'cafe' && extra?.table) return { tag: '양육 중', name: `테이블 ${extra.table}` }
   if (room === 'cafe' && extra?.qt) return { tag: 'QT 중', name: r.name }
-  return { tag: r.floorLabel, name: extra?.area ?? r.name }
+  return { tag: (extra?.area && AREA_FLOOR[extra.area]) || r.floorLabel, name: extra?.area ?? r.name }
 }

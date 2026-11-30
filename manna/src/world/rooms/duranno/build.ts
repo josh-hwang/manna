@@ -13,7 +13,7 @@ import { disposeTree, mergeStatic } from '../sarang/build'
 import { rng } from '../lobby/textures'
 import {
   CAFE_PEOPLE, CAFE_TABLES, CARD_STANDS, CLOTH_TABLES, F2, FRAME_WORDS, H2, LIGHTS_1F, LIGHTS_2F, LONG_TABLES, LONG_TABLE_PEOPLE,
-  BUNTING, CAFE_COUNTER_T, ENTRY_DOOR, RISER, STANDING_1F, WREATHS, STANDING_2F, TALL_SHELVES_Z, WIRE_RACKS, type ClothTable, type Seat,
+  BUNTING, CAFE_COUNTER_T, ENTRY_DOOR, LANDING, RAIL_Z, RISER, RUN, STANDING_1F, TURN, WELL_Z, WIDEN, WREATHS, STANDING_2F, TALL_SHELVES_Z, WIRE_RACKS, type ClothTable, type Seat,
 } from './layout'
 import { makeDurannoTextures, type DurannoTextures } from './textures'
 
@@ -158,31 +158,31 @@ function stairwell(k: Kit, y0: number) {
   const { M, box, plane, ibox, T } = k
   const white = M(P.drWhite)
   const stepW = M(P.drTread, { roughness: 0.55 }), nose = M(P.drNose, { metalness: 0.5, roughness: 0.3 }), riserM = M(P.drRiser)
-  // 1F 뒷벽 (z=0) — 계단 입구(x -4.6~-2.6) 제외
+  // 1F 뒷벽 — 계단 입구(x -4.6~-2.6) 제외. 왼쪽(굿즈벽)은 시안 z 0, 계단참~오른쪽은 넓힌 계단 앞 WELL_Z
   box(6.4, 4.4, 0.3, M(P.drWall, { roughness: 0.9 }), -7.8, y0 + 2.2, -0.15)
-  box(13.6, 4.4, 0.3, M(P.drWall, { roughness: 0.9 }), 4.2, y0 + 2.2, -0.15)
-  box(2, 1.2, 0.3, white, -3.6, y0 + 3.8, -0.15)
+  box(13.6, 4.4, 0.3, M(P.drWall, { roughness: 0.9 }), 4.2, y0 + 2.2, WELL_Z - 0.15)
+  box(2, 1.2, 0.3, white, -3.6, y0 + 3.8, WELL_Z - 0.15)
   // 꺾임 3단 (1F → 참)
   for (let i = 0; i < 3; i++) {
-    const z = 1.35 - i * 0.5, y = (i + 1) * 0.25
+    const z = TURN.z0 - i * 0.5, y = (i + 1) * 0.25
     ibox('stair-riser', riserM, 1.8, y, 0.5, xf(-3.5, y0 + y / 2, z))
     ibox('stair-tread', stepW, 1.8, 0.04, 0.5, xf(-3.5, y0 + y + 0.02, z))
     ibox('stair-nose', nose, 1.8, 0.03, 0.07, xf(-3.5, y0 + y + 0.04, z + 0.22))
   }
-  ibox('stair-riser', riserM, 1.8, 0.75, 1.95, xf(-3.5, y0 + 0.375, -1))
-  ibox('stair-tread', stepW, 1.8, 0.04, 1.95, xf(-3.5, y0 + 0.77, -1))
+  ibox('stair-riser', riserM, 1.8, 0.75, LANDING.d, xf(-3.5, y0 + 0.375, LANDING.z))
+  ibox('stair-tread', stepW, 1.8, 0.04, LANDING.d, xf(-3.5, y0 + 0.77, LANDING.z))
   // 직선 15단 (+x 방향) + 챌판 문구
   const riserTex = new Map<string, THREE.Texture>()
   for (let i = 0; i < 15; i++) {
     const x = -2.6 + i * 0.6 + 0.3, y = 0.75 + (i + 1) * 0.25
-    ibox('stair-riser', riserM, 0.6, y, 1.7, xf(x, y0 + y / 2, -1))
-    ibox('stair-tread', stepW, 0.6, 0.04, 1.7, xf(x, y0 + y + 0.02, -1))
-    ibox('stair-nose', nose, 0.07, 0.03, 1.7, xf(x - 0.27, y0 + y + 0.045, -1))
+    ibox('stair-riser', riserM, 0.6, y, RUN.w, xf(x, y0 + y / 2, RUN.z))
+    ibox('stair-tread', stepW, 0.6, 0.04, RUN.w, xf(x, y0 + y + 0.02, RUN.z))
+    ibox('stair-nose', nose, 0.07, 0.03, RUN.w, xf(x - 0.27, y0 + y + 0.045, RUN.z))
     const txt = RISER[i]
     if (txt) {
       let t = riserTex.get(txt)
       if (!t) riserTex.set(txt, (t = T.riser(txt)))
-      plane(1.7, 0.25, t, x - 0.301, y0 + y - 0.125, -1, -Math.PI / 2).name = `riser:${txt}`
+      plane(1.7, 0.25, t, x - 0.301, y0 + y - 0.125, RUN.z, -Math.PI / 2).name = `riser:${txt}`
     }
   }
   // 계단실 벽: 바깥(z=-2) 흰 슬랫 + 액자 / 안쪽(z=0) 카페 포스터
@@ -196,13 +196,13 @@ function stairwell(k: Kit, y0: number) {
     box(0.7, 0.85, 0.06, M(P.drFrameCream), x, y, -1.97)
     plane(0.56, 0.7, T.label(word, 0.56, 0.7, P.bookWhite, P.drVerseRed, 22, 700, "'Gowun Batang',serif"), x, y, -1.93).name = `frame:${word}`
   })
-  plane(3.2, 1.1, T.cafePoster(), 3, y0 + 3.4, -0.31, Math.PI).name = 'cafe-poster'
-  plane(3.2, 1.1, T.cafePoster(), -0.4, y0 + 2.5, -0.31, Math.PI)
-  box(11, 0.12, 0.12, M(P.drHandrail, { metalness: 0.6 }), 1.9, y0 + 3.5, -0.4).rotation.z = Math.atan2(3.75, 9)
-  box(0.3, F2, 2, white, -4.75, y0 + F2 / 2, -1) // 계단 왼쪽 끝 막음
+  plane(3.2, 1.1, T.cafePoster(), 3, y0 + 3.4, WELL_Z - 0.31, Math.PI).name = 'cafe-poster'
+  plane(3.2, 1.1, T.cafePoster(), -0.4, y0 + 2.5, WELL_Z - 0.31, Math.PI)
+  box(11, 0.12, 0.12, M(P.drHandrail, { metalness: 0.6 }), 1.9, y0 + 3.5, WELL_Z - 0.4).rotation.z = Math.atan2(3.75, 9)
+  box(0.3, F2, 2 + WIDEN, white, -4.75, y0 + F2 / 2, (-2 + WELL_Z) / 2) // 계단 왼쪽 끝 막음
   // 계단 꼭대기 도착 로비 바닥 (시안은 비어 있던 곳) + 2F 천장 (계단실 위)
-  k.floor(4.6, 2.3, M(P.drCafeFloor, { roughness: 0.3 }), 8.7, y0 + F2 + 0.005, -0.85)
-  box(16, 0.2, 2.6, M(P.drCeiling), 3.2, y0 + F2 + H2 + 0.1, -1.1)
+  k.floor(4.6, 2.3 + WIDEN, M(P.drCafeFloor, { roughness: 0.3 }), 8.7, y0 + F2 + 0.005, -0.85 + WIDEN / 2)
+  box(16, 0.2, 2.6 + WIDEN, M(P.drCeiling), 3.2, y0 + F2 + H2 + 0.1, -1.1 + WIDEN / 2)
 }
 
 /** 이름 붙은 메시(사인·간판·대표 물체)는 합치지 않고 남긴다 — 단일 재질이라 합쳐도 draw call 은 같다 */
@@ -227,7 +227,8 @@ export function buildDuranno1F(): DurannoScene {
 
   // ---- 바닥 · 천장 슬래브 ----
   k.floor(22, 16, k.texMat(T.floor1(), { roughness: 0.35, metalness: 0.05 }), 0, 0, 8).name = 'floor-1f'
-  box(22, 0.2, 16, black, 0, 4.38, 8)
+  box(22, 0.2, 16 - WIDEN, black, 0, 4.38, 8 + WIDEN / 2)
+  box(6.25, 0.2, WIDEN, black, -7.875, 4.38, WIDEN / 2) // 굿즈벽 앞 (넓힌 계단실 왼쪽)
   // 천장 흰 소핏 밴드 + 트랙 조명
   box(22, 0.35, 1.2, white, 0, 4.12, 14.8)
   box(1.2, 0.35, 13, white, -5.5, 4.12, 8)
@@ -269,9 +270,9 @@ export function buildDuranno1F(): DurannoScene {
   // ---- 뒤편 중앙: duranno 사인 & 계산대 ----
   box(7, 0.95, 0.25, M(P.drFascia), 2.3, 3.75, 1.6)
   plane(7, 0.95, T.fascia(), 2.3, 3.75, 1.73).name = 'duranno-sign'
-  box(0.25, 3.3, 1.4, M(P.drFascia), -1.1, 1.65, 0.9)
-  box(0.25, 3.3, 1.4, M(P.drFascia), 5.7, 1.65, 0.9)
-  shelfUnit(6.6, 2.6, 0.4, 2.3, 0, 0.25, 0, T.spines(4, false), P.drShelfLight)
+  box(0.25, 3.3, 1.6 - WELL_Z, M(P.drFascia), -1.1, 1.65, (1.6 + WELL_Z) / 2)
+  box(0.25, 3.3, 1.6 - WELL_Z, M(P.drFascia), 5.7, 1.65, (1.6 + WELL_Z) / 2)
+  shelfUnit(6.6, 2.6, 0.4, 2.3, 0, WELL_Z + 0.25, 0, T.spines(4, false), P.drShelfLight)
   // 계산대: BoxGeometry 면 순서 +x, -x, +y, -y, +z(앞), -z
   const ctrM = M(P.drCounter)
   box(3.4, 1.05, 0.9, [ctrM, ctrM, M(P.drCounterTop), ctrM, k.texMat(T.counterFront(), { roughness: 0.8 }), ctrM], 2, 0.52, 3.4).name = 'counter'
@@ -280,9 +281,9 @@ export function buildDuranno1F(): DurannoScene {
 
   // ---- 오른쪽: 틸 벽 + 높은 서가 + TV ----
   for (const z of TALL_SHELVES_Z) shelfUnit(4.2, 3.6, 0.5, 10.75, 0, z, -Math.PI / 2, T.spines(6, true))
-  box(2.4, 1.4, 0.08, M(P.drTv), 8.5, 3.2, 0.05)
-  plane(2.25, 1.25, T.label('두란노 신간 소개', 2.25, 1.25, P.drNavy, P.bookWhite, 22), 8.5, 3.2, 0.1).name = 'new-books-tv'
-  shelfUnit(3.6, 2.4, 0.45, 8.5, 0, 0.3, 0, T.spines(4, true))
+  box(2.4, 1.4, 0.08, M(P.drTv), 8.5, 3.2, WELL_Z + 0.05)
+  plane(2.25, 1.25, T.label('두란노 신간 소개', 2.25, 1.25, P.drNavy, P.bookWhite, 22), 8.5, 3.2, WELL_Z + 0.1).name = 'new-books-tv'
+  shelfUnit(3.6, 2.4, 0.45, 8.5, 0, WELL_Z + 0.3, 0, T.spines(4, true))
   // 두란노 신간 테이블
   box(2.6, 0.9, 1.6, black, 6, 0.45, 9.8)
   box(2.7, 0.06, 1.7, M(P.drNewTop), 6, 0.93, 9.8)
@@ -373,10 +374,10 @@ export function buildDuranno1F(): DurannoScene {
 
   // ---- WHY JESUS 계단실 + 그 위 (2F 유리난간 너머는 크림 벽) ----
   stairwell(k, 0)
-  box(11.2, 1, 0.03, glass, 0.8, F2 + 0.52, 0.3)
-  box(11.2, 0.05, 0.05, M(P.drRack, { metalness: 0.5, roughness: 0.4 }), 0.8, F2 + 1.05, 0.3)
-  box(16, H2, 0.1, M(P.drLobbyWall), 3.2, F2 + H2 / 2, 0.5)
-  box(0.3, H2, 2.6, white, 11.15, F2 + H2 / 2, -1)
+  box(11.2, 1, 0.03, glass, 0.8, F2 + 0.52, RAIL_Z)
+  box(11.2, 0.05, 0.05, M(P.drRack, { metalness: 0.5, roughness: 0.4 }), 0.8, F2 + 1.05, RAIL_Z)
+  box(16, H2, 0.1, M(P.drLobbyWall), 3.2, F2 + H2 / 2, RAIL_Z + 0.2)
+  box(0.3, H2, 2.6 + WIDEN, white, 11.15, F2 + H2 / 2, -1 + WIDEN / 2)
   box(0.55, 1.1, 1.3, M(P.drCounter), 10.75, F2 + 0.55, -0.6) // 반납하는 곳 (계단 위로 보인다)
 
   // ---- 크리스마스 장식 (원본 영상): 천장 밑 삼각 깃발 줄 · 리스 ----
@@ -441,8 +442,11 @@ export function buildDuranno2F(): DurannoScene {
   lights(S, LIGHTS_2F, -F2)
 
   // ---- 바닥 · 아래 계단실 ----
-  box(22, 0.2, 16, black, 0, -0.12, 8) // 1F 천장 슬래브 (보이드 가장자리)
-  k.floor(22, 16, k.texMat(T.floor2(), { roughness: 0.3 }), 0, 0.005, 8).name = 'floor-2f'
+  // 1F 천장 슬래브 (보이드 가장자리) + 2F 바닥 — 넓힌 계단 보이드(유리난간 RAIL_Z 까지)는 비운다, 굿즈벽 위(x < -4.75)는 그대로
+  box(22, 0.2, 16 - RAIL_Z, black, 0, -0.12, 8 + RAIL_Z / 2)
+  k.floor(22, 16 - RAIL_Z, k.texMat(T.floor2(), { roughness: 0.3 }), 0, 0.005, 8 + RAIL_Z / 2).name = 'floor-2f'
+  box(6.25, 0.2, RAIL_Z, black, -7.875, -0.12, RAIL_Z / 2)
+  k.floor(6.25, RAIL_Z, k.texMat(T.floor2(), { roughness: 0.3 }), -7.875, 0.005, RAIL_Z / 2)
   stairwell(k, -F2)
   k.floor(22, 4, M(P.drFloor, { roughness: 0.35 }), 0, -F2, -0.5) // 계단 아래 1F 바닥
 
@@ -485,10 +489,13 @@ export function buildDuranno2F(): DurannoScene {
 
   // ---- 계단 보이드 유리난간 (z≈0.3) ----
   const rail = M(P.drRack, { metalness: 0.5, roughness: 0.4 })
-  box(11.2, 0.05, 0.05, rail, 0.8, 1.05, 0.3)
-  box(11.2, 1, 0.03, glass, 0.8, 0.52, 0.3)
-  for (let x = -4.6; x <= 6.4; x += 1.4) ibox('rail-post', rail, 0.04, 1.05, 0.04, xf(x, 0.52, 0.3))
-  plane(0.6, 0.3, T.label('⚠', 0.6, 0.3, P.drWarn, P.drInk, 18), -1, 0.5, 0.33)
+  box(11.2, 0.05, 0.05, rail, 0.8, 1.05, RAIL_Z)
+  box(11.2, 1, 0.03, glass, 0.8, 0.52, RAIL_Z)
+  for (let x = -4.6; x <= 6.4; x += 1.4) ibox('rail-post', rail, 0.04, 1.05, 0.04, xf(x, 0.52, RAIL_Z))
+  // 보이드 왼쪽 끝 (굿즈벽 위 바닥과 사이) 짧은 유리난간
+  box(0.03, 1, RAIL_Z, glass, -4.78, 0.52, RAIL_Z / 2)
+  box(0.05, 0.05, RAIL_Z, rail, -4.78, 1.05, RAIL_Z / 2)
+  plane(0.6, 0.3, T.label('⚠', 0.6, 0.3, P.drWarn, P.drInk, 18), -1, 0.5, RAIL_Z + 0.03)
 
   // ---- 계단 도착 로비 & 세미나실 (z<-2) ----
   plane(4.1, H2, T.label('', 4.1, 1, P.drLobbyWall, P.bookInk, 10), 5.55, H2 / 2, -1.99)
@@ -591,10 +598,10 @@ export function buildDuranno2F(): DurannoScene {
     ext.name = 'extinguisher'
     S.add(ext)
   }
-  plane(0.7, 0.32, T.leanSign(), 4.2, 0.85, 0.33).name = 'sign-lean'
+  plane(0.7, 0.32, T.leanSign(), 4.2, 0.85, RAIL_Z + 0.03).name = 'sign-lean'
   // 프로스트 유리 파티션 GOD is LOVE
-  box(1.4, 2.4, 0.05, new THREE.MeshStandardMaterial({ color: hex(P.drFrost), transparent: true, opacity: 0.75 }), 7.1, 1.2, 0.45)
-  plane(1.3, 0.9, T.godIsLove(), 7.1, 1.5, 0.48, 0, { transparent: true }).name = 'god-is-love'
+  box(1.4, 2.4, 0.05, new THREE.MeshStandardMaterial({ color: hex(P.drFrost), transparent: true, opacity: 0.75 }), 7.1, 1.2, RAIL_Z + 0.15)
+  plane(1.3, 0.9, T.godIsLove(), 7.1, 1.5, RAIL_Z + 0.18, 0, { transparent: true }).name = 'god-is-love'
 
   // ---- 카운터 · 메뉴보드 · 검정 프레임 선반 · 커피머신 · 서빙 로봇 ----
   // 사용자 요청: 왼쪽 벽(예전 나무문·머그 선반 자리)으로. 시안 좌표(뒤쪽 z 15.6, 앞이 -z)로 지은 뒤 통째로 돌려 놓는다:

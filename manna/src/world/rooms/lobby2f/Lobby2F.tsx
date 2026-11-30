@@ -6,7 +6,9 @@ import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../palette'
 import { buildLobby } from '../lobby/build'
 import { buildLobby2F } from './build'
-import { LIGHTS_2F, LOWER } from './layout'
+import { Door } from '../Lobby'
+import { EAST_X } from '../lobby/layout'
+import { LIGHTS_2F, LOWER, SARANG_SIDE_DOORS_2F } from './layout'
 
 export default function Lobby2F() {
   const lobby = useMemo(buildLobby, [])
@@ -28,6 +30,10 @@ export default function Lobby2F() {
         <primitive object={lobby.root} />
       </group>
       <primitive object={furniture.root} />
+      {/* 사랑홀 쪽 벽 남북 끝 입구 조금 안쪽 문 → 사랑홀 2층 가로 통로 옆벽 출입구 */}
+      {SARANG_SIDE_DOORS_2F.map(([, z]) => (
+        <Door key={z} position={[EAST_X - 0.02, z]} ry={-Math.PI / 2} kind="gold" label="사랑홀 2층" />
+      ))}
     </group>
   )
 }

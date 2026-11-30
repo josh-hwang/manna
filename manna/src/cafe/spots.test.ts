@@ -5,7 +5,7 @@ import { placeLabel } from '../world/place'
 import * as Toast from '../ui/Toast'
 import { useCoffeeMenu } from './CoffeeMenu'
 import { CAFE_SPOTS, freeSeatFor } from './spots'
-import { CAFE_TABLES, COUNTER_SPOT, HALL_DOORS } from '../world/rooms/cafe/layout'
+import { CAFE_TABLES, COUNTER_SPOT, HALL_DOORS, OPEN_HALL_DOORS } from '../world/rooms/cafe/layout'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -17,15 +17,18 @@ it('카운터 앞 "커피 받기"는 커피 메뉴를 연다', () => {
   expect(useCoffeeMenu.getState().open).toBe(true)
 })
 
-it('둘레 문마다 "{name} (준비 중)" → 토스트 "{name}은(는) 준비 중이에요"', () => {
+it('둘레 문마다(열린 지상주차장 문 빼고) "{name} (준비 중)" → 토스트 "{name}은(는) 준비 중이에요"', () => {
   const spy = vi.spyOn(Toast, 'toast')
-  for (const d of HALL_DOORS) {
+  const closed = HALL_DOORS.filter((d) => !OPEN_HALL_DOORS.includes(d.name))
+  expect(OPEN_HALL_DOORS).toEqual(['지상주차장'])
+  expect(CAFE_SPOTS.some((x) => x.label.startsWith('지상주차장'))).toBe(false)
+  for (const d of closed) {
     const s = CAFE_SPOTS.find((x) => x.label === `${d.name} (준비 중)`)!
     expect([s.x, s.z]).toEqual([d.x, d.z])
     s.run()
     expect(spy).toHaveBeenLastCalledWith(`${d.name}은(는) 준비 중이에요`)
   }
-  expect(CAFE_SPOTS).toHaveLength(1 + HALL_DOORS.length + CAFE_TABLES.length)
+  expect(CAFE_SPOTS).toHaveLength(1 + closed.length + CAFE_TABLES.length)
 })
 
 describe('일반 테이블 "자리에 앉기"', () => {

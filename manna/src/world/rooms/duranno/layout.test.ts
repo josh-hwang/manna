@@ -107,6 +107,16 @@ describe('두란노 서점 1F (duranno) 방 설정', () => {
 })
 
 describe('WHY JESUS 계단 (계단 아래 ↔ 위)', () => {
+  it('계단 폭은 2.4m 넘게 (사용자: 너비 넓혀줘), 그 폭 그대로 걸어 오르고 2F 에서 걸어 내려온다', () => {
+    expect(RUN.w).toBeGreaterThan(2.4)
+    expect(LANDING.d).toBeGreaterThanOrEqual(RUN.w)
+    // 디딤판 가운데 띠 (양끝 0.3 여유 + 이동 여유) 는 어디든 1F 에서 걸어 오른다
+    const half = RUN.w / 2 - 0.65
+    for (let x = RUN.x0 + 0.3; x < RUN.x0 + RUN.run * RUN.steps - 0.3; x += 0.3)
+      for (const dz of [-half, 0, half]) expect(isWalkable(f1, x, RUN.z + dz), `${x.toFixed(1)},${(RUN.z + dz).toFixed(2)}`).toBe(true)
+    for (const dz of [-half, 0, half]) expect(isWalkable(f2, STAIR_HEAD[0], RUN.z + dz)).toBe(true)
+  })
+
   it('꺾임 3단은 올라가고 계단참은 0.75, 매장 바닥은 0', () => {
     expect(duranno1FFloorY(-3.5, 5)).toBe(0)
     expect(duranno1FFloorY(TURN.x, 1.4)).toBeGreaterThan(0)

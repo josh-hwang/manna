@@ -17,7 +17,7 @@ describe('B1 원형커피숍 배치', () => {
     expect(cafe.floor).toEqual({ x: 0, z: 0, w: 44, d: 44 }) // 계단 끝까지 (걷기는 cafeWalkable)
     expect(FLOOR_R).toBe(15)
     expect(cafe.doors.map((d) => [d.to, d.pair])).toEqual([
-      ['lobby', 'b1-stair-n'], ['lobby', 'b1-stair-s'], ['foyer', 'cafe-foyer-n'], ['foyer', 'cafe-foyer-s'], ['b2', 'b1-b2-cafe'],
+      ['lobby', 'b1-stair-n'], ['lobby', 'b1-stair-s'], ['foyer', 'cafe-foyer-n'], ['foyer', 'cafe-foyer-s'], ['cafepass', 'cafe-pass'],
     ])
     expect(cafe.spawn).toEqual(stairLanding(CAFE_STAIRS[0]))
     expect(cafe.obstacles).toBe(CAFE_OBSTACLES)
@@ -33,8 +33,6 @@ describe('B1 원형커피숍 배치', () => {
     expect(at['cafe-foyer-n'][1]).toBeLessThan(0)
     expect(at['cafe-foyer-s'][0]).toBeGreaterThan(0)
     expect(at['cafe-foyer-s'][1]).toBeGreaterThan(0)
-    expect(at['b1-b2-cafe'][0]).toBeGreaterThan(0)
-    expect(at['b1-b2-cafe'][1]).toBeLessThan(0)
   })
 
   it('spawn·도착(landings·arrivals)은 걸을 수 있고 모든 문에서 1.5m 이상, 가운데 단 밖 둘레 길에서 가운데를 본다', () => {

@@ -33,7 +33,8 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
   it('HUD: 주차장 <b>1F</b>지상주차장, 계단, 광장', () => {
     expect(placeLabel('outside', 'stand', { area: areaOf('outside', SPAWN) })).toEqual({ tag: '1F', name: '지상주차장' })
     expect(areaOf('outside', [PLAZA.cx, 0])).toBe('사랑홀 앞 광장')
-    expect(areaOf('outside', [PLAZA.cx, (STAIRS.z0 + STAIRS.z1) / 2])).toBe('광장 계단')
+    expect(areaOf('outside', [PLAZA.cx + 6, (STAIRS.z0 + STAIRS.z1) / 2])).toBe('광장 계단')
+    expect(areaOf('outside', [PLAZA.cx, (STAIRS.z0 + STAIRS.z1) / 2])).toBe('원형커피숍 가는 길')
   })
 
   it('바닥 높이: 광장 위, 주차장 0, 계단은 한 단씩 내려간다', () => {
@@ -41,7 +42,7 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
     expect(outsideFloorY(PLAZA.cx, 60)).toBe(0)
     let prev = PLAZA_Y
     for (let z = STAIRS.z0; z <= STAIRS.z1; z += 0.2) {
-      const y = outsideFloorY(PLAZA.cx, z)
+      const y = outsideFloorY(PLAZA.cx + 6, z)
       expect(y).toBeLessThanOrEqual(prev + 1e-9)
       prev = y
     }

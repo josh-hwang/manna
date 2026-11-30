@@ -1,0 +1,127 @@
+/**
+ * 사랑홀(본당) — docs/reference/sarang_hall.html 재현.
+ * 건축은 build.ts, 군중은 crowd.ts, 좌표는 layout.ts. 여기서는 조명·안개·프레임 갱신·정리만.
+ */
+import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { usePlayer } from '../../../state/player'
+import { SermonButton } from '../../../worship/SermonPicker'
+import { useModalClose } from '../../../ui/useModalClose'
+import WorshipScreen from '../../../worship/WorshipScreen'
+import { BaseLights, Door } from '../Lobby'
+import { PALETTE, hex } from '../../palette'
+import { watchStandUp } from './standUp'
+import { buildSarangHall } from './build'
+import { buildCrowd, gatherPeople } from './crowd'
+import { PEWS, isReservedPew, zf } from './layout'
+import { SCREEN_REDRAW_S, VERSES, drawClock, drawScreens, makeSquares, screensToDraw } from './textures'
+import { useWorship } from '../../../worship/worship'
+
+/** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
+const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 300 : 800)
+
+const STAGE_LIGHTS: [number, number, number, number][] = [[-10, 8, -4, 0.9], [10, 8, -4, 0.9], [0, 9, -2, 1.1], [0, 4, -6, 0.6]]
+/** 2차 톤: 강단은 따뜻한 흰빛(sun), 회중석은 아이보리 조명(lamp) */
+const STAGE_LAMP = hex(PALETTE.sun)
+const HALL_LAMP = hex(PALETTE.lamp)
+const HALL_LIGHTS: [number, number, number][] = [[-12, 4.6, 22], [12, 4.6, 22], [0, 4.6, 24], [0, 4.6, 16], [-20, 4.6, 8], [20, 4.6, 8]]
+
+export default function SarangHall() {
+  const scene = useThree((s) => s.scene)
+  const hall = useMemo(buildSarangHall, [])
+  const crowd = useMemo(() => buildCrowd(gatherPeople(PEWS, zf, isReservedPew, crowdTarget())), [])
+  const squares = useMemo(makeSquares, [])
+  useEffect(() => () => {
+    hall.dispose()
+    crowd.dispose()
+  }, [hall, crowd])
+
+  // 레퍼런스 S.fog
+  useEffect(() => {
+    const prev = scene.fog
+    scene.fog = new THREE.Fog(0x2e2419, 40, 90)
+    return () => {
+      scene.fog = prev
+    }
+  }, [scene])
+
+  // standUp(): 회중석에서 일어나면 가로 통로 지점으로 (기도에서 일어날 때는 제자리)
+  useEffect(() => watchStandUp(), [])
+
+  // 스크린·시계 모두 0.5초마다 다시 그림 (첫 프레임에 바로 그린다)
+  const tick = useRef({ scr: 1, clk: 1 })
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime
+    const dt = Math.min(delta, 0.05)
+    crowd.animate(t)
+    const k = tick.current
+    k.scr += dt
+    if (k.scr > SCREEN_REDRAW_S) {
+      // 서 있을 때 시작한 예배 영상 iframe이 스크린 0을 덮는다 (앉으면 2D 패널로 옮겨 가 0번이 다시 보인다)
+      const covered = useWorship.getState().started && usePlayer.getState().pose !== 'sit'
+      drawScreens(screensToDraw(hall.screens, covered), squares, t)
+      k.scr = 0
+    }
+    k.clk += dt
+    if (k.clk > 0.5) {
+      drawClock(hall.clock, Date.now())
+      k.clk = 0
+    }
+  })
+
+  return (
+    <group>
+      <BaseLights />
+      {STAGE_LIGHTS.map(([x, y, z, i]) => (
+        <pointLight key={`${x},${y},${z}`} args={[STAGE_LAMP, i, 24, 1.6]} position={[x, y, z]} />
+      ))}
+      {HALL_LIGHTS.map(([x, y, z]) => (
+        <pointLight key={`${x},${y},${z}`} args={[HALL_LAMP, 0.5, 14, 1.8]} position={[x, y, z]} />
+      ))}
+      <primitive object={hall.root} />
+      <primitive object={crowd.group} />
+      {/* Task 7: 큰 왼쪽 LED 스크린 위 예배 영상 (서 있을 때) */}
+      <WorshipScreen />
+      {/* 로비로 나가는 금색 문 (뒤쪽 벽 가운데) */}
+      <Door position={[0, 31.85]} ry={Math.PI} kind="gold" label="로비" />
+    </group>
+  )
+}
+
+/** 앉은 동안 하단 바: [📖 말씀] [설교 선택] */
+export function SarangSeatExtra() {
+  return (
+    <>
+      <VerseButton />
+      <SermonButton />
+    </>
+  )
+}
+
+/** 앉은 동안 하단 바의 [📖 말씀] + 레퍼런스 openVerse() 카드 */
+export function VerseButton() {
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  useModalClose(close, open)
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>📖 말씀</button>
+      {open && (
+        <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+          <div className="card">
+            <h2>나를 따르라</h2>
+            <div className="sub">오늘의 설교 본문</div>
+            <div className="verse">{VERSES[0][0]}</div>
+            <div className="ref">{VERSES[0][1]} (개역한글)</div>
+            <div className="verse" style={{ fontSize: 16 }}>{VERSES[1][0]}</div>
+            <div className="ref">{VERSES[1][1]}</div>
+            <div className="row">
+              <button className="btn p" onClick={close}>아멘</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

@@ -506,6 +506,29 @@ export const PALETTE = {
   /** 세족 청동 조각상 / 받침 */
   statueBronze: '#3a2f25',
   plinthDark: '#2b2a29',
+  // ---- B2 지하 2층 (드림홀·식당·비전홀·샤론홀·충성홀·시온홀·JDS홀·B2주차장) ----
+  /** 드림홀 둘레 긴 주름 커튼 */
+  dreamCurtain: '#f3efe6',
+  /** 드림홀 빛 천장 격자 틀 */
+  dreamSkylightFrame: '#4a433d',
+  /** 드림홀 무대 그랜드피아노 */
+  pianoBlack: '#1d1b19',
+  /** 드림홀·샤론홀 회색 회전 의자 */
+  swivelGrey: '#59585c',
+  /** 식당 폴리싱 연회색 바닥 / 줄눈 */
+  cafeteriaFloor: '#c6c2bb',
+  cafeteriaFloorDark: '#aba69e',
+  /** B2 복도 짙은 갈회색 타일 바닥 */
+  b2CorridorFloor: '#5b4e44',
+  /** B2 주차장 회색 에폭시 바닥 / 흰 선 */
+  b2ParkingFloor: '#4e5256',
+  b2ParkingLine: '#e8e5dc',
+  /** 지하2층 자주색 방향 안내판 / 파란 방 명패 */
+  b2SignBurgundy: '#7d4652',
+  b2PlaqueBlue: '#274b8c',
+  /** 샤론홀·비전홀A 밝은 바닥 / 비전홀B 무대 하늘 파랑 */
+  sharonFloor: '#d4d8d6',
+  visionBannerBlue: '#4d8bc9',
 } as const
 
 /** three 재질용 숫자 색 */

@@ -8,7 +8,7 @@ import { usePlayer } from '../state/player'
 import { TREE, TREE_SPOT } from '../world/rooms/lobby/layout'
 import { toast } from './Toast'
 
-export type Floor = 'B1' | '1F' | '2F'
+export type Floor = 'B2' | 'B1' | '1F' | '2F'
 export interface MapPlace {
   label: string
   room: RoomId
@@ -26,6 +26,19 @@ export interface MapPlace {
 }
 
 export const MAP_PLACES: MapPlace[] = [
+  // ---- B2 ----
+  { label: 'B2 식당 · 로비', room: 'b2', short: 'B2 로비', top: true, floor: 'B2', shape: { kind: 'rect', x: 16, y: 6, w: 174, h: 138 } },
+  { label: '비전홀 · 샤론홀 복도', room: 'b2', short: '복도', at: [-13.2, -43.5], facing: Math.PI, floor: 'B2', shape: { kind: 'rect', x: 38, y: 8, w: 12, h: 30 } },
+  { label: '식당', room: 'b2', at: [-11.5, -26.5], facing: Math.PI, floor: 'B2', emoji: '🍽️', shape: { kind: 'rect', x: 18, y: 42, w: 34, h: 28 } },
+  { label: '드림홀', room: 'dream', floor: 'B2', emoji: '⭕', shape: { kind: 'circle', cx: 66, cy: 102, r: 24 } },
+  { label: '비전홀A', room: 'visionA', floor: 'B2', shape: { kind: 'rect', x: 14, y: 8, w: 22, h: 16 } },
+  { label: '비전홀B', room: 'visionB', floor: 'B2', shape: { kind: 'rect', x: 14, y: 26, w: 22, h: 16 } },
+  { label: '샤론홀', room: 'sharon', floor: 'B2', shape: { kind: 'rect', x: 52, y: 14, w: 22, h: 14 } },
+  { label: '트리니티 학생식당', room: 'trinity', short: '학생식당', floor: 'B2', shape: { kind: 'rect', x: 52, y: 30, w: 24, h: 16 } },
+  { label: '충성홀', room: 'chungseong', floor: 'B2', shape: { kind: 'rect', x: 80, y: 24, w: 22, h: 36 } },
+  { label: '시온홀', room: 'zion', floor: 'B2', shape: { kind: 'rect', x: 105, y: 24, w: 24, h: 32 } },
+  { label: 'JDS홀', room: 'jds', floor: 'B2', shape: { kind: 'rect', x: 140, y: 24, w: 46, h: 36 } },
+  { label: 'B2주차장', room: 'b2parking', floor: 'B2', emoji: '🅿️', shape: { kind: 'rect', x: 102, y: 84, w: 84, h: 56 } },
   // ---- B1 ----
   { label: '원형커피숍', room: 'cafe', short: '커피숍', floor: 'B1', emoji: '☕', shape: { kind: 'circle', cx: 45, cy: 70, r: 32 } },
   { label: '화평홀·기쁨홀 로비', room: 'foyer', short: '복도 로비', top: true, floor: 'B1', shape: { kind: 'rect', x: 84, y: 22, w: 104, h: 108 } },
@@ -45,7 +58,7 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '두란노 2층 카페', room: 'duranno2f', short: '두란노 카페', floor: '2F', emoji: '☕', shape: { kind: 'rect', x: 140, y: 106, w: 52, h: 34 } },
 ]
 
-const FLOORS: Floor[] = ['B1', '1F', '2F']
+const FLOORS: Floor[] = ['B2', 'B1', '1F', '2F']
 
 // ---------- 내 위치 ----------
 /** 방 좌표 (x, z) → 약도 좌표. 방의 대표 모양(그 방의 첫 장소, at 없는 것)에 방 바닥을 맞춰 넣는다 (x→가로, z→세로, 위 = 북) */
@@ -82,7 +95,7 @@ export function jumpTo(p: MapPlace) {
 
 const floorOf = (room: RoomId): Floor => {
   const l = CHURCH.rooms[room].floorLabel
-  return l === 'B1' || l === '2F' ? l : '1F'
+  return l === 'B2' || l === 'B1' || l === '2F' ? l : '1F'
 }
 
 export default function MiniMap() {

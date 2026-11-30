@@ -5,9 +5,10 @@ import { MAP_PLACES, jumpTo } from './MiniMap'
 
 beforeEach(() => usePlayer.setState(usePlayer.getInitialState()))
 
-it('약도에 기쁨홀·화평홀·원형커피숍·사랑홀 등 주요 장소가 있다', () => {
+it('약도에 기쁨홀·화평홀·원형커피숍·사랑홀·드림홀·식당·비전홀·샤론홀·B2주차장 등 주요 장소가 있다', () => {
   const labels = MAP_PLACES.map((p) => p.label)
-  for (const l of ['기쁨홀', '화평홀', '원형커피숍', '사랑홀', '사랑홀 로비', '지상주차장', '사랑홀 앞 광장', '두란노 서점']) expect(labels).toContain(l)
+  for (const l of ['기쁨홀', '화평홀', '원형커피숍', '사랑홀', '사랑홀 로비', '지상주차장', '사랑홀 앞 광장', '두란노 서점', '드림홀', '식당', '트리니티 학생식당', '비전홀A', '비전홀B', '샤론홀', '충성홀', '시온홀', 'JDS홀', 'B2주차장'])
+    expect(labels).toContain(l)
 })
 
 it('어느 장소를 눌러도 그 방, 걸을 수 있는 자리로 바로 간다 (앉아 있었어도 일어나서)', () => {

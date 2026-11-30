@@ -1,12 +1,14 @@
 import { CHURCH, type RoomId } from '../config/church'
 import type { Pose } from '../state/player'
+import { b2Area } from './rooms/b2/layout'
 import { inSeminar } from './rooms/duranno/layout'
 import { outsideArea } from './rooms/outside/layout'
 
-/** 방 안의 영역 이름 (HUD 라벨을 바꾼다). 지금은 2F 카페 안의 41 세미나실만 */
+/** 방 안의 영역 이름 (HUD 라벨을 바꾼다). 지금은 2F 카페 안의 41 세미나실 · 바깥 · B2 */
 export function areaOf(room: RoomId, pos: [number, number]): string | undefined {
   if (room === 'duranno2f' && inSeminar(pos[0], pos[1])) return '41 세미나실'
   if (room === 'outside') return outsideArea(pos[0], pos[1])
+  if (room === 'b2') return b2Area(pos[0], pos[1])
   return undefined
 }
 

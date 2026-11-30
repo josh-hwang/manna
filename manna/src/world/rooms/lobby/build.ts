@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  BALCONY_H, BALCONY_TOP, CABINET, CABINETS_Z, CHAIRS, CLOSED_DOORS, COLUMNS, COLUMN_R, EAST_X, END_Z, FACADE, FIRST_DEG,
+  BALCONY_H, BALCONY_TOP, BULLETIN_BOARDS, CABINET, CABINETS_Z, CHAIRS, CLOSED_DOORS, COLUMNS, COLUMN_R, EAST_X, END_Z, FACADE, FIRST_DEG,
   FLOWERS, FROST, GLASS_BAYS, HALL_DOOR_Z, INFO_TABLE, INFO_TABLES, MAIN_DOOR_Z, MEDALLION, PITS, RACK, RACKS, SPIRALS, TRANSOM_Y,
   WEST_H, facadeX, type Pit, type Spiral,
 } from './layout'
@@ -523,6 +523,15 @@ export function buildLobby(): LobbyScene {
   }
   pit(PITS[0], '↓ B1 원형커피숍')
   pit(PITS[1], '↓ B1 원형커피숍')
+
+  // ===== 좌·우측 계단 옆 안내 게시판 보드 =====
+  {
+    const boardMat = basic({ map: T.bulletin })
+    for (const b of BULLETIN_BOARDS) {
+      box(0.08, 1.5, 2.3, woodDeep, EAST_X - 0.04, 1.65, b.z)
+      plane(2.14, 1.34, boardMat, EAST_X - 0.09, 1.65, b.z, -Math.PI / 2).name = `bulletin-${b.id}`
+    }
+  }
 
   return {
     root: S,

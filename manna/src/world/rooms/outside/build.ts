@@ -939,17 +939,27 @@ export function buildOutside(): OutsideScene {
     const lg = new THREE.CircleGeometry(0.12, 12)
     lg.rotateX(Math.PI / 2)
     instanced(lg, basic({ color: hex(P.canopyLight) }), lights)
-    // 처마 앞 띠 글자: 기독교선교횃불재단
-    const sign = tex(1024, 128, (g, W, H) => {
-      g.fillStyle = P.bronze
-      g.fillRect(0, 0, W, H)
-      g.fillStyle = P.cream
-      g.font = `600 ${H * 0.55}px sans-serif`
+    // 처마 앞 띠 글자: 기독교선교횃불재단 (곡선 처마 곡률을 따라 배치해 양 끝이 잘리지 않게)
+    const signHalf = 9.5
+    const signR = PLAZA.r - DEPTH - 0.04
+    const signArcLen = signR * deg(signHalf * 2)
+    const sign = tex(1280, 128, (g, W, H) => {
+      g.clearRect(0, 0, W, H)
+      let fs = Math.floor(H * 0.56)
+      g.font = `700 ${fs}px 'Noto Sans KR', sans-serif`
+      while (g.measureText('기독교선교횃불재단').width > W - 120 && fs > 20) {
+        fs -= 2
+        g.font = `700 ${fs}px 'Noto Sans KR', sans-serif`
+      }
       g.textAlign = 'center'
       g.textBaseline = 'middle'
+      g.fillStyle = 'rgba(20, 14, 10, 0.55)'
+      g.fillText('기독교선교횃불재단', W / 2 + 2, H / 2 + 3)
+      g.fillStyle = P.goldLight
       g.fillText('기독교선교횃불재단', W / 2, H / 2)
     })
-    plane(7, 0.6, basic({ map: sign }), facadeX(0) - DEPTH - 0.06, PLAZA_Y + (CAN_Y0 + CAN_Y1) / 2, 0, -Math.PI / 2)
+    sign.wrapS = sign.wrapT = THREE.ClampToEdgeWrapping
+    arcWall(signR, -signHalf, signHalf, PLAZA_Y + CAN_Y0 + 0.1, PLAZA_Y + CAN_Y1 - 0.12, basic({ map: sign, transparent: true, depthWrite: false, side: THREE.DoubleSide }), signArcLen)
     // 양끝 베이지 돌기둥 (아래 붉은 화강석 굽) · 꼭대기 돌 갓
     for (const z of [-18.6, 18.6]) {
       const x = facadeX(z) - 0.4

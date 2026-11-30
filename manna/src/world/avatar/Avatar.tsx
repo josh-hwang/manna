@@ -2,8 +2,9 @@ import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import type { DrinkId } from '../../cafe/drinks'
+import { EMOTES, type Emote } from '../../state/player'
 import { useProfile } from '../../state/profile'
-import { blockyCharacter, disposeCharacter, kneelPose, walkPose, type AvatarLook } from './blocky'
+import { blockyCharacter, disposeCharacter, emotePose, kneelPose, walkPose, type AvatarLook } from './blocky'
 import { holdArm, holdCup } from './cup'
 
 export type { AvatarLook } from './blocky'
@@ -35,10 +36,14 @@ export interface AvatarProps {
   kneeling?: boolean
   /** 원형커피숍에서 받은 음료 → 오른손에 컵 */
   drink?: DrinkId | null
+  /** 아바타 모션(아멘·기도·찬양·샬롬) */
+  emote?: Emote | null
+  /** 근접 1인칭 시점에서 닉네임 말풍선이 정면 시야를 가리지 않도록 숨김 */
+  hideLabel?: boolean
 }
 
 /** 블록 캐릭터 하나 (레퍼런스 player 그룹: 캐릭터 + 내 것은 발밑 금색 링) */
-export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, drink }: AvatarProps) {
+export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, drink, emote, hideLabel }: AvatarProps) {
   const outfit = useProfile((s) => s.outfits.find((o) => o.id === outfitId))
   const body = outfit?.body_color ?? FALLBACK.body
   const accent = outfit?.accent_color ?? FALLBACK.accent
@@ -49,25 +54,32 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
   )
   useEffect(() => () => disposeCharacter(ch), [ch])
 
-  const anim = useRef({ walkT: 0, amt: 0 })
+  const anim = useRef({ walkT: 0, emoteT: 0, amt: 0 })
   useEffect(() => {
     kneelPose(ch, !!kneeling)
-    if (drink && !kneeling) holdArm(ch)
-  }, [ch, kneeling, drink])
+    if (emote) emotePose(ch, emote, anim.current.emoteT, !!kneeling)
+    else if (drink && !kneeling) holdArm(ch)
+  }, [ch, kneeling, drink, emote])
   useEffect(() => {
     holdCup(ch, drink ?? null)
   }, [ch, drink])
 
   useFrame((_, delta) => {
-    if (kneeling) return
     const dt = Math.min(delta, 0.05)
     const a = anim.current
+    if (emote) {
+      a.emoteT += dt
+      emotePose(ch, emote, a.emoteT, !!kneeling)
+      return
+    }
+    if (kneeling) return
     if (walking) a.walkT += dt * 11
     a.amt = walking ? 1 : 0
     ch.userData.body.position.y = walking ? Math.abs(Math.sin(a.walkT)) * 0.03 : 0
     walkPose(ch, a.walkT * 0.55, a.amt)
     if (drink) holdArm(ch) // 컵 든 팔은 흔들지 않는다
   })
+  const emoteMeta = emote ? EMOTES.find((m) => m.id === emote) : null
 
   return (
     <group position={[position[0], 0, position[1]]} rotation-y={facing}>
@@ -78,13 +90,22 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
           <meshBasicMaterial color={0xffd27a} transparent opacity={0.85} />
         </mesh>
       )}
-      <Html position={[0, kneeling ? 1.85 : 2.2, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
-        <div style={bubble}>
-          {isMe && <span style={meBadge}>나</span>}
-          {badges ? `${badges} ` : ''}
-          {nickname}
-        </div>
-      </Html>
+      {!hideLabel && (
+        <Html position={[0, kneeling ? 1.85 : 2.2, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+            {emoteMeta && (
+              <div style={{ ...bubble, background: '#2a1f1a', color: '#ffd27a', fontSize: 11, padding: '2px 8px' }}>
+                {emoteMeta.emoji} {emoteMeta.label}
+              </div>
+            )}
+            <div style={bubble}>
+              {isMe && <span style={meBadge}>나</span>}
+              {badges ? `${badges} ` : ''}
+              {nickname}
+            </div>
+          </div>
+        </Html>
+      )}
     </group>
   )
 }

@@ -13,8 +13,8 @@ export default function B2Concourse() {
   const lamp = hex(PALETTE.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(PALETTE.hemiSky), hex(PALETTE.ground), 0.65]} />
-      <ambientLight args={[hex(PALETTE.ambient), 0.22]} />
+      <hemisphereLight args={[hex(PALETTE.hemiSky), hex(PALETTE.ground), 0.56]} />
+      <ambientLight args={[hex(PALETTE.ambient), 0.16]} />
       {B2_LIGHTS.map(([x, y, z, i, d]) => (
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}

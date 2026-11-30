@@ -13,7 +13,9 @@ import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type Ac
 import OtherPlayers from './OtherPlayers'
 import { areaOf, placeLabel } from './place'
 import LobbyHall from './rooms/lobby/LobbyHall'
-import { CLOSED_DOORS, WEST_H, TREE_SPOT, closedSpot, constrainLobbyCamera } from './rooms/lobby/layout'
+import { BULLETIN_BOARDS, CLOSED_DOORS, WEST_H, TREE_SPOT, closedSpot, constrainLobbyCamera } from './rooms/lobby/layout'
+import BulletinPanel from '../bulletin/BulletinPanel'
+import { useBulletin } from '../bulletin/bulletin'
 import Lobby2F from './rooms/lobby2f/Lobby2F'
 import Sarang2F from './rooms/sarang2f/Sarang2F'
 import HwapyeongHall from './rooms/hwapyeong/HwapyeongHall'
@@ -80,6 +82,9 @@ import AttendanceButton from '../rewards/AttendanceButton'
 import PrayerTimer from '../rewards/PrayerTimer'
 import { Toaster } from '../ui/Toast'
 import SermonPicker from '../worship/SermonPicker'
+import EmoteBar from '../ui/EmoteBar'
+import GuidePanel from '../ui/GuidePanel'
+import GuideArrows from './GuideArrows'
 import HUD from '../ui/HUD'
 import { badgesFor } from '../ui/badges'
 import { WorshipPanel } from '../worship/WorshipScreen'
@@ -124,6 +129,7 @@ const ROOMS: Record<RoomId, RoomView> = {
     spots: [
       // 바닥 둥근 무늬 가운데 크리스마스트리: 편지 쓰고 걸기 · 걸린 편지 읽기
       { x: TREE_SPOT[0], z: TREE_SPOT[1], radius: 2.6, label: '🎄 트리에 편지 걸기', run: () => useTreeLetters.getState().show() },
+      ...BULLETIN_BOARDS.map((b) => ({ x: b.spot[0], z: b.spot[1], radius: 2.6, label: b.label, run: () => useBulletin.getState().open() })),
       ...CLOSED_DOORS.map((c) => {
         const [x, z] = closedSpot(c.x)
         return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
@@ -249,9 +255,10 @@ export default function World() {
       >
         <color attach="background" args={['#15120f']} />
         <view.Scene key={`scene-${room}`} />
+        <GuideArrows />
         <OtherPlayers key={`peers-${room}`} />
         {/* 빛·그림자·재질 (기기에 맞춰 자동) */}
-        <Effects quality={quality} />
+        <Effects quality={quality} room={room} />
         <PlayerController
           nickname={profile.nickname ?? ''}
           outfitId={profile.equipped_outfit}
@@ -271,6 +278,7 @@ export default function World() {
         </div>
       </div>
       <MiniMap />
+      <GuidePanel />
       <HUD />
       <Toaster />
       <AttendanceButton />
@@ -280,7 +288,12 @@ export default function World() {
           <SermonPicker />
         </>
       )}
-      {room === 'lobby' && <TreePanel />}
+      {room === 'lobby' && (
+        <>
+          <TreePanel />
+          <BulletinPanel />
+        </>
+      )}
       {room === 'cafe' && (
         <>
           <CoffeeMenu />
@@ -294,10 +307,11 @@ export default function World() {
         <>
           <ActionButton />
           <Joystick />
+          <EmoteBar />
           <div className="hint">
             드래그: 시점 회전 · 탭: 그 자리로 이동
             <br />
-            WASD/방향키 · E: 상호작용
+            WASD/방향키 · E: 상호작용 · V: 시점 전환
           </div>
         </>
       )}

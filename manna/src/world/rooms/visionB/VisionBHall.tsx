@@ -3,12 +3,20 @@ import * as THREE from 'three'
 import { useEffect, useMemo } from 'react'
 import { PALETTE as P, hex } from '../../palette'
 import { createRoomKit, type Item } from '../b2/roomKit'
+import { makeB2Textures } from '../b2/textures'
 import { CABINETS, CEIL, CHAIR_ROWS_Z, DOOR, HALF_D, HALF_W, LIGHTS } from './layout'
 
 export function buildVisionB() {
   const k = createRoomKit('visionB')
-  const floorMat = k.M(P.woodLight, { roughness: 0.45 })
-  const wallMat = k.M(P.cream, { roughness: 0.85, emissive: hex(P.woodLight), emissiveIntensity: 0.14 })
+  const t2 = makeB2Textures()
+  const floorTex = t2.woodCorrFloor.clone()
+  floorTex.needsUpdate = true
+  floorTex.repeat.set(HALF_W / 2.2, HALF_D / 2.2)
+  const wallTex = t2.beigeWall.clone()
+  wallTex.needsUpdate = true
+  wallTex.repeat.set(3, 1)
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.48 })
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88 })
   const steel = k.M(P.steel, { metalness: 0.7, roughness: 0.3 })
 
   k.shell(HALF_W, HALF_D, CEIL, floorMat, wallMat)
@@ -37,12 +45,12 @@ export function buildVisionB() {
     { x: -0.2, z: -6.8, ry: 0.25, sit: false, long: true, top: P.wearWine },
   ])
 
-  const dl = new THREE.CircleGeometry(0.12, 12).rotateX(Math.PI / 2)
+  const dl = new THREE.CircleGeometry(0.11, 12).rotateX(Math.PI / 2)
   const dlItems: Item[] = []
   for (let x = -5; x <= 5; x += 3.3) for (let z = -7; z <= 7; z += 3.5) dlItems.push({ p: [x, CEIL - 0.01, z] })
-  k.instanced(dl, new THREE.MeshBasicMaterial({ color: hex(P.light) }), dlItems)
+  k.instanced(dl, new THREE.MeshBasicMaterial({ color: hex(P.glowSoft) }), dlItems)
 
-  return { root: k.S, dispose: k.dispose }
+  return { root: k.S, dispose: () => { floorTex.dispose(); wallTex.dispose(); t2.dispose(); k.dispose() } }
 }
 
 export default function VisionBHall() {
@@ -51,8 +59,8 @@ export default function VisionBHall() {
   const lamp = hex(P.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.65]} />
-      <ambientLight args={[hex(P.ambient), 0.22]} />
+      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.34]} />
+      <ambientLight args={[hex(P.ambient), 0.07]} />
       {LIGHTS.map(([x, y, z, i, d]) => <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />)}
       <primitive object={scene.root} />
     </group>

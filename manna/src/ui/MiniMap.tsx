@@ -5,7 +5,10 @@
 import { useState } from 'react'
 import { CHURCH, type RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
+import { gazeHeadingDeg, mapRotationDeg } from '../world/camera'
+import { useGuide } from '../world/guide'
 import { TREE, TREE_SPOT } from '../world/rooms/lobby/layout'
+import { useGuideModal } from './GuidePanel'
 import { toast } from './Toast'
 
 export type Floor = 'B2' | 'B1' | '1F' | '2F'
@@ -26,6 +29,8 @@ export interface MapPlace {
   /** 약도 안 짧은 이름 (없으면 label) · 글자를 모양 위쪽에 */
   short?: string
   top?: boolean
+  /** 열린 로비·식당 홀처럼 별도 네모/외곽선 없이 바닥 위에 이름만 띄우는 구역 */
+  open?: boolean
 }
 
 /** 꼭짓점 목록 → 닫힌 경로 + 감싸는 상자 */
@@ -34,14 +39,33 @@ function poly(pts: [number, number][], lx?: number, ly?: number): MapShape {
   const x = Math.min(...xs), y = Math.min(...ys)
   return { kind: 'path', d: `M${pts.map((q) => q.join(' ')).join(' L')} Z`, box: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, lx, ly }
 }
-const rect = (x: number, y: number, w: number, h: number): MapShape =>
-  poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
+const pathOf = (s: MapShape) => (s.kind === 'path' ? s.d : '')
+const P = (pts: [number, number][]) => pathOf(poly(pts))
 
 /*
- * 약도 그림은 교회 공식 층별 약도(docs/reference/phase2/floor-b1.jpg · floor-1f.jpg)를 그대로 줄여 옮겼다 (위 = 북).
+ * 약도 그림은 교회 공식 층별 약도(docs/reference/phase2/floor-b2.jpg · floor-b1.jpg · floor-1f.jpg)를 그대로 줄여 옮겼다 (위 = 북).
  * 층마다 먼저 건물 전체 윤곽(BUILDING)을 한 덩어리로 그리고(조각 사이 선 없이 이어진다), 그 위에 갈 수 있는 곳(MAP_PLACES)을 얹는다.
  * 약도에 있지만 아직 없는 방은 이름만 흐리게(ROOM_NAMES).
  */
+// ---- B2: 드림홀(원) · 서쪽 부채꼴(이스라엘홀·평생교육원·음악실·에스더홀) · 북서 날개(비전홀A/B·샤론홀·트리니티·식당) · 동쪽(충성·시온·JDS홀·B2주차장) ----
+const B2_DREAM = { cx: 88.0, cy: 92.0, r: 21.5 }
+const b2Pt = (r: number, deg: number): [number, number] => [
+  Math.round((B2_DREAM.cx + r * Math.cos((deg * Math.PI) / 180)) * 10) / 10,
+  Math.round((B2_DREAM.cy + r * Math.sin((deg * Math.PI) / 180)) * 10) / 10,
+]
+const b2Sector = (r0: number, r1: number, a0: number, a1: number): string => {
+  const steps = [0, 0.33, 0.67, 1].map((t) => a0 + (a1 - a0) * t)
+  return P([...steps.map((d) => b2Pt(r1, d)), ...[...steps].reverse().map((d) => b2Pt(r0, d))])
+}
+const B2_WEST_ARC = [178, 168, 158, 147, 136, 125, 114, 102].map((d) => b2Pt(49.0, d))
+const B2_PARTITIONS: string[] = [
+  b2Sector(30.5, 49.0, 178, 160),
+  b2Sector(30.5, 49.0, 160, 141),
+  b2Sector(30.5, 49.0, 141, 121),
+  b2Sector(30.5, 49.0, 121, 102),
+]
+const B2_CAFETERIA_D = `M43.5 60.5 L57.5 50.5 L75.5 52.5 L88 53 L105 62.5 L105 72 L${[285, 265, 245, 225, 202, 180].map((d) => b2Pt(29.0, d).join(' ')).join(' L')} L39 93.7 C38.5 82 39.5 70 43.5 60.5 Z`
+const B2_PARKING: [number, number][] = [[109.0, 72.5], [175.0, 72.5], [175.0, 132.5], [109.0, 132.5]]
 // ---- B1: 원형커피숍(원) · 서쪽 부채꼴(도서관·열람실·상담센터) · 북쪽 복도 → 숙소동 · 동쪽 화평홀·기쁨홀 로비 · 남동 서점 · 별관(러빙핸드·경찬홀) ----
 const B1_CAFE = { cx: 50, cy: 84.6, r: 15.5 }
 const B1_FOYER: [number, number][] = [[60.8, 34.7], [117.4, 34.7], [117.4, 112.5], [94.2, 118.4], [86.4, 114.4], [86.4, 118.4], [71.7, 118.4], [71.7, 114.4], [58.5, 114.4], [58.5, 103.5], [60.8, 103.5]]
@@ -60,10 +84,13 @@ const F_PARKING = poly([[58.5, 128], [142.4, 128], [142.4, 149], [58.5, 149]], 1
 
 /** 층별 건물 윤곽 조각: 원(c) 또는 경로(d). 바깥 주차장처럼 지붕 없는 곳은 open */
 export interface OutlinePiece { d?: string; c?: { cx: number; cy: number; r: number }; open?: boolean }
-const pathOf = (s: MapShape) => (s.kind === 'path' ? s.d : '')
-const P = (pts: [number, number][]) => pathOf(poly(pts))
 export const BUILDING: Record<Floor, OutlinePiece[]> = {
-  B2: [{ d: P([[14, 6], [190, 6], [190, 144], [14, 144]]) }],
+  B2: [
+    { c: { cx: B2_DREAM.cx, cy: B2_DREAM.cy, r: 29.0 } },
+    { d: `M29 9.5 L60 9.5 L69.5 21 L85.5 50.5 L92 53 L92 120.5 L94.5 134 L85 134 L85 120.5 L${b2Pt(30.5, 102).join(' ')} L${B2_WEST_ARC[7].join(' ')} ${B2_WEST_ARC.slice(0, 7).reverse().map((p) => `L${p.join(' ')}`).join(' ')} C38.5 82 39.5 70 43.5 60.5 L29 31.5 Z` },
+    { d: P([[88.0, 52.0], [105.0, 52.0], [105.0, 44.0], [167.5, 44.0], [167.5, 72.5], [88.0, 72.5]]) },
+    { d: P(B2_PARKING) },
+  ],
   B1: [
     { c: { cx: B1_CAFE.cx, cy: B1_CAFE.cy, r: 18.6 } },
     { d: 'M26.1 113.1 L21.6 108.6 L17.9 103.4 L15.2 97.7 L13.4 91.6 L12.8 85.2 L13.2 78.9 L14.7 72.7 L17.3 66.9 L20.7 61.6 L25.1 57 L40.1 73.7 L38.4 75.5 L37 77.6 L36 79.9 L35.4 82.3 L35.3 84.9 L35.5 87.4 L36.2 89.8 L37.3 92.1 L38.7 94.1 L40.5 95.9 Z' },
@@ -91,7 +118,15 @@ export const BUILDING: Record<Floor, OutlinePiece[]> = {
 }
 /** 약도에만 있는 방 이름 (흐리게) */
 export const ROOM_NAMES: Record<Floor, { x: number; y: number; t: string }[]> = {
-  B2: [],
+  B2: [
+    { x: 75.0, y: 16.5, t: '↗ 숙소동' },
+    { x: 87.5, y: 57.5, t: 'VIP홀' },
+    { x: 48.9, y: 100.8, t: '이스라엘홀' },
+    { x: 53.4, y: 112.8, t: '평생교육원' },
+    { x: 61.9, y: 123.2, t: '음악실' },
+    { x: 73.4, y: 130.2, t: '에스더홀' },
+    { x: 89.5, y: 141.0, t: '↓ B1주차장' },
+  ],
   B1: [
     { x: 25.2, y: 72, t: '도서관' }, { x: 22.5, y: 92, t: '열람실' }, { x: 30, y: 11.5, t: '숙소동' },
     { x: 79, y: 44, t: '믿음홀' }, { x: 104, y: 44, t: '온유홀' }, { x: 108, y: 112, t: '자모실' },
@@ -106,18 +141,23 @@ export const UNMAPPED_ROOMS: RoomId[] = ['duranno2f']
 
 export const MAP_PLACES: MapPlace[] = [
   // ---- B2 ----
-  { label: 'B2 식당 · 로비', room: 'b2', short: 'B2 로비', top: true, floor: 'B2', shape: rect(16, 6, 174, 138) },
-  { label: '비전홀 · 샤론홀 복도', room: 'b2', short: '복도', at: [-13.2, -43.5], facing: Math.PI, floor: 'B2', shape: rect(38, 8, 12, 30) },
-  { label: '식당', room: 'b2', at: [-11.5, -26.5], facing: Math.PI, floor: 'B2', emoji: '🍽️', shape: rect(18, 42, 34, 28) },
-  { label: '드림홀', room: 'dream', floor: 'B2', emoji: '⭕', shape: { kind: 'circle', cx: 66, cy: 102, r: 24 } },
-  { label: '비전홀A', room: 'visionA', floor: 'B2', shape: rect(14, 8, 22, 16) },
-  { label: '비전홀B', room: 'visionB', floor: 'B2', shape: rect(14, 26, 22, 16) },
-  { label: '샤론홀', room: 'sharon', floor: 'B2', shape: rect(52, 14, 22, 14) },
-  { label: '트리니티 학생식당', room: 'trinity', short: '학생식당', floor: 'B2', shape: rect(52, 30, 24, 16) },
-  { label: '충성홀', room: 'chungseong', floor: 'B2', shape: rect(80, 24, 22, 36) },
-  { label: '시온홀', room: 'zion', floor: 'B2', shape: rect(105, 24, 24, 32) },
-  { label: 'JDS홀', room: 'jds', floor: 'B2', shape: rect(140, 24, 46, 36) },
-  { label: 'B2주차장', room: 'b2parking', floor: 'B2', emoji: '🅿️', shape: rect(102, 84, 84, 56) },
+  {
+    label: '식당',
+    room: 'b2',
+    emoji: '🍽️',
+    open: true,
+    floor: 'B2',
+    shape: { kind: 'path', d: B2_CAFETERIA_D, box: { x: 39.0, y: 50.5, w: 66.0, h: 43.2 }, lx: 58.0, ly: 67.5 },
+  },
+  { label: '드림홀', room: 'dream', floor: 'B2', emoji: '⭕', shape: { kind: 'circle', ...B2_DREAM } },
+  { label: '비전홀A', room: 'visionA', floor: 'B2', shape: poly([[29.0, 9.5], [48.5, 9.5], [48.5, 32.5], [29.0, 31.5]]) },
+  { label: '비전홀B', room: 'visionB', floor: 'B2', shape: poly([[29.0, 31.5], [48.5, 32.5], [57.5, 50.5], [43.5, 60.5]], 44.5, 44.5) },
+  { label: '샤론홀', room: 'sharon', floor: 'B2', shape: poly([[61.5, 25.0], [70.5, 20.5], [76.8, 32.0], [67.8, 36.5]]) },
+  { label: '트리니티 학생식당', room: 'trinity', short: '학생식당', floor: 'B2', shape: poly([[67.8, 36.5], [76.8, 32.0], [85.0, 47.0], [76.0, 51.5]]) },
+  { label: '충성홀', room: 'chungseong', floor: 'B2', shape: poly([[105.0, 44.0], [122.0, 44.0], [122.0, 61.5], [118.0, 63.5], [105.0, 63.5]]) },
+  { label: '시온홀', room: 'zion', floor: 'B2', shape: poly([[122.0, 44.0], [138.0, 44.0], [138.0, 61.5], [122.0, 61.5]]) },
+  { label: 'JDS홀', room: 'jds', floor: 'B2', shape: poly([[138.0, 44.0], [167.5, 44.0], [167.5, 63.5], [138.0, 63.5]]) },
+  { label: 'B2주차장', room: 'b2parking', floor: 'B2', emoji: '🅿️', shape: poly(B2_PARKING, 141.0, 103.0) },
   // ---- B1 ----
   { label: '원형커피숍', room: 'cafe', short: '커피숍', floor: 'B1', emoji: '☕', shape: { kind: 'circle', ...B1_CAFE } },
   { label: '원형커피숍 앞 통로', room: 'cafepass', short: '통로', floor: 'B1', shape: poly([[48.4, 100.5], [54.2, 100.5], [54.2, 118.7], [48.4, 118.7]], 46, 112) },
@@ -155,6 +195,9 @@ export function toMap(room: RoomId, x: number, z: number): [number, number] | nu
     if (z <= 41) return [clampV(F_PLAZA.cx + (x + 40) * k, 2, 198), F_PLAZA.cy + 31 * k + ((z - 31) / 10) * (126 - F_PLAZA.cy - 31 * k)]
     return [clampV(100 + (x + 20) * 0.5, 2, 198), clampV(129 + (z - 41) * 0.33, 2, 148)]
   }
+  if (room === 'b2') {
+    return [clampV(B2_DREAM.cx + x * 1.65, 24, 176), clampV(B2_DREAM.cy + z * 1.4, 8, 142)]
+  }
   const p = MAP_PLACES.find((q) => q.room === room && !q.at)
   if (!p) return null
   const f = CHURCH.rooms[room].floor
@@ -191,7 +234,12 @@ const floorOf = (room: RoomId): Floor => {
 export default function MiniMap() {
   const room = usePlayer((s) => s.room)
   const pos = usePlayer((s) => s.pos)
+  const gazeYaw = usePlayer((s) => s.gazeYaw)
+  const viewMode = usePlayer((s) => s.viewMode)
+  const toggleView = usePlayer((s) => s.toggleView)
+  const guideActive = useGuide((s) => !!s.targetRoom && s.targetRoom !== room)
   const [open, setOpen] = useState(false)
+  const [headingUp, setHeadingUp] = useState(true)
   const [floor, setFloor] = useState<Floor>(() => floorOf(room))
 
   const toggle = () => {
@@ -206,28 +254,63 @@ export default function MiniMap() {
   // 큰 덩어리를 먼저 그려 작은 곳(트리·홀)이 위에 오게
   const area = (p: MapPlace) => { const b = shapeBox(p.shape); return p.shape.kind === 'circle' ? Math.PI * p.shape.r ** 2 : b.w * b.h }
   const ordered = [...places].sort((a, b) => area(b) - area(a))
+  const meOnFloor = floorOf(room) === floor ? toMap(room, pos[0], pos[1]) : null
+  const rotDeg = headingUp && meOnFloor ? mapRotationDeg(gazeYaw) : 0
+  const mapTransform = headingUp && meOnFloor
+    ? `translate(${100 - meOnFloor[0]}, ${75 - meOnFloor[1]}) rotate(${rotDeg}, ${meOnFloor[0]}, ${meOnFloor[1]})`
+    : undefined
+  const meDraw: [number, number] | null = meOnFloor ? (headingUp ? [100, 75] : meOnFloor) : null
+  const coneDeg = headingUp && meOnFloor ? 0 : gazeHeadingDeg(gazeYaw)
 
   return (
     <div style={{ position: 'fixed', top: 62, left: 12, zIndex: 3, fontFamily: 'inherit' }}>
-      <button
-        onClick={toggle}
-        aria-expanded={open}
-        style={{
-          border: 0, borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
-          background: open ? 'var(--ink)' : 'rgba(255,250,242,.94)', color: open ? '#fff' : 'var(--ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)',
-        }}
-      >
-        🗺 약도
-      </button>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <button
+          onClick={toggle}
+          aria-expanded={open}
+          style={{
+            border: 0, borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
+            background: open ? 'var(--ink)' : 'rgba(255,250,242,.94)', color: open ? '#fff' : 'var(--ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)',
+          }}
+        >
+          🗺 약도
+        </button>
+        <button
+          onClick={toggleView}
+          aria-pressed={viewMode === 'first'}
+          title="시점 전환 (단축키 V)"
+          style={{
+            border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
+            background: viewMode === 'first' ? 'rgba(255,250,242,.94)' : 'var(--ink)',
+            color: viewMode === 'first' ? 'var(--ink)' : '#fff',
+            boxShadow: '0 4px 14px rgba(0,0,0,.25)',
+          }}
+        >
+          {viewMode === 'first' ? '👁 1인칭' : '👁 3인칭'}
+        </button>
+        <button
+          onClick={() => useGuideModal.getState().show()}
+          aria-pressed={guideActive}
+          title="홀별 길잡이 동선 안내"
+          style={{
+            border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
+            background: guideActive ? 'var(--ink)' : 'rgba(255,250,242,.94)',
+            color: guideActive ? '#ffd27a' : 'var(--ink)',
+            boxShadow: '0 4px 14px rgba(0,0,0,.25)',
+          }}
+        >
+          🧭 길잡이
+        </button>
+      </div>
       {open && (
         <div
           onPointerDown={(e) => e.stopPropagation()}
           style={{
-            marginTop: 8, width: 236, maxWidth: 'calc(100vw - 24px)', background: 'rgba(255,250,242,.97)', borderRadius: 16, padding: 10,
+            marginTop: 8, width: 244, maxWidth: 'calc(100vw - 24px)', background: 'rgba(255,250,242,.97)', borderRadius: 16, padding: 10,
             boxShadow: '0 10px 30px rgba(0,0,0,.3)', color: 'var(--ink)',
           }}
         >
-          <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
             {FLOORS.map((f) => (
               <button
                 key={f}
@@ -242,69 +325,116 @@ export default function MiniMap() {
               </button>
             ))}
           </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 11, color: 'var(--muted)' }}>
+            <span>{headingUp && meOnFloor ? '시선 방향이 위쪽(12시)' : '북쪽(N)이 위쪽'}</span>
+            <button
+              onClick={() => setHeadingUp((v) => !v)}
+              aria-pressed={headingUp}
+              style={{
+                border: 0, borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer',
+                background: headingUp ? 'var(--ink)' : 'var(--sand)', color: headingUp ? '#fff' : 'var(--ink)',
+              }}
+            >
+              {headingUp ? '🧭 시선 회전' : '🧭 북쪽 고정'}
+            </button>
+          </div>
           <svg viewBox="0 0 200 150" width="100%" role="img" aria-label={`${floor} 약도`} style={{ display: 'block', background: 'var(--cream)', borderRadius: 10 }}>
-            {/* 건물 윤곽: 조각마다 굵은 테두리를 먼저, 그 위에 같은 조각을 테두리 없이 채워 조각 사이 선을 지운다 → 한 덩어리 */}
-            {[true, false].map((edge) => (
-              <g key={edge ? 'edge' : 'fill'} pointerEvents="none">
-                {BUILDING[floor].map((b, i) => {
-                  const st = edge
-                    ? { fill: 'none', stroke: 'var(--brown)', strokeWidth: 2.6, strokeDasharray: b.open ? '3 2' : undefined }
-                    : { fill: b.open ? 'var(--sand)' : '#fffaf2', stroke: 'none' }
-                  return b.c ? <circle key={i} cx={b.c.cx} cy={b.c.cy} r={b.c.r} {...st} /> : <path key={i} d={b.d} strokeLinejoin="round" {...st} />
-                })}
-              </g>
-            ))}
-            {ROOM_NAMES[floor].map((n) => (
-              <text key={n.t} x={n.x} y={n.y} fontSize={5.5} textAnchor="middle" fill="var(--brown)" opacity={0.55} pointerEvents="none">{n.t}</text>
-            ))}
-            {ordered.map((p) => {
-              const here = p.room === room && !p.at && p.room !== 'outside' // 바깥은 주차장·광장이 한 방이라 표시하지 않는다
-              const fill = here ? 'var(--wood)' : 'var(--wood-light)'
-              const common = {
-                fill, stroke: 'var(--brown)', strokeWidth: here ? 1.6 : 0.8, strokeLinejoin: 'round' as const, style: { cursor: 'pointer' }, onClick: () => jumpTo(p),
-              }
-              const b = shapeBox(p.shape)
-              const cx = p.shape.kind === 'path' && p.shape.lx !== undefined ? p.shape.lx : b.x + b.w / 2
-              const cy = p.shape.kind === 'path' && p.shape.ly !== undefined ? p.shape.ly : b.y + b.h / 2
-              const small = p.shape.kind === 'circle' && p.shape.r < 10
-              // 글자가 모양 밖으로 넘치지 않게: 좁은 곳은 이모지를 빼고 글자를 줄인다 (글자 자리를 따로 준 곳은 그대로)
-              const own = p.shape.kind === 'path' && p.shape.lx !== undefined
-              const name = p.short ?? p.label
-              const withEmoji = !!p.emoji && (own || b.w > 34)
-              const text = `${withEmoji ? `${p.emoji} ` : ''}${name}`
-              const fs = own ? 7 : Math.max(4.5, Math.min(7, b.w / (name.length + (withEmoji ? 1.5 : 0))))
-              return (
-                <g key={p.label}>
-                  <title>{p.label}</title>
-                  {p.shape.kind === 'path' ? (
-                    <path d={p.shape.d} {...common} />
-                  ) : (
-                    <circle cx={p.shape.cx} cy={p.shape.cy} r={p.shape.r} {...common} />
-                  )}
-                  {small ? (
-                    <text x={cx} y={cy + 3} fontSize={7} textAnchor="middle" pointerEvents="none">{p.emoji}</text>
-                  ) : (
-                    <text x={cx} y={p.top && !(p.shape.kind === 'path' && p.shape.ly !== undefined) ? b.y + 9 : cy + fs / 3} fontSize={fs} fontWeight={700} textAnchor="middle" fill="var(--ink)" pointerEvents="none" paintOrder="stroke" stroke="#fffaf2" strokeWidth={1.6}>
-                      {text}
-                    </text>
-                  )}
+            <g transform={mapTransform}>
+              {/* 건물 윤곽: 조각마다 테두리를 먼저, 그 위에 같은 조각을 테두리 없이 채워 조각 사이 선을 지운다 → 한 덩어리 */}
+              {[true, false].map((edge) => (
+                <g key={edge ? 'edge' : 'fill'} pointerEvents="none">
+                  {BUILDING[floor].map((b, i) => {
+                    const st = edge
+                      ? { fill: 'none', stroke: 'var(--brown)', strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeDasharray: b.open ? '3 2' : undefined }
+                      : { fill: b.open ? 'var(--sand)' : '#fffaf2', stroke: 'none' }
+                    return b.c ? <circle key={i} cx={b.c.cx} cy={b.c.cy} r={b.c.r} {...st} /> : <path key={i} d={b.d} strokeLinejoin="round" {...st} />
+                  })}
                 </g>
-              )
-            })}
-            {/* 지금 내 위치 */}
-            {floorOf(room) === floor && (() => {
-              const m = toMap(room, pos[0], pos[1])
-              if (!m) return null
-              return (
+              ))}
+              {floor === 'B2' && (
                 <g pointerEvents="none">
-                  <circle cx={m[0]} cy={m[1]} r={6} fill="var(--ink)" opacity={0.18}>
-                    <animate attributeName="r" values="4;8;4" dur="1.6s" repeatCount="indefinite" />
-                  </circle>
-                  <circle cx={m[0]} cy={m[1]} r={3.4} fill="var(--ink)" stroke="#fff" strokeWidth={1.2} />
-                  <text x={m[0]} y={m[1] - 6} fontSize={7} fontWeight={700} textAnchor="middle" fill="var(--ink)">나</text>
+                  {B2_PARTITIONS.map((d, i) => (
+                    <path key={i} d={d} fill="#f5ede0" stroke="var(--brown)" strokeWidth={0.45} strokeLinejoin="round" opacity={0.8} />
+                  ))}
                 </g>
-              )
-            })()}
+              )}
+              {ROOM_NAMES[floor].map((n) => (
+                <text
+                  key={n.t}
+                  x={n.x}
+                  y={n.y}
+                  fontSize={floor === 'B2' ? 4.3 : 5.2}
+                  textAnchor="middle"
+                  fill="var(--brown)"
+                  opacity={0.62}
+                  pointerEvents="none"
+                  transform={rotDeg ? `rotate(${-rotDeg}, ${n.x}, ${n.y})` : undefined}
+                >
+                  {n.t}
+                </text>
+              ))}
+              {ordered.map((p) => {
+                const here = p.room === room && !p.at && p.room !== 'outside' // 바깥은 주차장·광장이 한 방이라 표시하지 않는다
+                const fill = p.open ? (here ? 'rgba(196, 154, 108, 0.16)' : 'rgba(255, 250, 242, 0.01)') : here ? 'var(--wood)' : 'var(--wood-light)'
+                const common = {
+                  fill,
+                  stroke: p.open ? 'none' : 'var(--brown)',
+                  strokeWidth: p.open ? 0 : here ? 1.15 : 0.6,
+                  strokeLinejoin: 'round' as const,
+                  style: { cursor: 'pointer' },
+                  onClick: () => jumpTo(p),
+                }
+                const b = shapeBox(p.shape)
+                const cx = p.shape.kind === 'path' && p.shape.lx !== undefined ? p.shape.lx : b.x + b.w / 2
+                const cy = p.shape.kind === 'path' && p.shape.ly !== undefined ? p.shape.ly : b.y + b.h / 2
+                const small = p.shape.kind === 'circle' && p.shape.r < 10
+                // 글자가 모양 밖으로 넘치지 않게: 좁은 곳은 이모지를 빼고 글자를 줄인다 (글자 자리를 따로 준 곳은 그대로)
+                const own = p.shape.kind === 'path' && p.shape.lx !== undefined
+                const name = p.short ?? p.label
+                const withEmoji = !!p.emoji && !p.open && (own || b.w > 34)
+                const text = `${withEmoji ? `${p.emoji} ` : ''}${name}`
+                const fs = p.open ? 6.5 : own ? 6.8 : Math.max(4.4, Math.min(6.8, b.w / (name.length + (withEmoji ? 1.5 : 0))))
+                const ty = p.top && !(p.shape.kind === 'path' && p.shape.ly !== undefined) ? b.y + 9 : cy + fs / 3
+                const tRot = rotDeg ? `rotate(${-rotDeg}, ${cx}, ${ty})` : undefined
+                return (
+                  <g key={p.label}>
+                    <title>{p.label}</title>
+                    {p.shape.kind === 'path' ? (
+                      <path d={p.shape.d} {...common} />
+                    ) : (
+                      <circle cx={p.shape.cx} cy={p.shape.cy} r={p.shape.r} {...common} />
+                    )}
+                    {small ? (
+                      <text x={cx} y={cy + 3} fontSize={7} textAnchor="middle" pointerEvents="none" transform={rotDeg ? `rotate(${-rotDeg}, ${cx}, ${cy + 3})` : undefined}>{p.emoji}</text>
+                    ) : (
+                      <text x={cx} y={ty} fontSize={fs} fontWeight={700} textAnchor="middle" fill="var(--ink)" pointerEvents="none" paintOrder="stroke" stroke="#fffaf2" strokeWidth={0.9} transform={tRot}>
+                        {text}
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+            </g>
+            {/* 지금 내 위치 + 시선 부채꼴 */}
+            {meDraw && (
+              <g pointerEvents="none">
+                <g transform={`translate(${meDraw[0]}, ${meDraw[1]}) rotate(${coneDeg})`}>
+                  <path d="M 0 0 L -11 -20 A 23 23 0 0 1 11 -20 Z" fill="var(--wood)" opacity={0.28} />
+                  <polygon points="0,-7 -3,-2 3,-2" fill="var(--ink)" />
+                </g>
+                <circle cx={meDraw[0]} cy={meDraw[1]} r={6} fill="var(--ink)" opacity={0.18}>
+                  <animate attributeName="r" values="4;8;4" dur="1.6s" repeatCount="indefinite" />
+                </circle>
+                <circle cx={meDraw[0]} cy={meDraw[1]} r={3.4} fill="var(--ink)" stroke="#fff" strokeWidth={1.2} />
+                <text x={meDraw[0]} y={meDraw[1] + 10} fontSize={6.5} fontWeight={700} textAnchor="middle" fill="var(--ink)" paintOrder="stroke" stroke="#fffaf2" strokeWidth={0.9}>나</text>
+              </g>
+            )}
+            {/* 북쪽(N) 나침반 */}
+            <g transform={`translate(184, 16) rotate(${rotDeg})`} pointerEvents="none">
+              <circle cx={0} cy={0} r={9} fill="rgba(255,250,242,.9)" stroke="var(--brown)" strokeWidth={0.8} />
+              <polygon points="0,-7 -2.2,-1 2.2,-1" fill="#c4476e" />
+              <text x={0} y={5.5} fontSize={5.5} fontWeight={700} textAnchor="middle" fill="var(--ink)">N</text>
+            </g>
           </svg>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
             {places.map((p) => (

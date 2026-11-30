@@ -40,10 +40,10 @@ export const BALLOON_CLUSTERS: [number, number, number][] = [
 ]
 
 export const LIGHTS: [number, number, number, number, number][] = [
-  [-4, 3.6, -5, 0.52, 18],
-  [4, 3.6, -5, 0.52, 18],
-  [-4, 3.6, 3, 0.48, 18],
-  [4, 3.6, 5, 0.48, 18],
+  [-4, 3.6, -5, 0.32, 16],
+  [4, 3.6, -5, 0.32, 16],
+  [-4, 3.6, 3, 0.28, 16],
+  [4, 3.6, 5, 0.28, 16],
 ]
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })

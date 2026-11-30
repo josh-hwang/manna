@@ -48,17 +48,17 @@ export function buildZion() {
     g.fillStyle = P.tvBezel
     g.fillRect(0, H - 10, W, 10)
   })
-  const wallMat = new THREE.MeshStandardMaterial({ map: acousticTex, roughness: 0.85, emissive: hex(P.cream), emissiveIntensity: 0.14 })
+  const wallMat = new THREE.MeshStandardMaterial({ map: acousticTex, roughness: 0.88 })
   const steel = k.M(P.steel, { metalness: 0.7, roughness: 0.3 })
 
   k.shell(HALF_W, HALF_D, CEIL, floorMat, wallMat)
   k.plane(HALF_W * 1.4, HALF_D * 1.4, k.M(P.graniteLight, { roughness: 0.9 }), 0, 0.004, -0.4).rotation.x = -Math.PI / 2
-  k.mesh(new THREE.PlaneGeometry(HALF_W * 1.36, HALF_D * 1.36).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: plank, roughness: 0.35 }), 0, 0.008, -0.4)
+  k.mesh(new THREE.PlaneGeometry(HALF_W * 1.36, HALF_D * 1.36).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: plank, roughness: 0.45 }), 0, 0.008, -0.4)
 
   // 앞벽(북): 대형 스크린 2개 + 하단 원목 수납장 + 스피커 2개
   for (const sx of [-3.9, 3.9]) {
     k.box(4.4, 2.45, 0.08, k.M(P.tvBezel, { roughness: 0.4 }), sx, 2.22, -HALF_D + 0.06)
-    k.plane(4.1, 2.2, k.M(P.white, { roughness: 0.4, emissive: hex(P.cream), emissiveIntensity: 0.12 }), sx, 2.22, -HALF_D + 0.11)
+    k.plane(4.1, 2.2, k.M(P.screenWhite, { roughness: 0.55 }), sx, 2.22, -HALF_D + 0.11)
   }
   k.box(13.6, 0.88, 0.6, k.M(P.woodLight, { roughness: 0.55 }), 0, 0.44, -HALF_D + 0.32)
   k.box(0.42, 0.55, 0.35, k.M(P.tvBezel, { roughness: 0.5 }), -6.8, 2.4, -HALF_D + 0.25)
@@ -95,9 +95,10 @@ export function buildZion() {
   k.instanced(legs, steel, chairs)
 
   // 천장 조명 띠
+  const stripMat = new THREE.MeshBasicMaterial({ color: hex(P.glowSoft) })
   for (const lz of [-3.8, 0.8, 4.4]) {
     for (const lx of [-4.0, 4.0]) {
-      k.plane(2.4, 0.45, new THREE.MeshBasicMaterial({ color: hex(P.glowSoft), toneMapped: false }), lx, CEIL - 0.02, lz).rotation.x = Math.PI / 2
+      k.plane(2.0, 0.28, stripMat, lx, CEIL - 0.02, lz).rotation.x = Math.PI / 2
     }
   }
 
@@ -121,8 +122,8 @@ export default function ZionHall() {
   const lamp = hex(P.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.68]} />
-      <ambientLight args={[hex(P.ambient), 0.25]} />
+      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.34]} />
+      <ambientLight args={[hex(P.ambient), 0.07]} />
       {LIGHTS.map(([x, y, z, i, d]) => <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />)}
       <primitive object={scene.root} />
     </group>

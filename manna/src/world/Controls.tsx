@@ -14,7 +14,8 @@ import { usePlayer } from '../state/player'
 import { anyModalOpen, useUi } from '../state/ui'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
 import { isTypingTarget, keyOf, type KeyAction } from './keys'
-import { arrivalYaw, followCamera } from './camera'
+import { arrivalYaw, firstPersonCamera, followCamera } from './camera'
+import { findFloorPath, findRoomRoute, useGuide } from './guide'
 import { WALK_SPEED, doorAt, doorHit, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
@@ -126,7 +127,11 @@ export function useKeyboard() {
       const k = keyOf(e.code, e.key)
       if (!k) return
       // 방향키가 페이지를 스크롤하지 않게
-      if (k !== 'act' && k !== 'escape') e.preventDefault()
+      if (k !== 'act' && k !== 'escape' && k !== 'view') e.preventDefault()
+      if (k === 'view') {
+        usePlayer.getState().toggleView()
+        return
+      }
       input.keys.add(k)
       if (k === 'act') runNear()
       // 양육 중에는 Esc로 일어나지 않는다 (일어나면 대화가 사라진다 — '양육 마치기'·'일어나기' 버튼으로만)
@@ -196,13 +201,14 @@ function usePointerControls(room: () => RoomId) {
       }
       input.lastDrag = performance.now()
       input.yaw -= dx * 0.006
-      input.pitch = clamp(input.pitch + dy * 0.004, 0.02, 1.1)
+      const first = usePlayer.getState().viewMode === 'first'
+      input.pitch = clamp(input.pitch + dy * 0.004, first ? -0.55 : 0.02, first ? 0.75 : 1.1)
     }
     const up = (e: PointerEvent) => {
       if (e.pointerId !== did) return
       did = null
       const tap = Math.hypot(e.clientX - sx, e.clientY - sy) < TAP_PX && performance.now() - st < TAP_MS
-      if (!tap || usePlayer.getState().seated) return
+      if (!tap || usePlayer.getState().seated || anyModalOpen()) return
       const r = el.getBoundingClientRect()
       _ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
       raycaster.setFromCamera(_ndc, camera)
@@ -252,6 +258,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   const seated = usePlayer((s) => s.seated)
   const kneeling = usePlayer((s) => s.pose === 'kneel')
   const drink = usePlayer((s) => s.drink)
+  const emote = usePlayer((s) => s.emote)
+  const viewMode = usePlayer((s) => s.viewMode)
   const camera = useThree((s) => s.camera)
   const spotsRef = useRef(spots)
   spotsRef.current = spots
@@ -273,6 +281,11 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     walking: false, dirty: false, syncT: 0,
     armed: false, // 방금 들어온 문 위에서 곧장 되돌아가지 않도록
     seated: false,
+    viewMode: usePlayer.getState().viewMode,
+    syncedYaw: 0,
+    yawT: 0,
+    guidePath: [] as [number, number][],
+    guideKey: null as string | null,
   })
   const roomRef = useRef<() => RoomId>(() => usePlayer.getState().room)
   usePointerControls(roomRef.current)
@@ -289,6 +302,11 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
 
     // 스토어가 바깥에서 바뀌었으면(방 이동·방석 위치 등) 그 값을 받아들인다
     const roomChanged = s.room !== c.room
+    const viewChanged = s.viewMode !== c.viewMode
+    if (viewChanged) {
+      c.viewMode = s.viewMode
+      input.pitch = s.viewMode === 'first' ? 0.05 : 0.25
+    }
     if (roomChanged || s.pos !== c.synced) {
       c.x = s.pos[0]
       c.z = s.pos[1]
@@ -298,7 +316,9 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         c.room = s.room
         c.armed = false
         input.yaw = arrivalYaw(s.facing) // 들어올 때 내 등 뒤에서 (방마다 arriveFacing)
-        input.pitch = 0.25
+        input.pitch = s.viewMode === 'first' ? 0.05 : 0.25
+        c.syncedYaw = input.yaw
+        usePlayer.setState({ gazeYaw: input.yaw })
       }
     }
     const room = CHURCH.rooms[s.room]
@@ -312,9 +332,29 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       if (k.has('down')) iz += 1
       if (k.has('left')) ix -= 1
       if (k.has('right')) ix += 1
-      let [dx, dz] = joystickToMove(ix, iz, input.yaw, WALK_SPEED, dt)
-      const manual = dx !== 0 || dz !== 0
+      const isFirst = s.viewMode === 'first'
+      let dx = 0, dz = 0
+      let turningFirst = false
+      if (isFirst) {
+        // 1인칭(아바타 시선): 좌우(A/D·←/→·조이스틱 좌우)는 아바타와 카메라를 함께 회전, 앞뒤(W/S)만 이동
+        if (Math.abs(ix) > 0.08) {
+          input.yaw -= clamp(ix, -1, 1) * 2.4 * dt
+          turningFirst = true
+        }
+        if (Math.abs(iz) > 0.08) {
+          ;[dx, dz] = joystickToMove(0, clamp(iz, -1, 1), input.yaw, iz > 0 ? WALK_SPEED * 0.75 : WALK_SPEED, dt)
+        }
+      } else {
+        ;[dx, dz] = joystickToMove(ix, iz, input.yaw, WALK_SPEED, dt)
+      }
+      const manual = turningFirst || dx !== 0 || dz !== 0
       let target = s.target
+      const guide = useGuide.getState()
+      if ((manual || target) && guide.autoWalk) {
+        guide.setAutoWalk(false)
+        c.guidePath = []
+        c.guideKey = null
+      }
       if (manual && target) {
         s.setTarget(null)
         target = null
@@ -327,26 +367,66 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         const n = step([c.x, c.z], target, WALK_SPEED, dt)
         dx = n[0] - c.x
         dz = n[1] - c.z
+      } else if (!manual && !target && guide.autoWalk && guide.targetRoom && guide.targetRoom !== s.room) {
+        const gKey = `${s.room}->${guide.targetRoom}`
+        if (c.guideKey !== gKey || c.guidePath.length === 0) {
+          c.guideKey = gKey
+          const route = findRoomRoute(s.room, guide.targetRoom, [c.x, c.z])
+          if (route.length > 0) {
+            const path = findFloorPath(room, [c.x, c.z], route[0].doorAt)
+            c.guidePath = path.slice(1)
+          } else {
+            c.guidePath = []
+          }
+        }
+        while (c.guidePath.length > 1 && Math.hypot(c.guidePath[0][0] - c.x, c.guidePath[0][1] - c.z) < 0.45) {
+          c.guidePath.shift()
+        }
+        if (c.guidePath.length > 0) {
+          const n = step([c.x, c.z], c.guidePath[0], WALK_SPEED, dt)
+          dx = n[0] - c.x
+          dz = n[1] - c.z
+        }
       }
       if (dx !== 0 || dz !== 0) {
         const [nx, nz] = slide(room, [c.x, c.z], dx, dz)
         moved = nx !== c.x || nz !== c.z
         c.x = nx
         c.z = nz
-        if (moved) c.face = turnToward(c.face, Math.atan2(dx, dz), Math.min(1, dt * 10))
+        if (moved) {
+          if (isFirst && manual) {
+            // 1인칭 수동 이동 중에는 항상 아바타 시선 방향과 일치 (뒷걸음질 시 180도 돌아서지 않게)
+            c.face = input.yaw + Math.PI
+          } else {
+            c.face = turnToward(c.face, Math.atan2(dx, dz), Math.min(1, dt * 10))
+            if (isFirst) input.yaw = c.face + Math.PI
+          }
+        }
         // 도착했거나 벽·장애물에 완전히 막히면 목적지 취소
         if (target && (!moved || Math.hypot(target[0] - nx, target[1] - nz) < 1e-3)) s.setTarget(null)
-        // 앞으로 걸을 때 카메라가 천천히 등 뒤로 (레퍼런스: 드래그 1.2초 후)
-        if (manual && moved && performance.now() - input.lastDrag > 1200 && iz < -0.3)
-          input.yaw = turnToward(input.yaw, c.face + Math.PI, Math.min(1, dt * 1.2))
+        // 자동 길 따라 걷기 중 막히면 수동 전환 (화살표는 유지)
+        if (!manual && !target && guide.autoWalk && !moved) guide.setAutoWalk(false)
+        // 3인칭 앞으로 걷거나 자동 이동할 때 카메라가 천천히 등 뒤로
+        if (!isFirst && ((manual && moved && performance.now() - input.lastDrag > 1200 && iz < -0.3) || (!manual && !target && guide.autoWalk && moved && performance.now() - input.lastDrag > 1200)))
+          input.yaw = turnToward(input.yaw, c.face + Math.PI, Math.min(1, dt * 2.0))
       }
     }
     if (moved !== c.walking) {
       c.walking = moved
       setWalking(moved)
+      if (moved && s.emote) s.setEmote(null)
     }
 
     // ----- 스토어 동기화 (거칠게) -----
+    if (s.viewMode === 'first' && !moved && !s.seated) {
+      c.face = input.yaw + Math.PI
+    }
+    c.yawT += dt
+    if (Math.abs(input.yaw - c.syncedYaw) > 0.012 && c.yawT >= 0.06) {
+      c.syncedYaw = input.yaw
+      c.yawT = 0
+      usePlayer.setState({ gazeYaw: input.yaw, facing: c.face })
+    }
     if (moved) {
       c.dirty = true
       c.syncT += dt
@@ -413,20 +493,31 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       return
     }
 
-    // ----- 카메라 (레퍼런스 공식) -----
+    // ----- 카메라 (1인칭 뒷통수 시점 또는 3인칭 레퍼런스 공식) -----
     const { floor } = room
+    const clampCam = (x: number, y: number, z: number) => {
+      _camT.set(x, y, z)
+      if (constrainRef.current) constrainRef.current(_camT, c.x, c.z)
+      else {
+        _camT.x = clamp(x, floor.x - floor.w / 2 - CAM_OUTSIDE, floor.x + floor.w / 2 + CAM_OUTSIDE)
+        _camT.z = clamp(z, floor.z - floor.d / 2 - CAM_OUTSIDE, floor.z + floor.d / 2 + CAM_OUTSIDE)
+        _camT.y = clamp(y, 0.8, ceilRef.current - 0.35)
+      }
+    }
+    if (s.viewMode === 'first') {
+      const fp = firstPersonCamera(c.x, c.y, c.z, input.yaw, input.pitch, s.pose)
+      clampCam(fp.position.x, fp.position.y, fp.position.z)
+      camera.position.copy(_camT)
+      _look.set(fp.lookAt.x, fp.lookAt.y, fp.lookAt.z)
+      camera.lookAt(_look)
+      return
+    }
     const { x: cx, y: cy0, z: cz } = followCamera(c.x, c.z, input.yaw, input.pitch)
     // 높낮이가 큰 바깥(계단·광장)에서는 카메라·보는 곳도 내 발 높이만큼 올린다
     const lift = room.cameraFollowsFloor ? c.y : 0
     const cy = cy0 + lift
-    _camT.set(cx, cy, cz)
-    if (constrainRef.current) constrainRef.current(_camT, c.x, c.z)
-    else {
-      _camT.x = clamp(cx, floor.x - floor.w / 2 - CAM_OUTSIDE, floor.x + floor.w / 2 + CAM_OUTSIDE)
-      _camT.z = clamp(cz, floor.z - floor.d / 2 - CAM_OUTSIDE, floor.z + floor.d / 2 + CAM_OUTSIDE)
-      _camT.y = clamp(cy, 0.8, ceilRef.current - 0.35)
-    }
-    if (roomChanged) camera.position.copy(_camT)
+    clampCam(cx, cy, cz)
+    if (roomChanged || viewChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 7))
     const la = lookRef.current ?? DEFAULT_LOOK
     if (la) _look.set(c.x - Math.sin(input.yaw) * la.ahead, la.y + lift, c.z - Math.cos(input.yaw) * la.ahead)
@@ -448,6 +539,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           isMe
           kneeling={kneeling}
           drink={drink}
+          emote={emote}
+          hideLabel={viewMode === 'first'}
         />}
       </group>
       <mesh ref={marker} rotation-x={-Math.PI / 2} visible={false}>

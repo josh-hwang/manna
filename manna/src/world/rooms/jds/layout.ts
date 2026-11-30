@@ -40,11 +40,11 @@ export const JDS_TABLES: JdsTable[] = [
 ]
 
 export const LIGHTS: [number, number, number, number, number][] = [
-  [-6, 3.8, -4, 0.5, 18],
-  [6, 3.8, -4, 0.5, 18],
-  [-6, 3.8, 4, 0.48, 18],
-  [6, 3.8, 4, 0.48, 18],
-  [0, 3.8, 0, 0.5, 20],
+  [-6, 3.8, -4, 0.3, 16],
+  [6, 3.8, -4, 0.3, 16],
+  [-6, 3.8, 4, 0.28, 16],
+  [6, 3.8, 4, 0.28, 16],
+  [0, 3.8, 0, 0.3, 18],
 ]
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })

@@ -40,7 +40,7 @@ function Peer({ id }: { id: string }) {
   if (!head) return null
   return (
     <group ref={group} position={[head.pos[0], 0, head.pos[1]]} rotation-y={head.facing}>
-      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} drink={head.drink} />
+      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} drink={head.drink} emote={head.emote} />
     </group>
   )
 }
@@ -53,11 +53,11 @@ export default function OtherPlayers() {
   useEffect(() => {
     if (isPreview(import.meta.env)) return
     return joinRoom(room, (): PeerState => {
-      const { pos, facing, pose, drink } = usePlayer.getState()
+      const { pos, facing, pose, drink, emote } = usePlayer.getState()
       const p = useProfile.getState().profile!
       return {
         id: p.id, nickname: p.nickname ?? '', outfitId: p.equipped_outfit,
-        pos, facing, seated: pose !== 'stand', pose, drink, badges: badgesFor(p), t: Date.now(),
+        pos, facing, seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}), badges: badgesFor(p), t: Date.now(),
       }
     })
   }, [room])

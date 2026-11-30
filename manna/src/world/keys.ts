@@ -1,5 +1,5 @@
 /** 키보드 매핑 — e.key 대신 e.code 를 써서 한글 IME가 켜져 있어도 WASD가 동작한다 (R10) */
-export type KeyAction = 'up' | 'down' | 'left' | 'right' | 'act' | 'escape'
+export type KeyAction = 'up' | 'down' | 'left' | 'right' | 'act' | 'escape' | 'view'
 
 const MAP: Record<string, KeyAction> = {
   KeyW: 'up', ArrowUp: 'up',
@@ -7,6 +7,7 @@ const MAP: Record<string, KeyAction> = {
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
   KeyE: 'act',
+  KeyV: 'view',
   Escape: 'escape',
 }
 
@@ -20,6 +21,7 @@ const BY_KEY: Record<string, KeyAction> = {
   ArrowLeft: 'left', Left: 'left', a: 'left', A: 'left', ㅁ: 'left',
   ArrowRight: 'right', Right: 'right', d: 'right', D: 'right', ㅇ: 'right',
   e: 'act', E: 'act', ㄷ: 'act', ㄸ: 'act',
+  v: 'view', V: 'view', ㅍ: 'view',
   Escape: 'escape', Esc: 'escape',
 }
 

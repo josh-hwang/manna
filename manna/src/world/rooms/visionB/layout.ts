@@ -13,10 +13,10 @@ export const DOOR = { pair: 'b2-vision-b', at: [6.4, 5.0] as [number, number], l
 export const CHAIR_ROWS_Z = [-5.0, -3.4, -1.8, -0.2, 1.4]
 export const CABINETS = { x0: -7.9, x1: -7.1, z0: -6.0, z1: 6.0 }
 export const LIGHTS: [number, number, number, number, number][] = [
-  [-4, 3.6, -4, 0.48, 16],
-  [4, 3.6, -4, 0.48, 16],
-  [-4, 3.6, 4, 0.46, 16],
-  [4, 3.6, 4, 0.46, 16],
+  [-4, 3.6, -4, 0.3, 15],
+  [4, 3.6, -4, 0.3, 15],
+  [-4, 3.6, 4, 0.28, 15],
+  [4, 3.6, 4, 0.28, 15],
 ]
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })

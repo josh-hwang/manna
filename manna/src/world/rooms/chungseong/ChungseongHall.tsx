@@ -8,6 +8,7 @@ import { usePeers } from '../../../net/presence'
 import { usePlayer } from '../../../state/player'
 import type { ActionSpot } from '../../Controls'
 import { createRoomKit, type Item } from '../b2/roomKit'
+import { makeB2Textures } from '../b2/textures'
 import { SANS } from '../sarang/textures'
 import { canvasTex } from '../tex'
 import { BALLOON_CLUSTERS, CEIL, DOOR, HALF_D, HALF_W, KID_TABLE, LIGHTS, PILLAR, SHOE_RACK, STAGE } from './layout'
@@ -31,8 +32,12 @@ export const CHUNGSEONG_SPOTS: ActionSpot[] = [
 
 export function buildChungseong() {
   const k = createRoomKit('chungseong')
-  const floorMat = k.M(P.carpetSage, { roughness: 0.65, emissive: hex(P.sharonFloor), emissiveIntensity: 0.16 })
-  const wallMat = k.M(P.white, { roughness: 0.85, emissive: hex(P.cream), emissiveIntensity: 0.12 })
+  const t2 = makeB2Textures()
+  const wallTex = t2.beigeWall.clone()
+  wallTex.needsUpdate = true
+  wallTex.repeat.set(3, 1)
+  const floorMat = k.M(P.carpetSage, { roughness: 0.78 })
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88 })
   const steel = k.M(P.steel, { metalness: 0.7, roughness: 0.3 })
 
   k.shell(HALF_W, HALF_D, CEIL, floorMat, wallMat)
@@ -67,9 +72,9 @@ export function buildChungseong() {
   k.box(0.5, 1.85, 0.5, k.M(P.white, { roughness: 0.4 }), 5.8, 0.925, -HALF_D + 0.4)
   k.box(0.5, 1.85, 0.5, k.M(P.white, { roughness: 0.4 }), 6.5, 0.925, -HALF_D + 0.4)
 
-  // 서쪽 벽 긴 하얀 사물함 줄 + 크림 기둥 + 동쪽 초록 숲 울타리
-  k.box(0.62, 2.25, 14.5, k.M(P.white, { roughness: 0.55 }), -HALF_W + 0.34, 1.125, -1.0)
-  k.box(PILLAR.w, CEIL, PILLAR.d, k.M(P.cream, { roughness: 0.7 }), PILLAR.x, CEIL / 2, PILLAR.z)
+  // 서쪽 벽 긴 하얀 사물함 줄 + 스톤 기둥 + 동쪽 초록 숲 울타리
+  k.box(0.62, 2.25, 14.5, k.M(P.white, { roughness: 0.65 }), -HALF_W + 0.34, 1.125, -1.0)
+  k.box(PILLAR.w, CEIL, PILLAR.d, k.M(P.stone, { roughness: 0.78 }), PILLAR.x, CEIL / 2, PILLAR.z)
   const fenceTex = canvasTex(384, 128, (g, W, H) => {
     g.fillStyle = P.cream
     g.fillRect(0, 0, W, H)
@@ -120,9 +125,10 @@ export function buildChungseong() {
   k.instanced(legs, steel, chairs)
 
   // 천장 조명 띠
+  const stripMat = new THREE.MeshBasicMaterial({ color: hex(P.glowSoft) })
   for (const lz of [-6.0, -1.0, 4.5]) {
     for (const lx of [-3.5, 2.5]) {
-      k.plane(2.4, 0.48, new THREE.MeshBasicMaterial({ color: hex(P.glowSoft), toneMapped: false }), lx, CEIL - 0.02, lz).rotation.x = Math.PI / 2
+      k.plane(2.0, 0.28, stripMat, lx, CEIL - 0.02, lz).rotation.x = Math.PI / 2
     }
   }
 
@@ -136,7 +142,7 @@ export function buildChungseong() {
 
   return {
     root: k.S,
-    dispose: () => { muralTex.dispose(); fenceTex.dispose(); k.dispose() },
+    dispose: () => { muralTex.dispose(); fenceTex.dispose(); wallTex.dispose(); t2.dispose(); k.dispose() },
   }
 }
 
@@ -146,8 +152,8 @@ export default function ChungseongHall() {
   const lamp = hex(P.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.7]} />
-      <ambientLight args={[hex(P.ambient), 0.25]} />
+      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.34]} />
+      <ambientLight args={[hex(P.ambient), 0.07]} />
       {LIGHTS.map(([x, y, z, i, d]) => <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />)}
       <primitive object={scene.root} />
     </group>

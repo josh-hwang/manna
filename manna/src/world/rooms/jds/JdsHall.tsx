@@ -29,8 +29,14 @@ export const JDS_SPOTS: ActionSpot[] = JDS_TABLES.map((t): ActionSpot => ({
 export function buildJds() {
   const k = createRoomKit('jds')
   const t2 = makeB2Textures()
-  const floorMat = k.M(P.sharonFloor, { roughness: 0.35 })
-  const wallMat = k.M(P.cream, { roughness: 0.85, emissive: hex(P.woodLight), emissiveIntensity: 0.12 })
+  const floorTex = t2.cafeFloor.clone()
+  floorTex.needsUpdate = true
+  floorTex.repeat.set(HALF_W / 1.4, HALF_D / 1.4)
+  const wallTex = t2.beigeWall.clone()
+  wallTex.needsUpdate = true
+  wallTex.repeat.set(4, 1)
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.58 })
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88 })
   const wood = k.M(P.wood, { roughness: 0.5 })
   const woodDeep = k.M(P.woodDeep, { roughness: 0.55 })
   const steel = k.M(P.steel, { metalness: 0.7, roughness: 0.3 })
@@ -41,14 +47,14 @@ export function buildJds() {
   k.box(HALF_W * 2, CEIL, 0.12, wood, 0, CEIL / 2, -HALF_D + 0.06)
   k.box(8.0, 0.24, 1.8, woodDeep, 0, 0.12, -HALF_D + 0.9)
   k.box(5.0, 2.75, 0.08, k.M(P.tvBezel, { roughness: 0.4 }), 0, 2.45, -HALF_D + 0.12)
-  k.plane(4.7, 2.5, k.M(P.white, { roughness: 0.4, emissive: hex(P.cream), emissiveIntensity: 0.12 }), 0, 2.45, -HALF_D + 0.17)
+  k.plane(4.7, 2.5, k.M(P.screenWhite, { roughness: 0.55 }), 0, 2.45, -HALF_D + 0.17)
   k.box(0.65, 1.0, 0.45, k.M(P.woodLight, { roughness: 0.5 }), PODIUM.x, 0.74, PODIUM.z)
   for (const sx of [-4.2, 4.2]) k.box(0.45, 0.65, 0.35, k.M(P.tvBezel, { roughness: 0.4 }), sx, 2.6, -HALF_D + 0.28)
 
-  // 좌우 흰 흡음 판넬 벽면
+  // 좌우 흡음 판넬 벽면
   for (const side of [-1, 1]) {
     for (let z = -6; z <= 6; z += 4) {
-      k.box(0.08, 2.2, 3.4, k.M(P.white, { roughness: 0.6 }), side * (HALF_W - 0.05), 1.8, z)
+      k.box(0.08, 2.2, 3.4, k.M(P.stone, { roughness: 0.7 }), side * (HALF_W - 0.05), 1.8, z)
     }
   }
 
@@ -82,9 +88,10 @@ export function buildJds() {
   k.instanced(legs, steel, chairs)
 
   // 천장 조명 띠
+  const stripMat = new THREE.MeshBasicMaterial({ color: hex(P.glowSoft) })
   for (const lz of [-5.5, 0, 5.0]) {
     for (const lx of [-5.5, 0, 5.5]) {
-      k.plane(2.6, 0.45, new THREE.MeshBasicMaterial({ color: hex(P.glowSoft), toneMapped: false }), lx, CEIL - 0.02, lz).rotation.x = Math.PI / 2
+      k.plane(2.0, 0.28, stripMat, lx, CEIL - 0.02, lz).rotation.x = Math.PI / 2
     }
   }
 
@@ -99,7 +106,7 @@ export function buildJds() {
     { x: JDS_TABLES[5].seats[1][0], z: JDS_TABLES[5].seats[1][1], ry: 0, sit: true, long: true, top: P.wearMocha },
   ])
 
-  return { root: k.S, dispose: () => { t2.dispose(); k.dispose() } }
+  return { root: k.S, dispose: () => { floorTex.dispose(); wallTex.dispose(); t2.dispose(); k.dispose() } }
 }
 
 export default function JdsHall() {
@@ -108,8 +115,8 @@ export default function JdsHall() {
   const lamp = hex(P.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.68]} />
-      <ambientLight args={[hex(P.ambient), 0.25]} />
+      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.36]} />
+      <ambientLight args={[hex(P.ambient), 0.08]} />
       {LIGHTS.map(([x, y, z, i, d]) => <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />)}
       <primitive object={scene.root} />
     </group>

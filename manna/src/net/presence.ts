@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { RoomId } from '../config/church'
 import { supabase } from '../lib/supabase'
 import { DRINKS, type DrinkId } from '../cafe/drinks'
+import type { Emote } from '../state/player'
 import { useProfile } from '../state/profile'
 
 export interface PeerState {
@@ -18,6 +19,7 @@ export interface PeerState {
   seated: boolean
   pose: 'stand' | 'sit' | 'kneel'
   drink: DrinkId | null
+  emote?: Emote | null
 }
 
 /** 최대 전송 주기 (5Hz). 바뀐 게 있을 때만 이 틱에 보낸다 */
@@ -27,6 +29,7 @@ export const HEARTBEAT_MS = 5000
 export const GHOST_MS = 15000
 export const NICK_MAX = 12
 const POSES = ['stand', 'sit', 'kneel'] as const
+const EMOTES = ['amen', 'pray', 'praise', 'shalom'] as const
 const BADGES = ['👑', '🙏', '📖']
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -49,14 +52,15 @@ export function sanitizePeer(raw: unknown, knownIds: ReadonlySet<string>, outfit
   const outfitId = typeof r.outfitId === 'string' && outfitIds.includes(r.outfitId) ? r.outfitId : 'basic'
   const pose = POSES.find((x) => x === r.pose) ?? 'stand'
   const drink = DRINKS.find((d) => d.id === r.drink)?.id ?? null
+  const emote = EMOTES.find((x) => x === r.emote) ?? null
   return {
     id: r.id, nickname, outfitId, pos: [pos[0], pos[1]], facing: r.facing, t: Date.now(), badges,
-    seated: pose !== 'stand', pose, drink,
+    seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}),
   }
 }
 
 /** 전송 여부 판단용: 시각(t)을 뺀 내 상태 */
-const sendKey = (m: PeerState) => JSON.stringify([m.pos[0], m.pos[1], m.facing, m.pose, m.drink, m.outfitId, m.badges, m.nickname])
+const sendKey = (m: PeerState) => JSON.stringify([m.pos[0], m.pos[1], m.facing, m.pose, m.drink, m.emote ?? null, m.outfitId, m.badges, m.nickname])
 const outfitIds = () => useProfile.getState().outfits.map((o) => o.id)
 const BACKOFF = [1000, 2000, 4000, 10000]
 

@@ -4,7 +4,7 @@ import { PALETTE } from '../../palette'
 import { pickArrival } from '../../movement'
 import { LIGHTS } from './LobbyHall'
 import {
-  BALCONY_H, B1_N, B1_S, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z,  HALL_DOORS, HALL_DOOR_Z,
+  BALCONY_H, B1_N, B1_S, BULLETIN_BOARDS, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z,  HALL_DOORS, HALL_DOOR_Z,
   LOBBY_OBSTACLES, MEDALLION, PITS, SPAWN, SPIRALS, SPIRAL_N, SPIRAL_S, UP_N, UP_S, WEST_H, closedSpot, constrainLobbyCamera, facadeX,
   BALCONY_TOP, STAIR_SWAP_DOWN, stairAt, underBalcony,
   PLAZA_DOORS,
@@ -49,6 +49,13 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
   it('사랑홀 입구 6개는 동쪽 곧은 벽에 0 대칭·5m 간격', () => {
     expect(HALL_DOOR_Z).toEqual([-12.5, -7.5, -2.5, 2.5, 7.5, 12.5])
     for (const [x] of HALL_DOORS) expect(x).toBeCloseTo(EAST_X - 0.8)
+  })
+
+  it('사랑홀 로비 좌·우측 계단 옆 게시판 보드 앞은 모두 걸어서 접근 가능하다', () => {
+    expect(BULLETIN_BOARDS).toHaveLength(2)
+    for (const b of BULLETIN_BOARDS) expect(isWalkable(lobby, ...b.spot), b.id).toBe(true)
+    expect(BULLETIN_BOARDS[0].z).toBeLessThan(0)
+    expect(BULLETIN_BOARDS[1].z).toBeGreaterThan(0)
   })
 
   it('서쪽은 광장을 따라 살짝 휜 유리문 줄: 가운데가 로비 쪽으로 나오고 양 끝이 물러난다, 바깥은 걸을 수 없다', () => {

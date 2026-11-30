@@ -3,9 +3,11 @@
  * 건축은 build.ts, 좌표는 layout.ts. 여기서는 조명과 정리만 (점광원 6개).
  */
 import { useEffect, useMemo } from 'react'
+import { useBulletin } from '../../../bulletin/bulletin'
 import { PALETTE, hex } from '../../palette'
 import { buildLobby } from './build'
 import ChristmasTree from './ChristmasTree'
+import { BULLETIN_BOARDS, EAST_X } from './layout'
 
 export const LIGHTS: [number, number, number, number, number][] = [
   // x, y, z, 세기, 거리 — 1F 천장(6m) 밑: 유리문 쪽 3 + 사랑홀 쪽 3
@@ -32,6 +34,20 @@ export default function LobbyHall() {
       ))}
       <primitive object={lobby.root} />
       <ChristmasTree />
+      {BULLETIN_BOARDS.map((b) => (
+        <mesh
+          key={b.id}
+          position={[EAST_X - 0.11, 1.65, b.z]}
+          rotation-y={-Math.PI / 2}
+          onClick={(e) => {
+            e.stopPropagation()
+            useBulletin.getState().open()
+          }}
+        >
+          <planeGeometry args={[2.3, 1.5]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      ))}
     </group>
   )
 }

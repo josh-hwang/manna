@@ -198,6 +198,11 @@ export const CHAIRS: [number, number][] = CHAIR_Z.map((z) => [facadeX(z) + 1.1, 
 /** 주보 꽂이 (남쪽 끝 벽, 계단과 계단실 사이) */
 export const RACKS: [number, number][] = [[0.4, END_Z - 0.4], [1.3, END_Z - 0.4]]
 export const RACK = { w: 0.8, d: 0.55, h: 1.5 }
+/** 사랑홀 로비 좌(북쪽)·우(남쪽) 계단 옆 안내 게시판 보드 (동쪽 벽 부착, 클릭 및 E키 상호작용) */
+export const BULLETIN_BOARDS: { id: 'left' | 'right'; z: number; spot: [number, number]; label: string }[] = [
+  { id: 'left', z: -15.4, spot: [EAST_X - 1.5, -15.4], label: '📋 교회 안내 게시판 (좌측 계단 옆)' },
+  { id: 'right', z: 15.4, spot: [EAST_X - 1.5, 15.4], label: '📋 교회 안내 게시판 (우측 계단 옆)' },
+]
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
 const centered = ([x, z]: [number, number], w: number, d: number) => box(x - w / 2, x + w / 2, z - d / 2, z + d / 2)

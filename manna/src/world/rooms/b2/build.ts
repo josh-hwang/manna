@@ -100,14 +100,14 @@ export function buildB2(): B2Scene {
     return g
   }
 
-  const cafeFloorMat = new THREE.MeshStandardMaterial({ map: T.cafeFloor, roughness: 0.35, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2 })
-  const woodCorrFloorMat = new THREE.MeshStandardMaterial({ map: T.woodCorrFloor, roughness: 0.28, metalness: 0.06, polygonOffset: true, polygonOffsetFactor: -3 })
-  const corrFloorMat = new THREE.MeshStandardMaterial({ map: T.corridorFloor, roughness: 0.45 })
-  const wallMat = new THREE.MeshStandardMaterial({ map: T.beigeWall, roughness: 0.85, emissive: hex(P.cream), emissiveIntensity: 0.14 })
-  const tileWallMat = new THREE.MeshStandardMaterial({ map: T.corrTileWall, roughness: 0.78, emissive: hex(P.cream), emissiveIntensity: 0.14 })
+  const cafeFloorMat = new THREE.MeshStandardMaterial({ map: T.cafeFloor, roughness: 0.55, metalness: 0.03, polygonOffset: true, polygonOffsetFactor: -2 })
+  const woodCorrFloorMat = new THREE.MeshStandardMaterial({ map: T.woodCorrFloor, roughness: 0.45, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -3 })
+  const corrFloorMat = new THREE.MeshStandardMaterial({ map: T.corridorFloor, roughness: 0.55 })
+  const wallMat = new THREE.MeshStandardMaterial({ map: T.beigeWall, roughness: 0.88 })
+  const tileWallMat = new THREE.MeshStandardMaterial({ map: T.corrTileWall, roughness: 0.82 })
   const woodWallMat = new THREE.MeshStandardMaterial({ map: T.woodWall, roughness: 0.65 })
-  const creamWall = M(P.cream, { roughness: 0.9, emissive: hex(P.woodLight), emissiveIntensity: 0.16, toneMapped: false })
-  const ceilMat = M(P.cream, { roughness: 0.95, emissive: hex(P.glowSoft), emissiveIntensity: 0.25, toneMapped: false })
+  const creamWall = M(P.cream, { roughness: 0.9 })
+  const ceilMat = M(P.cream, { roughness: 0.95 })
   const steel = M(P.steel, { metalness: 0.7, roughness: 0.3 })
   const wood = M(P.wood, { roughness: 0.55 })
 
@@ -177,7 +177,7 @@ export function buildB2(): B2Scene {
   // ===== 드림홀 외벽 원통 + 외곽 곡선 계단 2곳 =====
   {
     const len = 2 * Math.PI * DREAM_CORE_R
-    const mat = new THREE.MeshStandardMaterial({ map: rep(T.beigeWall, len / 3.2, 1), roughness: 0.85, emissive: hex(P.cream), emissiveIntensity: 0.12 })
+    const mat = new THREE.MeshStandardMaterial({ map: rep(T.beigeWall, len / 3.2, 1), roughness: 0.88 })
     add(new THREE.Mesh(arcGeo(DREAM_CORE_R, 0, 360, HALF_DROP_Y, CEIL, true), mat)).name = 'dream-outer-wall'
 
     for (const [d, ry, ox, oz] of [
@@ -480,8 +480,8 @@ export function buildB2(): B2Scene {
   }
   const stairTreadMat = M(P.graniteLight, { roughness: 0.45 })
   const stairNoseMat = M(P.woodDeep, { roughness: 0.5 })
-  const stairSideMat = M(P.cream, { roughness: 0.72, emissive: hex(P.woodLight), emissiveIntensity: 0.1 })
-  const stairBalustradeMat = M(P.cream, { roughness: 0.72, emissive: hex(P.woodLight), emissiveIntensity: 0.1, side: THREE.DoubleSide })
+  const stairSideMat = M(P.cream, { roughness: 0.78 })
+  const stairBalustradeMat = M(P.cream, { roughness: 0.78, side: THREE.DoubleSide })
   const railWoodMat = M(P.wood, { roughness: 0.45 })
   for (const s of B2_STAIRS) {
     const topY = s.steps * s.rise
@@ -554,7 +554,7 @@ export function buildB2(): B2Scene {
     // 계단 상단 B1 연결 개구부 마감 (크림 벽틀 + 밝은 원형커피숍 방향 채광 유리창)
     box(s.w + 0.1, CEIL, 0.1, stairSideMat, s.x, CEIL / 2, s.zEnd - 0.08)
     plane(s.w * 0.82, CEIL - topY - 0.22, M(P.woodDeep, { roughness: 0.55 }), s.x, (CEIL + topY) / 2 - 0.05, s.zEnd - 0.01, 0)
-    plane(s.w * 0.74, CEIL - topY - 0.34, M(P.glowSoft, { roughness: 0.3, emissive: hex(P.glowSoft), emissiveIntensity: 0.45, toneMapped: false }), s.x, (CEIL + topY) / 2 - 0.05, s.zEnd + 0.01, 0)
+    plane(s.w * 0.74, CEIL - topY - 0.34, M(P.glowSoft, { roughness: 0.4 }), s.x, (CEIL + topY) / 2 - 0.05, s.zEnd + 0.01, 0)
   }
   plane(3.2, 1.0, new THREE.MeshBasicMaterial({ map: T.dirSign }), 2.2, 3.05, -18.35, 0).name = 'b2-dir-sign'
 

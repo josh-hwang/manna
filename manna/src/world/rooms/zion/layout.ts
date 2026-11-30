@@ -28,10 +28,10 @@ export const ZION_TABLE = {
 }
 
 export const LIGHTS: [number, number, number, number, number][] = [
-  [-4.2, 3.4, -3.0, 0.5, 16],
-  [4.2, 3.4, -3.0, 0.5, 16],
-  [-4.2, 3.4, 3.0, 0.45, 16],
-  [4.2, 3.4, 3.0, 0.45, 16],
+  [-4.2, 3.4, -3.0, 0.32, 15],
+  [4.2, 3.4, -3.0, 0.32, 15],
+  [-4.2, 3.4, 3.0, 0.28, 15],
+  [4.2, 3.4, 3.0, 0.28, 15],
 ]
 
 const centered = (x: number, z: number, w: number, d: number): Box => ({

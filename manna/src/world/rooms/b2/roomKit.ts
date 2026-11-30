@@ -66,7 +66,11 @@ export function createRoomKit(name: string) {
   const M = (c: string, o?: THREE.MeshStandardMaterialParameters) => {
     const k = c + (o ? JSON.stringify(o) : '')
     let m = mc.get(k)
-    if (!m) mc.set(k, (m = new THREE.MeshStandardMaterial({ color: hex(c), roughness: 0.75, ...o })))
+    if (!m) {
+      const envMapIntensity = o?.metalness && o.metalness >= 0.4 ? 0.9 : 0.06
+      m = new THREE.MeshStandardMaterial({ color: hex(c), roughness: 0.75, envMapIntensity, ...o })
+      mc.set(k, m)
+    }
     return m
   }
   const add = <O extends THREE.Object3D>(o: O) => (S.add(o), o)
@@ -162,9 +166,7 @@ export function createRoomKit(name: string) {
     const frameMat = M(P.woodDeep, { roughness: 0.55 })
     const leafMat = new THREE.MeshStandardMaterial({
       map: doorTex(),
-      roughness: 0.5,
-      emissive: hex(P.woodLight),
-      emissiveIntensity: 0.14,
+      roughness: 0.55,
     })
     const handleMat = M(P.steel, { metalness: 0.75, roughness: 0.25 })
     const matFloor = M(P.carpetDark, { roughness: 0.9 })
@@ -198,15 +200,20 @@ export function createRoomKit(name: string) {
     return { seat, legs }
   }
 
-  /** 직사각형 방 네 벽 + 천장 + 바닥 */
+  /** 직사각형 방 네 벽 + 천장 + 바닥 + 걸레받이 */
   const shell = (halfW: number, halfD: number, ceil: number, floorMat: THREE.Material, wallMat: THREE.Material) => {
     const w = halfW * 2, d = halfD * 2
     floorPlane(w, d, floorMat, 0)
-    plane(w, d, M(P.cream, { roughness: 0.95, emissive: hex(P.glowSoft), emissiveIntensity: 0.22, toneMapped: false }), 0, ceil, 0).rotation.x = Math.PI / 2
+    plane(w, d, M(P.stone, { roughness: 0.95 }), 0, ceil, 0).rotation.x = Math.PI / 2
     plane(w, ceil, wallMat, 0, ceil / 2, -halfD, 0)
     plane(w, ceil, wallMat, 0, ceil / 2, halfD, Math.PI)
     plane(d, ceil, wallMat, -halfW, ceil / 2, 0, Math.PI / 2)
     plane(d, ceil, wallMat, halfW, ceil / 2, 0, -Math.PI / 2)
+    const trim = M(P.woodDeep, { roughness: 0.7 })
+    box(w, 0.08, 0.025, trim, 0, 0.04, -halfD + 0.012)
+    box(w, 0.08, 0.025, trim, 0, 0.04, halfD - 0.012)
+    box(0.025, 0.08, d, trim, -halfW + 0.012, 0.04, 0)
+    box(0.025, 0.08, d, trim, halfW - 0.012, 0.04, 0)
   }
 
   const people = (list: RoomPerson[], seed = name) => {

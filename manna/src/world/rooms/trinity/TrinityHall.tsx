@@ -13,8 +13,11 @@ import {
 export function buildTrinity() {
   const k = createRoomKit('trinity')
   const t2 = makeB2Textures()
-  const floorMat = k.M(P.concrete, { roughness: 0.25, metalness: 0.08 })
-  const wallMat = new THREE.MeshStandardMaterial({ map: t2.beigeWall, roughness: 0.85, emissive: hex(P.cream), emissiveIntensity: 0.14 })
+  const floorTex = t2.cafeFloor.clone()
+  floorTex.needsUpdate = true
+  floorTex.repeat.set(HALF_W / 1.4, HALF_D / 1.4)
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.56, metalness: 0.04 })
+  const wallMat = new THREE.MeshStandardMaterial({ map: t2.beigeWall, roughness: 0.88 })
   const wood = k.M(P.wood, { roughness: 0.52 })
   const woodLight = k.M(P.woodLight, { roughness: 0.48 })
   const steel = k.M(P.steel, { metalness: 0.7, roughness: 0.3 })
@@ -30,16 +33,16 @@ export function buildTrinity() {
   k.plane(0.95, 0.26, new THREE.MeshBasicMaterial({ map: k.signTex('← B2 식당 복도') }), -HALF_W + 0.08, 2.52, -1.75, Math.PI / 2)
 
   // 천장 긴 연속 라인 조명 + 매입등 (원형카페...mp4 00:44~)
-  const stripMat = new THREE.MeshBasicMaterial({ color: hex(P.glowSoft), toneMapped: false })
+  const stripMat = new THREE.MeshBasicMaterial({ color: hex(P.glowSoft) })
   for (const sz of [-4.2, 4.2]) {
-    k.plane(HALF_W * 1.78, 0.65, stripMat, 0, CEIL - 0.02, sz).rotation.x = Math.PI / 2
+    k.plane(HALF_W * 1.78, 0.28, stripMat, 0, CEIL - 0.02, sz).rotation.x = Math.PI / 2
   }
-  const downlightGeo = new THREE.CircleGeometry(0.11, 12).rotateX(Math.PI / 2)
+  const downlightGeo = new THREE.CircleGeometry(0.1, 12).rotateX(Math.PI / 2)
   const downlights: Item[] = []
   for (let x = -8.5; x <= 9.5; x += 3.6) {
     for (const z of [-7.5, -1.2, 1.2, 7.5]) downlights.push({ p: [x, CEIL - 0.015, z] })
   }
-  k.instanced(downlightGeo, new THREE.MeshBasicMaterial({ color: hex(P.light) }), downlights)
+  k.instanced(downlightGeo, stripMat, downlights)
 
   // 중앙 원목 천장 보 + 접이식 아코디언 칸막이 수납 (t_05, t_06)
   k.box(0.42, 0.85, HALF_D * 2, wood, PARTITION_X, CEIL - 0.425, 0)
@@ -112,7 +115,7 @@ export function buildTrinity() {
     { x: -1.6, z: 7.5, ry: 0.25, sit: false, long: false, top: P.wearSage },
   ])
 
-  return { root: k.S, dispose: () => { t2.dispose(); k.dispose() } }
+  return { root: k.S, dispose: () => { floorTex.dispose(); t2.dispose(); k.dispose() } }
 }
 
 export default function TrinityHall() {
@@ -121,8 +124,8 @@ export default function TrinityHall() {
   const lamp = hex(P.lamp)
   return (
     <group>
-      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.68]} />
-      <ambientLight args={[hex(P.ambient), 0.25]} />
+      <hemisphereLight args={[hex(P.hemiSky), hex(P.ground), 0.36]} />
+      <ambientLight args={[hex(P.ambient), 0.08]} />
       {LIGHTS.map(([x, y, z, i, d]) => <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />)}
       <primitive object={scene.root} />
     </group>

@@ -49,6 +49,7 @@ export interface LobbyTextures {
   door: THREE.CanvasTexture
   goldPanel: THREE.CanvasTexture
   brochures: THREE.CanvasTexture
+  bulletin: THREE.CanvasTexture
   tv: THREE.CanvasTexture[]
   sign(text: string, opts?: { bg?: string; fg?: string; w?: number; h?: number; serif?: boolean }): THREE.CanvasTexture
   dispose(): void
@@ -304,6 +305,46 @@ export function makeLobbyTextures(): LobbyTextures {
     tvScreen('오늘도 평안하세요', '함께 걷는 믿음의 길', P.tvTeal, P.tvTealDeep),
   ]
 
+  // ---- 계단 옆 안내 게시판 텍스처 (예배시간·목사님 소개·행사 소개) ----
+  const bulletin = keep(textTex(512, 320, (g, W, H) => {
+    g.fillStyle = P.cream
+    g.fillRect(0, 0, W, H)
+    g.fillStyle = P.dark
+    g.fillRect(0, 0, W, 62)
+    g.fillStyle = P.light
+    g.font = `700 26px ${SANS}`
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText('교회 안내 게시판', W / 2, 32)
+    const cards = [
+      { t: '예배시간 안내', sub: '주일 · 수요 · 금요', accent: '#c4476e' },
+      { t: '목사님 소개', sub: '교역자 안내', accent: '#5a4a3c' },
+      { t: '행사 소개', sub: '웹페이지 연결', accent: '#b4823c' },
+    ]
+    const cw = 144, gap = 16, startX = (W - (cw * 3 + gap * 2)) / 2
+    cards.forEach((c, i) => {
+      const x = startX + i * (cw + gap), y = 84, ch = 196
+      g.fillStyle = '#fffaf2'
+      g.fillRect(x, y, cw, ch)
+      g.fillStyle = c.accent
+      g.fillRect(x, y, cw, 10)
+      g.strokeStyle = P.woodLight
+      g.lineWidth = 3
+      g.strokeRect(x, y, cw, ch)
+      g.fillStyle = P.dark
+      g.font = `700 18px ${SANS}`
+      g.fillText(c.t, x + cw / 2, y + 66)
+      g.fillStyle = '#7e6a55'
+      g.font = `500 14px ${SANS}`
+      g.fillText(c.sub, x + cw / 2, y + 106)
+      g.fillStyle = P.cream
+      g.fillRect(x + 22, y + 144, cw - 44, 28)
+      g.fillStyle = P.dark
+      g.font = `700 13px ${SANS}`
+      g.fillText('클릭하여 보기', x + cw / 2, y + 158)
+    })
+  }, `700 26px ${SANS}`))
+
   const sign: LobbyTextures['sign'] = (text, o = {}) => {
     const w = o.w ?? 512, h = o.h ?? 128
     const family = o.serif === false ? SANS : SERIF
@@ -319,7 +360,7 @@ export function makeLobbyTextures(): LobbyTextures {
   }
 
   return {
-    floor, medallion, panel, column, carpet, curtain, door, goldPanel, brochures, tv, sign,
+    floor, medallion, panel, column, carpet, curtain, door, goldPanel, brochures, bulletin, tv, sign,
     dispose: () => {
       disposed = true
       made.forEach((t) => t.dispose())

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH } from '../config/church'
-import { CAM_DIST, arrivalYaw, followCamera } from './camera'
+import { CAM_DIST, arrivalYaw, firstPersonCamera, followCamera, gazeHeadingDeg, mapRotationDeg } from './camera'
 import { constrainSarangCamera } from './rooms/sarang/layout'
 
 const hall = CHURCH.rooms.sanctuary
@@ -38,5 +38,23 @@ describe('arrivalYaw', () => {
     const c = followCamera(0, 0, arrivalYaw(f), 0)
     // 카메라 → 나 방향이 내가 보는 방향과 같다
     expect(Math.atan2(-c.x, -c.z)).toBeCloseTo(f)
+  })
+})
+
+describe('firstPersonCamera & 시선 각도', () => {
+  it('1인칭 시점은 아바타 뒷통수·어깨가 보이도록 바로 뒤(1.85m)에서 앞을 본다', () => {
+    const standCam = firstPersonCamera(1, 0, 2, 0, 0, 'stand')
+    expect(standCam.position.x).toBeCloseTo(1)
+    expect(standCam.position.z).toBeCloseTo(2 + 1.85)
+    expect(standCam.position.y).toBeGreaterThan(1.8) // 머리 위쪽 뒤에서 내려다봄
+    expect(standCam.lookAt.z).toBeLessThan(2)
+    const kneelCam = firstPersonCamera(1, 0, 2, 0, 0, 'kneel')
+    expect(kneelCam.position.y).toBeLessThan(standCam.position.y)
+  })
+
+  it('yaw -π/2(동쪽 +x)를 보면 시선 각도 +90°, 약도 회전 각도 -90°가 되어 동쪽이 위(12시)를 향한다', () => {
+    expect(gazeHeadingDeg(0)).toBeCloseTo(0)
+    expect(gazeHeadingDeg(-Math.PI / 2)).toBeCloseTo(90)
+    expect(mapRotationDeg(-Math.PI / 2)).toBeCloseTo(-90)
   })
 })

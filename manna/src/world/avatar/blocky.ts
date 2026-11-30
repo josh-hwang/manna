@@ -4,6 +4,7 @@
  * 모양 수치는 레퍼런스와 동일하게 유지한다.
  */
 import * as THREE from 'three'
+import type { Emote } from '../../state/player'
 
 // ---------- 픽셀 텍스처 ----------
 const PX = 4 // 픽셀아트 배율
@@ -256,5 +257,47 @@ export function kneelPose(ch: BlockyCharacter, on: boolean) {
     _m.makeTranslation(s * 0.13, 0.62, 0).multiply(_r.makeRotationX(1.2))
     l.matrix.copy(_m)
     f.matrix.copy(_m)
+  }
+}
+
+/** 아바타 모션(아멘·기도·찬양·샬롬) 프레임 계산 */
+export function emoteArms(emote: Emote, side: number, t: number): [number, number] {
+  if (emote === 'amen') return [-2.15 + Math.sin(t * 7) * 0.22, 0.28]
+  if (emote === 'pray') return [POSES.pray[0] + Math.sin(t * 2.5) * 0.05, POSES.pray[1]]
+  if (emote === 'praise') return [POSES.raise[0] + Math.sin(t * 4.5 + (side < 0 ? 0 : 0.6)) * 0.2, POSES.raise[1] + Math.cos(t * 4.5) * 0.08]
+  // shalom: 오른팔을 높이 들어 좌우 인사, 왼팔은 편안히 내림
+  return side > 0 ? [-2.55, 0.35 + Math.sin(t * 9) * 0.32] : [-0.18, 0.1]
+}
+
+const EMOTE_FACE: Record<Emote, FaceKey> = {
+  amen: 'joy',
+  pray: 'pray',
+  praise: 'sing',
+  shalom: 'grin',
+}
+
+/** 아바타 모션 적용 (아멘·기도·찬양·샬롬). emote가 null이면 원래 얼굴로 복구 */
+export function emotePose(ch: BlockyCharacter, emote: Emote | null, t: number, kneeling = false) {
+  const { arms, legs, body, headMat, face } = ch.userData
+  const faceKey = kneeling ? 'pray' : emote ? EMOTE_FACE[emote] : face
+  const want = faceTexture(faceKey)
+  if (headMat.map !== want) {
+    headMat.map = want
+    headMat.needsUpdate = true
+  }
+  if (!emote) return
+  body.position.y = (kneeling ? -0.32 : 0) + (emote === 'amen' ? Math.max(0, Math.sin(t * 7)) * 0.04 : emote === 'praise' ? Math.abs(Math.sin(t * 4.5)) * 0.025 : 0)
+  for (const [a, h, s] of arms) {
+    const [ax, az] = emoteArms(emote, s, t)
+    armLocal(s, ax, az, _m)
+    a.matrix.copy(_m)
+    h.matrix.copy(_m)
+  }
+  if (!kneeling) {
+    for (const [l, f, s] of legs) {
+      _m.makeTranslation(s * 0.13, 0.62, 0)
+      l.matrix.copy(_m)
+      f.matrix.copy(_m)
+    }
   }
 }

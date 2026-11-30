@@ -16,8 +16,8 @@ export const TABLES: [number, number][] = [
   [-1.8, 0.8], [1.8, 0.8],
 ]
 export const LIGHTS: [number, number, number, number, number][] = [
-  [-2, 3.4, -2, 0.5, 14],
-  [2, 3.4, 2, 0.5, 14],
+  [-2, 3.4, -2, 0.3, 13],
+  [2, 3.4, 2, 0.3, 13],
 ]
 
 const centered = (x: number, z: number, w: number, d: number): Box => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 })

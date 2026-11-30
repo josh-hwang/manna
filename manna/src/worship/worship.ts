@@ -1,10 +1,14 @@
 /**
- * 예배 화면 상태. 실시간 예배 = services 테이블에서 지금(now) starts_at~ends_at 사이인 행 (R8).
- * 없으면 설교(sermons) 중 사용자가 고른 것, 기본은 가장 최근 설교.
+ * 예배 화면 상태.
+ * 1순위: 유튜브 라이브 (채널에서 자동 감지)
+ * 2순위: Supabase services 테이블
+ * 3순위: 유튜브 최신 영상 (RSS, 양재캠퍼스 우선)
+ * 4순위: Supabase sermons 테이블
  */
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 import { isVideoId } from './viewers'
+import { fetchYouTubeData } from './youtube'
 
 export interface Service { video_id: string; title: string; starts_at: string; ends_at: string }
 export interface Sermon { id: number | string; title: string; preacher: string; youtube_id: string; preached_on: string }
@@ -95,19 +99,47 @@ export const useWorship = create<WorshipState>((set, get) => ({
   },
 
   async load(env = import.meta.env) {
-    if (!env.VITE_SUPABASE_URL) return // 미리보기 (R9)
+    // 1) 유튜브 채널에서 자동으로 가져오기
+    try {
+      const yt = await fetchYouTubeData()
+      if (yt.liveVideoId && isVideoId(yt.liveVideoId)) {
+        const liveService: Service = {
+          video_id: yt.liveVideoId, title: yt.liveTitle ?? '실시간 예배',
+          starts_at: new Date().toISOString(),
+          ends_at: new Date(Date.now() + 4 * 3600_000).toISOString(),
+        }
+        const ytSermons: Sermon[] = yt.videos
+          .filter((v) => v.id !== yt.liveVideoId && isVideoId(v.id))
+          .map((v) => ({ id: `yt-${v.id}`, title: v.title, preacher: '온누리교회', youtube_id: v.id, preached_on: v.published.slice(0, 10) }))
+        get().setData(liveService, ytSermons)
+        return
+      }
+      if (yt.videos.length > 0) {
+        const ytSermons: Sermon[] = yt.videos.filter((v) => isVideoId(v.id))
+          .map((v) => ({ id: `yt-${v.id}`, title: v.title, preacher: '온누리교회', youtube_id: v.id, preached_on: v.published.slice(0, 10) }))
+        if (env.VITE_SUPABASE_URL) {
+          const [svc, ser] = await Promise.all([
+            supabase.from('services').select('video_id,title,starts_at,ends_at').lte('starts_at', new Date().toISOString()).gt('ends_at', new Date().toISOString()).order('starts_at', { ascending: false }).limit(1),
+            supabase.from('sermons').select('id,title,preacher,youtube_id,preached_on').order('preached_on', { ascending: false }),
+          ])
+          const dbLive = (!svc.error && svc.data?.[0]) as Service | undefined
+          const dbSermons = (!ser.error ? (ser.data ?? []) : []) as Sermon[]
+          const dbIds = new Set(dbSermons.map((s) => s.youtube_id))
+          get().setData(dbLive ?? null, [...dbSermons, ...ytSermons.filter((s) => !dbIds.has(s.youtube_id))])
+        } else {
+          get().setData(null, ytSermons)
+        }
+        return
+      }
+    } catch { /* 유튜브 실패 → Supabase 폴백 */ }
+
+    // 2) Supabase 폴백
+    if (!env.VITE_SUPABASE_URL) return
     const now = new Date().toISOString()
     const [svc, ser] = await Promise.all([
-      supabase
-        .from('services')
-        .select('video_id,title,starts_at,ends_at')
-        .lte('starts_at', now)
-        .gt('ends_at', now)
-        .order('starts_at', { ascending: false })
-        .limit(1),
+      supabase.from('services').select('video_id,title,starts_at,ends_at').lte('starts_at', now).gt('ends_at', now).order('starts_at', { ascending: false }).limit(1),
       supabase.from('sermons').select('id,title,preacher,youtube_id,preached_on').order('preached_on', { ascending: false }),
     ])
-    // 실패하면 이전 상태 유지
     if (svc.error || ser.error) return
     get().setData(((svc.data ?? [])[0] as Service | undefined) ?? null, (ser.data ?? []) as Sermon[])
   },

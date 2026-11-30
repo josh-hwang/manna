@@ -14,8 +14,8 @@ import { useWorship } from './worship'
 export const embedUrl = (id: string): string | null =>
   isVideoId(id) ? `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&autoplay=1` : null
 
-/** 실시간 예배 여부를 다시 확인하는 주기 */
-const RELOAD_MS = 60_000
+/** 라이브 감지 주기: 30초마다 확인 */
+const RELOAD_MS = 30_000
 
 export function ScreenView({ videoId, started, onStart }: { videoId: string | null; started: boolean; onStart(): void }) {
   const src = videoId ? embedUrl(videoId) : null

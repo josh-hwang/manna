@@ -81,7 +81,7 @@ export function flight2Treads(): { z: number; top: number }[] {
 export const TREAD = { run1: RUN1, run2: RUN2 }
 
 /** HUD 영역 이름 */
-export function passArea(x: number, z: number): string {
+export function passArea(x: number, _z: number): string {
   if (x > FLIGHT1.x1) return '원형커피숍 앞 통로'
   return '사랑홀 가는 계단'
 }

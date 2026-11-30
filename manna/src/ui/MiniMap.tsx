@@ -1,5 +1,5 @@
 /**
- * 왼쪽 위 작은 '🗺 약도' 버튼 → 층별(B1·1F·2F) 간단한 약도. 장소를 누르면 바로 그곳으로 이동한다(점프).
+ * 왼쪽 위 작은 '🗺 약도' 버튼 → 층별(B2·B1·1F·2F) 간단한 약도. 장소를 누르면 바로 그곳으로 이동한다(점프).
  * 약도 모양은 사용자가 준 교회 약도를 단순하게 옮긴 것 (위 = 북, 아래 = 지상주차장 쪽).
  */
 import { useState } from 'react'
@@ -8,7 +8,7 @@ import { usePlayer } from '../state/player'
 import { TREE, TREE_SPOT } from '../world/rooms/lobby/layout'
 import { toast } from './Toast'
 
-export type Floor = 'B1' | '1F' | '2F'
+export type Floor = 'B2' | 'B1' | '1F' | '2F'
 /** 약도 위 모양 (viewBox 0 0 200 150): 원, 또는 SVG 경로 d + 그 경로를 감싸는 상자(내 위치 찍기·글자 자리) */
 export type MapShape =
   | { kind: 'circle'; cx: number; cy: number; r: number }
@@ -34,6 +34,8 @@ function poly(pts: [number, number][], lx?: number, ly?: number): MapShape {
   const x = Math.min(...xs), y = Math.min(...ys)
   return { kind: 'path', d: `M${pts.map((q) => q.join(' ')).join(' L')} Z`, box: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, lx, ly }
 }
+const rect = (x: number, y: number, w: number, h: number): MapShape =>
+  poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
 
 /*
  * 약도 그림은 교회 공식 층별 약도(docs/reference/phase2/floor-b1.jpg · floor-1f.jpg)를 그대로 줄여 옮겼다 (위 = 북).
@@ -61,6 +63,7 @@ export interface OutlinePiece { d?: string; c?: { cx: number; cy: number; r: num
 const pathOf = (s: MapShape) => (s.kind === 'path' ? s.d : '')
 const P = (pts: [number, number][]) => pathOf(poly(pts))
 export const BUILDING: Record<Floor, OutlinePiece[]> = {
+  B2: [{ d: P([[14, 6], [190, 6], [190, 144], [14, 144]]) }],
   B1: [
     { c: { cx: B1_CAFE.cx, cy: B1_CAFE.cy, r: 18.6 } },
     { d: 'M26.1 113.1 L21.6 108.6 L17.9 103.4 L15.2 97.7 L13.4 91.6 L12.8 85.2 L13.2 78.9 L14.7 72.7 L17.3 66.9 L20.7 61.6 L25.1 57 L40.1 73.7 L38.4 75.5 L37 77.6 L36 79.9 L35.4 82.3 L35.3 84.9 L35.5 87.4 L36.2 89.8 L37.3 92.1 L38.7 94.1 L40.5 95.9 Z' },
@@ -88,6 +91,7 @@ export const BUILDING: Record<Floor, OutlinePiece[]> = {
 }
 /** 약도에만 있는 방 이름 (흐리게) */
 export const ROOM_NAMES: Record<Floor, { x: number; y: number; t: string }[]> = {
+  B2: [],
   B1: [
     { x: 25.2, y: 72, t: '도서관' }, { x: 22.5, y: 92, t: '열람실' }, { x: 30, y: 11.5, t: '숙소동' },
     { x: 79, y: 44, t: '믿음홀' }, { x: 104, y: 44, t: '온유홀' }, { x: 108, y: 112, t: '자모실' },
@@ -101,6 +105,19 @@ export const ROOM_NAMES: Record<Floor, { x: number; y: number; t: string }[]> = 
 export const UNMAPPED_ROOMS: RoomId[] = ['duranno2f']
 
 export const MAP_PLACES: MapPlace[] = [
+  // ---- B2 ----
+  { label: 'B2 식당 · 로비', room: 'b2', short: 'B2 로비', top: true, floor: 'B2', shape: rect(16, 6, 174, 138) },
+  { label: '비전홀 · 샤론홀 복도', room: 'b2', short: '복도', at: [-13.2, -43.5], facing: Math.PI, floor: 'B2', shape: rect(38, 8, 12, 30) },
+  { label: '식당', room: 'b2', at: [-11.5, -26.5], facing: Math.PI, floor: 'B2', emoji: '🍽️', shape: rect(18, 42, 34, 28) },
+  { label: '드림홀', room: 'dream', floor: 'B2', emoji: '⭕', shape: { kind: 'circle', cx: 66, cy: 102, r: 24 } },
+  { label: '비전홀A', room: 'visionA', floor: 'B2', shape: rect(14, 8, 22, 16) },
+  { label: '비전홀B', room: 'visionB', floor: 'B2', shape: rect(14, 26, 22, 16) },
+  { label: '샤론홀', room: 'sharon', floor: 'B2', shape: rect(52, 14, 22, 14) },
+  { label: '트리니티 학생식당', room: 'trinity', short: '학생식당', floor: 'B2', shape: rect(52, 30, 24, 16) },
+  { label: '충성홀', room: 'chungseong', floor: 'B2', shape: rect(80, 24, 22, 36) },
+  { label: '시온홀', room: 'zion', floor: 'B2', shape: rect(105, 24, 24, 32) },
+  { label: 'JDS홀', room: 'jds', floor: 'B2', shape: rect(140, 24, 46, 36) },
+  { label: 'B2주차장', room: 'b2parking', floor: 'B2', emoji: '🅿️', shape: rect(102, 84, 84, 56) },
   // ---- B1 ----
   { label: '원형커피숍', room: 'cafe', short: '커피숍', floor: 'B1', emoji: '☕', shape: { kind: 'circle', ...B1_CAFE } },
   { label: '원형커피숍 앞 통로', room: 'cafepass', short: '통로', floor: 'B1', shape: poly([[48.4, 100.5], [54.2, 100.5], [54.2, 118.7], [48.4, 118.7]], 46, 112) },
@@ -121,7 +138,7 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '사랑홀 2층', room: 'sanctuary2f', floor: '2F', emoji: '⛪', shape: F_SARANG },
 ]
 
-const FLOORS: Floor[] = ['B1', '1F', '2F']
+const FLOORS: Floor[] = ['B2', 'B1', '1F', '2F']
 
 /** 모양의 글자 자리·감싸는 상자 */
 export function shapeBox(s: MapShape): { x: number; y: number; w: number; h: number } {
@@ -168,7 +185,7 @@ const floorOf = (room: RoomId): Floor => {
   const p = MAP_PLACES.find((q) => q.room === room && !q.at)
   if (p) return p.floor
   const l = CHURCH.rooms[room].floorLabel
-  return l === 'B1' || l === '2F' ? l : '1F'
+  return l === 'B2' || l === 'B1' || l === '2F' ? l : '1F'
 }
 
 export default function MiniMap() {

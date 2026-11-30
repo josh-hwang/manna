@@ -73,6 +73,16 @@ test('층 라벨', () => {
   expect(CHURCH.rooms.plaza.floorLabel).toBe('1F')
   expect(CHURCH.rooms.duranno.floorLabel).toBe('1F')
   expect(CHURCH.rooms.duranno2f.floorLabel).toBe('2F')
+  expect(CHURCH.rooms.b2.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.dream.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.visionA.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.visionB.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.sharon.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.b2parking.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.trinity.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.zion.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.chungseong.floorLabel).toBe('B2')
+  expect(CHURCH.rooms.jds.floorLabel).toBe('B2')
 })
 
 test('모든 방의 landings 는 걸을 수 있고 그 방 모든 문에서 1.5m 이상, pair 문은 건너편 방에 같은 이름 landing 이 있다', async () => {

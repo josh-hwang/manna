@@ -42,12 +42,13 @@ export function bearingOf(x: number, z: number): number {
  * 북동·남동 → 화평홀 옆 화평홀·기쁨홀 로비(foyer, 아래로). 벽을 뚫고 바깥으로 이어진다.
  * pair 는 건너편 방 문과 같은 이름 (church.ts 문 짝)
  */
-export interface CafeStair { bearing: number; to: 'lobby' | 'foyer'; pair: string; dir: 1 | -1; label: string }
+export interface CafeStair { bearing: number; to: 'lobby' | 'foyer' | 'b2'; pair: string; dir: 1 | -1; label: string }
 export const CAFE_STAIRS: CafeStair[] = [
   { bearing: 322, to: 'lobby', pair: 'b1-stair-n', dir: 1, label: '↑ 1층 로비' },
   { bearing: 214, to: 'lobby', pair: 'b1-stair-s', dir: 1, label: '↑ 1층 로비' },
   { bearing: 45, to: 'foyer', pair: 'cafe-foyer-n', dir: -1, label: '↓ 화평홀 · 기쁨홀' },
   { bearing: 135, to: 'foyer', pair: 'cafe-foyer-s', dir: -1, label: '↓ 화평홀 · 기쁨홀' },
+  { bearing: 30, to: 'b2', pair: 'b1-b2-cafe', dir: -1, label: '↓ B2 드림홀 · 식당' },
 ]
 /** 계단 모양 (width m, run 한 칸 깊이, rise 한 칸 높이). 위로 가는 계단은 r0 에서, 아래로 가는 계단은 벽(FLOOR_R)에서 시작 */
 export const STAIR_SHAPE = { width: 2.6, r0: 14.55, steps: 12, run: 0.42, rise: 0.3 }

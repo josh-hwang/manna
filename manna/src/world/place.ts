@@ -4,16 +4,18 @@ import { inSeminar } from './rooms/duranno/layout'
 import { outsideArea } from './rooms/outside/layout'
 import { sarang2FArea } from './rooms/sarang2f/layout'
 import { passArea } from './rooms/cafepass/layout'
+import { b2Area } from './rooms/b2/layout'
 
 /** 영역이 다른 층이면 그 층 표시 (사랑홀 2층 방 안의 3층 단) */
 const AREA_FLOOR: Record<string, string> = { '사랑홀 3층': '3F' }
 
-/** 방 안의 영역 이름 (HUD 라벨을 바꾼다): 2F 카페 안의 41 세미나실, 바깥 영역, 사랑홀 3층 단 */
+/** 방 안의 영역 이름 (HUD 라벨을 바꾼다): 2F 카페 안의 41 세미나실, 바깥 영역, 사랑홀 3층 단, B2 영역 */
 export function areaOf(room: RoomId, pos: [number, number]): string | undefined {
   if (room === 'duranno2f' && inSeminar(pos[0], pos[1])) return '41 세미나실'
   if (room === 'outside') return outsideArea(pos[0], pos[1])
   if (room === 'sanctuary2f') return sarang2FArea(pos[0], pos[1])
   if (room === 'cafepass') return passArea(pos[0], pos[1])
+  if (room === 'b2') return b2Area(pos[0], pos[1])
   return undefined
 }
 

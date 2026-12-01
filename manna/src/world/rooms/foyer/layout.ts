@@ -61,7 +61,7 @@ export const GLASS_ARRIVE_FACE = -Math.PI / 2
 /** 화평홀 옆 계단실(→ 1F 사랑홀 로비) 문: 북벽 믿음홀과 B2 계단 사이 (사용자 영상 '화평홀에서 사랑홀 가는길', pair 'foyer-hpstair') */
 export const HPSTAIR_X = -14.4 // 사용자 요청: 믿음홀 문과 함께 북쪽 복도 서쪽 끝으로
 /** 북벽을 뚫은 계단실 입구 (문 없이 계단이 바로 보인다): 폭 · 높이 */
-export const HPSTAIR_OPEN = { w: 2.6, h: 3.0 }
+export const HPSTAIR_OPEN = { w: 2.6, h: CEIL } // 사용자 요청: 위 벽까지 뚫어 천장까지 트인 입구
 export const HPSTAIR_DOOR: [number, number] = [HPSTAIR_X, -HALF_D + 1.2]
 export const HPSTAIR_ARRIVAL: [number, number] = [HPSTAIR_X, -HALF_D + 3.2]
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */

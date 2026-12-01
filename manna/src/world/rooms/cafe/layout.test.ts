@@ -17,7 +17,8 @@ describe('B1 원형커피숍 배치', () => {
     expect(cafe.floor).toEqual({ x: 0, z: 0, w: 44, d: 44 }) // 계단 끝까지 (걷기는 cafeWalkable)
     expect(FLOOR_R).toBe(15)
     expect(cafe.doors.map((d) => [d.to, d.pair])).toEqual([
-      ['lobby', 'b1-stair-n'], ['lobby', 'b1-stair-s'], ['foyer', 'cafe-foyer-n'], ['foyer', 'cafe-foyer-s'], ['b2', 'b1-b2-cafe'], ['cafepass', 'cafe-pass'],
+      // 북서 '↑ 1층 로비' 계단은 사용자 요청으로 지웠다
+      ['lobby', 'b1-stair-s'], ['foyer', 'cafe-foyer-n'], ['foyer', 'cafe-foyer-s'], ['b2', 'b1-b2-cafe'], ['cafepass', 'cafe-pass'],
     ])
     expect(cafe.spawn).toEqual(stairLanding(CAFE_STAIRS[0]))
     expect(cafe.obstacles).toBe(CAFE_OBSTACLES)
@@ -25,8 +26,7 @@ describe('B1 원형커피숍 배치', () => {
 
   it('계단은 약도대로: 북서·남서(서쪽 호) → 1F 로비, 북동·남동(동쪽 호) → foyer', () => {
     const at = Object.fromEntries(CAFE_STAIRS.map((s) => [s.pair, stairDoor(s)]))
-    expect(at['b1-stair-n'][0]).toBeLessThan(0)
-    expect(at['b1-stair-n'][1]).toBeLessThan(0)
+    expect(at['b1-stair-n']).toBeUndefined() // 북서 계단은 지웠다 (사용자 요청)
     expect(at['b1-stair-s'][0]).toBeLessThan(0)
     expect(at['b1-stair-s'][1]).toBeGreaterThan(0)
     expect(at['cafe-foyer-n'][0]).toBeGreaterThan(0)

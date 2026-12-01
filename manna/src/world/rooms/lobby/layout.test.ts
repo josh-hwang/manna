@@ -4,7 +4,7 @@ import { PALETTE } from '../../palette'
 import { pickArrival } from '../../movement'
 import { LIGHTS } from './LobbyHall'
 import {
-  BALCONY_H, B1_N, B1_S, BULLETIN_BOARDS, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z,  HALL_DOORS, HALL_DOOR_Z,
+  BALCONY_H, B1_S, BULLETIN_BOARDS, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z,  HALL_DOORS, HALL_DOOR_Z,
   LOBBY_OBSTACLES, MEDALLION, PITS, SPAWN, SPIRALS, SPIRAL_N, SPIRAL_S, UP_N, UP_S, WEST_H, closedSpot, constrainLobbyCamera, facadeX,
   BALCONY_TOP, STAIR_SWAP_DOWN, stairAt, underBalcony,
   PLAZA_DOORS,
@@ -38,14 +38,15 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     const by = (to: string) => lobby.doors.filter((d) => d.to === to)
     expect(by('sanctuary').map((d) => d.at)).toEqual(HALL_DOORS)
     expect(by('lobby2f').map((d) => d.pair)).toEqual(['lobby-up-n', 'lobby-up-s'])
-    expect(by('cafe').map((d) => d.pair)).toEqual(['b1-stair-n', 'b1-stair-s'])
+    // 북쪽 계단실(→ 원형커피숍)은 사용자 요청으로 지웠다
+    expect(by('cafe').map((d) => d.pair)).toEqual(['b1-stair-s'])
     expect(by('foyer')).toHaveLength(0)
     // 청동틀 유리문 5곳 → 바깥 광장 (가운데 말고도 들어갈 수 있다)
     expect(by('outside').map((d) => d.pair)).toEqual(PLAZA_DOORS.map((d) => d.pair))
     expect(PLAZA_DOORS.length).toBeGreaterThanOrEqual(5)
     // + 북쪽 끝 '꿈아이홀 · B1 화평홀 계단' 문 → 화평홀 옆 계단실
     expect(by('hpstair').map((d) => d.pair)).toEqual(['lobby-hpstair'])
-    expect(lobby.doors).toHaveLength(11 + PLAZA_DOORS.length)
+    expect(lobby.doors).toHaveLength(10 + PLAZA_DOORS.length)
   })
 
   it('사랑홀 입구 6개는 동쪽 곧은 벽에 0 대칭·5m 간격', () => {
@@ -146,7 +147,8 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
   })
 
   it('계단실은 걸어 내려간다: 디딤판이 단마다 낮아지고, 아래 끝에 B1 문', () => {
-    for (const [p, door] of [[PITS[0], DOWN_N], [PITS[1], DOWN_S]] as const) {
+    expect(PITS).toHaveLength(1) // 남쪽만 (북쪽은 사용자 요청으로 지움)
+    for (const [p, door] of [[PITS[0], DOWN_S]] as const) {
       const s = Math.sign(p.z1)
       let prev = 0
       for (let u = 0; u <= 1.5; u += 0.05) {
@@ -174,7 +176,7 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
   it('탄 계단 쪽에 도착: 2F 북쪽 계단 → 북쪽 계단 발치, B1 커피숍 북서 → 북쪽 계단실 앞, 남서 → 남쪽 계단실 앞', () => {
     expect(pickArrival(lobby, 'lobby2f', 'lobby-up-n').at).toEqual(stairAt(SPIRAL_N, STAIR_SWAP_DOWN))
     expect(pickArrival(lobby, 'lobby2f', 'lobby-up-s').at).toEqual(stairAt(SPIRAL_S, STAIR_SWAP_DOWN))
-    expect(pickArrival(lobby, 'cafe', 'b1-stair-n').at).toEqual(B1_N)
+    expect(lobby.landings!['b1-stair-n']).toBeUndefined() // 북쪽 계단실은 지웠다
     expect(pickArrival(lobby, 'cafe', 'b1-stair-s').at).toEqual(B1_S)
     // 사랑홀에서 나오면 정문 앞, 유리문 쪽(서)을 본다
     const s = pickArrival(lobby, 'sanctuary')

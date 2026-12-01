@@ -26,7 +26,7 @@ import {
 import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
 import { DOORS as HWAPYEONG_DOORS, FLOOR as HWAPYEONG_FLOOR, HWAPYEONG_OBSTACLES } from '../world/rooms/hwapyeong/layout'
 import {
-  B1_N, B1_S, HPSTAIR_LOBBY_ARRIVAL, HPSTAIR_LOBBY_DOOR, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, HALL_DOORS, LOBBY_OBSTACLES,
+  B1_S, HPSTAIR_LOBBY_ARRIVAL, HPSTAIR_LOBBY_DOOR, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, HALL_DOORS, LOBBY_OBSTACLES,
   SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, SPIRAL_N, SPIRAL_S, STAIR_MID_N, STAIR_MID_S, STAIR_SWAP_DOWN, faceTo, facadeX, lobbyFloorY, lobbyWalkable, stairDownFacing,
 } from '../world/rooms/lobby/layout'
 import {
@@ -87,6 +87,9 @@ export interface Room {
   floorY?: (x: number, z: number) => number
 }
 
+/** 원형커피숍 둘레 계단을 짝 이름으로 (계단을 지우거나 더해도 번호가 밀리지 않게) */
+const cafeStair = (pair: string) => CAFE_STAIRS.find((s) => s.pair === pair)!
+
 export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
   name: '양재 온누리교회',
   rooms: {
@@ -109,7 +112,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         { to: 'lobby2f', at: UP_N, pair: 'lobby-up-n' },
         { to: 'lobby2f', at: UP_S, pair: 'lobby-up-s' },
         // 남북 끝 계단실 → B1 원형커피숍 (북서·남서 계단)
-        { to: 'cafe', at: LOBBY_DOWN_N, pair: 'b1-stair-n' },
+        // (북쪽 계단실 → 원형커피숍 북서 계단은 사용자 요청으로 지웠다)
         { to: 'cafe', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
         // 북쪽 끝 벽 '꿈아이홀 · B1 화평홀 계단' 문 → 화평홀 옆 계단실 (영상 '화평홀에서 사랑홀 가는길')
         { to: 'hpstair', at: HPSTAIR_LOBBY_DOOR, pair: 'lobby-hpstair' },
@@ -120,7 +123,6 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 2F 에서 계단을 내려오면 1F 의 같은 계단 위에 이어서 (내려가는 쪽을 본다)
         'lobby-up-n': { at: STAIR_MID_N, facing: stairDownFacing(SPIRAL_N, STAIR_SWAP_DOWN) },
         'lobby-up-s': { at: STAIR_MID_S, facing: stairDownFacing(SPIRAL_S, STAIR_SWAP_DOWN) },
-        'b1-stair-n': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
         'b1-stair-s': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
         // 계단실에서 올라오면 문 앞, 로비(남)를 본다 (영상 끝 장면)
         'lobby-hpstair': { at: HPSTAIR_LOBBY_ARRIVAL, facing: 0 },
@@ -128,8 +130,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) + 2.8, d.z] as [number, number], facing: Math.PI / 2 }])),
       },
       // pair 없이 들어올 때 (사랑홀 문, HUD 🚪)
-      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_N, lobby2f: FOOT_N },
-      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceTo(B1_N, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
+      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_S, lobby2f: FOOT_N },
+      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceTo(B1_S, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
       obstacles: LOBBY_OBSTACLES,
     },
     lobby2f: {
@@ -241,11 +243,11 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'cafe-pass': { at: CAFE_PASS_LANDING, facing: Math.atan2(-CAFE_PASS_LANDING[0], -CAFE_PASS_LANDING[1]) },
       },
       spawn: cafeLanding(CAFE_STAIRS[0]),
-      arrivals: { lobby: cafeLanding(CAFE_STAIRS[0]), foyer: cafeLanding(CAFE_STAIRS[2]), b2: cafeLanding(CAFE_STAIRS[4]) },
+      arrivals: { lobby: cafeLanding(CAFE_STAIRS[0]), foyer: cafeLanding(cafeStair('cafe-foyer-n')), b2: cafeLanding(cafeStair('b1-b2-cafe')) },
       arriveFacing: Math.atan2(-cafeLanding(CAFE_STAIRS[0])[0], -cafeLanding(CAFE_STAIRS[0])[1]),
       arriveFacings: {
-        foyer: Math.atan2(-cafeLanding(CAFE_STAIRS[2])[0], -cafeLanding(CAFE_STAIRS[2])[1]),
-        b2: Math.atan2(-cafeLanding(CAFE_STAIRS[4])[0], -cafeLanding(CAFE_STAIRS[4])[1]),
+        foyer: Math.atan2(-cafeLanding(cafeStair('cafe-foyer-n'))[0], -cafeLanding(cafeStair('cafe-foyer-n'))[1]),
+        b2: Math.atan2(-cafeLanding(cafeStair('b1-b2-cafe'))[0], -cafeLanding(cafeStair('b1-b2-cafe'))[1]),
       },
       // 둥근 카운터·테이블·둘레 기둥 등
       obstacles: CAFE_OBSTACLES,

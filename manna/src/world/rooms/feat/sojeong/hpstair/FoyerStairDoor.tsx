@@ -1,7 +1,7 @@
 /**
  * B1 화평홀·기쁨홀 로비 북벽의 화평홀 옆 계단실 입구 (영상 '화평홀에서 사랑홀 가는길', 사용자 요청: 문 없이 계단이 바로 보이게).
  * 북벽을 뚫은 자리(foyer/build.ts) 너머로 계단실 첫 계단이 북쪽으로 올라간다: 흰 벽 · 검은 걸레받이 · 베이지 디딤판 · 초록 단 끝 ·
- * 스테인리스 난간 · 위 게시판. 입구 위 보라색 안내판 '↗ 꿈아이홀 · 사랑홀', 옆 '↘ JDS홀 · 충성홀 · 시온홀'. FoyerHall 안에 넣는다.
+ * 스테인리스 난간 · 위 게시판. 입구 오른쪽 벽에 같은 크기 보라색 안내판 두 개 (위 '↗ 꿈아이홀 · 사랑홀', 아래 '↘ JDS홀 · 충성홀 · 시온홀'). FoyerHall 안에 넣는다.
  */
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
@@ -68,7 +68,7 @@ export default function FoyerStairDoor() {
       add(new THREE.BoxGeometry(w, 0.025, 0.06), nose, 0, h + 0.015, zc + RUN / 2 - 0.03)
     }
     // 양옆 흰 벽 + 검은 걸레받이 (계단을 따라), 안쪽 막음 벽(위 게시판), 위 천장
-    const H = top + 3
+    const H = Math.max(top + 3, HPSTAIR_OPEN.h + 0.3) // 입구가 천장까지 트여 있어 안쪽 벽·천장도 그보다 높게
     for (const s of [-1, 1]) {
       add(new THREE.PlaneGeometry(len, H), wall, (s * w) / 2, H / 2, -len / 2, Math.PI / 2)
       add(new THREE.BoxGeometry(0.03, 0.12, 0.9), base, s * (w / 2 - 0.015), 0.06, -0.45)
@@ -100,8 +100,9 @@ export default function FoyerStairDoor() {
     }
     rod(new THREE.Vector3(-w / 2 + 0.06, 0.9, -0.9), new THREE.Vector3(-w / 2 + 0.06, top + 0.9, -0.9 - n * RUN), 0.024, steel)
     // 입구 위·옆 보라색 안내판 (복도 쪽을 본다)
-    const s1 = new THREE.MeshBasicMaterial({ map: signTex(['↗ 꿈아이홀 · 사랑홀', '1F 사랑홀 로비로 올라가는 계단'], 640, 160) })
-    add(new THREE.PlaneGeometry(2.4, 0.6), s1, 0, (5 + HPSTAIR_OPEN.h) / 2, 0.03)
+    // 사용자 요청: '↗ 꿈아이홀 · 사랑홀' 도 '↘ JDS홀' 과 같은 크기로, 바로 그 위에
+    const s1 = new THREE.MeshBasicMaterial({ map: signTex(['↗ 꿈아이홀 · 사랑홀', '1F 사랑홀 로비 (계단)']) })
+    add(new THREE.PlaneGeometry(1.0, 0.4), s1, w / 2 + 0.75, 2.2, 0.03)
     const s2 = new THREE.MeshBasicMaterial({ map: signTex(['↘ JDS홀 · 충성홀', '시온홀 (B2)']) })
     add(new THREE.PlaneGeometry(1.0, 0.4), s2, w / 2 + 0.75, 1.7, 0.03)
     return root

@@ -131,8 +131,10 @@ export function buildFoyer(): FoyerScene {
     for (const g of gaps) {
       const c0 = g.x - g.w / 2, c1 = g.x + g.w / 2
       plane(c0 - from, CEIL, concrete, (from + c0) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
-      plane(c1 - c0, CEIL - g.openH, M(P.cream, { roughness: 0.9 }), g.x, (CEIL + g.openH) / 2, -HALF_D, 0)
-      box(c1 - c0 + 0.1, 0.06, 0.12, woodDeep, g.x, g.openH - 0.03, -HALF_D + 0.03)
+      if (g.openH < CEIL - 0.01) {
+        plane(c1 - c0, CEIL - g.openH, M(P.cream, { roughness: 0.9 }), g.x, (CEIL + g.openH) / 2, -HALF_D, 0)
+        box(c1 - c0 + 0.1, 0.06, 0.12, woodDeep, g.x, g.openH - 0.03, -HALF_D + 0.03)
+      }
       from = c1
     }
     plane(HALF_W - from, CEIL, concrete, (from + HALF_W) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)

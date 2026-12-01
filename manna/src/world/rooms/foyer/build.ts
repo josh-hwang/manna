@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  B2_STAIR, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
+  B2_STAIR, HPSTAIR_OPEN, HPSTAIR_X, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
   CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
@@ -121,12 +121,21 @@ export function buildFoyer(): FoyerScene {
 
   // ===== 벽 =====
   // 북: 노출콘크리트 (믿음홀·온유홀 사이 B2 계단 자리만 뚫고 위는 낮은 턱)
+  // (화평홀 옆 계단실 자리도 뚫는다: 문 없이 계단이 바로 보이게 — 사용자 요청, 계단 그림은 feat/sojeong/hpstair/FoyerStairDoor)
   {
-    const c0 = B2_STAIR.x - B2_STAIR.w / 2, c1 = B2_STAIR.x + B2_STAIR.w / 2
-    plane(c0 - -HALF_W, CEIL, concrete, (-HALF_W + c0) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
-    plane(HALF_W - c1, CEIL, concrete, (c1 + HALF_W) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
-    plane(c1 - c0, CEIL - B2_STAIR.openH, M(P.cream, { roughness: 0.9 }), B2_STAIR.x, (CEIL + B2_STAIR.openH) / 2, -HALF_D, 0)
-    box(c1 - c0 + 0.1, 0.06, 0.12, woodDeep, B2_STAIR.x, B2_STAIR.openH - 0.03, -HALF_D + 0.03)
+    const gaps = [
+      { x: HPSTAIR_X, w: HPSTAIR_OPEN.w, openH: HPSTAIR_OPEN.h },
+      { x: B2_STAIR.x, w: B2_STAIR.w, openH: B2_STAIR.openH },
+    ].sort((a, b) => a.x - b.x)
+    let from = -HALF_W
+    for (const g of gaps) {
+      const c0 = g.x - g.w / 2, c1 = g.x + g.w / 2
+      plane(c0 - from, CEIL, concrete, (from + c0) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
+      plane(c1 - c0, CEIL - g.openH, M(P.cream, { roughness: 0.9 }), g.x, (CEIL + g.openH) / 2, -HALF_D, 0)
+      box(c1 - c0 + 0.1, 0.06, 0.12, woodDeep, g.x, g.openH - 0.03, -HALF_D + 0.03)
+      from = c1
+    }
+    plane(HALF_W - from, CEIL, concrete, (from + HALF_W) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
   }
   // 남: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
   {

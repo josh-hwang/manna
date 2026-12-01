@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
-import { CAR_SHAPE as C, LINE_W, PARKED_CARS, PARK_LINES } from './layout'
+import { CAR_SHAPE as C, LINE_W, PARKED_CARS, PARK_LINES, SHUTTLE as B, SHUTTLES } from './layout'
 
 export default function ParkingCars() {
   const root = useMemo(() => {
@@ -72,6 +72,48 @@ export default function ParkingCars() {
     }
     const bumper = new THREE.BoxGeometry(C.w + 0.02, 0.16, 0.12)
     for (const s of [-1, 1]) inst(bumper, tireM, n, (i, t) => place(i, t, 0, C.lift + 0.1, s * (C.l / 2 + 0.02)))
+
+    // ===== 노란 셔틀버스 2대 (사용자 요청): 각진 노란 몸통 · 긴 창 띠 · 검은 바퀴 · 앞 유리 · 옆 '셔틀버스' 글씨 =====
+    {
+      const yellow = new THREE.MeshStandardMaterial({ color: hex(P.busYellow), roughness: 0.45, metalness: 0.1 })
+      const glassB = new THREE.MeshStandardMaterial({ color: hex(P.carGlass), roughness: 0.15, metalness: 0.3 })
+      const c = document.createElement('canvas')
+      c.width = 512
+      c.height = 96
+      const g2 = c.getContext('2d')!
+      g2.fillStyle = P.busYellow
+      g2.fillRect(0, 0, 512, 96)
+      g2.fillStyle = P.dark
+      g2.font = '700 60px sans-serif'
+      g2.textAlign = 'center'
+      g2.textBaseline = 'middle'
+      g2.fillText('셔틀버스', 256, 50)
+      const word = new THREE.CanvasTexture(c)
+      word.colorSpace = THREE.SRGBColorSpace
+      const wordM = new THREE.MeshBasicMaterial({ map: word })
+      const m = SHUTTLES.length
+      const at = (i: number, t: THREE.Object3D, lx: number, y: number, lz: number) => {
+        const [x, z] = SHUTTLES[i]
+        t.position.set(x + lx, y, z + lz)
+      }
+      inst(new THREE.BoxGeometry(B.l, B.h, B.w), yellow, m, (i, t) => at(i, t, 0, B.lift + B.h / 2, 0))
+      // 옆 창 띠 (양쪽) · 앞 유리 (동쪽 끝)
+      for (const s of [-1, 1]) inst(new THREE.BoxGeometry(B.l - 1.6, 0.85, 0.04), glassB, m, (i, t) => at(i, t, -0.3, B.lift + B.h - 0.75, s * (B.w / 2 + 0.01)))
+      inst(new THREE.BoxGeometry(0.04, 1.1, B.w - 0.3), glassB, m, (i, t) => at(i, t, B.l / 2 + 0.01, B.lift + B.h - 0.85, 0))
+      // 옆 '셔틀버스' 글씨 (주차장 쪽 남쪽 면)
+      for (let i = 0; i < m; i++) {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.48), wordM)
+        const [x, z] = SHUTTLES[i]
+        w.position.set(x - 0.6, B.lift + 0.95, z + B.w / 2 + 0.02)
+        g.add(w)
+      }
+      // 바퀴 · 범퍼 · 전조등
+      const bt = new THREE.CylinderGeometry(B.wheelR, B.wheelR, 0.36, 18).rotateX(Math.PI / 2)
+      for (const [lx, s] of [[-B.l / 2 + 1.2, -1], [-B.l / 2 + 1.2, 1], [B.l / 2 - 1.4, -1], [B.l / 2 - 1.4, 1]] as const)
+        inst(bt, tireM, m, (i, t) => at(i, t, lx, B.wheelR, s * (B.w / 2 - 0.12)))
+      inst(new THREE.BoxGeometry(0.16, 0.22, B.w + 0.04), tireM, m, (i, t) => at(i, t, B.l / 2 + 0.03, B.lift + 0.12, 0))
+      for (const s of [-1, 1]) inst(new THREE.BoxGeometry(0.04, 0.18, 0.38), headM, m, (i, t) => at(i, t, B.l / 2 + 0.02, B.lift + 0.55, s * (B.w / 2 - 0.35)))
+    }
     return g
   }, [])
   useEffect(() => () => root.traverse((o) => {

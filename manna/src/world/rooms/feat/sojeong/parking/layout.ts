@@ -50,6 +50,11 @@ export const PARK_LINES: [number, number, number, number][] = STALL_ROWS.flatMap
 })
 export const LINE_W = 0.14
 
-export const PARKED_OBSTACLES: Box[] = PARKED_CARS.map(({ x, z }) => ({
-  x0: x - CAR_SHAPE.w / 2, x1: x + CAR_SHAPE.w / 2, z0: z - CAR_SHAPE.l / 2, z1: z + CAR_SHAPE.l / 2,
-}))
+/** 노란 셔틀버스 2대 (사용자 요청): 계단 왼쪽 돌 건물 남쪽 벽 앞, 벽과 나란히 (길이는 x 방향), 앞은 동쪽(계단 쪽) */
+export const SHUTTLE = { l: 7.4, w: 2.4, h: 2.7, lift: 0.35, wheelR: 0.48 }
+export const SHUTTLES: [number, number][] = [[-79, 47.2], [-88.5, 47.2]]
+
+export const PARKED_OBSTACLES: Box[] = [
+  ...PARKED_CARS.map(({ x, z }) => ({ x0: x - CAR_SHAPE.w / 2, x1: x + CAR_SHAPE.w / 2, z0: z - CAR_SHAPE.l / 2, z1: z + CAR_SHAPE.l / 2 })),
+  ...SHUTTLES.map(([x, z]) => ({ x0: x - SHUTTLE.l / 2, x1: x + SHUTTLE.l / 2, z0: z - SHUTTLE.w / 2, z1: z + SHUTTLE.w / 2 })),
+]

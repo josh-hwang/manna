@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
-import { FLIGHT_Z0, FLIGHT_Z1, FOYER_DOOR, LEVEL, LOBBY_DOOR, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
+import { B2_DOOR, FLIGHT_Z0, FLIGHT_Z1, FOYER_DOOR, FOYER_DOWN_DOOR, LEVEL, LOBBY_DOOR, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
 
 export interface HpScene { root: THREE.Group; dispose(): void }
 
@@ -87,22 +87,27 @@ export function buildHpStair(): HpScene {
 
   // ===== 바깥 벽 (높은 계단실) =====
   {
-    const { x0, x1, z0, z1, h } = SHAFT
-    const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2
-    plane(w, h, wall, cx, h / 2, z0)
-    plane(w, h, wall, cx, h / 2, z1, Math.PI)
-    plane(d, h, wall, x0, h / 2, cz, Math.PI / 2)
-    plane(d, h, wall, x1, h / 2, cz, -Math.PI / 2)
+    const { x0, x1, z0, z1, y0, h } = SHAFT
+    const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = h - y0, cy = (h + y0) / 2
+    plane(w, H, wall, cx, cy, z0)
+    plane(w, H, wall, cx, cy, z1, Math.PI)
+    plane(d, H, wall, x0, cy, cz, Math.PI / 2)
+    plane(d, H, wall, x1, cy, cz, -Math.PI / 2)
     box(w, 0.1, d, under, cx, h, cz) // 천장
-    box(w, 0.1, d, floorM, cx, -0.05, cz) // 맨 아래 바닥
+    box(w, 0.1, d, floorM, cx, y0 - 0.05, cz) // 맨 아래 바닥 (B2)
+    // 오르는 쪽(동) 밑은 B1 바닥 높이에서 막는다 + 내려가는 쪽과 사이 벽 (아래가 휑하게 보이지 않게)
+    box(x1 + 2.9, 0.1, d, floorM, (x1 - 2.9) / 2, -0.05, cz)
+    box(0.12, -y0, d, wall, -2.9, y0 / 2, cz)
+    box(0.12, LEVEL.A - 0.25, FLIGHT_Z0, wall, -2.9, (LEVEL.A - 0.25) / 2, FLIGHT_Z0 / 2)
+    box(0.12, -y0, z1 - FLIGHT_Z1, wall, -5.9, y0 / 2, (FLIGHT_Z1 + z1) / 2) // B1 입구 바닥 밑 (B2 쉼 단 쪽)
   }
 
   // ===== 층 바닥판 (쉼 단 · 유치부 층 · 1F) + 바닥 둘레 검은 걸레받이 =====
-  const slab = (key: 'E' | 'A' | 'M' | 'B' | 'T', y: number) => {
+  const slab = (key: 'E' | 'A' | 'M' | 'B' | 'T' | 'C' | 'Z', y: number) => {
     const r = REGIONS[key]
     const x0 = Math.max(SHAFT.x0, r.x0 - 0.3), x1 = Math.min(SHAFT.x1, r.x1 + (key === 'E' ? 0 : 0.3))
     const z0 = Math.max(SHAFT.z0, r.z0 - 0.3), z1 = Math.min(SHAFT.z1, r.z1 + 0.3)
-    if (y > 0) box(x1 - x0, 0.25, z1 - z0, floorM, (x0 + x1) / 2, y - 0.125, (z0 + z1) / 2)
+    if (y > LEVEL.D) box(x1 - x0, 0.25, z1 - z0, floorM, (x0 + x1) / 2, y - 0.125, (z0 + z1) / 2)
     else box(x1 - x0, 0.02, z1 - z0, floorM, (x0 + x1) / 2, 0.01, (z0 + z1) / 2)
     // 걸레받이: 바깥 벽에 닿는 변만
     if (x0 <= SHAFT.x0 + 0.01) box(0.03, 0.12, z1 - z0, base, SHAFT.x0 + 0.015, y + 0.06, (z0 + z1) / 2)
@@ -115,11 +120,13 @@ export function buildHpStair(): HpScene {
   slab('M', LEVEL.M)
   slab('B', LEVEL.B)
   slab('T', LEVEL.T)
+  slab('C', LEVEL.C)
+  slab('Z', LEVEL.D)
 
   // ===== 계단 4개: 디딤판(베이지) · 초록 단 끝 · 밑은 흰 덩어리 =====
   const flight = (key: 'F1' | 'F2' | 'F3' | 'F4', y0: number, north: boolean) => {
     const r = REGIONS[key]
-    const x0 = key === 'F1' ? SHAFT.x0 : r.x0 - 0.05, x1 = key === 'F4' ? SHAFT.x1 : r.x1 + 0.05
+    const x0 = r.x0 - 0.05, x1 = key === 'F4' ? SHAFT.x1 : r.x1 + 0.05
     const w = x1 - x0, cx = (x0 + x1) / 2
     for (let i = 0; i < STEPS; i++) {
       const top = y0 + (i + 1) * RISE
@@ -136,6 +143,23 @@ export function buildHpStair(): HpScene {
   flight('F2', LEVEL.A, false)
   flight('F3', LEVEL.M, true)
   flight('F4', LEVEL.B, false)
+  // 내려가는 계단 2개: 디딤판 밑은 B2 바닥까지 흰 덩어리
+  const downFlight = (key: 'D1' | 'D2', y0: number, north: boolean) => {
+    const r = REGIONS[key]
+    const x0 = key === 'D2' ? SHAFT.x0 : r.x0 - 0.05, x1 = r.x1 + 0.05
+    const w = x1 - x0, cx = (x0 + x1) / 2
+    for (let i = 0; i < STEPS; i++) {
+      const top = y0 - (i + 1) * RISE
+      const zc = north ? FLIGHT_Z1 - RUN * (i + 0.5) : FLIGHT_Z0 + RUN * (i + 0.5)
+      const h = top - LEVEL.D + 0.01
+      box(w, h, RUN + 0.01, under, cx, top - h / 2, zc)
+      box(w, 0.02, RUN, tread, cx, top + 0.01, zc)
+      const edge = north ? zc + RUN / 2 - 0.03 : zc - RUN / 2 + 0.03
+      box(w, 0.025, 0.06, nose, cx, top + 0.015, edge)
+    }
+  }
+  downFlight('D1', LEVEL.E, true)
+  downFlight('D2', LEVEL.C, false)
 
   // ===== 스테인리스 난간: 구역 사이 틈(x -0, 3, 6)을 따라 계단 기울기대로 + 세로살 =====
   const rail = (x: number, za: number, ya: number, zb: number, yb: number) => {
@@ -149,6 +173,10 @@ export function buildHpStair(): HpScene {
     }
   }
   rail(0, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, LEVEL.A) // 계단 1 ↔ 2 사이
+  rail(-2.9, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, LEVEL.A) // 올라가는 계단 1 ↔ 내려가는 계단 1 사이 (사진: 가운데 스테인리스 난간)
+  rail(-5.9, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, LEVEL.C) // 내려가는 계단 1 ↔ 2 사이
+  rail(-5.9, FLIGHT_Z0, LEVEL.C, FLIGHT_Z1, LEVEL.D)
+  rail(-5.9, FLIGHT_Z1, LEVEL.E, SHAFT.z1, LEVEL.E) // B1 입구 끝 (아래 B2 쉼 단)
   rail(0, FLIGHT_Z0, LEVEL.A, FLIGHT_Z1, LEVEL.M)
   rail(3, FLIGHT_Z0, LEVEL.A, FLIGHT_Z1, LEVEL.M) // 계단 2 ↔ 3 사이
   rail(3, FLIGHT_Z1, LEVEL.M, FLIGHT_Z0, LEVEL.B)
@@ -159,7 +187,7 @@ export function buildHpStair(): HpScene {
   rail(6, FLIGHT_Z1, LEVEL.T, SHAFT.z1, LEVEL.T)
   rail(3, 0.05, LEVEL.B, FLIGHT_Z0, LEVEL.B)
   // 벽 손잡이 (바깥 벽 따라)
-  rod(new THREE.Vector3(SHAFT.x0 + 0.06, LEVEL.E + 0.9, FLIGHT_Z1), new THREE.Vector3(SHAFT.x0 + 0.06, LEVEL.A + 0.9, FLIGHT_Z0), 0.025, steel)
+  rod(new THREE.Vector3(SHAFT.x0 + 0.06, LEVEL.C + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x0 + 0.06, LEVEL.D + 0.9, FLIGHT_Z1), 0.025, steel) // 내려가는 계단 2 벽 손잡이
   rod(new THREE.Vector3(SHAFT.x1 - 0.06, LEVEL.B + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x1 - 0.06, LEVEL.T + 0.9, FLIGHT_Z1), 0.025, steel)
 
   // ===== 문 · 표지 · 게시판 =====
@@ -185,8 +213,15 @@ export function buildHpStair(): HpScene {
   }
   door(FOYER_DOOR[0], LEVEL.E, SHAFT.z1 - 0.05, Math.PI, ['B1 화평홀 · 기쁨홀 로비'])
   door(LOBBY_DOOR[0], LEVEL.T, SHAFT.z1 - 0.05, Math.PI, ['1F 사랑홀 로비'])
+  door(FOYER_DOWN_DOOR[0], LEVEL.E, SHAFT.z1 - 0.05, Math.PI, ['B1 화평홀 · 기쁨홀 로비'])
+  door(B2_DOOR[0], LEVEL.D, SHAFT.z1 - 0.05, Math.PI, ['B2 시온홀 · 충성홀 · JDS홀'])
+  // 내려가는 쪽 쉼 단 게시판 · 'B2' 층 표지
+  plane(2.4, 1.5, basic(poster(1)), -6, LEVEL.C + 1.7, SHAFT.z0 + 0.02)
+  plane(0.5, 0.6, basic(sign(['B2', '↓'], P.hpWall, P.dark, 200, 240)), -8.2, LEVEL.C + 2.2, SHAFT.z0 + 0.03)
   // B1 입구: 올라가는 길 안내 (영상: 보라색 안내판)
-  plane(1.6, 0.6, basic(sign(['↑ 1F 사랑홀 · 꿈아이홀'], P.posterPurple, P.white, 640, 200)), SHAFT.x0 + 0.02, 2.0, 6.4, Math.PI / 2)
+  // B1 입구: 오르는 길 · 내려가는 길 안내 (영상·사진: 보라색 안내판), 각 계단 첫 단 위에 매달림
+  plane(1.8, 0.5, basic(sign(['↗ 1F 꿈아이홀 · 사랑홀'], P.posterPurple, P.white, 640, 180)), (REGIONS.F1.x0 + REGIONS.F1.x1) / 2, 2.7, FLIGHT_Z1 + 0.1)
+  plane(1.8, 0.5, basic(sign(['↘ B2 JDS홀 · 충성홀 · 시온홀'], P.posterPurple, P.white, 640, 180)), (REGIONS.D1.x0 + REGIONS.D1.x1) / 2, 2.7, FLIGHT_Z1 + 0.1)
   // 쉼 단 게시판 (포스터 액자)
   plane(2.4, 1.5, basic(poster(0)), -0.5, LEVEL.A + 1.7, SHAFT.z0 + 0.02)
   plane(2.4, 1.5, basic(poster(3)), 6, LEVEL.B + 1.7, SHAFT.z0 + 0.02)

@@ -29,7 +29,7 @@ export function bearingOf(x: number, z: number): number {
 /** B1 으로 올라가는 계단 2곳 (cafe는 식당 NE 모서리 북쪽 올라감, foyer는 전실 동쪽에서 동쪽 위 B1으로 올라감) */
 export interface B2Stair {
   id: 'cafe' | 'foyer'
-  to: 'cafe' | 'foyer'
+  to: 'cafe' | 'foyer' | 'hpstair'
   pair: string
   dir: 'N' | 'E'
   x: number
@@ -62,8 +62,8 @@ export const B2_STAIRS: B2Stair[] = [
   },
   {
     id: 'foyer',
-    to: 'foyer',
-    pair: 'foyer-b2-stair',
+    to: 'hpstair', // 화평홀 옆 계단실 아래 쉼 단으로 (점프 없이 걸어 오르내린다)
+    pair: 'hpstair-b2',
     dir: 'E',
     x: 25.8,
     zStart: -21.1,

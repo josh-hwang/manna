@@ -4,7 +4,7 @@ import {
   cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
 import {
-  FLOOR as HP_FLOOR, FOYER_DOOR as HP_FOYER_DOOR, FOYER_LANDING as HP_FOYER_LANDING, HP_OBSTACLES, LANDING_FACE as HP_LANDING_FACE,
+  FLOOR as HP_FLOOR, B2_DOOR as HP_B2_DOOR, B2_LANDING as HP_B2_LANDING, FOYER_DOWN_DOOR as HP_FOYER_DOWN_DOOR, FOYER_DOWN_LANDING as HP_FOYER_DOWN_LANDING, FOYER_DOOR as HP_FOYER_DOOR, FOYER_LANDING as HP_FOYER_LANDING, HP_OBSTACLES, LANDING_FACE as HP_LANDING_FACE,
   LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
 } from '../world/rooms/feat/sojeong/hpstair/layout'
 import {
@@ -21,7 +21,7 @@ import { DOOR as TRINITY_DOOR, FLOOR as TRINITY_FLOOR, TRINITY_OBSTACLES } from 
 import { DOOR as ZION_DOOR, FLOOR as ZION_FLOOR, ZION_OBSTACLES } from '../world/rooms/zion/layout'
 import { DOOR as CHUNGSEONG_DOOR, FLOOR as CHUNGSEONG_FLOOR, CHUNGSEONG_OBSTACLES } from '../world/rooms/chungseong/layout'
 import { DOORS as JDS_DOORS, FLOOR as JDS_FLOOR, JDS_OBSTACLES } from '../world/rooms/jds/layout'
-import { HALL_ENTRANCES, HPSTAIR_ARRIVAL as FOYER_HPSTAIR_ARRIVAL, HPSTAIR_DOOR as FOYER_HPSTAIR_DOOR, HP_DOORS, JOY_DOORS, hallEntranceArrival, hallEntranceDoor } from '../world/rooms/foyer/layout'
+import { HALL_ENTRANCES, HPSTAIR_ARRIVAL as FOYER_HPSTAIR_ARRIVAL, HPSTAIR_DOOR as FOYER_HPSTAIR_DOOR, HP_DOORS, JOY_DOORS, hallEntranceArrival, hallEntranceDoor, hallEntranceFace } from '../world/rooms/foyer/layout'
 import {
   BOOKSTORE_DOOR as OUTSIDE_BOOKSTORE_DOOR, BOOKSTORE_LANDING as OUTSIDE_BOOKSTORE_LANDING, FLOOR as OUTSIDE_FLOOR, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
   PLAZA_PASS_DOOR, PLAZA_PASS_FACING, PLAZA_PASS_LANDING, PARKING_PASS_DOOR, PARKING_PASS_LANDING,
@@ -268,7 +268,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 서쪽 북서·남서 계단 → 원형커피숍 북동·남동 계단
         ...FOYER_CAFE_STAIRS.map((c) => ({ to: 'cafe' as const, at: cafeStairDoor(c.z), pair: c.pair })),
         // 북쪽 믿음홀·온유홀 사이 계단 → B2 시온홀·충성홀·JDS홀 복도
-        { to: 'b2', at: B2_STAIR_DOOR, pair: 'foyer-b2-stair' },
+        { to: 'hpstair', at: B2_STAIR_DOOR, pair: 'foyer-hpstair-down' }, // 입구 왼쪽 반: 계단실 안 내려가는 계단 (점프 없이 걸어 내려간다)
         // 북벽 믿음홀과 B2 계단 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (영상 '화평홀에서 사랑홀 가는길')
         { to: 'hpstair', at: FOYER_HPSTAIR_DOOR, pair: 'foyer-hpstair' },
         // 북벽 꿈누리홀(노란 문) · 믿음홀 · 온유홀 → 각 홀 안 (사용자 영상)
@@ -282,11 +282,11 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       ],
       landings: {
         ...Object.fromEntries(FOYER_CAFE_STAIRS.map((c) => [c.pair, { at: cafeStairArrival(c.z), facing: Math.PI / 2 }])),
-        'foyer-b2-stair': { at: B2_STAIR_ARRIVAL, facing: 0 },
+        'foyer-hpstair-down': { at: B2_STAIR_ARRIVAL, facing: 0 },
         // 계단실에서 내려오면 문 앞, 복도(남)를 본다
         'foyer-hpstair': { at: FOYER_HPSTAIR_ARRIVAL, facing: 0 },
         // 홀에서 나오면 그 문 앞, 복도(남)를 본다
-        ...Object.fromEntries(HALL_ENTRANCES.map((e) => [e.pair, { at: hallEntranceArrival(e), facing: 0 }])),
+        ...Object.fromEntries(HALL_ENTRANCES.map((e) => [e.pair, { at: hallEntranceArrival(e), facing: hallEntranceFace(e) }])),
         // 화평홀에서 나오면 그 문 앞, 복도 쪽을 본다
         ...Object.fromEntries([...HP_DOORS, ...JOY_DOORS].map((d) => [d.pair, { at: d.land, facing: d.face }])),
       },
@@ -458,10 +458,14 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       spawn: HP_FOYER_LANDING,
       doors: [
         { to: 'foyer', at: HP_FOYER_DOOR, pair: 'foyer-hpstair' },
+        { to: 'foyer', at: HP_FOYER_DOWN_DOOR, pair: 'foyer-hpstair-down' },
+        { to: 'b2', at: HP_B2_DOOR, pair: 'hpstair-b2' },
         { to: 'lobby', at: HP_LOBBY_DOOR, pair: 'lobby-hpstair' },
       ],
       landings: {
         'foyer-hpstair': { at: HP_FOYER_LANDING, facing: HP_LANDING_FACE },
+        'foyer-hpstair-down': { at: HP_FOYER_DOWN_LANDING, facing: HP_LANDING_FACE },
+        'hpstair-b2': { at: HP_B2_LANDING, facing: HP_LANDING_FACE },
         'lobby-hpstair': { at: HP_LOBBY_LANDING, facing: HP_LANDING_FACE },
       },
       arriveFacing: HP_LANDING_FACE,
@@ -511,7 +515,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       },
       arrivals: {
         cafe: B2_STAIRS[0].landAt,
-        foyer: B2_STAIRS[1].landAt,
+        hpstair: B2_STAIRS[1].landAt,
         dream: B2_ROOM_DOORS.dreamW.land,
         visionA: B2_ROOM_DOORS.visionA.land,
         visionB: B2_ROOM_DOORS.visionB.land,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../../../config/church'
-import { FOYER_DOOR, HP_LIGHTS, LEVEL, LOBBY_DOOR, REGIONS, constrainHpCamera, hpArea, hpFloorY } from './layout'
+import { B2_DOOR, FOYER_DOOR, HP_LIGHTS, LEVEL, LOBBY_DOOR, REGIONS, constrainHpCamera, hpArea, hpFloorY } from './layout'
 
 const room = CHURCH.rooms.hpstair
 
@@ -28,7 +28,8 @@ function reach(from: [number, number], to: [number, number]) {
 describe('화평홀 옆 계단실 (영상 화평홀에서 사랑홀 가는길)', () => {
   it('B1 로비 ↔ 계단실 ↔ 1F 사랑홀 로비 문 짝', () => {
     expect(room.floorLabel).toBe('B1')
-    expect(room.doors.map((d) => [d.to, d.pair])).toEqual([['foyer', 'foyer-hpstair'], ['lobby', 'lobby-hpstair']])
+    expect(room.doors.map((d) => [d.to, d.pair])).toEqual([['foyer', 'foyer-hpstair'], ['foyer', 'foyer-hpstair-down'], ['b2', 'hpstair-b2'], ['lobby', 'lobby-hpstair']])
+    expect(CHURCH.rooms.b2.doors.some((d) => d.to === 'hpstair' && d.pair === 'hpstair-b2')).toBe(true)
     expect(CHURCH.rooms.foyer.doors.some((d) => d.to === 'hpstair' && d.pair === 'foyer-hpstair')).toBe(true)
     expect(CHURCH.rooms.lobby.doors.some((d) => d.to === 'hpstair' && d.pair === 'lobby-hpstair')).toBe(true)
   })
@@ -36,6 +37,10 @@ describe('화평홀 옆 계단실 (영상 화평홀에서 사랑홀 가는길)',
   it('B1 문에서 계단 4개(유치부 층 지나)를 걸어 1F 문까지 — 한 단씩만 오른다', () => {
     expect(reach(room.landings!['foyer-hpstair'].at, LOBBY_DOOR)).toBe(true)
     expect(reach(room.landings!['lobby-hpstair'].at, FOYER_DOOR)).toBe(true)
+    // 입구 왼쪽: 계단 2개를 한 단씩 걸어 B2 쉼 단 문까지 (점프 없이)
+    expect(reach(room.landings!['foyer-hpstair-down'].at, B2_DOOR)).toBe(true)
+    expect(reach(room.landings!['hpstair-b2'].at, FOYER_DOOR)).toBe(true)
+    expect(hpFloorY((REGIONS.Z.x0 + REGIONS.Z.x1) / 2, 7)).toBe(LEVEL.D)
     expect(hpFloorY(...FOYER_DOOR.map((v, i) => (i ? v - 0.6 : v)) as [number, number])).toBe(LEVEL.E)
     expect(hpFloorY((REGIONS.T.x0 + REGIONS.T.x1) / 2, 7)).toBe(LEVEL.T)
     expect(hpFloorY((REGIONS.M.x0 + REGIONS.M.x1) / 2, 7)).toBe(LEVEL.M)

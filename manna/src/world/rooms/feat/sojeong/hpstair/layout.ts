@@ -2,6 +2,7 @@
  * 화평홀 옆 계단실 (소정 작업, 사용자 영상 '화평홀에서 사랑홀 가는길'):
  * B1 화평홀·기쁨홀 로비 북쪽 벽(믿음홀과 B2 계단 사이) 문 → 계단 1 → 쉼 단(게시판) → 계단 2 → 유치부 층(노란 신발장 · 유치1·2·3부) →
  * 계단 3 → 쉼 단('B1 ↑ 1' 표지) → 계단 4 → 1F 쉼 단('1F 사랑홀 안내' 약도) → 1F 사랑홀 로비 북쪽 끝 문(예전 '꿈아이홀' 준비 중 문 자리).
+ * 입구 왼쪽(서)은 내려가는 계단 (사용자 사진·요청: 점프 없이 내려가는 모습): 계단 D1 → 쉼 단 C → 계단 D2 → B2 쉼 단 → B2 시온홀·충성홀 앞 로비 문.
  *
  * 이동은 2D(x,z)라 같은 자리에 층을 겹칠 수 없다 → 꺾이는 계단을 옆으로 펼쳐 놓았다 (어느 두 구역도 위아래로 겹치지 않는다).
  * 구역 사이 0.4m 틈은 난간(걷지 못함). 좌표: x 서(-)↔동(+), z 북(-)↔남(+), 바닥 y 는 passFloorY 처럼 hpFloorY.
@@ -13,17 +14,21 @@ export const RISE = 0.19
 export const STEPS = 12
 export const RUN = 4 / STEPS
 /** 층 높이: E(B1) 0 · A 쉼 단 · M 유치부 층 · B 쉼 단 · T(1F) */
-export const LEVEL = { E: 0, A: STEPS * RISE, M: 2 * STEPS * RISE, B: 3 * STEPS * RISE, T: 4 * STEPS * RISE }
+export const LEVEL = { E: 0, A: STEPS * RISE, M: 2 * STEPS * RISE, B: 3 * STEPS * RISE, T: 4 * STEPS * RISE, C: -STEPS * RISE, D: -2 * STEPS * RISE }
 /** 계단실 바깥 벽 (안쪽 면) */
-export const SHAFT = { x0: -3, x1: 9, z0: 0, z1: 8.8, h: LEVEL.T + 3.4 }
+export const SHAFT = { x0: -9, x1: 9, z0: 0, z1: 8.8, y0: LEVEL.D, h: LEVEL.T + 3.4 }
 /** 계단 구간 z (아래 끝 FLIGHT_Z1 ↔ 위 끝 FLIGHT_Z0 이 계단마다 바뀐다) */
 export const FLIGHT_Z0 = 1.5
 export const FLIGHT_Z1 = 5.5
 
 type Region = { name: string; x0: number; x1: number; z0: number; z1: number }
 /** 걸을 수 있는 구역 (바깥 벽에서 0.3m, 구역 사이 틈 0.4m) */
-export const REGIONS: Record<'E' | 'F1' | 'A' | 'F2' | 'M' | 'F3' | 'B' | 'F4' | 'T', Region> = {
-  E: { name: 'B1 입구', x0: -2.7, x1: -0.2, z0: FLIGHT_Z1, z1: 7.6 },
+export const REGIONS: Record<'E' | 'F1' | 'A' | 'F2' | 'M' | 'F3' | 'B' | 'F4' | 'T' | 'D1' | 'C' | 'D2' | 'Z', Region> = {
+  E: { name: 'B1 입구', x0: -5.7, x1: -0.2, z0: FLIGHT_Z1, z1: 7.6 },
+  D1: { name: '내려가는 계단 1', x0: -5.7, x1: -3.1, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  C: { name: '아래 쉼 단', x0: -8.7, x1: -3.1, z0: 0.3, z1: FLIGHT_Z0 },
+  D2: { name: '내려가는 계단 2', x0: -8.7, x1: -6.1, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  Z: { name: 'B2 쉼 단', x0: -8.7, x1: -6.1, z0: FLIGHT_Z1, z1: 8.5 },
   F1: { name: '계단 1', x0: -2.7, x1: -0.2, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
   A: { name: '쉼 단', x0: -2.7, x1: 2.8, z0: 0.3, z1: FLIGHT_Z0 },
   F2: { name: '계단 2', x0: 0.2, x1: 2.8, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
@@ -39,6 +44,7 @@ export function hpWalkable(x: number, z: number): boolean {
 }
 
 const up = (base: number, i: number) => base + Math.min(STEPS, Math.max(1, i)) * RISE
+const down = (base: number, i: number) => base - Math.min(STEPS, Math.max(1, i)) * RISE
 /** 서 있는 곳의 바닥 높이 */
 export function hpFloorY(x: number, z: number): number {
   const R = REGIONS
@@ -47,6 +53,11 @@ export function hpFloorY(x: number, z: number): number {
   if (inR(R.M, x, z)) return LEVEL.M
   if (inR(R.B, x, z)) return LEVEL.B
   if (inR(R.T, x, z)) return LEVEL.T
+  if (inR(R.C, x, z)) return LEVEL.C
+  if (inR(R.Z, x, z)) return LEVEL.D
+  // 내려가는 계단: D1 은 남에서 북으로, D2 는 북에서 남으로 내려간다
+  if (inR(R.D1, x, z)) return down(LEVEL.E, Math.floor((FLIGHT_Z1 - z) / RUN) + 1)
+  if (inR(R.D2, x, z)) return down(LEVEL.C, Math.floor((z - FLIGHT_Z0) / RUN) + 1)
   // 계단 1·3 은 남(z 큰 쪽)에서 북으로, 2·4 는 북에서 남으로 오른다
   if (inR(R.F1, x, z)) return up(LEVEL.E, Math.floor((FLIGHT_Z1 - z) / RUN) + 1)
   if (inR(R.F2, x, z)) return up(LEVEL.A, Math.floor((z - FLIGHT_Z0) / RUN) + 1)
@@ -58,6 +69,7 @@ export function hpFloorY(x: number, z: number): number {
 /** HUD 영역 이름 */
 export function hpArea(x: number, z: number): string {
   const R = REGIONS
+  if (inR(R.D1, x, z) || inR(R.C, x, z) || inR(R.D2, x, z) || inR(R.Z, x, z)) return 'B2 시온홀 · 충성홀 내려가는 계단'
   if (inR(R.M, x, z) || inR(R.F2, x, z)) return '유치부 층 계단'
   if (inR(R.T, x, z) || inR(R.F4, x, z) || inR(R.B, x, z) || inR(R.F3, x, z)) return '1F 사랑홀 가는 계단'
   return 'B1 화평홀 옆 계단'
@@ -66,13 +78,19 @@ export function hpArea(x: number, z: number): string {
 /** B1 입구 문 (→ 화평홀·기쁨홀 로비, pair 'foyer-hpstair') · 1F 문 (→ 사랑홀 로비, pair 'lobby-hpstair') */
 export const FOYER_DOOR: [number, number] = [(REGIONS.E.x0 + REGIONS.E.x1) / 2, 8.1]
 export const FOYER_LANDING: [number, number] = [FOYER_DOOR[0], 6.2]
+/** B1 입구 왼쪽 반 문 (→ 로비 계단실 입구 왼쪽, pair 'foyer-hpstair-down') — 들어오면 내려가는 계단 앞 */
+export const FOYER_DOWN_DOOR: [number, number] = [(REGIONS.D1.x0 + REGIONS.D1.x1) / 2, 8.1]
+export const FOYER_DOWN_LANDING: [number, number] = [FOYER_DOWN_DOOR[0], 6.2]
+/** B2 쉼 단 문 (→ B2 시온홀·충성홀 앞 로비, pair 'hpstair-b2') */
+export const B2_DOOR: [number, number] = [(REGIONS.Z.x0 + REGIONS.Z.x1) / 2, 9.0]
+export const B2_LANDING: [number, number] = [B2_DOOR[0], 7.2]
 export const LOBBY_DOOR: [number, number] = [(REGIONS.T.x0 + REGIONS.T.x1) / 2, 9.0]
 export const LOBBY_LANDING: [number, number] = [LOBBY_DOOR[0], 7.2]
 /** 들어오면 계단 쪽(북)을 본다 */
 export const LANDING_FACE = Math.PI
 
 /** 방 바닥 사각형 (걷기는 hpWalkable 이 자른다; isWalkable 의 1m 여유 밖으로) */
-export const FLOOR = { x: 3, z: 4.4, w: 16, d: 12.5 }
+export const FLOOR = { x: 0, z: 4.4, w: 21, d: 12.5 }
 export const HP_OBSTACLES: Box[] = []
 
 /** 점광원 [x, y, z, 세기, 거리] (≤ 6) */
@@ -82,6 +100,7 @@ export const HP_LIGHTS: [number, number, number, number, number][] = [
   [3, LEVEL.M + 2.6, 7, 0.9, 8],
   [6, LEVEL.B + 2.6, 0.9, 0.9, 8],
   [7.4, LEVEL.T + 2.6, 7, 1.0, 8],
+  [-6, LEVEL.C + 2.4, 3.5, 1.0, 9], // 내려가는 계단
 ]
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))

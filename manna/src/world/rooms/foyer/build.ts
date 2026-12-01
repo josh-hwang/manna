@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   STAIRWELL, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
-  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
+  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, SHOW_STEEL_STAIR, STEEL_STAIR, VENDING, WOOD_DOORS,
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -317,14 +317,20 @@ export function buildFoyer(): FoyerScene {
     }
     // 실제로 들어가는 홀 문 (믿음홀·온유홀 나무문 + 'OO홀 / English', 꿈누리홀 노란 문) — 사용자 영상
     for (const e of HALL_ENTRANCES) {
-      const z = -HALF_D
-      box(1.36, 2.48, 0.06, woodDeep, e.x, 1.24, z + 0.03, 0)
+      // 벽 위 점 (along: 벽을 따라 · out: 벽에서 방 안쪽으로)
+      const east = e.wall === 'E', ry = east ? -Math.PI / 2 : 0
+      const at = (along: number, out: number): [number, number] => east ? [HALF_W - out, e.x - along] : [e.x + along, -HALF_D + out]
+      const [fx, fz] = at(0, 0.03)
+      box(1.36, 2.48, 0.06, woodDeep, fx, 1.24, fz, ry)
       const face = e.yellow ? M(P.kidsYellow, { roughness: 0.45 }) : woodDoor
-      plane(1.2, 2.4, face, e.x, 1.2, z + 0.065, 0).name = `hall-door-${e.room}`
-      plane(0.13, 0.9, M(P.hallGlass, { roughness: 0.1, metalness: 0.3 }), e.x + 0.3, 1.4, z + 0.07, 0)
+      const [dx, dz] = at(0, 0.065)
+      plane(1.2, 2.4, face, dx, 1.2, dz, ry).name = `hall-door-${e.room}`
+      const [gx, gz] = at(0.3, 0.07)
+      plane(0.13, 0.9, M(P.hallGlass, { roughness: 0.1, metalness: 0.3 }), gx, 1.4, gz, ry)
       const text = e.en ? `${e.name} / ${e.en}` : e.name
+      const [tx, tz] = at(0.2, 0.04)
       plane(Math.min(3.2, 0.5 + text.length * 0.13), 0.3, basic({ map: T.letters(text, { color: P.letterMetal, w: 768, h: 96 }), transparent: true, depthWrite: false }),
-        e.x + 0.2, 2.8, z + 0.04, 0)
+        tx, 2.8, tz, ry)
     }
   }
 
@@ -377,8 +383,8 @@ export function buildFoyer(): FoyerScene {
     box(0.5, 0.4, 0.4, white, cx + 2.4, 1.1, HALF_D - 0.25)
   }
 
-  // ===== 검은 철제 계단 (위로, 막힘) + 나무 판 난간 =====
-  {
+  // ===== 검은 철제 계단 (위로, 막힘) + 나무 판 난간 — 사용자 요청으로 지움 =====
+  if (SHOW_STEEL_STAIR) {
     const { x0, x1, z0, z1, steps, rise } = STEEL_STAIR
     const run = (x1 - x0) / steps
     const width = z1 - z0

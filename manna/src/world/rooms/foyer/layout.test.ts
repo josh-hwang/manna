@@ -46,7 +46,7 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     expect(foyer.doors).toEqual([
       { to: 'cafe', at: cafeStairDoor(CAFE_STAIRS[0].z), pair: 'cafe-foyer-n' },
       { to: 'cafe', at: cafeStairDoor(CAFE_STAIRS[1].z), pair: 'cafe-foyer-s' },
-      { to: 'b2', at: B2_STAIR_DOOR, pair: 'foyer-b2-stair' },
+      { to: 'hpstair', at: B2_STAIR_DOOR, pair: 'foyer-hpstair-down' },
       // 북벽 믿음홀·대기석 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (사용자 영상)
       { to: 'hpstair', at: HPSTAIR_DOOR, pair: 'foyer-hpstair' },
       ...HALL_ENTRANCES.map((e) => ({ to: e.room, at: hallEntranceDoor(e), pair: e.pair })),
@@ -187,10 +187,11 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
   it('물체들이 장애물이다 (기둥 없음, 의자 줄 2+, Information 데스크, 철제 계단)', () => {
     expect(COLUMNS).toHaveLength(0) // 복도 가운데 기둥은 없앴다 (사용자 요청)
     expect(COLUMN_R).toBeGreaterThan(0.3)
-    expect(CHAIR_ROWS.length).toBeGreaterThanOrEqual(2)
+    expect(CHAIR_ROWS).toHaveLength(0) // 대기 의자 줄은 지웠다 (사용자 요청)
     for (const r of CHAIR_ROWS) for (const s of chairSeats(r)) expect(isWalkable(foyer, ...s), `chair ${s}`).toBe(false)
     expect(isWalkable(foyer, (DESK.x0 + DESK.x1) / 2, (DESK.z0 + DESK.z1) / 2)).toBe(false)
-    expect(isWalkable(foyer, (STEEL_STAIR.x0 + STEEL_STAIR.x1) / 2, (STEEL_STAIR.z0 + STEEL_STAIR.z1) / 2)).toBe(false)
+    // 철제 계단도 지웠다 (사용자 요청) — 그 자리는 걸을 수 있다
+    expect(isWalkable(foyer, (STEEL_STAIR.x0 + STEEL_STAIR.x1) / 2, STEEL_STAIR.z1 + 0.6)).toBe(true)
   })
 
   it('문·홀 문 앞 접근로(문 앞 1.6m 띠)는 막히지 않는다', () => {

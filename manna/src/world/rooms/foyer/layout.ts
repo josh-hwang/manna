@@ -84,14 +84,17 @@ export const CLOSED_DOORS: ClosedDoor[] = [
  * 실제로 들어가는 B1 홀 문 (북벽, 사용자 영상 '온유홀, 믿음홀, 꿈누리홀 내부'): 문 앞 1.2m 가 문, 3.2m 가 나왔을 때 서는 곳(복도·남을 본다).
  * 믿음홀(사용자 요청으로 서쪽 끝) · 그 서쪽 옆 노란 꿈누리홀 문 · 동쪽 끝 철제 계단 옆 온유홀.
  */
-export interface HallEntrance { room: 'mideum' | 'kumnuri' | 'onyu'; name: string; en: string; x: number; pair: string; yellow?: boolean }
+/** x: 벽을 따른 위치 (북벽이면 x, 동벽 wall 'E' 면 z) */
+export interface HallEntrance { room: 'mideum' | 'kumnuri' | 'onyu'; name: string; en: string; x: number; pair: string; yellow?: boolean; wall?: 'N' | 'E' }
 export const HALL_ENTRANCES: HallEntrance[] = [
   { room: 'kumnuri', name: '꿈누리홀', en: '', x: -21.6, pair: 'foyer-kumnuri', yellow: true },
   { room: 'mideum', name: '믿음홀', en: 'Faith Hall', x: -19.9, pair: 'foyer-mideum' },
-  { room: 'onyu', name: '온유홀', en: 'Gentleness Hall', x: 12, pair: 'foyer-onyu' },
+  { room: 'onyu', name: '온유홀', en: 'Gentleness Hall', x: -17.6, pair: 'foyer-onyu', wall: 'E' }, // 사용자 요청: 북쪽 복도 동쪽 끝 벽
 ]
-export const hallEntranceDoor = (e: HallEntrance): [number, number] => [e.x, -HALF_D + 1.2]
-export const hallEntranceArrival = (e: HallEntrance): [number, number] => [e.x, -HALF_D + 3.2]
+export const hallEntranceDoor = (e: HallEntrance): [number, number] => e.wall === 'E' ? [HALF_W - 1.2, e.x] : [e.x, -HALF_D + 1.2]
+export const hallEntranceArrival = (e: HallEntrance): [number, number] => e.wall === 'E' ? [HALF_W - 3.2, e.x] : [e.x, -HALF_D + 3.2]
+/** 홀에서 나오면 벽 반대쪽(복도)을 본다 */
+export const hallEntranceFace = (e: HallEntrance) => e.wall === 'E' ? -Math.PI / 2 : 0
 /** 준비 중 문 앞 걸을 수 있는 자리 */
 export function closedSpot(d: ClosedDoor): [number, number] {
   return d.wall === 'N' ? [d.at, -HALF_D + 1.4] : [HALF_W - 1.4, d.at]
@@ -140,11 +143,8 @@ export const COLUMNS: [number, number][] = []
 export interface ChairRow { x0: number; z: number; n: number; ry: number }
 export const CHAIR_STEP = 0.62
 export const CHAIR = { w: 0.56, d: 0.58 }
-export const CHAIR_ROWS: ChairRow[] = [
-  // 북쪽 복도 우물천장 밑 대기석 (북쪽을 본다)
-  { x0: 4.5, z: -HALF_D + 4.6, n: 4, ry: Math.PI },
-  { x0: 4.5, z: -HALF_D + 3.4, n: 4, ry: Math.PI },
-]
+/** 북쪽 복도 대기 의자 줄 — 사용자 요청으로 지움 (빈 목록) */
+export const CHAIR_ROWS: ChairRow[] = []
 /** 의자 줄의 각 의자 자리 (ry 가 ±π/2 면 z 를 따라 늘어선다) */
 export function chairSeats(r: ChairRow): [number, number][] {
   const alongZ = Math.abs(Math.sin(r.ry)) > 0.5
@@ -181,6 +181,8 @@ export const DESK = { x0: HALF_W - 7, x1: HALF_W, z0: HALF_D - 2.3, z1: HALF_D -
 const DESK_BACK = { x0: DESK.x0, x1: DESK.x1, z0: DESK.z0, z1: HALF_D }
 
 /** 검은 철제 계단 (위로, 막힘): 북쪽 복도 동쪽 끝, 북벽을 따라 서쪽으로 올라간다 (약도 믿음홀 옆 계단). 나무 판 난간 */
+/** 사용자 요청으로 지움 — 그리지도 막지도 않는다 (SHOW_STEEL_STAIR false) */
+export const SHOW_STEEL_STAIR = false
 export const STEEL_STAIR = { x0: 16.5, x1: 22.5, z0: -HALF_D, z1: -HALF_D + 1.4, steps: 14, rise: 0.22 }
 
 /** 계단 발치 오른쪽 하얀 테이블(초록 덮개) + 안내 게시판 (영상 f1) */
@@ -228,7 +230,7 @@ export const FOYER_OBSTACLES: Box[] = [
   box(DESK.x0, DESK.x1, DESK.z0, DESK.z1),
   DESK_BACK,
   // 검은 철제 계단 몸체
-  box(STEEL_STAIR.x0, STEEL_STAIR.x1, STEEL_STAIR.z0, STEEL_STAIR.z1),
+  ...(SHOW_STEEL_STAIR ? [box(STEEL_STAIR.x0, STEEL_STAIR.x1, STEEL_STAIR.z0, STEEL_STAIR.z1)] : []),
   // 화평홀 · 기쁨홀 (방 덩어리)
   box(HWAPYEONG_BLOCK.x0, HWAPYEONG_BLOCK.x1, HWAPYEONG_BLOCK.z0, HWAPYEONG_BLOCK.z1),
   box(JOY_BLOCK.x0, JOY_BLOCK.x1, JOY_BLOCK.z0, JOY_BLOCK.z1),

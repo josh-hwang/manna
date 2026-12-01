@@ -192,7 +192,7 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
       expect(isWalkable(lobby, ...closedSpot(c.x)), c.name).toBe(true)
       expect(reach(SPAWN, closedSpot(c.x)), c.name).toBe(true)
     }
-    expect(CLOSED_DOORS.map((c) => c.name)).toEqual(['강의동 · 두란노홀', '꿈아이홀'])
+    expect(CLOSED_DOORS.map((c) => c.name)).toEqual(['꿈아이홀']) // '강의동 · 두란노홀' 문은 사용자 요청으로 지웠다
   })
 
   it('정문 앞 둥근 무늬 둘레는 걸을 수 있다', () => {

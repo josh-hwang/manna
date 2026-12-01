@@ -149,9 +149,8 @@ export function pitFloor(x: number, z: number): number | null {
 export const SE_DOOR = DOWN_S
 export const SE_LANDING = B1_S
 
-/** 준비 중 문 (북쪽 끝 벽, 작은 나무문 + 금속 글자) */
+/** 준비 중 문 (북쪽 끝 벽, 작은 나무문 + 금속 글자). '강의동 · 두란노홀' 문은 사용자 요청으로 지웠다 */
 export const CLOSED_DOORS: { x: number; name: string }[] = [
-  { x: -10, name: '강의동 · 두란노홀' },
   { x: 6, name: '꿈아이홀' },
 ]
 export const closedSpot = (x: number): [number, number] => [x, -END_Z + 1.4]

@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../palette'
 import { buildFoyer } from './build'
 import { FOYER_LIGHTS } from './layout'
+import WelcomeDesk from '../feat/sojeong/WelcomeDesk'
 
 export default function FoyerHall() {
   const foyer = useMemo(buildFoyer, [])
@@ -19,6 +20,8 @@ export default function FoyerHall() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}
       <primitive object={foyer.root} />
+      {/* Information 데스크 안내 직원: 지나갈 때마다 '환영합니다~' (소정 작업) */}
+      <WelcomeDesk />
     </group>
   )
 }

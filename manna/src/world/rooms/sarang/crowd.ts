@@ -3,6 +3,7 @@
  * 기하·얼굴·팔 행렬은 avatar/blocky.ts 것을 그대로 쓴다 (공용 캐시라 여기서 dispose 하지 않는다).
  */
 import { SEAT_ROWS, SLAB_Y } from './balcony'
+import { STAGE_H } from './layout'
 import * as THREE from 'three'
 import {
   FACE_KEYS, HAIRS, L, PANTS, POSES, SKINS, armLocal, blockGeos, faceTexture, hairBackLocal, hairSideLocal, pixTex,
@@ -96,13 +97,13 @@ export function gatherPeople(
   for (let r = 0; r < 3; r++)
     for (let k = 0; k < (r ? 9 : 12); k++) {
       const x = -6.6 + k * (r ? 1.5 : 1.15) + (r ? 0.5 : 0)
-      team.push(randomPerson(x, 1.1 + 0.3 * (r + 1), -5.2 - r * 0.95 + 0.1, 0, {
+      team.push(randomPerson(x, STAGE_H + 0.3 * (r + 1), -5.2 - r * 0.95 + 0.1, 0, {
         outfit: 'team', face: pick(['sing', 'joy', 'sing', 'gentle', 'smile'] as const), pose: pick(['raise', 'down', 'down', 'clap'] as const),
       }))
     }
   for (const [x, z] of [[-3.8, -3.6], [-1.6, -3.7], [3.6, -3.8], [6.8, -4.2], [10.6, -5.2], [11.8, -4]])
-    team.push(randomPerson(x, 1.1, z, 0, { outfit: 'team', face: 'sing', pose: 'down' }))
-  team.push(randomPerson(1.2, 1.1, -3.6, 0, { outfit: 'team', face: 'joy', pose: 'book' })) // 기타 연주자
+    team.push(randomPerson(x, STAGE_H, z, 0, { outfit: 'team', face: 'sing', pose: 'down' }))
+  team.push(randomPerson(1.2, STAGE_H, -3.6, 0, { outfit: 'team', face: 'joy', pose: 'book' })) // 기타 연주자
 
   // 목표 인원에 딱 맞춰 무작위로 고른다 (확률로 거르면 인원이 들쭉날쭉) — 자리에서 빼기만 하니 띄워 앉기는 그대로
   const n = Math.min(audience.length, Math.max(0, target - team.length))

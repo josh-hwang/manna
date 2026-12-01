@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable, type Room } from '../../../config/church'
-import { BACK_DOORS, BACK_DOOR_X, SIDE_STAIR, sarangFloorY, BACK_WALL_Z, PEW_BACK_Z, SARANG_OBSTACLES, SCREEN_ANCHOR, SCREEN_SPOT, SEATED_CAMERA, SEAT_SPOT, constrainSarangCamera, BAL } from './layout'
+import { BACK_DOORS, BACK_DOOR_X, SIDE_STAIR, sarangFloorY, BACK_WALL_Z, PEW_BACK_Z, SARANG_OBSTACLES, SCREEN_ANCHOR, SCREEN_SPOT, SEATED_CAMERA, SEAT_SPOT, constrainSarangCamera, BAL, STAGE_H, STAGE_STAIR, STAGE_STAIR_Z1 } from './layout'
+
+describe('강단 (사용자 요청): 더 높게, 오르는 계단은 가운데가 아니라 앞 양쪽 끝', () => {
+  it('강단 높이는 1.6m (예전 1.1m 보다 높다)', () => {
+    expect(STAGE_H).toBe(1.6)
+  })
+  it('가운데 강단 앞은 계단 없이 걸을 수 있고, 양쪽 끝 계단 자리는 막혀 있다', () => {
+    const room = CHURCH.rooms.sanctuary
+    expect(isWalkable(room, 0, 0.6)).toBe(true)
+    for (const s of [-1, 1]) {
+      const x = (s * (STAGE_STAIR.x0 + STAGE_STAIR.x1)) / 2
+      expect(isWalkable(room, x, (STAGE_STAIR.z0 + STAGE_STAIR_Z1) / 2), `${x}`).toBe(false)
+    }
+    expect(STAGE_STAIR.x0).toBeGreaterThan(12)
+    expect(STAGE_STAIR.x1).toBeLessThanOrEqual(18)
+  })
+})
 
 const hall = CHURCH.rooms.sanctuary
 const reachRoom = (room: Room, from: [number, number], to: [number, number]) => {

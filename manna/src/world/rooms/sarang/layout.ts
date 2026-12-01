@@ -67,13 +67,22 @@ export const SIDE_STAIR_1F_LAND: [number, number][] = [[-SIDE_STAIR.walkX, SIDE_
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
 
+/** 강단 높이 (사용자 요청으로 1.1 → 1.6 높였다) */
+export const STAGE_H = 1.6
 /**
- * 레퍼런스 block() 들 + 강단. 강단(높이 1.1)은 2D 이동에서 올라갈 수 없으므로
- * groundAt()의 강단 영역(z<-1.5, |x|<18)과 가운데 계단(z -1.5~0, |x|<3)을 막는다.
+ * 강단 오르는 계단: 가운데가 아니라 강단 앞 양쪽 끝에서 오른다 (사용자 요청). |x| x0..x1, 강단 앞 가장자리(z -1.5)에서 앞으로 n 단
+ */
+export const STAGE_STAIR = { x0: 14.6, x1: 17.8, z0: -1.5, n: 5, run: 0.36 }
+export const STAGE_STAIR_Z1 = STAGE_STAIR.z0 + STAGE_STAIR.n * STAGE_STAIR.run
+
+/**
+ * 레퍼런스 block() 들 + 강단. 강단(높이 STAGE_H)은 2D 이동에서 올라갈 수 없으므로
+ * 강단 영역(z<-1.5, |x|<18)과 양쪽 끝 계단을 막는다.
  */
 export const SARANG_OBSTACLES: Box[] = [
   box(-18, 18, -14, -1.5), // 강단
-  box(-3, 3, -1.5, 0), // 강단 가운데 계단
+  box(STAGE_STAIR.x0, STAGE_STAIR.x1, STAGE_STAIR.z0, STAGE_STAIR_Z1), // 강단 오른쪽 끝 계단
+  box(-STAGE_STAIR.x1, -STAGE_STAIR.x0, STAGE_STAIR.z0, STAGE_STAIR_Z1), // 강단 왼쪽 끝 계단
   // 흰 계단 안쪽 유리 난간 (디딤판은 걸어 오른다) · 꼭대기 문 너머(2층 몫)
   ...[-1, 1].flatMap((s) => {
     const inner = SIDE_STAIR.x - SIDE_STAIR.w / 2

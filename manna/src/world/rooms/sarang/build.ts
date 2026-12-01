@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, zf } from './layout'
+import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, STAGE_H, STAGE_STAIR, zf } from './layout'
 import { CROSS, SIDE_EXIT, SLAB_Y, balconyY } from './balcony'
 import { buildBalcony } from './balconyBuild'
 import { clockCanvas, makeTextures, screenCanvas, type Screen } from './textures'
@@ -89,17 +89,26 @@ export function buildSarangHall(): SarangHallScene {
 
   // ===== 강단 =====
   const stM = new THREE.MeshStandardMaterial({ map: T.stageWood, roughness: 0.55 })
-  box(36, 1.1, 11.6, [M(0xbfa47c), M(0xbfa47c), stM, M(0xbfa47c), M(0xcfb48a), M(0xbfa47c)], 0, 0.55, -7.3)
-  box(36, 0.04, 0.08, M(0xe8dcc6), 0, 1.1, -1.52)
-  for (let i = 0; i < 3; i++) box(6, 0.367 * (i + 1), 0.5, stM, 0, (0.367 * (i + 1)) / 2, -0.25 - i * 0.5) // 중앙 계단(시각)
+  const UP = STAGE_H - 1.1 // 강단을 높인 만큼 강단 위 물건도 올린다
+  box(36, STAGE_H, 11.6, [M(0xbfa47c), M(0xbfa47c), stM, M(0xbfa47c), M(0xcfb48a), M(0xbfa47c)], 0, STAGE_H / 2, -7.3)
+  box(36, 0.04, 0.08, M(0xe8dcc6), 0, STAGE_H, -1.52)
+  // 강단 오르는 계단: 가운데가 아니라 앞 양쪽 끝 (사용자 요청) — 강단 앞 가장자리에서 회중석 쪽으로 n 단 내려온다
+  {
+    const { x0, x1, z0, n, run } = STAGE_STAIR
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+      const h = (STAGE_H * (n - i)) / (n + 1) // 강단 바로 앞 단이 가장 높고, 회중석 쪽으로 한 단씩 낮아진다
+      box(x1 - x0, h, run + 0.01, stM, s * (x0 + x1) / 2, h / 2, z0 + run * (i + 0.5))
+      box(x1 - x0, 0.03, 0.06, M(0xe8dcc6), s * (x0 + x1) / 2, h + 0.01, z0 + run * (i + 1) - 0.03)
+    }
+  }
   // 성가대 단 (4단)
   for (let i = 0; i < 4; i++)
-    box(16 - i * 1.2, 0.3, 1, new THREE.MeshStandardMaterial({ map: T.lightWood, roughness: 0.6 }), 0, 1.1 + 0.15 + i * 0.3, -5.2 - i * 0.95)
+    box(16 - i * 1.2, 0.3, 1, new THREE.MeshStandardMaterial({ map: T.lightWood, roughness: 0.6 }), 0, STAGE_H + 0.15 + i * 0.3, -5.2 - i * 0.95)
   // 흰 접이식 패널(그림)
-  for (let i = 0; i < 8; i++) plane(2, 2.6, T.panels, -7 + i * 2, 2.75 + 1.2, -9.2, i % 2 ? 0.18 : -0.18)
-  box(17, 2.6, 0.3, new THREE.MeshStandardMaterial({ map: T.lightWood }), 0, 1.1 + 1.3, -9.7)
+  for (let i = 0; i < 8; i++) plane(2, 2.6, T.panels, -7 + i * 2, 2.75 + 1.2 + UP, -9.2, i % 2 ? 0.18 : -0.18)
+  box(17, 2.6, 0.3, new THREE.MeshStandardMaterial({ map: T.lightWood }), 0, STAGE_H + 1.3, -9.7)
   // 강단 뒤 원목 벽 (오르간 하부)
-  box(30, 3.2, 0.4, new THREE.MeshStandardMaterial({ map: T.lightWood, roughness: 0.6 }), 0, 1.1 + 1.6, -12.6)
+  box(30, 3.2, 0.4, new THREE.MeshStandardMaterial({ map: T.lightWood, roughness: 0.6 }), 0, STAGE_H + 1.6, -12.6)
 
   // ===== 파이프 오르간 =====
   const caseM = M(0xa8652e, { roughness: 0.55 }), caseDark = M(0x5b3a1e), gold = M(0xd2ad5c, { metalness: 0.6, roughness: 0.35 })
@@ -166,7 +175,7 @@ export function buildSarangHall(): SarangHallScene {
   })
   // 그랜드 피아노
   const pia = new THREE.Group()
-  pia.position.set(-11, 1.1, -4.5)
+  pia.position.set(-11, STAGE_H, -4.5)
   pia.rotation.y = 0.5
   S.add(pia)
   const pb = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.35, 24, 1, false, 0, Math.PI), M(0x0c0c0d, { roughness: 0.2, metalness: 0.2 }))
@@ -182,24 +191,24 @@ export function buildSarangHall(): SarangHallScene {
   pia.add(lid)
   for (const [a, b] of [[-0.8, 0], [0.8, 0], [0, 1.3]]) box(0.12, 0.7, 0.12, M(0x0c0c0d), a, 0.35, b, { p: pia })
   // 드럼 부스(유리) / 건반 / 모니터 스피커 / 꽃
-  box(2.6, 2, 2, new THREE.MeshStandardMaterial({ color: 0xcfe4ea, transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }), 8.5, 2.1, -6.8)
+  box(2.6, 2, 2, new THREE.MeshStandardMaterial({ color: 0xcfe4ea, transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }), 8.5, 2.1 + UP, -6.8)
   for (let i = 0; i < 4; i++) {
     const d = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.3, 16), M(pick([0xe8e8e8, 0x9a1f2a])))
-    d.position.set(8 + i * 0.35, 1.6 + (i % 2) * 0.2, -6.8)
+    d.position.set(8 + i * 0.35, 1.6 + UP + (i % 2) * 0.2, -6.8)
     S.add(d)
   }
   for (const [x, z] of [[11.5, -5.5], [13, -4.5]]) {
-    box(1.4, 0.06, 0.4, M(0x111111), x, 2.1, z)
-    box(0.06, 1, 0.06, M(0x333333), x, 1.6, z)
+    box(1.4, 0.06, 0.4, M(0x111111), x, 2.1 + UP, z)
+    box(0.06, 1, 0.06, M(0x333333), x, 1.6 + UP, z)
   }
-  for (let i = 0; i < 8; i++) box(0.7, 0.4, 0.5, dark, -6 + i * 1.8, 1.3, -2.4).rotation.x = -0.5
+  for (let i = 0; i < 8; i++) box(0.7, 0.4, 0.5, dark, -6 + i * 1.8, 1.3 + UP, -2.4).rotation.x = -0.5
   for (let i = 0; i < 14; i++) {
     const f = new THREE.Mesh(new THREE.SphereGeometry(rnd(0.18, 0.3), 10, 8), M(pick([0xf2a03d, 0xf7d156, 0xe8743b, 0xffffff, 0x9cc070])))
-    f.position.set(12.5 + rnd(-0.6, 0.6), 1.4 + rnd(0, 0.5), -2.6 + rnd(-0.4, 0.4))
+    f.position.set(12.5 + rnd(-0.6, 0.6), 1.4 + UP + rnd(0, 0.5), -2.6 + rnd(-0.4, 0.4))
     S.add(f)
   }
   // 마이크 스탠드
-  for (let i = 0; i < 10; i++) box(0.03, 1.5, 0.03, M(0x222222), -5 + i * 1.1, 1.85, -3.2)
+  for (let i = 0; i < 10; i++) box(0.03, 1.5, 0.03, M(0x222222), -5 + i * 1.1, 1.85 + UP, -3.2)
 
   // ===== 발코니 (뒤 + 양옆) =====
   const shape = new THREE.Shape()
@@ -332,7 +341,7 @@ export function buildSarangHall(): SarangHallScene {
   // 기타
   const gtr = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), M(0xc98a3a))
   gtr.scale.set(1, 1.2, 0.3)
-  gtr.position.set(1.2, 1.1 + 0.95, -3.3)
+  gtr.position.set(1.2, STAGE_H + 0.95, -3.3)
   S.add(gtr)
 
   // ===== 2층·3층 발코니 (계단식 단·장의자·주황 의자·돌기둥·계단실·물결 천장·매단 TV) =====

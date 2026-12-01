@@ -7,6 +7,7 @@ import {
   FLOOR as HP_FLOOR, B2_DOOR as HP_B2_DOOR, B2_LANDING as HP_B2_LANDING, FOYER_DOWN_DOOR as HP_FOYER_DOWN_DOOR, FOYER_DOWN_LANDING as HP_FOYER_DOWN_LANDING, FOYER_DOOR as HP_FOYER_DOOR, FOYER_LANDING as HP_FOYER_LANDING, HP_OBSTACLES, LANDING_FACE as HP_LANDING_FACE,
   LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
 } from '../world/rooms/feat/sojeong/hpstair/layout'
+import { PARKED_OBSTACLES } from '../world/rooms/feat/sojeong/parking/layout'
 import {
   KUM_DOOR, KUM_FLOOR, KUM_LANDING, KUM_OBSTACLES, MIDEUM_DOOR, MIDEUM_FLOOR, MIDEUM_LANDING, MIDEUM_OBSTACLES, ONYU_DOOR, ONYU_FLOOR, ONYU_LANDING, ONYU_OBSTACLES,
   kumWalkable, mideumWalkable, onyuWalkable,
@@ -349,7 +350,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'pass-parking': { at: PARKING_PASS_LANDING, facing: 0 },
         'pass-plaza': { at: PLAZA_PASS_LANDING, facing: PLAZA_PASS_FACING },
       },
-      obstacles: OUTSIDE_OBSTACLES,
+      obstacles: [...OUTSIDE_OBSTACLES, ...PARKED_OBSTACLES], // + 지상주차장 귀여운 자동차 (feat/sojeong/parking)
     },
     plaza: {
       id: 'plaza',

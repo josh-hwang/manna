@@ -10,6 +10,7 @@ import { usePeers } from '../../../net/presence'
 import { usePlayer } from '../../../state/player'
 import { buildOutside } from './build'
 import { sparkleLevel } from './layout'
+import ParkingCars from '../feat/sojeong/parking/ParkingCars'
 
 const GOLD = new THREE.Color(hex(PALETTE.bigTreeGold))
 const WHITE = new THREE.Color(hex(PALETTE.white))
@@ -76,6 +77,7 @@ export default function Outside() {
       {/* 반대쪽 보조 햇빛: 그늘 진 벽도 햇빛 받는 벽과 같은 베이지로 */}
       <directionalLight args={[hex(PALETTE.sun), 0.6]} position={[120, 70, -60]} />
       <primitive object={scene.root} />
+      <ParkingCars />
     </group>
   )
 }

@@ -609,6 +609,15 @@ export const PALETTE = {
   kidsTile: '#eceeed',
   kidsGreen: '#7cc08a',
   actsTeal: '#2e8f8f',
+  // 지상주차장 귀여운 자동차 · 주차선 (feat/sojeong/parking, 사용자 요청)
+  carPink: '#f2a7b8',
+  carLemon: '#f4dc6e',
+  carLilac: '#b9a6dc',
+  carPeach: '#f5b48a',
+  carBaby: '#9ccbe8',
+  carTire: '#2b2a2e',
+  carGlass: '#3d5470',
+  parkLine: '#f4f2ea',
 } as const
 
 /** three 재질용 숫자 색 */

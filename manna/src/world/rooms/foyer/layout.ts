@@ -50,9 +50,9 @@ export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + 3.7,
  * 회색 쉼 바닥에서 오른쪽(동)은 1F 꿈아이홀·사랑홀로 올라가는 계단, 왼쪽(서)은 B2 JDS홀·충성홀로 내려가는 계단.
  * 문 오른쪽 반을 밟으면 위(→ hpstair), 왼쪽 반을 밟으면 아래(→ b2).
  */
-export const STAIRWELL = { x: -15.9, w: 3.2, h: 2.7 }
+export const STAIRWELL = { x: -14.5, w: 5.0, h: 2.7 } // 사용자 요청: 계단을 훨씬 넓게
 /** B2(시온홀·충성홀·JDS홀 앞 복도)로 내려가는 계단: 계단실 입구 왼쪽 반 */
-export const B2_STAIR = { x: STAIRWELL.x - 0.8, w: 1.5, steps: 14, run: 0.32, rise: 0.19, openH: STAIRWELL.h }
+export const B2_STAIR = { x: STAIRWELL.x - STAIRWELL.w / 4, w: STAIRWELL.w / 2 - 0.1, steps: 14, run: 0.32, rise: 0.19, openH: STAIRWELL.h }
 export const B2_STAIR_DOOR: [number, number] = [B2_STAIR.x, -HALF_D + 1.0]
 export const B2_STAIR_ARRIVAL: [number, number] = [B2_STAIR.x, -HALF_D + 3.2]
 /** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 자모실과 같은 동쪽 벽 · 자모실 남쪽 옆, 빨간 천 감은 손잡이) — 사용자 표시 */
@@ -66,7 +66,7 @@ export const GLASS_DOOR_W = 2.8
 export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.4, GLASS_DOOR_Z]
 export const GLASS_ARRIVE_FACE = -Math.PI / 2
 /** 화평홀 옆 계단실(→ 1F 사랑홀 로비) 문: 북벽 믿음홀과 B2 계단 사이 (사용자 영상 '화평홀에서 사랑홀 가는길', pair 'foyer-hpstair') */
-export const HPSTAIR_X = STAIRWELL.x + 0.8 // 계단실 입구 오른쪽 반 (사용자 사진)
+export const HPSTAIR_X = STAIRWELL.x + STAIRWELL.w / 4 // 계단실 입구 오른쪽 반 (사용자 사진)
 /** 북벽을 뚫은 계단실 입구 (문 없이 계단이 바로 보인다): 폭 · 높이 */
 export const HPSTAIR_OPEN = { w: STAIRWELL.w, h: STAIRWELL.h }
 export const HPSTAIR_DOOR: [number, number] = [HPSTAIR_X, -HALF_D + 1.0]

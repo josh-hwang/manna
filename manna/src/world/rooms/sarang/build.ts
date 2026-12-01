@@ -90,15 +90,31 @@ export function buildSarangHall(): SarangHallScene {
   // ===== 강단 =====
   const stM = new THREE.MeshStandardMaterial({ map: T.stageWood, roughness: 0.55 })
   const UP = STAGE_H - 1.1 // 강단을 높인 만큼 강단 위 물건도 올린다
-  box(36, STAGE_H, 11.6, [M(0xbfa47c), M(0xbfa47c), stM, M(0xbfa47c), M(0xcfb48a), M(0xbfa47c)], 0, STAGE_H / 2, -7.3)
-  box(36, 0.04, 0.08, M(0xe8dcc6), 0, STAGE_H, -1.52)
-  // 강단 오르는 계단: 가운데가 아니라 앞 양쪽 끝 (사용자 요청) — 강단 앞 가장자리에서 회중석 쪽으로 n 단 내려온다
+  // 강단 앞면 (사용자 사진): 회색 판넬 (강단 조명을 정면으로 받아 밝게 보이므로 조금 어둡게) + 판넬 사이 이음 줄, 윗모서리 원목 띠
+  const panelM = M(0x6a665f, { roughness: 0.9 }), seamM = M(0x3e3b37), trimM = M(0x4a2e18, { roughness: 0.55 })
+  box(36, STAGE_H, 11.6, [M(0xbfa47c), M(0xbfa47c), stM, M(0xbfa47c), panelM, M(0xbfa47c)], 0, STAGE_H / 2, -7.3)
+  for (let x = -18 + 1.8; x < 18 - 0.1; x += 1.8)
+    if (Math.abs(Math.abs(x) - (STAGE_STAIR.x0 + STAGE_STAIR.x1) / 2) > 1.8) box(0.03, STAGE_H - 0.12, 0.01, seamM, x, (STAGE_H - 0.12) / 2, -1.495)
+  box(36, 0.12, 0.08, trimM, 0, STAGE_H - 0.06, -1.46)
+  // 강단 오르는 계단 (사용자 사진): 앞 양쪽 끝에서 강단 쪽으로 오른다 — 회색 돌 디딤판 · 밝은 회색 챌판 · 단 끝 원목 띠 ·
+  // 계단 양옆 면에 단 모양을 따라 지그재그로 꺾이는 원목 띠. 강단 바로 앞 단이 가장 높고, 회중석 쪽으로 한 단씩 낮아진다
   {
     const { x0, x1, z0, n, run } = STAGE_STAIR
-    for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const h = (STAGE_H * (n - i)) / (n + 1) // 강단 바로 앞 단이 가장 높고, 회중석 쪽으로 한 단씩 낮아진다
-      box(x1 - x0, h, run + 0.01, stM, s * (x0 + x1) / 2, h / 2, z0 + run * (i + 0.5))
-      box(x1 - x0, 0.03, 0.06, M(0xe8dcc6), s * (x0 + x1) / 2, h + 0.01, z0 + run * (i + 1) - 0.03)
+    const riserM = M(0x64605a, { roughness: 0.9 }), treadM = M(0x3d3a36, { roughness: 0.95 })
+    const rise = STAGE_H / (n + 1)
+    for (const s of [-1, 1]) {
+      const cx = (s * (x0 + x1)) / 2, w = x1 - x0
+      for (let i = 0; i < n; i++) {
+        const h = rise * (n - i), zc = z0 + run * (i + 0.5)
+        box(w, h, run + 0.01, riserM, cx, h / 2, zc)
+        box(w - 0.02, 0.03, run, treadM, cx, h + 0.015, zc)
+        box(w, 0.04, 0.05, trimM, cx, h + 0.02, z0 + run * (i + 1) - 0.025) // 단 끝
+        // 양옆 면 지그재그 원목 띠: 디딤판 높이 가로 줄 + 챌판 세로 줄
+        for (const sx of [cx - w / 2 - 0.005, cx + w / 2 + 0.005]) {
+          box(0.03, 0.09, run + 0.04, trimM, sx, h - 0.045, zc)
+          box(0.03, rise + 0.04, 0.09, trimM, sx, h - rise / 2, z0 + run * (i + 1) - 0.045)
+        }
+      }
     }
   }
   // 성가대 단 (4단)
@@ -190,17 +206,8 @@ export function buildSarangHall(): SarangHallScene {
   lid.scale.set(1, 1.6, 1)
   pia.add(lid)
   for (const [a, b] of [[-0.8, 0], [0.8, 0], [0, 1.3]]) box(0.12, 0.7, 0.12, M(0x0c0c0d), a, 0.35, b, { p: pia })
-  // 드럼 부스(유리) / 건반 / 모니터 스피커 / 꽃
-  box(2.6, 2, 2, new THREE.MeshStandardMaterial({ color: 0xcfe4ea, transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }), 8.5, 2.1 + UP, -6.8)
-  for (let i = 0; i < 4; i++) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.3, 16), M(pick([0xe8e8e8, 0x9a1f2a])))
-    d.position.set(8 + i * 0.35, 1.6 + UP + (i % 2) * 0.2, -6.8)
-    S.add(d)
-  }
-  for (const [x, z] of [[11.5, -5.5], [13, -4.5]]) {
-    box(1.4, 0.06, 0.4, M(0x111111), x, 2.1 + UP, z)
-    box(0.06, 1, 0.06, M(0x333333), x, 1.6 + UP, z)
-  }
+  // 모니터 스피커 / 꽃
+  // (드럼 부스·드럼·건반 받침·기타는 feat/sojeong/band.ts 찬양팀 밴드로 옮겼다 — 사용자 사진 IMG_7591)
   for (let i = 0; i < 8; i++) box(0.7, 0.4, 0.5, dark, -6 + i * 1.8, 1.3 + UP, -2.4).rotation.x = -0.5
   for (let i = 0; i < 14; i++) {
     const f = new THREE.Mesh(new THREE.SphereGeometry(rnd(0.18, 0.3), 10, 8), M(pick([0xf2a03d, 0xf7d156, 0xe8743b, 0xffffff, 0x9cc070])))
@@ -338,11 +345,6 @@ export function buildSarangHall(): SarangHallScene {
     box(0.06, 0.06, railLen, brass, s * 19.2, 0.92, railMid)
     box(0.08, 0.75, railLen, M(0x5a3a22), s * 19.05, 0.38, railMid)
   }
-  // 기타
-  const gtr = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), M(0xc98a3a))
-  gtr.scale.set(1, 1.2, 0.3)
-  gtr.position.set(1.2, STAGE_H + 0.95, -3.3)
-  S.add(gtr)
 
   // ===== 2층·3층 발코니 (계단식 단·장의자·주황 의자·돌기둥·계단실·물결 천장·매단 TV) =====
   buildBalcony(S, T)

@@ -574,6 +574,15 @@ export const PALETTE = {
   sharonFloor: '#d4d8d6',
   swivelGrey: '#59585c',
   visionBannerBlue: '#4d8bc9',
+  // 사랑홀 찬양팀 밴드 (사용자 사진 IMG_7591): 전자피아노 빨간 윗판 · 검은 악기 · 심벌 금빛 · 흰 드럼 · 기타 · 찬양팀 옷
+  bandRed: '#b8262c',
+  bandBlack: '#1c1b1d',
+  bandCymbal: '#c9a648',
+  bandDrum: '#ecebe6',
+  bandGuitar: '#a8542a',
+  bandSteel: '#8d9096',
+  teamShirt: '#cfdbe6',
+  teamPants: '#4a5260',
 } as const
 
 /** three 재질용 숫자 색 */

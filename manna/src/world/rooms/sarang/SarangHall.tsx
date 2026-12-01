@@ -17,6 +17,7 @@ import { buildCrowd, gatherPeople } from './crowd'
 import { PEWS, isReservedPew, zf } from './layout'
 import { SCREEN_REDRAW_S, VERSES, drawClock, drawScreens, makeSquares, screensToDraw } from './textures'
 import { useWorship } from '../../../worship/worship'
+import PraiseBand from '../feat/sojeong/PraiseBand'
 
 /** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
 const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 150 : 250) // 두세 자리씩 띄워 여유 있게 (사용자: 다닥다닥 말 것)
@@ -80,6 +81,8 @@ export default function SarangHall() {
         <pointLight key={`${x},${y},${z}`} args={[HALL_LAMP, 0.5, 14, 1.8]} position={[x, y, z]} />
       ))}
       <primitive object={hall.root} />
+      {/* 강단 오른편 찬양팀 밴드: 드럼 · 전자피아노 · 기타 연주자 (소정 작업) */}
+      <PraiseBand />
       <primitive object={crowd.group} />
       {/* Task 7: 큰 왼쪽 LED 스크린 위 예배 영상 (서 있을 때) */}
       <WorshipScreen />

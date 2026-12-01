@@ -1,4 +1,4 @@
-/** 지상주차장 흰 주차선 + 동글동글 귀여운 파스텔 자동차 (사용자 요청). 좌표는 layout.ts. Outside 안에 넣는다. */
+/** 지상주차장 흰 주차선 + 각진 파스텔 자동차 (사용자 요청, 표정 없음). 좌표는 layout.ts. Outside 안에 넣는다. */
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
@@ -35,7 +35,7 @@ export default function ParkingCars() {
       t.scale.set(Math.max(LINE_W, Math.abs(x1 - x0)), 1, Math.max(LINE_W, Math.abs(z1 - z0)))
     })
 
-    // ===== 귀여운 차: 둥근 모서리 몸통 · 동그란 유리 지붕 · 통통한 바퀴 · 동그란 눈(전조등) · 웃는 범퍼 =====
+    // ===== 각진 차 (사용자 요청: 각진 모양 · 표정 없음): 네모 몸통 · 네모 유리 지붕 · 바퀴 · 네모 전조등 · 미등 =====
     const cars = PARKED_CARS
     const n = cars.length
     const place = (i: number, t: THREE.Object3D, lx: number, y: number, lz: number) => {
@@ -43,42 +43,35 @@ export default function ParkingCars() {
       t.position.set(c.x + lx * c.face, y, c.z + lz * c.face)
       t.rotation.y = c.face === 1 ? 0 : Math.PI
     }
-    const paint = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.05 })
-    const body = new THREE.CapsuleGeometry(C.bodyH / 2, C.l - C.bodyH, 6, 12).rotateX(Math.PI / 2)
-    body.scale(C.w / C.bodyH, 1, 1)
-    inst(body, paint, n, (i, t) => place(i, t, 0, C.lift + C.bodyH / 2, 0), (i) => P[cars[i].color])
-    // 둥근 지붕 (몸통 색) + 유리창 띠
-    const roof = new THREE.SphereGeometry(C.roofR, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2)
-    inst(roof, paint, n, (i, t) => { place(i, t, 0, C.lift + C.bodyH - 0.05, -0.15); t.scale.set(0.92, 0.78, 1.1) }, (i) => P[cars[i].color])
+    const paint = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 })
+    const colorOf = (i: number) => P[cars[i].color]
+    // 몸통 (아래 네모) + 지붕 (위 네모, 조금 뒤로)
+    inst(new THREE.BoxGeometry(C.w, C.bodyH, C.l), paint, n, (i, t) => place(i, t, 0, C.lift + C.bodyH / 2, 0), colorOf)
+    const cabinH = 0.62, cabinL = C.l * 0.52
+    inst(new THREE.BoxGeometry(C.w - 0.12, 0.06, cabinL), paint, n, (i, t) => place(i, t, 0, C.lift + C.bodyH + cabinH, -0.2), colorOf)
+    // 유리 (지붕 아래 네모 유리 통)
     const glass = new THREE.MeshStandardMaterial({ color: hex(P.carGlass), roughness: 0.15, metalness: 0.3 })
-    const win = new THREE.SphereGeometry(C.roofR + 0.01, 20, 6, 0, Math.PI * 2, Math.PI * 0.18, Math.PI * 0.2)
-    inst(win, glass, n, (i, t) => { place(i, t, 0, C.lift + C.bodyH - 0.05, -0.15); t.scale.set(0.92, 0.78, 1.1) })
-    // 통통한 바퀴 4개
+    inst(new THREE.BoxGeometry(C.w - 0.16, cabinH, cabinL - 0.04), glass, n, (i, t) => place(i, t, 0, C.lift + C.bodyH + cabinH / 2, -0.2))
+    // 바퀴 4개
     const tire = new THREE.CylinderGeometry(C.wheelR, C.wheelR, 0.3, 16).rotateZ(Math.PI / 2)
     const tireM = new THREE.MeshStandardMaterial({ color: hex(P.carTire), roughness: 0.8 })
-    const hubM = new THREE.MeshStandardMaterial({ color: hex(P.white), roughness: 0.4 })
-    const hub = new THREE.CylinderGeometry(C.wheelR * 0.45, C.wheelR * 0.45, 0.32, 12).rotateZ(Math.PI / 2)
+    const hubM = new THREE.MeshStandardMaterial({ color: hex(P.carSilver), roughness: 0.4, metalness: 0.4 })
+    const hub = new THREE.CylinderGeometry(C.wheelR * 0.5, C.wheelR * 0.5, 0.32, 12).rotateZ(Math.PI / 2)
     for (const [wx, wz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const lx = wx * (C.w / 2 - 0.12), lz = wz * (C.l / 2 - 0.7)
+      const lx = wx * (C.w / 2 - 0.1), lz = wz * (C.l / 2 - 0.7)
       inst(tire, tireM, n, (i, t) => place(i, t, lx, C.wheelR, lz))
       inst(hub, hubM, n, (i, t) => place(i, t, lx, C.wheelR, lz))
     }
-    // 동그란 눈 (흰 전조등 + 까만 눈동자) — 차 앞(통로 쪽, +z 로컬)
-    const eye = new THREE.SphereGeometry(0.2, 14, 10)
-    const pupil = new THREE.SphereGeometry(0.09, 10, 8)
-    const eyeM = new THREE.MeshStandardMaterial({ color: hex(P.white), roughness: 0.3, emissive: hex(P.white), emissiveIntensity: 0.15 })
-    const pupilM = new THREE.MeshStandardMaterial({ color: hex(P.carTire), roughness: 0.3 })
+    // 네모 전조등 (앞, 통로 쪽) · 빨간 미등 (뒤) · 앞뒤 범퍼
+    const light = new THREE.BoxGeometry(0.36, 0.14, 0.04)
+    const headM = new THREE.MeshStandardMaterial({ color: hex(P.white), roughness: 0.3, emissive: hex(P.white), emissiveIntensity: 0.2 })
+    const tailM = new THREE.MeshStandardMaterial({ color: hex(P.carRed), roughness: 0.4 })
     for (const s of [-1, 1]) {
-      inst(eye, eyeM, n, (i, t) => { place(i, t, s * 0.5, C.lift + C.bodyH * 0.62, C.l / 2 - 0.12); t.scale.set(1, 1, 0.6) })
-      inst(pupil, pupilM, n, (i, t) => place(i, t, s * 0.5, C.lift + C.bodyH * 0.64, C.l / 2 - 0.02))
+      inst(light, headM, n, (i, t) => place(i, t, s * (C.w / 2 - 0.3), C.lift + C.bodyH * 0.7, C.l / 2 + 0.01))
+      inst(light, tailM, n, (i, t) => place(i, t, s * (C.w / 2 - 0.3), C.lift + C.bodyH * 0.7, -C.l / 2 - 0.01))
     }
-    // 웃는 범퍼 (반달)
-    const smile = new THREE.TorusGeometry(0.28, 0.035, 6, 16, Math.PI).rotateZ(Math.PI)
-    inst(smile, pupilM, n, (i, t) => place(i, t, 0, C.lift + C.bodyH * 0.42, C.l / 2 - 0.02))
-    // 볼터치 (분홍 동그라미)
-    const cheek = new THREE.CircleGeometry(0.1, 12)
-    const cheekM = new THREE.MeshStandardMaterial({ color: hex(P.carPink), roughness: 0.6 })
-    for (const s of [-1, 1]) inst(cheek, cheekM, n, (i, t) => place(i, t, s * 0.78, C.lift + C.bodyH * 0.45, C.l / 2 - 0.06))
+    const bumper = new THREE.BoxGeometry(C.w + 0.02, 0.16, 0.12)
+    for (const s of [-1, 1]) inst(bumper, tireM, n, (i, t) => place(i, t, 0, C.lift + 0.1, s * (C.l / 2 + 0.02)))
     return g
   }, [])
   useEffect(() => () => root.traverse((o) => {

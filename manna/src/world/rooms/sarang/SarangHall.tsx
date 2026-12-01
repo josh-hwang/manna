@@ -22,6 +22,9 @@ import PraiseBand from '../feat/sojeong/PraiseBand'
 /** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
 const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 150 : 250) // 두세 자리씩 띄워 여유 있게 (사용자: 다닥다닥 말 것)
 
+/** 이 z 보다 무대 쪽으로 오면 찬양팀이 신나게 찬양 (강단 앞 몇 줄) */
+const HYPE_Z = 8
+
 const STAGE_LIGHTS: [number, number, number, number][] = [[-10, 8, -4, 0.9], [10, 8, -4, 0.9], [0, 9, -2, 1.1], [0, 4, -6, 0.6]]
 /** 2차 톤: 강단은 따뜻한 흰빛(sun), 회중석은 아이보리 조명(lamp) */
 const STAGE_LAMP = hex(PALETTE.sun)
@@ -52,10 +55,15 @@ export default function SarangHall() {
 
   // 스크린·시계 모두 0.5초마다 다시 그림 (첫 프레임에 바로 그린다)
   const tick = useRef({ scr: 1, clk: 1 })
+  // 무대에 다가가면(강단 앞 HYPE_Z 보다 앞) 찬양팀이 손 들고 박수 치며 찬양 — 부드럽게 켜고 끈다 (소정 작업, 사용자 요청)
+  const hype = useRef(0)
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime
     const dt = Math.min(delta, 0.05)
-    crowd.animate(t)
+    const pz = usePlayer.getState().pos[1]
+    const want = pz < HYPE_Z ? 1 : 0
+    hype.current += (want - hype.current) * Math.min(1, dt * 2.5)
+    crowd.animate(t, hype.current)
     const k = tick.current
     k.scr += dt
     if (k.scr > SCREEN_REDRAW_S) {

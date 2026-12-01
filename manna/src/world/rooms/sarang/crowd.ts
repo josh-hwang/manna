@@ -135,8 +135,8 @@ function frontSplit(box: THREE.BufferGeometry): THREE.BufferGeometry {
 
 export interface Crowd {
   group: THREE.Group
-  /** 손 드는/박수 치는 사람 팔 흔들기 (레퍼런스 animateCrowd) */
-  animate(t: number): void
+  /** 손 드는/박수 치는 사람 팔 흔들기 (레퍼런스 animateCrowd). hype 0~1: 무대에 다가가면 찬양팀 모두 손 들고·박수 치며 찬양 (소정 작업, 사용자 요청) */
+  animate(t: number, hype?: number): void
   dispose(): void
 }
 
@@ -227,13 +227,56 @@ export function buildCrowd(list: Person[]): Crowd {
   }
   // 팔 애니메이션 대상 (레퍼런스 ANIM.raise)
   const raise = list.map((p, i) => (p.pose === 'raise' || p.pose === 'clap' ? i : -1)).filter((i) => i >= 0)
+  // 찬양팀 (기타 연주자 'book' 빼고): 다가가면 저마다 정해진 몸짓으로
+  const team = list.map((p, i) => (p.outfit === 'team' && p.pose !== 'book' ? i : -1)).filter((i) => i >= 0)
+  const teamSet = new Set(team)
+  const STYLE = ['raise', 'clap', 'one', 'clap', 'raise', 'one'] as const
   arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
   hands.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
 
   return {
     group,
-    animate(t) {
+    animate(t, hype = 0) {
+      if (hype > 0.02) {
+        // 무대 가까이: 찬양팀 전원 — 두 손 들고 흔들기 · 빠른 박수 · 한 손 들고 흔들기 (사람마다 다르게, hype 만큼 섞는다)
+        for (const i of team) {
+          const p = list[i], B = base[i], st = STYLE[i % STYLE.length]
+          const [bx, bz] = POSES[p.pose]
+          for (let k = 0; k < 2; k++) {
+            const s = k ? 1 : -1
+            let ax: number, az: number
+            if (st === 'raise' || (st === 'one' && s > 0)) {
+              ax = -2.8 + Math.sin(t * 2.2 + p.ph) * 0.18
+              az = 0.3 + Math.sin(t * 2.2 + p.ph + s) * 0.22
+            } else if (st === 'clap') {
+              const c = Math.abs(Math.sin(t * 4.4 + p.ph))
+              ax = -1.35 + Math.sin(t * 2.2 + p.ph) * 0.15
+              az = 0.1 + c * 0.38
+            } else {
+              ax = -0.5 + Math.sin(t * 2.2 + p.ph) * 0.15 // 다른 손은 가슴께로 흔든다
+              az = 0.2
+            }
+            const fx = bx + (ax - bx) * hype, fz = bz + (az - bz) * hype
+            tmp.multiplyMatrices(B, armLocal(s, fx, fz, a))
+            arms.setMatrixAt(i * 2 + k, tmp)
+            hands.setMatrixAt(i * 2 + k, tmp)
+          }
+        }
+      } else {
+        // 멀어지면 원래 자세로 (손 들던 사람·박수 치던 사람만 아래 루프가 움직인다)
+        for (const i of team) {
+          const p = list[i]
+          if (p.pose === 'raise' || p.pose === 'clap') continue
+          const [bx, bz] = POSES[p.pose]
+          for (let k = 0; k < 2; k++) {
+            tmp.multiplyMatrices(base[i], armLocal(k ? 1 : -1, bx, bz, a))
+            arms.setMatrixAt(i * 2 + k, tmp)
+            hands.setMatrixAt(i * 2 + k, tmp)
+          }
+        }
+      }
       for (const i of raise) {
+        if (hype > 0.02 && teamSet.has(i)) continue
         const p = list[i], B = base[i]
         for (let k = 0; k < 2; k++) {
           const s = k ? 1 : -1

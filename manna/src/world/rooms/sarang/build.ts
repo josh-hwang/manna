@@ -3,6 +3,7 @@
  * 좌표·크기는 레퍼런스 그대로. 2차 Task 7: 흰색·천장·몰딩 색만 크림(palette.ts) 쪽으로 살짝 데움. 정적 메시는 마지막에 재질별로 합쳐 draw call 을 줄인다.
  */
 import * as THREE from 'three'
+import { PALETTE as P, hex } from '../../palette'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, zf } from './layout'
 import { CROSS, SIDE_EXIT, SLAB_Y, balconyY } from './balcony'
@@ -257,8 +258,11 @@ export function buildSarangHall(): SarangHallScene {
   for (let i = 0; i < 80; i++) { o3.position.set(rnd(-17, 17), 16.84, rnd(-12, zf(0) - 1)); o3.updateMatrix(); ml.setMatrixAt(i, o3.matrix) }
   S.add(ml)
 
-  // ===== 양쪽 흰 계단 (옆 발코니 자리: 2층 옆 장의자 → 1층 강단 옆 바닥까지 쭉, 걸어서 오르내린다) =====
-  const stairM = M(0xf4ecdd, { roughness: 0.6 }), railGold = M(0xc79a4a, { metalness: 0.55, roughness: 0.35 })
+  // ===== 양쪽 옆 계단 (옆 발코니 자리: 2층 옆 장의자 → 1층 강단 옆 바닥까지 쭉, 걸어서 오르내린다) =====
+  // 위 2층 발코니 단과 같은 재질로 자연스럽게 이어지게 (사용자 요청): 짙은 원목 챌판 · 카펫 디딤판 · 금속 단 끝 · 원목 손잡이
+  const stairM = M(hex(P.balRiser), { roughness: 0.55 }), railGold = M(hex(P.balHandrail), { roughness: 0.45 })
+  const stairCarpet = new THREE.MeshStandardMaterial({ map: T.carpet, roughness: 0.95 })
+  const stairNose = M(hex(P.balNose), { metalness: 0.5, roughness: 0.35 })
   const glassM = new THREE.MeshStandardMaterial({ color: 0xe8f0f2, transparent: true, opacity: 0.22, depthWrite: false })
   {
     const { x: cx, w, z0, z1, n, top } = SIDE_STAIR
@@ -268,8 +272,8 @@ export function buildSarangHall(): SarangHallScene {
       for (let i = 0; i < n; i++) {
         const y = (i + 1) * rise, z = z0 + i * run + run / 2
         box(w, y, run + 0.02, stairM, x, y / 2, z)
-        box(w, 0.04, run + 0.02, M(0xe2d6c2), x, y + 0.01, z)
-        box(w, 0.03, 0.06, M(0xc8bba5), x, y + 0.03, z - run / 2 + 0.03) // 단 끝
+        box(w, 0.02, run + 0.02, stairCarpet, x, y + 0.01, z)
+        box(w, 0.03, 0.06, stairNose, x, y + 0.02, z - run / 2 + 0.03) // 단 끝
       }
       // 안쪽(회중석 쪽) 유리 난간 + 금색 손잡이, 계단을 따라 비스듬히
       const len = Math.hypot(z1 - z0, top), ang = Math.atan2(top, z1 - z0)

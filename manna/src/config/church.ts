@@ -1,6 +1,6 @@
 import { CAFE_OBSTACLES, CAFE_STAIRS, PASS_DOOR as CAFE_PASS_DOOR, PASS_LANDING as CAFE_PASS_LANDING, cafeFloorY, cafeWalkable, stairArrive as cafeStairArrive, stairDoor as cafeStairDoorAt, stairLanding as cafeLanding } from '../world/rooms/cafe/layout'
 import {
-  B2_STAIR_ARRIVAL, B2_STAIR_DOOR, CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
+  B2_STAIR_ARRIVAL, B2_STAIR_DOOR, CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_ARRIVE_FACE, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
   cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
 import { B2_OBSTACLES, B2_ROOM_DOORS, B2_STAIRS, FLOOR as B2_FLOOR, b2FloorY, b2Walkable } from '../world/rooms/b2/layout'
@@ -272,7 +272,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       // 커피숍 계단을 내려오면 복도(동쪽)를 본다
       arriveFacing: Math.PI / 2,
       // 1F 에서 내려오거나 바깥에서 들어오면 복도(북쪽)를 보고, B2에서 올라오면 남쪽을 본다
-      arriveFacings: { lobby: Math.PI, plaza: Math.PI, b2: 0 },
+      arriveFacings: { lobby: Math.PI, plaza: GLASS_ARRIVE_FACE, b2: 0 },
       obstacles: FOYER_OBSTACLES,
     },
     hwapyeong: {

@@ -52,7 +52,13 @@ export const B2_STAIR_ARRIVAL: [number, number] = [B2_STAIR.x, -HALF_D + 3.7]
 export const GLASS_DOOR_Z = 18.2
 export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]
 export const GLASS_DOOR_W = 2.8
-export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.7, GLASS_DOOR_Z]
+/**
+ * 바깥(두란노 서점 앞 지붕길)에서 유리 양문으로 들어오면: 문에서 몇 걸음 안쪽(데스크 서북쪽)에서 데스크 쪽을 본다 —
+ * 들어오자마자 왼편에 Information 안내데스크(와 안내 직원)가 바로 보이게 (사용자 요청)
+ */
+export const GLASS_ARRIVAL: [number, number] = [HALF_W - 4.5, GLASS_DOOR_Z - 0.8]
+/** 남쪽에서 조금 동쪽(데스크 쪽)을 본다 → 뒤에서 따라오는 카메라 화면 왼편에 데스크와 안내 직원, 오른편에 복도 */
+export const GLASS_ARRIVE_FACE = Math.atan2(0.31, 0.95)
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
 export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
   { x: -21, z: -HALF_D, ry: 0 },

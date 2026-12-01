@@ -6,7 +6,7 @@ import { usePlayer } from '../../../state/player'
 import { placeLabel } from '../../place'
 import { CAFE_STAIRS as CAFE_SIDE_STAIRS, HALL_DOORS as CAFE_HALL_DOORS, stairArrive as cafeLanding } from '../cafe/layout'
 import {
-  B2_STAIR_DOOR, CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_DOOR, HALF_D, HALF_W, HALLS,
+  B2_STAIR_DOOR, CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_ARRIVE_FACE, GLASS_DOOR, HALF_D, HALF_W, HALLS,
   STEEL_STAIR, cafeStairArrival, cafeStairDoor, chairSeats, closedSpot, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
@@ -73,7 +73,7 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     }
   })
 
-  it('커피숍 북동 계단 → 북서 계단 앞(동쪽을 봄), 남동 → 남서, 1F 계단 → 남쪽 계단 앞(북쪽을 봄), 바깥 → 남동 유리문 앞(북쪽)', () => {
+  it('커피숍 북동 계단 → 북서 계단 앞(동쪽을 봄), 남동 → 남서, 1F 계단 → 남쪽 계단 앞(북쪽을 봄), 바깥 → 남동 유리문 안쪽(데스크 쪽을 봄, 화면 왼편에 안내데스크)', () => {
     usePlayer.setState({ room: 'cafe' })
     usePlayer.getState().changeRoom('foyer', 'cafe-foyer-s')
     expect(usePlayer.getState().pos).toEqual(cafeStairArrival(CAFE_STAIRS[1].z))
@@ -81,7 +81,17 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
     usePlayer.setState({ room: 'plaza' })
     usePlayer.getState().changeRoom('foyer')
     expect(usePlayer.getState().pos).toEqual(foyer.arrivals!.plaza)
-    expect(usePlayer.getState().facing).toBeCloseTo(Math.PI)
+    // 바깥에서 들어오면 남서쪽을 본다: 들어오자마자 왼편에 Information 데스크 (사용자 요청)
+    expect(usePlayer.getState().facing).toBeCloseTo(GLASS_ARRIVE_FACE)
+    const [px, pz] = foyer.arrivals!.plaza!
+    const f = GLASS_ARRIVE_FACE, fx = Math.sin(f), fz = Math.cos(f)
+    // 뒤에서 따라오는 카메라(내 뒤 3m, 동쪽 벽 안)에서 본 안내데스크 가운데: 앞쪽이고 화면 왼편(남쪽을 볼 때 동쪽), 40° 안
+    const cx = Math.min(px - fx * 3, HALF_W - 0.4), cz = pz - fz * 3
+    const dx = (DESK.x0 + DESK.x1) / 2 - cx, dz = DESK.z0 - cz
+    const ahead = fx * dx + fz * dz, left = fz * dx - fx * dz
+    expect(ahead).toBeGreaterThan(0)
+    expect(left).toBeGreaterThan(0)
+    expect((Math.atan2(left, ahead) * 180) / Math.PI).toBeLessThan(40)
   })
 
   it('문 지점은 걸을 수 있는 곳에서 1m 안', () => {

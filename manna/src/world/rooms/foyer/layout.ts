@@ -59,7 +59,7 @@ export const GLASS_DOOR_W = 2.8
 export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.4, GLASS_DOOR_Z]
 export const GLASS_ARRIVE_FACE = -Math.PI / 2
 /** 화평홀 옆 계단실(→ 1F 사랑홀 로비) 문: 북벽 믿음홀과 B2 계단 사이 (사용자 영상 '화평홀에서 사랑홀 가는길', pair 'foyer-hpstair') */
-export const HPSTAIR_X = 2.7
+export const HPSTAIR_X = -14.4 // 사용자 요청: 믿음홀 문과 함께 북쪽 복도 서쪽 끝으로
 export const HPSTAIR_DOOR: [number, number] = [HPSTAIR_X, -HALF_D + 1.2]
 export const HPSTAIR_ARRIVAL: [number, number] = [HPSTAIR_X, -HALF_D + 3.2]
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
@@ -69,7 +69,7 @@ export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
 /** 약도의 다른 방 (작은 나무문 + 금속 글자, 다가가면 '준비 중'): 벽, 벽을 따른 위치 */
 export interface ClosedDoor { name: string; wall: 'N' | 'E'; at: number }
 export const CLOSED_DOORS: ClosedDoor[] = [
-  { name: '믿음홀', wall: 'N', at: 0 },
+  { name: '믿음홀', wall: 'N', at: -17 }, // 사용자 요청: 북쪽 복도 서쪽 끝(자판기 옆)으로 옮김
   { name: '온유홀', wall: 'N', at: 12 },
   { name: '자모실', wall: 'E', at: 15.1 },
 ]

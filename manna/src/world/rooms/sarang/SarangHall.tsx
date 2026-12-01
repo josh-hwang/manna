@@ -18,6 +18,7 @@ import { PEWS, isReservedPew, zf } from './layout'
 import { SCREEN_REDRAW_S, VERSES, drawClock, drawScreens, makeSquares, screensToDraw } from './textures'
 import { useWorship } from '../../../worship/worship'
 import PraiseBand from '../feat/sojeong/PraiseBand'
+import { setNpcSeats } from '../feat/sojeong/sarangSeats'
 
 /** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
 const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 150 : 250) // 두세 자리씩 띄워 여유 있게 (사용자: 다닥다닥 말 것)
@@ -34,7 +35,11 @@ const HALL_LIGHTS: [number, number, number][] = [[-12, 4.6, 22], [12, 4.6, 22], 
 export default function SarangHall() {
   const scene = useThree((s) => s.scene)
   const hall = useMemo(buildSarangHall, [])
-  const crowd = useMemo(() => buildCrowd(gatherPeople(PEWS, zf, isReservedPew, crowdTarget())), [])
+  const crowd = useMemo(() => {
+    const people = gatherPeople(PEWS, zf, isReservedPew, crowdTarget())
+    setNpcSeats(people.map((p): [number, number] => [p.x, p.z])) // '이 줄에 앉기' 가 회중 자리를 피한다
+    return buildCrowd(people)
+  }, [])
   const squares = useMemo(makeSquares, [])
   useEffect(() => () => {
     hall.dispose()

@@ -82,6 +82,7 @@ import SarangHall, { SarangSeatExtra } from './rooms/sarang/SarangHall'
 import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from './rooms/sarang/layout'
 import { usePeers } from '../net/presence'
 import { prayerSeatFor, seatFor } from './seats'
+import { seatSpots } from './rooms/feat/sojeong/sarangSeatSpots'
 import AttendanceButton from '../rewards/AttendanceButton'
 import PrayerTimer from '../rewards/PrayerTimer'
 import { Toaster } from '../ui/Toast'
@@ -142,7 +143,8 @@ const ROOMS: Record<RoomId, RoomView> = {
     constrainCamera: constrainLobbyCamera,
   },
   lobby2f: { ceiling: LOBBY2F_H, Scene: Lobby2F, spots: [], constrainCamera: constrainLobby2FCamera },
-  sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: [], constrainCamera: constrainSarang2FCamera },
+  // 2층 장의자 · 3층 주황 의자: 줄마다 통로 끝 '이 줄에 앉기' (소정 작업)
+  sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: seatSpots('sanctuary2f'), constrainCamera: constrainSarang2FCamera },
   hwapyeong: { ceiling: HWAPYEONG_CEIL, Scene: HwapyeongHall, spots: [], constrainCamera: constrainHwapyeongCamera },
   // 강당: 카메라를 낮게 두고 내 캐릭터 너머 무대 위(높이 1.8)를 본다
   outside: { ceiling: 40, Scene: Outside, spots: [], constrainCamera: constrainOutsideCamera },
@@ -184,6 +186,8 @@ const ROOMS: Record<RoomId, RoomView> = {
           usePlayer.getState().kneel()
         },
       },
+      // 1층 모든 장의자: 줄마다 통로 끝 '이 줄에 앉기' (소정 작업, 사용자 요청)
+      ...seatSpots('sanctuary'),
     ],
     seatedCamera: ([x, z]) => seatedCameraAt(x, z),
     constrainCamera: constrainSarangCamera,
@@ -242,8 +246,8 @@ export default function World() {
     [room, view, isMentor],
   )
   const seatCam = useMemo(
-    // 고정 시점은 사랑홀에 앉았을 때만 (무릎 꿇고 기도할 때는 3인칭으로 내 모습을 본다)
-    () => (view.seatedCamera && pose === 'sit' ? view.seatedCamera(seatFor('sanctuary', profile.id)) : undefined),
+    // 고정 시점은 사랑홀에 앉았을 때만 (무릎 꿇고 기도할 때는 3인칭으로 내 모습을 본다). 실제로 앉은 자리(어느 줄이든)에서 본다
+    () => (view.seatedCamera && pose === 'sit' ? view.seatedCamera(usePlayer.getState().pos) : undefined),
     [view, profile.id, pose],
   )
   // 방 안 영역(2F 41 세미나실)은 문자열로 골라 걸을 때마다 다시 그리지 않는다

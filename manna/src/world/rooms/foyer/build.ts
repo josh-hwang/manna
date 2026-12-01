@@ -347,15 +347,15 @@ export function buildFoyer(): FoyerScene {
     box(w - 0.1, 0.1, d - 0.1, dark, cx, 0.05, (z0 + z1) / 2)
     plane(w, h - 0.1, texMat(T.desk, { roughness: 0.45 }), cx, 0.1 + (h - 0.1) / 2, z0 - 0.004, Math.PI)
     plane(1.9, 0.36, basic({ map: T.letters('Information', { color: P.letterMetal, w: 512, h: 96, weight: 500 }), transparent: true, depthWrite: false }),
-      cx - 0.5, 0.55, z0 - 0.008, Math.PI).name = 'information-letters'
+      x0 + 1.6, 0.55, z0 - 0.008, Math.PI).name = 'information-letters'
     box(w + 0.06, 0.035, d + 0.08, M(P.woodLight, { roughness: 0.3 }), cx, h + 0.017, (z0 + z1) / 2)
     // 데스크 위: 모니터 · 서류함 · 작은 나무 선반
-    box(0.5, 0.32, 0.04, M(P.tvBezel, { roughness: 0.4 }), cx + 0.9, h + 0.3, z1 - 0.25)
-    box(0.36, 0.06, 0.28, M(P.paper, { roughness: 0.8 }), cx - 0.3, h + 0.06, (z0 + z1) / 2)
-    box(0.7, 0.32, 0.3, M(P.wood, { roughness: 0.5 }), cx - 1.1, h + 0.19, z1 - 0.18)
+    box(0.5, 0.32, 0.04, M(P.tvBezel, { roughness: 0.4 }), x0 + 3.6, h + 0.3, z1 - 0.25)
+    box(0.36, 0.06, 0.28, M(P.paper, { roughness: 0.8 }), x0 + 0.7, h + 0.06, (z0 + z1) / 2)
+    box(0.7, 0.32, 0.3, M(P.wood, { roughness: 0.5 }), cx + 1.8, h + 0.19, z1 - 0.18)
     // 뒤 벽 낮은 수납장
-    box(3.4, 0.9, 0.5, M(P.woodLight, { roughness: 0.55 }), cx, 0.45, HALF_D - 0.25)
-    box(0.5, 0.4, 0.4, white, cx + 1, 1.1, HALF_D - 0.25)
+    box(w - 0.2, 0.9, 0.5, M(P.woodLight, { roughness: 0.55 }), cx, 0.45, HALF_D - 0.25)
+    box(0.5, 0.4, 0.4, white, cx + 2.4, 1.1, HALF_D - 0.25)
   }
 
   // ===== 검은 철제 계단 (위로, 막힘) + 나무 판 난간 =====

@@ -53,12 +53,11 @@ export const GLASS_DOOR_Z = 18.2
 export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]
 export const GLASS_DOOR_W = 2.8
 /**
- * 바깥(두란노 서점 앞 지붕길)에서 유리 양문으로 들어오면: 문에서 몇 걸음 안쪽(데스크 서북쪽)에서 데스크 쪽을 본다 —
- * 들어오자마자 왼편에 Information 안내데스크(와 안내 직원)가 바로 보이게 (사용자 요청)
+ * 바깥(두란노 서점 앞 지붕길)에서 유리 양문으로 들어오면: 문 바로 안쪽에서 복도(서쪽, 끝에 '↑ 원형커피숍')를 똑바로 본다.
+ * 길게 늘린 Information 데스크가 화면 왼쪽 아래에 보인다 (사용자 요청)
  */
-export const GLASS_ARRIVAL: [number, number] = [HALF_W - 4.5, GLASS_DOOR_Z - 0.8]
-/** 남쪽에서 조금 동쪽(데스크 쪽)을 본다 → 뒤에서 따라오는 카메라 화면 왼편에 데스크와 안내 직원, 오른편에 복도 */
-export const GLASS_ARRIVE_FACE = Math.atan2(0.31, 0.95)
+export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.4, GLASS_DOOR_Z]
+export const GLASS_ARRIVE_FACE = -Math.PI / 2
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
 export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
   { x: -21, z: -HALF_D, ry: 0 },
@@ -153,7 +152,8 @@ export const SOFAS: Sofa[] = SOFA_GROUPS.flatMap(sofasOf)
 
 /** 나무 Information 안내데스크 (남쪽 복도, 유리 양문 서쪽, 앞면이 북쪽을 본다) */
 /** 남동 구석(동쪽 벽·남쪽 벽이 만나는 곳)에 붙은 안내데스크 — 유리 양문 바로 남쪽 옆 (사용자 표시) */
-export const DESK = { x0: HALF_W - 3.4, x1: HALF_W, z0: HALF_D - 2.0, z1: HALF_D - 1.2, h: 1.05 }
+/** (사용자 요청) 유리 양문으로 들어와 복도(서쪽)를 볼 때 화면 왼쪽 아래에 보이도록 서쪽으로 길게(3.4 → 7m), 조금 더 깊게 */
+export const DESK = { x0: HALF_W - 7, x1: HALF_W, z0: HALF_D - 2.3, z1: HALF_D - 1.4, h: 1.05 }
 /** 데스크 뒤 일하는 자리 (남벽까지) */
 const DESK_BACK = { x0: DESK.x0, x1: DESK.x1, z0: DESK.z0, z1: HALF_D }
 

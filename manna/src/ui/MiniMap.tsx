@@ -129,7 +129,7 @@ export const ROOM_NAMES: Record<Floor, { x: number; y: number; t: string }[]> = 
   ],
   B1: [
     { x: 25.2, y: 72, t: '도서관' }, { x: 22.5, y: 92, t: '열람실' }, { x: 30, y: 11.5, t: '숙소동' },
-    { x: 68, y: 44, t: '믿음홀' }, { x: 104, y: 44, t: '온유홀' }, { x: 108, y: 112, t: '자모실' },
+    { x: 108, y: 112, t: '자모실' },
     { x: 139, y: 99, t: '러빙핸드' }, { x: 159, y: 86, t: '경찬홀' }, { x: 51.3, y: 125, t: '↓ 지상주차장' },
   ],
   '1F': [{ x: 66, y: 87, t: '트리니티' }, { x: 102, y: 40, t: '강의동' }, { x: 62, y: 16, t: '꿈터' }],
@@ -162,6 +162,10 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '원형커피숍', room: 'cafe', short: '커피숍', floor: 'B1', emoji: '☕', shape: { kind: 'circle', ...B1_CAFE } },
   { label: '원형커피숍 앞 통로', room: 'cafepass', short: '통로', floor: 'B1', shape: poly([[48.4, 100.5], [54.2, 100.5], [54.2, 118.7], [48.4, 118.7]], 46, 112) },
   { label: '화평홀·기쁨홀 로비', room: 'foyer', short: '복도 로비', top: true, floor: 'B1', shape: poly(B1_FOYER, 89, 40) },
+  // B1 북쪽 홀 (사용자 영상): 꿈누리홀 · 믿음홀(서쪽 끝) · 온유홀(동쪽 끝) — 로비 덩어리 북쪽 칸
+  { label: '꿈누리홀', room: 'kumnuri', floor: 'B1', shape: poly([[59, 35], [62.6, 35], [62.6, 46], [59, 46]], 60.8, 49) },
+  { label: '믿음홀', room: 'mideum', floor: 'B1', shape: poly([[62.8, 35], [68, 35], [68, 46], [62.8, 46]], 65.4, 51) },
+  { label: '온유홀', room: 'onyu', floor: 'B1', shape: poly([[100, 35], [117.2, 35], [117.2, 50], [100, 50]]) },
   // 화평홀 옆 계단실 (B1 로비 북벽 → 1F 사랑홀 로비, 사용자 영상): 로비 북쪽 위에 붙은 작은 칸
   { label: '화평홀 옆 계단 (→ 1F 사랑홀)', room: 'hpstair', short: '계단', floor: 'B1', shape: poly([[66, 27.5], [75, 27.5], [75, 34.7], [66, 34.7]], 70.5, 32.5) },
   { label: '화평홀', room: 'hwapyeong', floor: 'B1', shape: poly([[63.9, 65.2], [81, 65.2], [81, 102.4], [63.9, 102.4]]) },

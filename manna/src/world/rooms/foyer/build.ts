@@ -6,8 +6,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import {
-  B2_STAIR, HPSTAIR_OPEN, HPSTAIR_X, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
-  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
+  STAIRWELL, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
+  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, STEEL_STAIR, VENDING, WOOD_DOORS,
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -123,17 +123,14 @@ export function buildFoyer(): FoyerScene {
   // 북: 노출콘크리트 (믿음홀·온유홀 사이 B2 계단 자리만 뚫고 위는 낮은 턱)
   // (화평홀 옆 계단실 자리도 뚫는다: 문 없이 계단이 바로 보이게 — 사용자 요청, 계단 그림은 feat/sojeong/hpstair/FoyerStairDoor)
   {
-    const gaps = [
-      { x: HPSTAIR_X, w: HPSTAIR_OPEN.w, openH: HPSTAIR_OPEN.h },
-      { x: B2_STAIR.x, w: B2_STAIR.w, openH: B2_STAIR.openH },
-    ].sort((a, b) => a.x - b.x)
+    // 화평홀 옆 계단실 입구 하나 (위로 1F · 아래로 B2, 사용자 사진) — 문 위는 같은 콘크리트 벽
+    const gaps = [{ x: STAIRWELL.x, w: STAIRWELL.w, openH: STAIRWELL.h }]
     let from = -HALF_W
     for (const g of gaps) {
       const c0 = g.x - g.w / 2, c1 = g.x + g.w / 2
       plane(c0 - from, CEIL, concrete, (from + c0) / 2, CEIL / 2, -HALF_D, 0, CONCRETE_M)
       if (g.openH < CEIL - 0.01) {
-        plane(c1 - c0, CEIL - g.openH, M(P.cream, { roughness: 0.9 }), g.x, (CEIL + g.openH) / 2, -HALF_D, 0)
-        box(c1 - c0 + 0.1, 0.06, 0.12, woodDeep, g.x, g.openH - 0.03, -HALF_D + 0.03)
+        plane(c1 - c0, CEIL - g.openH, concrete, g.x, (CEIL + g.openH) / 2, -HALF_D, 0, CONCRETE_M)
       }
       from = c1
     }
@@ -318,6 +315,17 @@ export function buildFoyer(): FoyerScene {
       plane(Math.min(2.6, 0.5 + c.name.length * 0.26), 0.3, basic({ map: T.letters(c.name, { color: P.letterMetal, w: 640, h: 96 }), transparent: true, depthWrite: false }),
         x + ox * 0.04, 2.8, z + oz * 0.04, ry)
     }
+    // 실제로 들어가는 홀 문 (믿음홀·온유홀 나무문 + 'OO홀 / English', 꿈누리홀 노란 문) — 사용자 영상
+    for (const e of HALL_ENTRANCES) {
+      const z = -HALF_D
+      box(1.36, 2.48, 0.06, woodDeep, e.x, 1.24, z + 0.03, 0)
+      const face = e.yellow ? M(P.kidsYellow, { roughness: 0.45 }) : woodDoor
+      plane(1.2, 2.4, face, e.x, 1.2, z + 0.065, 0).name = `hall-door-${e.room}`
+      plane(0.13, 0.9, M(P.hallGlass, { roughness: 0.1, metalness: 0.3 }), e.x + 0.3, 1.4, z + 0.07, 0)
+      const text = e.en ? `${e.name} / ${e.en}` : e.name
+      plane(Math.min(3.2, 0.5 + text.length * 0.13), 0.3, basic({ map: T.letters(text, { color: P.letterMetal, w: 768, h: 96 }), transparent: true, depthWrite: false }),
+        e.x + 0.2, 2.8, z + 0.04, 0)
+    }
   }
 
   // ===== 북쪽 복도 자판기 (북벽, 화장실 옆) =====
@@ -479,14 +487,7 @@ export function buildFoyer(): FoyerScene {
       wideStair(g, CAFE_STAIR.w, CAFE_STAIR.steps, CAFE_STAIR.run, CAFE_STAIR.rise, CAFE_STAIR.openH, '↑ 원형커피숍')
       g.name = `stairs-to-cafe-${c.pair}`
     }
-    // 북쪽(믿음홀·온유홀 사이): B2 시온홀·충성홀·JDS홀 로 내려가는 계단
-    {
-      const g = add(new THREE.Group())
-      g.position.set(B2_STAIR.x, 0, -HALF_D)
-      g.rotation.y = Math.PI // 로컬 +z → 북쪽
-      wideStair(g, B2_STAIR.w, B2_STAIR.steps, B2_STAIR.run, -B2_STAIR.rise, B2_STAIR.openH, '↓ B2 시온홀 · 충성홀')
-      g.name = 'stairs-to-b2'
-    }
+    // (B2 로 내려가는 계단은 화평홀 옆 계단실 입구 왼쪽 반 — feat/sojeong/hpstair/FoyerStairDoor 가 그린다)
   }
 
   // ===== 계단 발치 오른쪽: 하얀 테이블(초록 덮개) + 안내 게시판 =====

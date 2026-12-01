@@ -6,7 +6,7 @@ import { usePlayer } from '../../../state/player'
 import { placeLabel } from '../../place'
 import { CAFE_STAIRS as CAFE_SIDE_STAIRS, HALL_DOORS as CAFE_HALL_DOORS, stairArrive as cafeLanding } from '../cafe/layout'
 import {
-  B2_STAIR_DOOR, CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, HPSTAIR_DOOR, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_ARRIVE_FACE, GLASS_DOOR, HALF_D, HALF_W, HALLS,
+  B2_STAIR_DOOR, CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, HALL_ENTRANCES, HPSTAIR_DOOR, hallEntranceDoor, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_ARRIVE_FACE, GLASS_DOOR, HALF_D, HALF_W, HALLS,
   STEEL_STAIR, cafeStairArrival, cafeStairDoor, chairSeats, closedSpot, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
@@ -49,6 +49,7 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
       { to: 'b2', at: B2_STAIR_DOOR, pair: 'foyer-b2-stair' },
       // 북벽 믿음홀·대기석 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (사용자 영상)
       { to: 'hpstair', at: HPSTAIR_DOOR, pair: 'foyer-hpstair' },
+      ...HALL_ENTRANCES.map((e) => ({ to: e.room, at: hallEntranceDoor(e), pair: e.pair })),
       { to: 'plaza', at: GLASS_DOOR },
       // 화평홀 출입문 4곳 → 화평홀 안
       ...HP_DOORS.map((d) => ({ to: 'hwapyeong', at: d.at, pair: d.pair })),
@@ -161,7 +162,8 @@ describe('약도: 커피숍 바로 동쪽 화평홀, 그 동쪽 기쁨홀, 둘�
   })
 
   it('믿음홀·온유홀(북), 자모실(동, 남동 로비) 앞 지점은 걸을 수 있다', () => {
-    expect(CLOSED_DOORS.map((c) => c.name)).toEqual(['믿음홀', '온유홀', '자모실'])
+    // 믿음홀·온유홀은 이제 실제로 들어간다 (사용자 영상) — 준비 중 문은 자모실만
+    expect(CLOSED_DOORS.map((c) => c.name)).toEqual(['자모실'])
     for (const c of CLOSED_DOORS) expect(isWalkable(foyer, ...closedSpot(c)), c.name).toBe(true)
   })
 

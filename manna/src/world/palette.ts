@@ -592,6 +592,23 @@ export const PALETTE = {
   lockerYellow: '#e8b32a',
   posterGreen: '#2f5a45',
   posterPurple: '#6d3d6b',
+  // B1 온유홀 · 믿음홀 · 꿈누리홀 (사용자 영상 '온유홀, 믿음홀, 꿈누리홀 내부')
+  hallWood: '#7a4a2a',
+  hallWoodLight: '#b07a48',
+  hallPanel: '#c99a68',
+  hallCream: '#f4efe6',
+  hallGrid: '#e9e6e0',
+  hallGlass: '#9fb4ba',
+  hallFrame: '#2b2724',
+  hallLamp: '#ffd9a0',
+  clothRed: '#b8363a',
+  kidsBlue: '#dde9ee',
+  kidsDot: '#ffffff',
+  kidsOrange: '#f08a2a',
+  kidsYellow: '#f2cf2e',
+  kidsTile: '#eceeed',
+  kidsGreen: '#7cc08a',
+  actsTeal: '#2e8f8f',
 } as const
 
 /** three 재질용 숫자 색 */

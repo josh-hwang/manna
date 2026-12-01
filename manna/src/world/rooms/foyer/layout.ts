@@ -45,9 +45,16 @@ export const CAFE_STAIR = { w: 3.2, steps: 14, run: 0.32, rise: 0.19, openH: 3.0
 export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + 1.2, z]
 export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + 3.7, z]
 /** B2(시온홀·충성홀·JDS홀 앞 복도)로 내려가는 계단: 북벽 믿음홀·온유홀 사이 */
-export const B2_STAIR = { x: 8.8, w: 2.8, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
-export const B2_STAIR_DOOR: [number, number] = [B2_STAIR.x, -HALF_D + 1.2]
-export const B2_STAIR_ARRIVAL: [number, number] = [B2_STAIR.x, -HALF_D + 3.7]
+/**
+ * 화평홀 옆 계단실 입구 (사용자 사진): 북벽 문 하나(나무 틀 · 열린 방화문 두 짝 · 위 비상구 표시) 안으로 들어서면
+ * 회색 쉼 바닥에서 오른쪽(동)은 1F 꿈아이홀·사랑홀로 올라가는 계단, 왼쪽(서)은 B2 JDS홀·충성홀로 내려가는 계단.
+ * 문 오른쪽 반을 밟으면 위(→ hpstair), 왼쪽 반을 밟으면 아래(→ b2).
+ */
+export const STAIRWELL = { x: -15.9, w: 3.2, h: 2.7 }
+/** B2(시온홀·충성홀·JDS홀 앞 복도)로 내려가는 계단: 계단실 입구 왼쪽 반 */
+export const B2_STAIR = { x: STAIRWELL.x - 0.8, w: 1.5, steps: 14, run: 0.32, rise: 0.19, openH: STAIRWELL.h }
+export const B2_STAIR_DOOR: [number, number] = [B2_STAIR.x, -HALF_D + 1.0]
+export const B2_STAIR_ARRIVAL: [number, number] = [B2_STAIR.x, -HALF_D + 3.2]
 /** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 자모실과 같은 동쪽 벽 · 자모실 남쪽 옆, 빨간 천 감은 손잡이) — 사용자 표시 */
 export const GLASS_DOOR_Z = 18.2
 export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]
@@ -59,22 +66,32 @@ export const GLASS_DOOR_W = 2.8
 export const GLASS_ARRIVAL: [number, number] = [HALF_W - 3.4, GLASS_DOOR_Z]
 export const GLASS_ARRIVE_FACE = -Math.PI / 2
 /** 화평홀 옆 계단실(→ 1F 사랑홀 로비) 문: 북벽 믿음홀과 B2 계단 사이 (사용자 영상 '화평홀에서 사랑홀 가는길', pair 'foyer-hpstair') */
-export const HPSTAIR_X = -14.4 // 사용자 요청: 믿음홀 문과 함께 북쪽 복도 서쪽 끝으로
+export const HPSTAIR_X = STAIRWELL.x + 0.8 // 계단실 입구 오른쪽 반 (사용자 사진)
 /** 북벽을 뚫은 계단실 입구 (문 없이 계단이 바로 보인다): 폭 · 높이 */
-export const HPSTAIR_OPEN = { w: 2.6, h: CEIL } // 사용자 요청: 위 벽까지 뚫어 천장까지 트인 입구
-export const HPSTAIR_DOOR: [number, number] = [HPSTAIR_X, -HALF_D + 1.2]
+export const HPSTAIR_OPEN = { w: STAIRWELL.w, h: STAIRWELL.h }
+export const HPSTAIR_DOOR: [number, number] = [HPSTAIR_X, -HALF_D + 1.0]
 export const HPSTAIR_ARRIVAL: [number, number] = [HPSTAIR_X, -HALF_D + 3.2]
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
 export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
-  { x: -21, z: -HALF_D, ry: 0 },
+  { x: -HALF_W, z: -14.3, ry: Math.PI / 2 }, // 북벽은 홀 문·계단이 차지해 서쪽 벽(화평홀 덩어리 북쪽 끝 옆)으로
 ]
 /** 약도의 다른 방 (작은 나무문 + 금속 글자, 다가가면 '준비 중'): 벽, 벽을 따른 위치 */
 export interface ClosedDoor { name: string; wall: 'N' | 'E'; at: number }
 export const CLOSED_DOORS: ClosedDoor[] = [
-  { name: '믿음홀', wall: 'N', at: -17 }, // 사용자 요청: 북쪽 복도 서쪽 끝(자판기 옆)으로 옮김
-  { name: '온유홀', wall: 'N', at: 12 },
   { name: '자모실', wall: 'E', at: 15.1 },
 ]
+/**
+ * 실제로 들어가는 B1 홀 문 (북벽, 사용자 영상 '온유홀, 믿음홀, 꿈누리홀 내부'): 문 앞 1.2m 가 문, 3.2m 가 나왔을 때 서는 곳(복도·남을 본다).
+ * 믿음홀(사용자 요청으로 서쪽 끝) · 그 서쪽 옆 노란 꿈누리홀 문 · 동쪽 끝 철제 계단 옆 온유홀.
+ */
+export interface HallEntrance { room: 'mideum' | 'kumnuri' | 'onyu'; name: string; en: string; x: number; pair: string; yellow?: boolean }
+export const HALL_ENTRANCES: HallEntrance[] = [
+  { room: 'kumnuri', name: '꿈누리홀', en: '', x: -21.6, pair: 'foyer-kumnuri', yellow: true },
+  { room: 'mideum', name: '믿음홀', en: 'Faith Hall', x: -19.9, pair: 'foyer-mideum' },
+  { room: 'onyu', name: '온유홀', en: 'Gentleness Hall', x: 12, pair: 'foyer-onyu' },
+]
+export const hallEntranceDoor = (e: HallEntrance): [number, number] => [e.x, -HALF_D + 1.2]
+export const hallEntranceArrival = (e: HallEntrance): [number, number] => [e.x, -HALF_D + 3.2]
 /** 준비 중 문 앞 걸을 수 있는 자리 */
 export function closedSpot(d: ClosedDoor): [number, number] {
   return d.wall === 'N' ? [d.at, -HALF_D + 1.4] : [HALF_W - 1.4, d.at]
@@ -111,7 +128,7 @@ export const JOY_PAIRS = ['joy-1', 'joy-2', 'joy-3']
 export const JOY_DOORS = HALLS.filter((h) => h.name === '기쁨홀').map((h, i) => ({ pair: JOY_PAIRS[i], at: out(h, 0.5), land: out(h, 2.2), face: h.ry }))
 
 /** 북쪽 복도 자판기 (북벽, 화장실 옆) */
-export const VENDING = { x: -19, w: 1.0, d: 0.8, h: 1.85 }
+export const VENDING = { x: -23.2, w: 1.0, d: 0.8, h: 1.85 } // 꿈누리홀 노란 문 자리를 비워 서쪽 구석으로
 
 /** 원기둥: 아래 짙은 갈색, 위 금빛 */
 export const COLUMN_R = 0.45
@@ -144,7 +161,7 @@ export const SOFA = { w: 1.0, d: 0.95, gap: 1.8 }
 export interface SofaGroup { x0: number; wallZ: number; facing: number }
 export const SOFA_GROUPS: SofaGroup[] = [
   { x0: -11.5, wallZ: HALF_D, facing: Math.PI },
-  { x0: -12.5, wallZ: -HALF_D, facing: 0 },
+  { x0: -4.8, wallZ: -HALF_D, facing: 0 }, // 사용자 요청: 화평홀·기쁨홀 사이 복도 끝에서 보이게 동쪽으로
 ]
 export interface Sofa { x: number; z: number; facing: number }
 export const sofasOf = (g: SofaGroup): Sofa[] => {

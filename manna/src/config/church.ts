@@ -7,6 +7,10 @@ import {
   FLOOR as HP_FLOOR, FOYER_DOOR as HP_FOYER_DOOR, FOYER_LANDING as HP_FOYER_LANDING, HP_OBSTACLES, LANDING_FACE as HP_LANDING_FACE,
   LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
 } from '../world/rooms/feat/sojeong/hpstair/layout'
+import {
+  KUM_DOOR, KUM_FLOOR, KUM_LANDING, KUM_OBSTACLES, MIDEUM_DOOR, MIDEUM_FLOOR, MIDEUM_LANDING, MIDEUM_OBSTACLES, ONYU_DOOR, ONYU_FLOOR, ONYU_LANDING, ONYU_OBSTACLES,
+  kumWalkable, mideumWalkable, onyuWalkable,
+} from '../world/rooms/feat/sojeong/halls/layout'
 import { B2_OBSTACLES, B2_ROOM_DOORS, B2_STAIRS, FLOOR as B2_FLOOR, b2FloorY, b2Walkable } from '../world/rooms/b2/layout'
 import { DOORS as DREAM_DOORS, DREAM_OBSTACLES, FLOOR as DREAM_FLOOR } from '../world/rooms/dream/layout'
 import { DOOR as VISION_A_DOOR, FLOOR as VISION_A_FLOOR, VISION_A_OBSTACLES } from '../world/rooms/visionA/layout'
@@ -17,7 +21,7 @@ import { DOOR as TRINITY_DOOR, FLOOR as TRINITY_FLOOR, TRINITY_OBSTACLES } from 
 import { DOOR as ZION_DOOR, FLOOR as ZION_FLOOR, ZION_OBSTACLES } from '../world/rooms/zion/layout'
 import { DOOR as CHUNGSEONG_DOOR, FLOOR as CHUNGSEONG_FLOOR, CHUNGSEONG_OBSTACLES } from '../world/rooms/chungseong/layout'
 import { DOORS as JDS_DOORS, FLOOR as JDS_FLOOR, JDS_OBSTACLES } from '../world/rooms/jds/layout'
-import { HPSTAIR_ARRIVAL as FOYER_HPSTAIR_ARRIVAL, HPSTAIR_DOOR as FOYER_HPSTAIR_DOOR, HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
+import { HALL_ENTRANCES, HPSTAIR_ARRIVAL as FOYER_HPSTAIR_ARRIVAL, HPSTAIR_DOOR as FOYER_HPSTAIR_DOOR, HP_DOORS, JOY_DOORS, hallEntranceArrival, hallEntranceDoor } from '../world/rooms/foyer/layout'
 import {
   BOOKSTORE_DOOR as OUTSIDE_BOOKSTORE_DOOR, BOOKSTORE_LANDING as OUTSIDE_BOOKSTORE_LANDING, FLOOR as OUTSIDE_FLOOR, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
   PLAZA_PASS_DOOR, PLAZA_PASS_FACING, PLAZA_PASS_LANDING, PARKING_PASS_DOOR, PARKING_PASS_LANDING,
@@ -52,7 +56,7 @@ import {
 } from '../world/rooms/cafepass/layout'
 
 export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'outside' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f' | 'cafepass'
-  | 'hpstair' | 'b2' | 'dream' | 'visionA' | 'visionB' | 'sharon' | 'b2parking' | 'trinity' | 'zion' | 'chungseong' | 'jds'
+  | 'hpstair' | 'onyu' | 'mideum' | 'kumnuri' | 'b2' | 'dream' | 'visionA' | 'visionB' | 'sharon' | 'b2parking' | 'trinity' | 'zion' | 'chungseong' | 'jds'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -267,6 +271,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         { to: 'b2', at: B2_STAIR_DOOR, pair: 'foyer-b2-stair' },
         // 북벽 믿음홀과 B2 계단 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (영상 '화평홀에서 사랑홀 가는길')
         { to: 'hpstair', at: FOYER_HPSTAIR_DOOR, pair: 'foyer-hpstair' },
+        // 북벽 꿈누리홀(노란 문) · 믿음홀 · 온유홀 → 각 홀 안 (사용자 영상)
+        ...HALL_ENTRANCES.map((e): Room['doors'][number] => ({ to: e.room, at: hallEntranceDoor(e), pair: e.pair })),
         // 남동 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길
         { to: 'plaza', at: GLASS_DOOR },
         // 화평홀 출입문 4곳 → 화평홀 안
@@ -279,6 +285,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'foyer-b2-stair': { at: B2_STAIR_ARRIVAL, facing: 0 },
         // 계단실에서 내려오면 문 앞, 복도(남)를 본다
         'foyer-hpstair': { at: FOYER_HPSTAIR_ARRIVAL, facing: 0 },
+        // 홀에서 나오면 그 문 앞, 복도(남)를 본다
+        ...Object.fromEntries(HALL_ENTRANCES.map((e) => [e.pair, { at: hallEntranceArrival(e), facing: 0 }])),
         // 화평홀에서 나오면 그 문 앞, 복도 쪽을 본다
         ...Object.fromEntries([...HP_DOORS, ...JOY_DOORS].map((d) => [d.pair, { at: d.land, facing: d.face }])),
       },
@@ -398,6 +406,45 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       obstacles: DURANNO_2F_OBSTACLES,
       floorY: duranno2FFloorY,
       cameraFollowsFloor: true,
+    },
+    onyu: {
+      id: 'onyu',
+      name: '온유홀',
+      floorLabel: 'B1',
+      // 사용자 영상 '온유홀, 믿음홀, 꿈누리홀 내부' — feat/sojeong/halls/layout.ts. B1 로비 북벽 문 ↔ 남쪽 벽 출입문
+      floor: ONYU_FLOOR,
+      walkable: onyuWalkable,
+      spawn: ONYU_LANDING,
+      doors: [{ to: 'foyer', at: ONYU_DOOR, pair: 'foyer-onyu' }],
+      landings: { 'foyer-onyu': { at: ONYU_LANDING, facing: Math.PI } },
+      arriveFacing: Math.PI,
+      obstacles: ONYU_OBSTACLES,
+    },
+    mideum: {
+      id: 'mideum',
+      name: '믿음홀',
+      floorLabel: 'B1',
+      // 사용자 영상 '온유홀, 믿음홀, 꿈누리홀 내부' — feat/sojeong/halls/layout.ts. B1 로비 북벽 문 ↔ 남쪽 벽 출입문
+      floor: MIDEUM_FLOOR,
+      walkable: mideumWalkable,
+      spawn: MIDEUM_LANDING,
+      doors: [{ to: 'foyer', at: MIDEUM_DOOR, pair: 'foyer-mideum' }],
+      landings: { 'foyer-mideum': { at: MIDEUM_LANDING, facing: Math.PI } },
+      arriveFacing: Math.PI,
+      obstacles: MIDEUM_OBSTACLES,
+    },
+    kumnuri: {
+      id: 'kumnuri',
+      name: '꿈누리홀',
+      floorLabel: 'B1',
+      // 사용자 영상 '온유홀, 믿음홀, 꿈누리홀 내부' — feat/sojeong/halls/layout.ts. B1 로비 북벽 문 ↔ 남쪽 벽 출입문
+      floor: KUM_FLOOR,
+      walkable: kumWalkable,
+      spawn: KUM_LANDING,
+      doors: [{ to: 'foyer', at: KUM_DOOR, pair: 'foyer-kumnuri' }],
+      landings: { 'foyer-kumnuri': { at: KUM_LANDING, facing: Math.PI } },
+      arriveFacing: Math.PI,
+      obstacles: KUM_OBSTACLES,
     },
     hpstair: {
       id: 'hpstair',

@@ -3,6 +3,10 @@ import {
   B2_STAIR_ARRIVAL, B2_STAIR_DOOR, CAFE_STAIRS as FOYER_CAFE_STAIRS, FOYER_OBSTACLES, FLOOR as FOYER_FLOOR, GLASS_ARRIVAL, GLASS_ARRIVE_FACE, GLASS_DOOR, STAIR_ARRIVAL as FOYER_1F_ARRIVAL,
   cafeStairArrival, cafeStairDoor,
 } from '../world/rooms/foyer/layout'
+import {
+  FLOOR as HP_FLOOR, FOYER_DOOR as HP_FOYER_DOOR, FOYER_LANDING as HP_FOYER_LANDING, HP_OBSTACLES, LANDING_FACE as HP_LANDING_FACE,
+  LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
+} from '../world/rooms/feat/sojeong/hpstair/layout'
 import { B2_OBSTACLES, B2_ROOM_DOORS, B2_STAIRS, FLOOR as B2_FLOOR, b2FloorY, b2Walkable } from '../world/rooms/b2/layout'
 import { DOORS as DREAM_DOORS, DREAM_OBSTACLES, FLOOR as DREAM_FLOOR } from '../world/rooms/dream/layout'
 import { DOOR as VISION_A_DOOR, FLOOR as VISION_A_FLOOR, VISION_A_OBSTACLES } from '../world/rooms/visionA/layout'
@@ -13,7 +17,7 @@ import { DOOR as TRINITY_DOOR, FLOOR as TRINITY_FLOOR, TRINITY_OBSTACLES } from 
 import { DOOR as ZION_DOOR, FLOOR as ZION_FLOOR, ZION_OBSTACLES } from '../world/rooms/zion/layout'
 import { DOOR as CHUNGSEONG_DOOR, FLOOR as CHUNGSEONG_FLOOR, CHUNGSEONG_OBSTACLES } from '../world/rooms/chungseong/layout'
 import { DOORS as JDS_DOORS, FLOOR as JDS_FLOOR, JDS_OBSTACLES } from '../world/rooms/jds/layout'
-import { HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
+import { HPSTAIR_ARRIVAL as FOYER_HPSTAIR_ARRIVAL, HPSTAIR_DOOR as FOYER_HPSTAIR_DOOR, HP_DOORS, JOY_DOORS } from '../world/rooms/foyer/layout'
 import {
   BOOKSTORE_DOOR as OUTSIDE_BOOKSTORE_DOOR, BOOKSTORE_LANDING as OUTSIDE_BOOKSTORE_LANDING, FLOOR as OUTSIDE_FLOOR, OUTSIDE_OBSTACLES, SPAWN as OUTSIDE_SPAWN,
   PLAZA_PASS_DOOR, PLAZA_PASS_FACING, PLAZA_PASS_LANDING, PARKING_PASS_DOOR, PARKING_PASS_LANDING,
@@ -22,7 +26,7 @@ import {
 import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../world/rooms/joy/layout'
 import { DOORS as HWAPYEONG_DOORS, FLOOR as HWAPYEONG_FLOOR, HWAPYEONG_OBSTACLES } from '../world/rooms/hwapyeong/layout'
 import {
-  B1_N, B1_S, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, HALL_DOORS, LOBBY_OBSTACLES,
+  B1_N, B1_S, HPSTAIR_LOBBY_ARRIVAL, HPSTAIR_LOBBY_DOOR, DOWN_N as LOBBY_DOWN_N, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, HALL_DOORS, LOBBY_OBSTACLES,
   SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, SPIRAL_N, SPIRAL_S, STAIR_MID_N, STAIR_MID_S, STAIR_SWAP_DOWN, faceTo, facadeX, lobbyFloorY, lobbyWalkable, stairDownFacing,
 } from '../world/rooms/lobby/layout'
 import {
@@ -48,7 +52,7 @@ import {
 } from '../world/rooms/cafepass/layout'
 
 export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'outside' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f' | 'cafepass'
-  | 'b2' | 'dream' | 'visionA' | 'visionB' | 'sharon' | 'b2parking' | 'trinity' | 'zion' | 'chungseong' | 'jds'
+  | 'hpstair' | 'b2' | 'dream' | 'visionA' | 'visionB' | 'sharon' | 'b2parking' | 'trinity' | 'zion' | 'chungseong' | 'jds'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -107,6 +111,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 남북 끝 계단실 → B1 원형커피숍 (북서·남서 계단)
         { to: 'cafe', at: LOBBY_DOWN_N, pair: 'b1-stair-n' },
         { to: 'cafe', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
+        // 북쪽 끝 벽 '꿈아이홀 · B1 화평홀 계단' 문 → 화평홀 옆 계단실 (영상 '화평홀에서 사랑홀 가는길')
+        { to: 'hpstair', at: HPSTAIR_LOBBY_DOOR, pair: 'lobby-hpstair' },
         // 청동틀 유리문 5곳 → 바깥 광장
         ...PLAZA_DOORS.map((d): Room['doors'][number] => ({ to: 'outside', at: [facadeX(d.z) + 0.8, d.z], pair: d.pair })),
       ],
@@ -116,6 +122,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'lobby-up-s': { at: STAIR_MID_S, facing: stairDownFacing(SPIRAL_S, STAIR_SWAP_DOWN) },
         'b1-stair-n': { at: B1_N, facing: faceTo(B1_N, SANCTUARY_ARRIVAL) },
         'b1-stair-s': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
+        // 계단실에서 올라오면 문 앞, 로비(남)를 본다 (영상 끝 장면)
+        'lobby-hpstair': { at: HPSTAIR_LOBBY_ARRIVAL, facing: 0 },
         // 바깥 광장에서 유리문으로 들어오면 사랑홀 정문 쪽(동)을 본다
         ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) + 2.8, d.z] as [number, number], facing: Math.PI / 2 }])),
       },
@@ -255,6 +263,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         ...FOYER_CAFE_STAIRS.map((c) => ({ to: 'cafe' as const, at: cafeStairDoor(c.z), pair: c.pair })),
         // 북쪽 믿음홀·온유홀 사이 계단 → B2 시온홀·충성홀·JDS홀 복도
         { to: 'b2', at: B2_STAIR_DOOR, pair: 'foyer-b2-stair' },
+        // 북벽 믿음홀과 B2 계단 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (영상 '화평홀에서 사랑홀 가는길')
+        { to: 'hpstair', at: FOYER_HPSTAIR_DOOR, pair: 'foyer-hpstair' },
         // 남동 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길
         { to: 'plaza', at: GLASS_DOOR },
         // 화평홀 출입문 4곳 → 화평홀 안
@@ -265,6 +275,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       landings: {
         ...Object.fromEntries(FOYER_CAFE_STAIRS.map((c) => [c.pair, { at: cafeStairArrival(c.z), facing: Math.PI / 2 }])),
         'foyer-b2-stair': { at: B2_STAIR_ARRIVAL, facing: 0 },
+        // 계단실에서 내려오면 문 앞, 복도(남)를 본다
+        'foyer-hpstair': { at: FOYER_HPSTAIR_ARRIVAL, facing: 0 },
         // 화평홀에서 나오면 그 문 앞, 복도 쪽을 본다
         ...Object.fromEntries([...HP_DOORS, ...JOY_DOORS].map((d) => [d.pair, { at: d.land, facing: d.face }])),
       },
@@ -384,6 +396,27 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       obstacles: DURANNO_2F_OBSTACLES,
       floorY: duranno2FFloorY,
       cameraFollowsFloor: true,
+    },
+    hpstair: {
+      id: 'hpstair',
+      name: '화평홀 옆 계단',
+      floorLabel: 'B1',
+      // 사용자 영상 '화평홀에서 사랑홀 가는길': B1 화평홀·기쁨홀 로비 북벽 문 ↔ 계단 4개(유치부 층을 지나) ↔ 1F 사랑홀 로비 북쪽 끝 문 — feat/sojeong/hpstair/layout.ts
+      floor: HP_FLOOR,
+      walkable: hpWalkable,
+      floorY: hpFloorY,
+      cameraFollowsFloor: true,
+      spawn: HP_FOYER_LANDING,
+      doors: [
+        { to: 'foyer', at: HP_FOYER_DOOR, pair: 'foyer-hpstair' },
+        { to: 'lobby', at: HP_LOBBY_DOOR, pair: 'lobby-hpstair' },
+      ],
+      landings: {
+        'foyer-hpstair': { at: HP_FOYER_LANDING, facing: HP_LANDING_FACE },
+        'lobby-hpstair': { at: HP_LOBBY_LANDING, facing: HP_LANDING_FACE },
+      },
+      arriveFacing: HP_LANDING_FACE,
+      obstacles: HP_OBSTACLES,
     },
     cafepass: {
       id: 'cafepass',

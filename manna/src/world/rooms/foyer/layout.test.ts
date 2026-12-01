@@ -6,7 +6,7 @@ import { usePlayer } from '../../../state/player'
 import { placeLabel } from '../../place'
 import { CAFE_STAIRS as CAFE_SIDE_STAIRS, HALL_DOORS as CAFE_HALL_DOORS, stairArrive as cafeLanding } from '../cafe/layout'
 import {
-  B2_STAIR_DOOR, CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_ARRIVE_FACE, GLASS_DOOR, HALF_D, HALF_W, HALLS,
+  B2_STAIR_DOOR, CAFE_STAIRS, CEIL, HP_DOORS, JOY_DOORS, HWAPYEONG_BLOCK, JOY_BLOCK, CHAIR_ROWS, CLOSED_DOORS, COLUMNS, COLUMN_R, COVES, DESK, HPSTAIR_DOOR, FOYER_LIGHTS, FOYER_OBSTACLES, GLASS_ARRIVE_FACE, GLASS_DOOR, HALF_D, HALF_W, HALLS,
   STEEL_STAIR, cafeStairArrival, cafeStairDoor, chairSeats, closedSpot, constrainFoyerCamera,
 } from './layout'
 import { FOYER_SPOTS } from './spots'
@@ -47,6 +47,8 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
       { to: 'cafe', at: cafeStairDoor(CAFE_STAIRS[0].z), pair: 'cafe-foyer-n' },
       { to: 'cafe', at: cafeStairDoor(CAFE_STAIRS[1].z), pair: 'cafe-foyer-s' },
       { to: 'b2', at: B2_STAIR_DOOR, pair: 'foyer-b2-stair' },
+      // 북벽 믿음홀·대기석 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (사용자 영상)
+      { to: 'hpstair', at: HPSTAIR_DOOR, pair: 'foyer-hpstair' },
       { to: 'plaza', at: GLASS_DOOR },
       // 화평홀 출입문 4곳 → 화평홀 안
       ...HP_DOORS.map((d) => ({ to: 'hwapyeong', at: d.at, pair: d.pair })),

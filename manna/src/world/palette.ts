@@ -583,6 +583,15 @@ export const PALETTE = {
   bandSteel: '#8d9096',
   teamShirt: '#cfdbe6',
   teamPants: '#4a5260',
+  // 화평홀 옆 계단실 (사용자 영상 '화평홀에서 사랑홀 가는길'): 흰 벽 · 검은 걸레받이 · 베이지 돌 바닥 · 초록 단 끝 · 노란 신발장 · 게시판
+  hpWall: '#f2efe8',
+  hpFloor: '#d9d2c4',
+  hpTread: '#cfc6b5',
+  hpNose: '#2f5e4e',
+  hpBase: '#1f1d1b',
+  lockerYellow: '#e8b32a',
+  posterGreen: '#2f5a45',
+  posterPurple: '#6d3d6b',
 } as const
 
 /** three 재질용 숫자 색 */

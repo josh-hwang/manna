@@ -1,0 +1,94 @@
+/**
+ * 화평홀 옆 계단실 (소정 작업, 사용자 영상 '화평홀에서 사랑홀 가는길'):
+ * B1 화평홀·기쁨홀 로비 북쪽 벽(믿음홀과 B2 계단 사이) 문 → 계단 1 → 쉼 단(게시판) → 계단 2 → 유치부 층(노란 신발장 · 유치1·2·3부) →
+ * 계단 3 → 쉼 단('B1 ↑ 1' 표지) → 계단 4 → 1F 쉼 단('1F 사랑홀 안내' 약도) → 1F 사랑홀 로비 북쪽 끝 문(예전 '꿈아이홀' 준비 중 문 자리).
+ *
+ * 이동은 2D(x,z)라 같은 자리에 층을 겹칠 수 없다 → 꺾이는 계단을 옆으로 펼쳐 놓았다 (어느 두 구역도 위아래로 겹치지 않는다).
+ * 구역 사이 0.4m 틈은 난간(걷지 못함). 좌표: x 서(-)↔동(+), z 북(-)↔남(+), 바닥 y 는 passFloorY 처럼 hpFloorY.
+ */
+import type { Box } from '../../../../../config/church'
+
+/** 한 단 높이 · 한 계단 단 수 · 한 계단 길이(z) */
+export const RISE = 0.19
+export const STEPS = 12
+export const RUN = 4 / STEPS
+/** 층 높이: E(B1) 0 · A 쉼 단 · M 유치부 층 · B 쉼 단 · T(1F) */
+export const LEVEL = { E: 0, A: STEPS * RISE, M: 2 * STEPS * RISE, B: 3 * STEPS * RISE, T: 4 * STEPS * RISE }
+/** 계단실 바깥 벽 (안쪽 면) */
+export const SHAFT = { x0: -3, x1: 9, z0: 0, z1: 8.8, h: LEVEL.T + 3.4 }
+/** 계단 구간 z (아래 끝 FLIGHT_Z1 ↔ 위 끝 FLIGHT_Z0 이 계단마다 바뀐다) */
+export const FLIGHT_Z0 = 1.5
+export const FLIGHT_Z1 = 5.5
+
+type Region = { name: string; x0: number; x1: number; z0: number; z1: number }
+/** 걸을 수 있는 구역 (바깥 벽에서 0.3m, 구역 사이 틈 0.4m) */
+export const REGIONS: Record<'E' | 'F1' | 'A' | 'F2' | 'M' | 'F3' | 'B' | 'F4' | 'T', Region> = {
+  E: { name: 'B1 입구', x0: -2.7, x1: -0.2, z0: FLIGHT_Z1, z1: 7.6 },
+  F1: { name: '계단 1', x0: -2.7, x1: -0.2, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  A: { name: '쉼 단', x0: -2.7, x1: 2.8, z0: 0.3, z1: FLIGHT_Z0 },
+  F2: { name: '계단 2', x0: 0.2, x1: 2.8, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  M: { name: '유치부 층', x0: 0.2, x1: 5.8, z0: FLIGHT_Z1, z1: 8.5 },
+  F3: { name: '계단 3', x0: 3.2, x1: 5.8, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  B: { name: '쉼 단', x0: 3.2, x1: 8.7, z0: 0.3, z1: FLIGHT_Z0 },
+  F4: { name: '계단 4', x0: 6.2, x1: 8.7, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  T: { name: '1F 쉼 단', x0: 6.2, x1: 8.7, z0: FLIGHT_Z1, z1: 8.5 },
+}
+const inR = (r: Region, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
+export function hpWalkable(x: number, z: number): boolean {
+  return Object.values(REGIONS).some((r) => inR(r, x, z))
+}
+
+const up = (base: number, i: number) => base + Math.min(STEPS, Math.max(1, i)) * RISE
+/** 서 있는 곳의 바닥 높이 */
+export function hpFloorY(x: number, z: number): number {
+  const R = REGIONS
+  if (inR(R.E, x, z)) return LEVEL.E
+  if (inR(R.A, x, z)) return LEVEL.A
+  if (inR(R.M, x, z)) return LEVEL.M
+  if (inR(R.B, x, z)) return LEVEL.B
+  if (inR(R.T, x, z)) return LEVEL.T
+  // 계단 1·3 은 남(z 큰 쪽)에서 북으로, 2·4 는 북에서 남으로 오른다
+  if (inR(R.F1, x, z)) return up(LEVEL.E, Math.floor((FLIGHT_Z1 - z) / RUN) + 1)
+  if (inR(R.F2, x, z)) return up(LEVEL.A, Math.floor((z - FLIGHT_Z0) / RUN) + 1)
+  if (inR(R.F3, x, z)) return up(LEVEL.M, Math.floor((FLIGHT_Z1 - z) / RUN) + 1)
+  if (inR(R.F4, x, z)) return up(LEVEL.B, Math.floor((z - FLIGHT_Z0) / RUN) + 1)
+  return 0
+}
+
+/** HUD 영역 이름 */
+export function hpArea(x: number, z: number): string {
+  const R = REGIONS
+  if (inR(R.M, x, z) || inR(R.F2, x, z)) return '유치부 층 계단'
+  if (inR(R.T, x, z) || inR(R.F4, x, z) || inR(R.B, x, z) || inR(R.F3, x, z)) return '1F 사랑홀 가는 계단'
+  return 'B1 화평홀 옆 계단'
+}
+
+/** B1 입구 문 (→ 화평홀·기쁨홀 로비, pair 'foyer-hpstair') · 1F 문 (→ 사랑홀 로비, pair 'lobby-hpstair') */
+export const FOYER_DOOR: [number, number] = [(REGIONS.E.x0 + REGIONS.E.x1) / 2, 8.1]
+export const FOYER_LANDING: [number, number] = [FOYER_DOOR[0], 6.2]
+export const LOBBY_DOOR: [number, number] = [(REGIONS.T.x0 + REGIONS.T.x1) / 2, 9.0]
+export const LOBBY_LANDING: [number, number] = [LOBBY_DOOR[0], 7.2]
+/** 들어오면 계단 쪽(북)을 본다 */
+export const LANDING_FACE = Math.PI
+
+/** 방 바닥 사각형 (걷기는 hpWalkable 이 자른다; isWalkable 의 1m 여유 밖으로) */
+export const FLOOR = { x: 3, z: 4.4, w: 16, d: 12.5 }
+export const HP_OBSTACLES: Box[] = []
+
+/** 점광원 [x, y, z, 세기, 거리] (≤ 6) */
+export const HP_LIGHTS: [number, number, number, number, number][] = [
+  [-1.4, LEVEL.E + 2.6, 4, 0.9, 8],
+  [0, LEVEL.A + 2.6, 0.9, 0.9, 8],
+  [3, LEVEL.M + 2.6, 7, 0.9, 8],
+  [6, LEVEL.B + 2.6, 0.9, 0.9, 8],
+  [7.4, LEVEL.T + 2.6, 7, 1.0, 8],
+]
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+/** 카메라: 계단실 벽 안, 그 자리 바닥 + 0.5 위, 내 발 + 3.6 아래 */
+export function constrainHpCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
+  cam.x = clamp(cam.x, SHAFT.x0 + 0.2, SHAFT.x1 - 0.2)
+  cam.z = clamp(cam.z, SHAFT.z0 + 0.2, SHAFT.z1 - 0.2)
+  const fy = hpFloorY(px, pz)
+  cam.y = clamp(cam.y, Math.max(fy, hpFloorY(cam.x, cam.z)) + 0.5, fy + 3.6)
+}

@@ -39,6 +39,8 @@ import Duranno1F from './rooms/duranno/Duranno1F'
 import Duranno2F from './rooms/duranno/Duranno2F'
 import { CEIL_1F as DURANNO_CEIL, H2 as DURANNO2F_CEIL, constrainDuranno1FCamera, constrainDuranno2FCamera } from './rooms/duranno/layout'
 import CafePass from './rooms/cafepass/CafePass'
+import HpStair from './rooms/feat/sojeong/hpstair/HpStair'
+import { constrainHpCamera } from './rooms/feat/sojeong/hpstair/layout'
 import { constrainPassCamera } from './rooms/cafepass/layout'
 import B2Concourse from './rooms/b2/B2Concourse'
 import { CEIL as B2_CEIL, constrainB2Camera } from './rooms/b2/layout'
@@ -201,6 +203,8 @@ const ROOMS: Record<RoomId, RoomView> = {
   duranno2f: { ceiling: DURANNO2F_CEIL, Scene: Duranno2F, spots: [], constrainCamera: constrainDuranno2FCamera },
   // 커피숍 앞 통로: 카메라 높이는 constrainPassCamera 가 복도(낮은 천장)/계단실(유리 지붕)로 나눠 제한한다. ceiling 은 기본 클램프 전용
   cafepass: { ceiling: 9, Scene: CafePass, spots: [], constrainCamera: constrainPassCamera },
+  // 화평홀 옆 계단실 (B1 ↔ 1F): 카메라는 constrainHpCamera 가 계단실 벽 안·내 발 위로 제한한다
+  hpstair: { ceiling: 14, Scene: HpStair, spots: [], constrainCamera: constrainHpCamera },
   // B2 지하 2층: 식당·로비 복도, 드림홀, 비전홀A/B, 샤론홀, B2주차장, 트리니티 학생식당, 시온홀, 충성홀, JDS홀
   b2: { ceiling: B2_CEIL, Scene: B2Concourse, spots: B2_SPOTS, constrainCamera: constrainB2Camera },
   dream: { ceiling: DREAM_CEIL.out, Scene: DreamHall, spots: DREAM_SPOTS, constrainCamera: constrainDreamCamera },

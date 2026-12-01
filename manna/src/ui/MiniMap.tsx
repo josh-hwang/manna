@@ -162,6 +162,8 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '원형커피숍', room: 'cafe', short: '커피숍', floor: 'B1', emoji: '☕', shape: { kind: 'circle', ...B1_CAFE } },
   { label: '원형커피숍 앞 통로', room: 'cafepass', short: '통로', floor: 'B1', shape: poly([[48.4, 100.5], [54.2, 100.5], [54.2, 118.7], [48.4, 118.7]], 46, 112) },
   { label: '화평홀·기쁨홀 로비', room: 'foyer', short: '복도 로비', top: true, floor: 'B1', shape: poly(B1_FOYER, 89, 40) },
+  // 화평홀 옆 계단실 (B1 로비 북벽 → 1F 사랑홀 로비, 사용자 영상): 로비 북쪽 위에 붙은 작은 칸
+  { label: '화평홀 옆 계단 (→ 1F 사랑홀)', room: 'hpstair', short: '계단', floor: 'B1', shape: poly([[86, 27.5], [96, 27.5], [96, 34.7], [86, 34.7]], 91, 32.5) },
   { label: '화평홀', room: 'hwapyeong', floor: 'B1', shape: poly([[63.9, 65.2], [81, 65.2], [81, 102.4], [63.9, 102.4]]) },
   { label: '기쁨홀', room: 'joy', floor: 'B1', shape: poly([[86.7, 55.9], [116.6, 55.9], [116.6, 104], [86.7, 104]]) },
   // 약도처럼 B1 남동 끝: 로비 유리문 → 지붕길 → 서점

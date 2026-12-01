@@ -4,6 +4,7 @@ import { inSeminar } from './rooms/duranno/layout'
 import { outsideArea } from './rooms/outside/layout'
 import { sarang2FArea } from './rooms/sarang2f/layout'
 import { passArea } from './rooms/cafepass/layout'
+import { hpArea } from './rooms/feat/sojeong/hpstair/layout'
 import { b2Area } from './rooms/b2/layout'
 
 /** 영역이 다른 층이면 그 층 표시 (사랑홀 2층 방 안의 3층 단) */
@@ -15,6 +16,7 @@ export function areaOf(room: RoomId, pos: [number, number]): string | undefined 
   if (room === 'outside') return outsideArea(pos[0], pos[1])
   if (room === 'sanctuary2f') return sarang2FArea(pos[0], pos[1])
   if (room === 'cafepass') return passArea(pos[0], pos[1])
+  if (room === 'hpstair') return hpArea(pos[0], pos[1])
   if (room === 'b2') return b2Area(pos[0], pos[1])
   return undefined
 }

@@ -150,9 +150,14 @@ export const SE_DOOR = DOWN_S
 export const SE_LANDING = B1_S
 
 /** 준비 중 문 (북쪽 끝 벽, 작은 나무문 + 금속 글자). '강의동 · 두란노홀' 문은 사용자 요청으로 지웠다 */
-export const CLOSED_DOORS: { x: number; name: string }[] = [
-  { x: 6, name: '꿈아이홀' },
-]
+export const CLOSED_DOORS: { x: number; name: string }[] = []
+/**
+ * 북쪽 끝 벽 '꿈아이홀' 문 → 이제 실제로 열린다: 화평홀 옆 계단실(B1 화평홀·기쁨홀 로비 ↔ 1F, 영상 '화평홀에서 사랑홀 가는길', pair 'lobby-hpstair').
+ * 그림은 준비 중 문과 같은 작은 나무문 + 이름
+ */
+export const HPSTAIR_LOBBY = { x: 6, name: '꿈아이홀 · B1 화평홀 계단' }
+export const HPSTAIR_LOBBY_DOOR: [number, number] = [HPSTAIR_LOBBY.x, -END_Z + 0.8]
+export const HPSTAIR_LOBBY_ARRIVAL: [number, number] = [HPSTAIR_LOBBY.x, -END_Z + 3]
 export const closedSpot = (x: number): [number, number] => [x, -END_Z + 1.4]
 
 /** 유리문 줄: 칸 수 (남북 끝 사이를 고르게), 칸마다 청동 기둥, 홀수 칸은 빨간 손잡이 양문 */

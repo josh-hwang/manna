@@ -43,7 +43,9 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     // 청동틀 유리문 5곳 → 바깥 광장 (가운데 말고도 들어갈 수 있다)
     expect(by('outside').map((d) => d.pair)).toEqual(PLAZA_DOORS.map((d) => d.pair))
     expect(PLAZA_DOORS.length).toBeGreaterThanOrEqual(5)
-    expect(lobby.doors).toHaveLength(10 + PLAZA_DOORS.length)
+    // + 북쪽 끝 '꿈아이홀 · B1 화평홀 계단' 문 → 화평홀 옆 계단실
+    expect(by('hpstair').map((d) => d.pair)).toEqual(['lobby-hpstair'])
+    expect(lobby.doors).toHaveLength(11 + PLAZA_DOORS.length)
   })
 
   it('사랑홀 입구 6개는 동쪽 곧은 벽에 0 대칭·5m 간격', () => {
@@ -192,7 +194,9 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
       expect(isWalkable(lobby, ...closedSpot(c.x)), c.name).toBe(true)
       expect(reach(SPAWN, closedSpot(c.x)), c.name).toBe(true)
     }
-    expect(CLOSED_DOORS.map((c) => c.name)).toEqual(['꿈아이홀']) // '강의동 · 두란노홀' 문은 사용자 요청으로 지웠다
+    // '강의동 · 두란노홀' 문은 사용자 요청으로 지웠고, '꿈아이홀' 문은 화평홀 옆 계단실로 실제로 열린다
+    expect(CLOSED_DOORS.map((c) => c.name)).toEqual([])
+    expect(reach(SPAWN, lobby.landings!['lobby-hpstair'].at)).toBe(true)
   })
 
   it('정문 앞 둥근 무늬 둘레는 걸을 수 있다', () => {

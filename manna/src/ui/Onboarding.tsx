@@ -44,14 +44,14 @@ export default function Onboarding() {
     <div style={wrap}>
       <form style={card} onSubmit={submit}>
         <h2 style={{ fontFamily: "'Gowun Batang', serif", margin: '0 0 6px', fontSize: 21 }}>만나</h2>
-        <div style={{ color: '#7d7266', fontSize: 13, marginBottom: 14 }}>
-          예배당에서 쓸 닉네임을 정해 주세요
+        <div style={{ color: '#7d7266', fontSize: 13, marginBottom: 18 }}>
+          양재 온누리교회 가상 공간에 오신 것을 환영합니다
         </div>
         <input
           style={input}
           value={name}
           maxLength={12}
-          placeholder="닉네임 (2~12자)"
+          placeholder="닉네임을 입력하세요 (2~12자)"
           onChange={(e) => { setName(e.target.value); setError(null) }}
         />
         {error && <div role="alert" style={{ color: '#c4476e', fontSize: 13, marginTop: 8 }}>{error}</div>}

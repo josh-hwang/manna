@@ -10,7 +10,7 @@ import { PEWS } from '../../sarang/layout'
 
 export const SEAT_STEP = 0.75
 /** 줄 하나: 앉는 자리들 · 통로 끝 서는 곳 */
-export interface SeatLine { room: 'sanctuary' | 'sanctuary2f'; seats: [number, number][]; aisles: [number, number][] }
+export interface SeatLine { room: 'sanctuary' | 'sanctuary2f' | 'joy'; seats: [number, number][]; aisles: [number, number][] }
 
 const line = (room: SeatLine['room'], x0: number, x1: number, z: number): SeatLine => {
   const seats: [number, number][] = []

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
 import { placeLabel, areaOf } from '../../place'
-import { facadeX } from '../lobby/layout'
+import { facadeX as lobbyFacadeX } from '../lobby/layout'
 import {
   CAM_MAX_ABOVE, LOBBY_DOOR, LOBBY_LANDING, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, SPAWN, STAIRS, constrainOutsideCamera, outsideFloorY,
 } from './layout'
@@ -66,7 +66,7 @@ describe('교회 바깥: 지상주차장 → 돌계단 → 광장 → 사랑홀 
     expect(lobby.doors.filter((d) => d.to === 'outside').map((d) => d.pair)).toContain('plaza-lobby')
     expect(pickArrival(room, 'lobby', 'plaza-lobby').at).toEqual(LOBBY_LANDING)
     const inLobby = pickArrival(lobby, 'outside', 'plaza-lobby')
-    expect(inLobby.at[0]).toBeGreaterThan(facadeX(0))
+    expect(inLobby.at[0]).toBeGreaterThan(lobbyFacadeX(0)) // 로비 안 좌표 (이중 유리문만큼 넓힌 로비)
     expect(inLobby.facing).toBeCloseTo(Math.PI / 2)
     for (const p of [room.spawn, LOBBY_LANDING]) {
       expect(isWalkable(room, ...p)).toBe(true)

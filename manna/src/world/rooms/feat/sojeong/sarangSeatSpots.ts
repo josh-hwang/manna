@@ -2,9 +2,9 @@
 import type { ActionSpot } from '../../../Controls'
 import { usePeers } from '../../../../net/presence'
 import { usePlayer } from '../../../../state/player'
-import { SEAT_LINES, freeSeat, setStandBack, type SeatLine } from './sarangSeats'
+import { SEAT_LINES, freeSeat, setStandBack } from './sarangSeats'
 
-export function seatSpots(room: SeatLine['room']): ActionSpot[] {
+export function seatSpots(room: 'sanctuary' | 'sanctuary2f'): ActionSpot[] {
   return SEAT_LINES.filter((l) => l.room === room).flatMap((l) => l.aisles.map((a): ActionSpot => ({
     x: a[0],
     z: a[1],

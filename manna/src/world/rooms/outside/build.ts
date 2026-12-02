@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
-import { FACADE, PLAZA_DOORS, facadeX } from '../lobby/layout'
+import { PLAZA_FACADE as FACADE, PLAZA_DOORS, plazaFacadeX as facadeX } from '../lobby/layout'
 import {
   ANNEX_T, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, CONE_LINES, PLAZA_PASS_ANGLE, SUNKEN, SUNKEN_BAND, SUNKEN_WALL_T, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
 } from './layout'

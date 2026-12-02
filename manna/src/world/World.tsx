@@ -83,6 +83,7 @@ import { SCREEN_SPOT, SEAT_SPOT, constrainSarangCamera, seatedCameraAt } from '.
 import { usePeers } from '../net/presence'
 import { prayerSeatFor, seatFor } from './seats'
 import { seatSpots } from './rooms/feat/sojeong/sarangSeatSpots'
+import { joySeatSpots } from './rooms/feat/sojeong/joySeats'
 import AttendanceButton from '../rewards/AttendanceButton'
 import PrayerTimer from '../rewards/PrayerTimer'
 import { Toaster } from '../ui/Toast'
@@ -153,7 +154,8 @@ const ROOMS: Record<RoomId, RoomView> = {
   hwapyeong: { ceiling: HWAPYEONG_CEIL, Scene: HwapyeongHall, spots: [], constrainCamera: constrainHwapyeongCamera },
   // 강당: 카메라를 낮게 두고 내 캐릭터 너머 무대 위(높이 1.8)를 본다
   outside: { ceiling: 40, Scene: Outside, spots: [], constrainCamera: constrainOutsideCamera },
-  joy: { ceiling: JOY_CEIL, Scene: JoyHall, spots: [], constrainCamera: constrainJoyCamera, lookAhead: { ahead: 8, y: 1.9 } },
+  // 극장 의자: 줄 사이 통로에서 '이 줄에 앉기' (소정 작업)
+  joy: { ceiling: JOY_CEIL, Scene: JoyHall, spots: joySeatSpots(), constrainCamera: constrainJoyCamera, lookAhead: { ahead: 8, y: 1.9 } },
   sanctuary: {
     ceiling: 17,
     Scene: SarangHall,

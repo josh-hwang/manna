@@ -32,7 +32,7 @@ import { DOORS as JOY_HALL_DOORS, FLOOR as JOY_FLOOR, JOY_OBSTACLES } from '../w
 import { DOORS as HWAPYEONG_DOORS, FLOOR as HWAPYEONG_FLOOR, HWAPYEONG_OBSTACLES } from '../world/rooms/hwapyeong/layout'
 import {
   B1_S, HPSTAIR_LOBBY_ARRIVAL, HPSTAIR_LOBBY_DOOR, DOWN_S as LOBBY_DOWN_S, FLOOR as LOBBY_FLOOR, FOOT_N, HALL_DOORS, LOBBY_OBSTACLES,
-  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, SPIRAL_N, SPIRAL_S, STAIR_MID_N, STAIR_MID_S, STAIR_SWAP_DOWN, faceTo, facadeX, lobbyFloorY, lobbyWalkable, stairDownFacing,
+  SANCTUARY_ARRIVAL, SPAWN as LOBBY_SPAWN, UP_N, UP_S, PLAZA_DOORS, SPIRAL_N, SPIRAL_S, STAIR_MID_N, STAIR_MID_S, STAIR_SWAP_DOWN, faceTo, facadeX, plazaFacadeX, lobbyFloorY, lobbyWalkable, stairDownFacing,
 } from '../world/rooms/lobby/layout'
 import {
   DOWN_N as UPPER_DOWN_N, DOWN_S as UPPER_DOWN_S, HEAD_FACE_N, HEAD_FACE_S, HEAD_N, HEAD_S, SARANG_SIDE_DOORS_2F, SARANG_SIDE_LANDINGS_2F,
@@ -335,7 +335,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       arriveFacing: Math.PI, // 주차장에서 계단(북쪽)을 본다
       doors: [
         // 사랑홀 로비 청동틀 유리문 5곳
-        ...PLAZA_DOORS.map((d): Room['doors'][number] => ({ to: 'lobby', at: [facadeX(d.z) - 1, d.z], pair: d.pair })),
+        ...PLAZA_DOORS.map((d): Room['doors'][number] => ({ to: 'lobby', at: [plazaFacadeX(d.z) - 1, d.z], pair: d.pair })),
         // 주차장 남쪽 끝 유리문 → 두란노 서점 앞 지붕길
         { to: 'plaza', at: OUTSIDE_BOOKSTORE_DOOR, pair: 'parking-bookstore' },
         // 지상주차장 → 계단 왼쪽 파란 유리 지붕길 끝 TORCH TRINITY 문장 유리문 → B1 원형커피숍 앞 통로 (커피숍 바로 앞)
@@ -344,7 +344,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         { to: 'cafepass', at: PLAZA_PASS_DOOR, pair: 'pass-plaza' },
       ],
       landings: {
-        ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) - 3.4, d.z] as [number, number], facing: -Math.PI / 2 }])),
+        ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [plazaFacadeX(d.z) - 3.4, d.z] as [number, number], facing: -Math.PI / 2 }])),
         'parking-bookstore': { at: OUTSIDE_BOOKSTORE_LANDING, facing: Math.PI },
         // 통로에서 나오면: 유리 지붕길에서는 주차장(남)을, 광장에서는 트리를 본다
         'pass-parking': { at: PARKING_PASS_LANDING, facing: 0 },

@@ -7,7 +7,7 @@
  * 높이: 광장 y = PLAZA_Y, 주차장 y = 0, 계단은 그 사이 (floorY). 순수 데이터라 three 없이 테스트한다.
  */
 import type { Box } from '../../../config/church'
-import { FACADE, facadeX } from '../lobby/layout'
+import { PLAZA_FACADE as FACADE, plazaFacadeX as facadeX } from '../lobby/layout'
 
 export const PLAZA_Y = 4
 /** 광장 (로비 유리문 줄과 같은 원) */

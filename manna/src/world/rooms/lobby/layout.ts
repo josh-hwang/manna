@@ -11,7 +11,17 @@ import type { Box } from '../../../config/church'
 export const EAST_X = 8
 export const END_Z = 18
 /** 광장 쪽 유리문 줄: 중심 (FACADE.cx, 0) 반지름 FACADE.r 인 원(광장 둘레)의 동쪽 호 — 로비 쪽으로 볼록 */
-export const FACADE = { cx: -40, r: 32 }
+export const PLAZA_FACADE = { cx: -40, r: 32 }
+/** 바깥 광장 쪽에서 본 유리문 줄 (광장 둘레) — 바깥(outside) 방이 쓴다 */
+export function plazaFacadeX(z: number): number {
+  return PLAZA_FACADE.cx + Math.sqrt(PLAZA_FACADE.r * PLAZA_FACADE.r - z * z)
+}
+/**
+ * 로비 안 좌표의 바깥 유리문 줄: 이중 유리문 사이 공간(VESTIBULE.d)을 더한 만큼 로비를 서쪽으로 넓혔다 (사용자 요청) —
+ * 그래서 안쪽 유리문 줄이 예전 유리문 자리에 오고, 그 안 로비 넓이는 예전 그대로다.
+ */
+export const LOBBY_GROW = 5
+export const FACADE = { cx: PLAZA_FACADE.cx - LOBBY_GROW, r: PLAZA_FACADE.r }
 export function facadeX(z: number): number {
   return FACADE.cx + Math.sqrt(FACADE.r * FACADE.r - z * z)
 }
@@ -31,7 +41,7 @@ export const PLAZA_DOORS: { z: number; pair: string }[] = [
  * 이중 유리문 (사용자 사진 IMG_7581): 바깥 유리문 줄에서 VESTIBULE.d 안쪽에 같은 곡선으로 안쪽 유리문 줄이 하나 더 있고,
  * 두 줄 사이 공간에 주보·주일신문 비치대(짙은 나무 장)를 둔다. 안쪽 줄은 바깥 문과 같은 z 에 열린 유리 양문(폭 doorW).
  */
-export const VESTIBULE = { d: 5.0, doorW: 2.2, t: 0.1 } // 사용자 요청: 두 유리문 줄 사이를 조금 더 넓게
+export const VESTIBULE = { d: LOBBY_GROW, doorW: 2.2, t: 0.1 } // 사용자 요청: 두 유리문 줄 사이를 조금 더 넓게 (로비도 그만큼 넓혔다)
 /** 남북 끝 곡선 계단(서쪽 끝 x -6.6) 앞에서는 안쪽 유리문 줄이 계단을 비켜 그 서쪽으로 휜다 */
 const VEST_STAIR_X = -6.95
 export const innerGlassX = (z: number) => {
@@ -49,7 +59,7 @@ export const NEWS_STANDS: { z: number; len: number }[] = [{ z: -15.2, len: 2.4 }
 export const NEWS_STAND = { d: 0.6, h: 0.92 }
 export const newsStandX = (z: number) => innerGlassX(z) - VESTIBULE.t / 2 - NEWS_STAND.d / 2 - 0.02
 /** 바닥 사각형 (유리문 줄이 가장 서쪽으로 물러난 양 끝까지 덮는다; 실제 걷기는 lobbyWalkable 이 유리문 안쪽으로 자른다) */
-export const FLOOR = { x: -3.5, z: 0, w: 23, d: END_Z * 2 }
+export const FLOOR = { x: -6, z: 0, w: 28, d: END_Z * 2 }
 export const HALF_D = END_Z
 
 /** 건물 천장 높이 (2F 로비 천장) — 사용자 요청으로 층고를 높였다 (1F 6m, 2F 4.8m) */

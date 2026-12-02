@@ -68,8 +68,9 @@ export const LIGHTS: [number, number, number, number, number][] = [
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
 
 export const JOY_OBSTACLES: Box[] = [
-  box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1),
-  box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1),
+  // 무대·앞 낮은 단: top 이 있어서 점프하면 올라선다 (앞 단 0.45 → 무대 1.0)
+  { ...box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1), top: STAGE.h },
+  { ...box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1), top: STAGE_STEP.h },
   ...SEAT_SECTIONS.map(([z0, z1]) => box(SEAT_ROW_X[0] - 0.35, SEAT_ROW_X[SEAT_ROW_X.length - 1] + 0.35, z0 - 0.3, z1 + 0.3)),
   box(CONTROL_DESK.x0, CONTROL_DESK.x1, CONTROL_DESK.z0, CONTROL_DESK.z1),
 ]

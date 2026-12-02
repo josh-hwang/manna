@@ -18,11 +18,14 @@ export function step(pos: Vec2, target: Vec2, speed: number, dt: number): Vec2 {
   return [pos[0] + dx * k, pos[1] + dz * k]
 }
 
-/** 레퍼런스 free() 방식: x축, z축을 따로 시도해서 막힌 축만 멈춘다(벽·장애물에 비비며 이동). */
-export function slide(room: Room, pos: Vec2, dx: number, dz: number): Vec2 {
+/**
+ * 레퍼런스 free() 방식: x축, z축을 따로 시도해서 막힌 축만 멈춘다(벽·장애물에 비비며 이동).
+ * footY = 지금 발 높이 (점프 중이거나 무대 위면 그 높이의 단은 막지 않는다).
+ */
+export function slide(room: Room, pos: Vec2, dx: number, dz: number, footY = 0): Vec2 {
   let [x, z] = pos
-  if (dx !== 0 && isWalkable(room, x + dx, z)) x += dx
-  if (dz !== 0 && isWalkable(room, x, z + dz)) z += dz
+  if (dx !== 0 && isWalkable(room, x + dx, z, footY)) x += dx
+  if (dz !== 0 && isWalkable(room, x, z + dz, footY)) z += dz
   return [x, z]
 }
 

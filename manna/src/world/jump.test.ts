@@ -65,6 +65,29 @@ describe('점프', () => {
     expect(onGround(j)).toBe(true)
   })
 
+  it('무대(base) 위에 착지하고, 무대에서 걸어 나가면 바닥으로 떨어진다', () => {
+    const j = createJump()
+    pressJump(j)
+    for (let i = 0; i < 20; i++) stepJump(j, 1 / 60, false) // 올라가는 중에 무대 위로
+    j.base = 0.5
+    land(j)
+    expect(j.y).toBe(0.5)
+    expect(j.jumps).toBe(0)
+    j.base = 0 // 무대 밖으로
+    stepJump(j, 1 / 60, false)
+    expect(j.y).toBeLessThan(0.5)
+    land(j)
+    expect(j.y).toBe(0)
+  })
+
+  it('낮은 단으로 걸어 올라서면 그 높이로 바로 선다', () => {
+    const j = createJump()
+    j.base = 0.3
+    stepJump(j, 1 / 60, false)
+    expect(j.y).toBe(0.3)
+    expect(onGround(j)).toBe(true)
+  })
+
   it('resetJump 는 곧장 땅으로', () => {
     const j = createJump()
     pressJump(j)

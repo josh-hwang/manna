@@ -8,7 +8,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { create } from 'zustand'
-import { CHURCH, type RoomId } from '../config/church'
+import { CHURCH, isWalkable, platformTop, type RoomId } from '../config/church'
 import { useMentoring } from '../mentoring/mentoring'
 import { usePlayer } from '../state/player'
 import { anyModalOpen, useUi } from '../state/ui'
@@ -258,7 +258,9 @@ function usePointerControls(room: () => RoomId) {
       _ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
       raycaster.setFromCamera(_ndc, camera)
       if (!raycaster.ray.intersectPlane(_ground, _hit)) return
-      usePlayer.getState().setTarget(nearestWalkable(CHURCH.rooms[room()], _hit.x, _hit.z))
+      const rm = CHURCH.rooms[room()]
+      // 무대 위에 서 있으면 무대 위 지점도 그대로 목적지로 (아니면 가장 가까운 바닥)
+      usePlayer.getState().setTarget(isWalkable(rm, _hit.x, _hit.z, jumpState.y) ? [_hit.x, _hit.z] : nearestWalkable(rm, _hit.x, _hit.z))
     }
     const cancel = (e: PointerEvent) => {
       if (e.pointerId === did) did = null
@@ -434,7 +436,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         }
       }
       if (dx !== 0 || dz !== 0) {
-        const [nx, nz] = slide(room, [c.x, c.z], dx, dz)
+        const [nx, nz] = slide(room, [c.x, c.z], dx, dz, jumpState.y)
         moved = nx !== c.x || nz !== c.z
         c.x = nx
         c.z = nz
@@ -509,8 +511,12 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     const fy = room.floorY?.(c.x, c.z) ?? 0
     c.y = roomChanged || s.seated ? fy : c.y + (fy - c.y) * Math.min(1, dt * 14)
     // 점프: 앉았거나 방을 옮기면 땅으로, 아니면 Space·점프 버튼을 누르고 있는 동안 연속으로
-    if (roomChanged || s.seated) resetJump(jumpState)
-    else stepJump(jumpState, dt, (input.keys.has('jump') || input.jumpHeld) && !anyModalOpen())
+    // 무대·강단(높이가 있는 장애물) 위면 그 높이에 착지, 걸어 나가면 떨어진다
+    if (roomChanged || s.seated) resetJump(jumpState, platformTop(room, c.x, c.z, Infinity))
+    else {
+      jumpState.base = platformTop(room, c.x, c.z, jumpState.y)
+      stepJump(jumpState, dt, (input.keys.has('jump') || input.jumpHeld) && !anyModalOpen())
+    }
     if (rig.current) {
       rig.current.position.set(c.x, c.y + jumpState.y, c.z)
       rig.current.rotation.y = c.face + spinAngle(jumpState)
@@ -553,7 +559,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       }
     }
     if (s.viewMode === 'first') {
-      const fp = firstPersonCamera(c.x, c.y, c.z, input.yaw, input.pitch, s.pose)
+      const fp = firstPersonCamera(c.x, c.y + jumpState.y, c.z, input.yaw, input.pitch, s.pose)
       clampCam(fp.position.x, fp.position.y, fp.position.z)
       camera.position.copy(_camT)
       _look.set(fp.lookAt.x, fp.lookAt.y, fp.lookAt.z)
@@ -562,7 +568,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     }
     const { x: cx, y: cy0, z: cz } = followCamera(c.x, c.z, input.yaw, input.pitch)
     // 높낮이가 큰 바깥(계단·광장)에서는 카메라·보는 곳도 내 발 높이만큼 올린다
-    const lift = room.cameraFollowsFloor ? c.y : 0
+    // 무대 위에 올라서면 그 높이만큼도 (점프 중 오르내림은 따라가지 않아 화면이 흔들리지 않는다)
+    const lift = (room.cameraFollowsFloor ? c.y : 0) + jumpState.base
     const cy = cy0 + lift
     clampCam(cx, cy, cz)
     if (roomChanged || viewChanged) camera.position.copy(_camT)

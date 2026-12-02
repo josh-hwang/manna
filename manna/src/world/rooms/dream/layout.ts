@@ -88,8 +88,9 @@ const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, 
 const centered = (x: number, z: number, w: number, d: number) => box(x - w / 2, x + w / 2, z - d / 2, z + d / 2)
 
 export const DREAM_OBSTACLES: Box[] = [
-  box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1),
-  box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1),
+  // 강단·앞 계단: 낮아서 걸어서도 올라선다 (계단 0.24 → 강단 0.48)
+  { ...box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1), top: STAGE.h },
+  { ...box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1), top: STAGE_STEP.h },
   centered(PIANO.x, PIANO.z, 1.8, 2.0),
   ...PILLARS.map(([x, z]) => centered(x, z, PILLAR_R * 2, PILLAR_R * 2)),
   ...DREAM_TABLES.map((t) => centered(t.x, t.z, TABLE_R * 2, TABLE_R * 2)),

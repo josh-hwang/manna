@@ -53,8 +53,11 @@ export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapye
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
 
-/** 걸을 수 없는 직사각형 (x0<x1, z0<z1, 미터) */
-export interface Box { x0: number; x1: number; z0: number; z1: number }
+/**
+ * 걸을 수 없는 직사각형 (x0<x1, z0<z1, 미터).
+ * top 이 있으면 그 높이의 단(무대·강단 계단): 발이 top - STEP_UP 보다 높으면 올라서서 걸을 수 있다 (낮은 단은 걸어서, 높은 단은 점프로).
+ */
+export interface Box { x0: number; x1: number; z0: number; z1: number; top?: number }
 
 export interface Room {
   id: RoomId
@@ -576,8 +579,30 @@ const MARGIN = 1
 /** 장애물 둘레 여유 (레퍼런스 free()와 같은 0.3m) */
 export const CLEARANCE = 0.3
 
-/** 바닥 경계(원형이면 반지름)에서 1m 안쪽이고, 어떤 장애물의 0.3m 여유 안에도 들지 않아야 걸을 수 있다. */
-export function isWalkable(room: Room, x: number, z: number): boolean {
+/** 걸어서 그냥 올라서는 단 높이 (이보다 높은 단은 점프해야 올라간다) */
+export const STEP_UP = 0.38
+
+const inBox = (o: Box, x: number, z: number) =>
+  x > o.x0 - CLEARANCE && x < o.x1 + CLEARANCE && z > o.z0 - CLEARANCE && z < o.z1 + CLEARANCE
+
+/** 발 높이 footY 로 단(top) 위에 설 수 있나 */
+const canStand = (o: Box, footY: number) => o.top !== undefined && footY >= o.top - STEP_UP
+
+/**
+ * (x,z) 아래에서 발 높이 footY 로 올라설 수 있는 가장 높은 단의 높이 (없으면 0). 점프·걷기가 이 높이에 착지한다.
+ * footY 를 Infinity 로 주면 그 자리의 단 높이 그대로 (방에 들어올 때·일어날 때).
+ */
+export function platformTop(room: Room, x: number, z: number, footY = 0): number {
+  let top = 0
+  for (const o of room.obstacles ?? []) if (o.top !== undefined && o.top > top && canStand(o, footY) && inBox(o, x, z)) top = o.top
+  return top
+}
+
+/**
+ * 바닥 경계(원형이면 반지름)에서 1m 안쪽이고, 어떤 장애물의 0.3m 여유 안에도 들지 않아야 걸을 수 있다.
+ * footY(발 높이, 기본 0)가 단의 top 가까이면 그 단은 막지 않는다 (점프해서 무대 위로).
+ */
+export function isWalkable(room: Room, x: number, z: number, footY = 0): boolean {
   const { floor } = room
   if (room.shape === 'circle') {
     if (Math.hypot(x - floor.x, z - floor.z) > floor.w / 2 - MARGIN) return false
@@ -587,8 +612,6 @@ export function isWalkable(room: Room, x: number, z: number): boolean {
   )
     return false
   if (room.walkable && !room.walkable(x, z)) return false
-  for (const o of room.obstacles ?? [])
-    if (x > o.x0 - CLEARANCE && x < o.x1 + CLEARANCE && z > o.z0 - CLEARANCE && z < o.z1 + CLEARANCE)
-      return false
+  for (const o of room.obstacles ?? []) if (inBox(o, x, z) && !canStand(o, footY)) return false
   return true
 }

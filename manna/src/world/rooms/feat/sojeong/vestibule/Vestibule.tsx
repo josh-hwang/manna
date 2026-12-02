@@ -29,7 +29,7 @@ export default function Vestibule() {
     const S = new THREE.Group()
     S.name = 'lobby-vestibule'
     const M = (c: string, o?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: hex(c), roughness: 0.6, ...o })
-    const bronze = M(P.bronze, { metalness: 0.5, roughness: 0.4 })
+    const bronze = M(P.bronze, { metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide })
     const glass = M(P.hallGlass, { transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide })
     const frost = M(P.white, { transparent: true, opacity: 0.55, roughness: 0.4, side: THREE.DoubleSide })
     const cream = M(P.cream, { roughness: 0.9, side: THREE.DoubleSide })
@@ -40,21 +40,64 @@ export default function Vestibule() {
       S.add(o)
       return o
     }
-    // 곡선을 0.6m 조각으로: 각 조각의 기울기 (z 를 따라 x 가 변한다)
+    // 곡선을 따라 끊김 없이 이어지는 띠 (사용자 요청: 바깥 유리문 줄처럼 부드럽게) — 0.2m 마다 점을 찍어 한 장으로
     const yaw = (z: number) => Math.atan2(innerGlassX(z + 0.05) - innerGlassX(z - 0.05), 0.1)
-    const step = 0.6
-    for (let z = -END_Z; z < END_Z - 1e-6; z += step) {
-      const zm = z + step / 2, x = innerGlassX(zm), ry = Math.PI / 2 - yaw(zm)
-      const len = Math.hypot(innerGlassX(z + step) - innerGlassX(z), step)
-      // 문 위 크림 벽 (전체) · 청동 가로대
-      at(new THREE.Mesh(new THREE.PlaneGeometry(len, BALCONY_H - TRANSOM_Y), cream), x, (BALCONY_H + TRANSOM_Y) / 2, zm, ry)
-      at(new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, VESTIBULE.t), bronze), x, TRANSOM_Y, zm, ry)
-      at(new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, VESTIBULE.t), bronze), x, 0.03, zm, ry)
-      if (!inInnerDoor(zm)) {
-        at(new THREE.Mesh(new THREE.PlaneGeometry(len, TRANSOM_Y), glass), x, TRANSOM_Y / 2, zm, ry)
-        at(new THREE.Mesh(new THREE.PlaneGeometry(len, FROST.y1 - FROST.y0), frost), x, (FROST.y0 + FROST.y1) / 2, zm, ry)
-      }
+    const STEP = 0.2
+    const samples = (z0: number, z1: number) => {
+      const n = Math.max(1, Math.ceil((z1 - z0) / STEP))
+      return Array.from({ length: n + 1 }, (_, i) => z0 + ((z1 - z0) * i) / n)
     }
+    /** 곡선(x = fx(z)) 위 세운 띠: z0..z1, 높이 y0..y1 */
+    const vRibbon = (fx: (z: number) => number, z0: number, z1: number, y0: number, y1: number, mat: THREE.Material) => {
+      const zs = samples(z0, z1), pos: number[] = [], idx: number[] = []
+      zs.forEach((z, i) => {
+        pos.push(fx(z), y0, z, fx(z), y1, z)
+        if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i)
+      })
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+      g.setIndex(idx)
+      g.computeVertexNormals()
+      S.add(new THREE.Mesh(g, mat))
+    }
+    /** 두 곡선 사이 바닥 띠 (y 높이) */
+    const hRibbon = (fa: (z: number) => number, fb: (z: number) => number, z0: number, z1: number, y: number, mat: THREE.Material) => {
+      const zs = samples(z0, z1), pos: number[] = [], idx: number[] = []
+      zs.forEach((z, i) => {
+        pos.push(fa(z), y, z, fb(z), y, z)
+        if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1)
+      })
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+      g.setIndex(idx)
+      g.computeVertexNormals()
+      S.add(new THREE.Mesh(g, mat))
+    }
+    const t = VESTIBULE.t / 2
+    const inner = innerGlassX, innerA = (z: number) => innerGlassX(z) - t, innerB = (z: number) => innerGlassX(z) + t
+    // 문 위 크림 벽 (남북 끝까지 한 장)
+    vRibbon(inner, -END_Z, END_Z, TRANSOM_Y, BALCONY_H, cream)
+    // 청동 가로대 (문 위) · 바닥 문턱 띠: 앞뒤 면 + 윗면
+    for (const [y0, y1] of [[TRANSOM_Y - 0.06, TRANSOM_Y + 0.06], [0, 0.06]] as const) {
+      vRibbon(innerA, -END_Z, END_Z, y0, y1, bronze)
+      vRibbon(innerB, -END_Z, END_Z, y0, y1, bronze)
+      hRibbon(innerA, innerB, -END_Z, END_Z, y1, bronze)
+    }
+    // 유리 · 반투명 띠: 열린 문 자리만 빼고
+    const doorsZ = PLAZA_DOORS.map((d) => d.z).sort((p, q) => p - q)
+    const runs: [number, number][] = []
+    let from = -END_Z
+    for (const dz of doorsZ) {
+      runs.push([from, dz - VESTIBULE.doorW / 2])
+      from = dz + VESTIBULE.doorW / 2
+    }
+    runs.push([from, END_Z])
+    for (const [z0, z1] of runs) {
+      if (z1 - z0 < 0.05) continue
+      vRibbon(inner, z0, z1, 0.06, TRANSOM_Y - 0.06, glass)
+      vRibbon(inner, z0, z1, FROST.y0, FROST.y1, frost)
+    }
+    void inInnerDoor
     // 청동 세로 기둥 (2.4m 마다 + 문 양옆)
     const posts = new Set<number>()
     for (let z = -END_Z; z <= END_Z; z += 2.4) if (!inInnerDoor(z)) posts.add(Math.round(z * 100) / 100)
@@ -79,14 +122,8 @@ export default function Vestibule() {
       h.position.set(0.06, 1.1, -0.95)
       leaf.add(h)
     }
-    // 두 줄 사이 화강암 바닥 (조각)
-    const floor = M(P.graniteLight, { roughness: 0.35 })
-    for (let z = -END_Z; z < END_Z - 1e-6; z += step) {
-      const zm = z + step / 2, x0 = facadeX(zm), w = VESTIBULE.d
-      const g = new THREE.PlaneGeometry(w, step + 0.02)
-      g.rotateX(-Math.PI / 2)
-      at(new THREE.Mesh(g, floor), x0 + w / 2, 0.006, zm)
-    }
+    // 두 줄 사이 화강암 바닥 (바깥 유리문 줄 ~ 안쪽 유리문 줄, 한 장)
+    hRibbon(facadeX, inner, -END_Z, END_Z, 0.006, M(P.graniteLight, { roughness: 0.35, side: THREE.DoubleSide }))
     // 주보·주일신문 비치대
     const wood = M(P.hallWood, { roughness: 0.55 })
     const top = M(P.hallFrame, { roughness: 0.4, metalness: 0.2 })

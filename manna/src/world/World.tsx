@@ -70,6 +70,8 @@ import { CEIL as JDS_CEIL, constrainJdsCamera } from './rooms/jds/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import TreePanel from '../tree/TreePanel'
 import MiniMap from '../ui/MiniMap'
+import SeongyoHall from './rooms/seongyo/SeongyoHall'
+import { SKY_CEIL as SEONGYO_CEIL, constrainSeongyoCamera } from './rooms/seongyo/layout'
 import { useTreeLetters } from '../tree/letters'
 import { CAFE_SPOTS } from '../cafe/spots'
 import QtPanel, { useQtPanel } from '../qt/QtPanel'
@@ -244,6 +246,8 @@ const ROOMS: Record<RoomId, RoomView> = {
   zion: { ceiling: ZION_CEIL, Scene: ZionHall, spots: ZION_SPOTS, constrainCamera: constrainZionCamera },
   chungseong: { ceiling: CHUNGSEONG_CEIL, Scene: ChungseongHall, spots: CHUNGSEONG_SPOTS, constrainCamera: constrainChungseongCamera },
   jds: { ceiling: JDS_CEIL, Scene: JdsHall, spots: JDS_SPOTS, constrainCamera: constrainJdsCamera },
+  // 선교동 두란노홀 (영상). 카메라 높이는 constrainSeongyoCamera 가 실내/바깥으로 나눠 제한한다
+  seongyo: { ceiling: SEONGYO_CEIL, Scene: SeongyoHall, spots: [], constrainCamera: constrainSeongyoCamera },
 }
 
 /** 3D 교회: 지금 방 + 내 캐릭터 + 조작 UI */

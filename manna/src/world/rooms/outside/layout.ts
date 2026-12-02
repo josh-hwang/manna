@@ -117,6 +117,17 @@ export const PLAZA_PASS_FACING = Math.atan2(PLAZA_TREE.x - PLAZA_PASS_LANDING[0]
 export const SPAWN: [number, number] = [FACADE.cx + 6, 47]
 
 const inPlaza = (x: number, z: number) => Math.hypot(x - PLAZA.cx, z - PLAZA.cz) <= PLAZA_WALK_R
+/**
+ * 사랑홀 건물(북동 돌 건물)과 TORCH TRINITY 파란 유리 건물 사이 지붕 통로 (사용자 영상): 광장 둘레 각 a0..a1 사이가 열리고
+ * 바깥으로 len 만큼 뻗는다. 흰 기둥 · 어두운 천장 매입등 · 오른쪽 어두운 유리. 끝에서 선교동 두란노홀로 이어진다.
+ */
+export const PASSAGE = { a0: 310, a1: 322, a: 316, len: 14, h: 4.5 }
+const pAng = (x: number, z: number) => ((Math.atan2(z - PLAZA.cz, x - PLAZA.cx) * 180) / Math.PI + 360) % 360
+export const inPassage = (x: number, z: number) => {
+  const r = Math.hypot(x - PLAZA.cx, z - PLAZA.cz), a = pAng(x, z)
+  return r >= PLAZA_WALK_R - 0.5 && r <= PLAZA.r + PASSAGE.len && a >= PASSAGE.a0 + 1.6 && a <= PASSAGE.a1 - 1.6
+}
+export const passagePoint = (r: number, a = PASSAGE.a): [number, number] => [PLAZA.cx + r * Math.cos((a * Math.PI) / 180), PLAZA.cz + r * Math.sin((a * Math.PI) / 180)]
 const inStairs = (x: number, z: number) =>
   x >= STAIRS.x0 + 0.5 && x <= STAIRS.x1 - 0.5 && z >= 24 && z <= STAIRS.z1 + 0.3 &&
   // 가운데 유리 지붕길·난간벽 위로는 걷지 않는다 (광장 끝에서 떨어지지 않게 계단 위끝 조금 앞부터)
@@ -132,7 +143,7 @@ const inParking = (x: number, z: number) => {
 
 /** 걸을 수 있는 곳: 광장 · 계단 · 계단 가운데 유리 지붕길 · 주차장 */
 export function outsideWalkable(x: number, z: number): boolean {
-  return inPlaza(x, z) || inStairs(x, z) || inSunken(x, z) || inParking(x, z)
+  return inPlaza(x, z) || inStairs(x, z) || inSunken(x, z) || inParking(x, z) || inPassage(x, z)
 }
 
 /** 서 있는 곳의 바닥 높이: 광장 PLAZA_Y, 계단은 위끝 z0 → 아래끝 z1 로 내려간다, 주차장 0 */
@@ -199,3 +210,7 @@ export function constrainOutsideCamera(cam: { x: number; y: number; z: number },
   const fy = outsideFloorY(px, pz)
   cam.y = clamp(cam.y, outsideFloorY(cam.x, cam.z) + 0.8, fy + CAM_MAX_ABOVE)
 }
+
+/** 사랑홀 · TRINITY 사이 통로 끝 → 선교동 두란노홀 (pair 'plaza-seongyo') */
+export const SEONGYO_DOOR: [number, number] = passagePoint(PLAZA.r + PASSAGE.len - 0.6)
+export const SEONGYO_LANDING: [number, number] = passagePoint(PLAZA.r + PASSAGE.len - 4)

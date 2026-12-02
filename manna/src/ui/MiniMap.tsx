@@ -179,6 +179,7 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '로비 트리 · 편지', room: 'lobby', at: TREE_SPOT, facing: Math.atan2(TREE.x - TREE_SPOT[0], TREE.z - TREE_SPOT[1]), floor: '1F', emoji: '✉️', shape: { kind: 'circle', cx: 117.5, cy: 92, r: 5 } },
   { label: '사랑홀', room: 'sanctuary', floor: '1F', emoji: '⛪', shape: F_SARANG },
   { label: '지상주차장', room: 'outside', short: '주차장', at: CHURCH.rooms.outside.spawn, facing: CHURCH.rooms.outside.arriveFacing, floor: '1F', emoji: '🅿️', shape: F_PARKING },
+  { label: '선교동 · 두란노홀', room: 'seongyo', short: '두란노홀', top: true, floor: '1F', emoji: '🙏', shape: poly([[4, 2], [22, 2], [22, 46], [4, 46]]) },
   // ---- 2F ----
   { label: '2층 로비', room: 'lobby2f', short: '로비', top: true, floor: '2F', shape: F_LOBBY },
   { label: '사랑홀 2층', room: 'sanctuary2f', floor: '2F', emoji: '⛪', shape: F_SARANG },

@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { PLAZA_FACADE as FACADE, PLAZA_DOORS, plazaFacadeX as facadeX } from '../lobby/layout'
 import {
-  ANNEX_T, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, CONE_LINES, PLAZA_PASS_ANGLE, SUNKEN, SUNKEN_BAND, SUNKEN_WALL_T, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING,
+  ANNEX_T, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, CONE_LINES, PLAZA_PASS_ANGLE, SUNKEN, SUNKEN_BAND, SUNKEN_WALL_T, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING, PASSAGE, passagePoint,
 } from './layout'
 import { buildPlazaTree } from './plazaTree'
 
@@ -1014,7 +1014,48 @@ export function buildOutside(): OutsideScene {
     }
     ringStone(half, 60, 18)
     ringStone(120, 238, 20)
-    ringStone(302, 360 - half, 18)
+    // 사랑홀 건물과 TRINITY 사이 통로 자리(PASSAGE.a0..a1)만 비운다
+    ringStone(302, PASSAGE.a0, 18)
+    ringStone(PASSAGE.a1, 360 - half, 18)
+    {
+      // 지붕 통로: 바닥 · 어두운 천장 · 매입등 · 흰 원기둥(왼쪽) · 어두운 유리(오른쪽) · 끝 표지
+      const sector = (r0: number, r1: number, a0: number, a1: number) => {
+        const sh = new THREE.Shape()
+        const n = 8
+        for (let i = 0; i <= n; i++) { const a = deg(a0 + ((a1 - a0) * i) / n); sh[i ? 'lineTo' : 'moveTo'](PLAZA.cx + r0 * Math.cos(a), -(PLAZA.cz + r0 * Math.sin(a))) }
+        for (let i = n; i >= 0; i--) { const a = deg(a0 + ((a1 - a0) * i) / n); sh.lineTo(PLAZA.cx + r1 * Math.cos(a), -(PLAZA.cz + r1 * Math.sin(a))) }
+        const g = new THREE.ShapeGeometry(sh, 2)
+        g.rotateX(-Math.PI / 2)
+        return g
+      }
+      const r0 = PLAZA.r - 0.5, r1 = PLAZA.r + PASSAGE.len + 2
+      mesh(sector(r0, r1, PASSAGE.a0, PASSAGE.a1), M(P.graniteLight, { roughness: 0.8 }), 0, PLAZA_Y + 0.02, 0)
+      const ceil = mesh(sector(r0, r1, PASSAGE.a0, PASSAGE.a1), M(P.snDarkCeil, { side: THREE.DoubleSide }), 0, PLAZA_Y + PASSAGE.h, 0)
+      ceil.renderOrder = 1
+      const lampGeo = new THREE.CircleGeometry(0.2, 14)
+      lampGeo.rotateX(Math.PI / 2)
+      for (let r = PLAZA.r + 1; r < r1; r += 3) for (const a of [PASSAGE.a - 2.5, PASSAGE.a + 2.5]) { const [x, z] = passagePoint(r, a); mesh(lampGeo, basic({ color: hex(P.lamp) }), x, PLAZA_Y + PASSAGE.h - 0.02, z) }
+      for (let r = PLAZA.r + 2; r < r1; r += 4.5) { const [x, z] = passagePoint(r, PASSAGE.a0 + 2.2); mesh(new THREE.CylinderGeometry(0.4, 0.4, PASSAGE.h, 18), M(P.white), x, PLAZA_Y + PASSAGE.h / 2, z) }
+      arcWall(PLAZA.r + PASSAGE.len + 2, PASSAGE.a0, PASSAGE.a1, PLAZA_Y + PASSAGE.h, PLAZA_Y + 10, stoneFacade(8, 6), 1)
+      // 오른쪽(사랑홀 쪽) 어두운 유리 띠
+      const gl = M(P.snDarkGlass, { roughness: 0.15, metalness: 0.3, side: THREE.DoubleSide })
+      const [ga, gb] = [passagePoint(PLAZA.r + 1, PASSAGE.a1 - 1.3), passagePoint(PLAZA.r + PASSAGE.len, PASSAGE.a1 - 1.3)]
+      const len = Math.hypot(gb[0] - ga[0], gb[1] - ga[1])
+      plane(len, PASSAGE.h - 0.4, gl, (ga[0] + gb[0]) / 2, PLAZA_Y + (PASSAGE.h - 0.4) / 2, (ga[1] + gb[1]) / 2, Math.atan2(-(gb[1] - ga[1]), gb[0] - ga[0]))
+      // 통로 입구 위 표지
+      const label = tex(512, 96, (g, W, H) => {
+        g.fillStyle = P.dark
+        g.fillRect(0, 0, W, H)
+        g.fillStyle = P.white
+        g.font = `700 ${H * 0.42}px sans-serif`
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.fillText('→ 두란노홀 · 큐티나눔방 (선교동)', W / 2, H / 2)
+      })
+      const [sx, sz] = passagePoint(PLAZA.r - 0.3)
+      const face = (PASSAGE.a * Math.PI) / 180
+      plane(7, 1.3, basic({ map: label }), sx, PLAZA_Y + PASSAGE.h + 0.8, sz, Math.atan2(-Math.cos(face), -Math.sin(face)))
+    }
     // 북쪽 정면: TORCH TRINITY 둥근 파란 유리 (계단을 오르면 정면)
     const blue = new THREE.MeshStandardMaterial({ color: hex(P.glassBlue), metalness: 0.6, roughness: 0.12, side: THREE.DoubleSide })
     arcWall(PLAZA.r + 0.5, 238, 302, PLAZA_Y, PLAZA_Y + 22, blue, 3)

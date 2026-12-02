@@ -618,6 +618,26 @@ export const PALETTE = {
   carTire: '#2b2a2e',
   carGlass: '#3d5470',
   parkLine: '#f4f2ea',
+  // ---- 1F 선교동 · 두란노홀 (영상) ----
+  /** 노란 벽 / 짙은 노랑 */
+  snYellow: '#ecd66c',
+  snYellowDeep: '#d4bb4c',
+  /** 안뜰 돌바닥 / 밝은 돌 */
+  snCobble: '#8c8986',
+  snCobbleLight: '#aaa6a0',
+  /** 나무 잎 */
+  snLeaf: '#4f7a43',
+  /** 베이지 건물 외벽 / 창 */
+  snBeige: '#d8d1c3',
+  snWindow: '#4a4f55',
+  /** 방 간판 보라 · 비상구 초록 */
+  snPurple: '#5a3e7a',
+  snExit: '#1c8a3a',
+  /** 연결 통로 어두운 천장 · 어두운 유리 */
+  snDarkCeil: '#2d2f33',
+  snDarkGlass: '#1b1e22',
+  /** 회색 카펫 */
+  snCarpet: '#55524f',
 } as const
 
 /** three 재질용 숫자 색 */

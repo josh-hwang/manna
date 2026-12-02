@@ -89,6 +89,8 @@ import { Toaster } from '../ui/Toast'
 import SermonPicker from '../worship/SermonPicker'
 import EmoteBar from '../ui/EmoteBar'
 import GuidePanel from '../ui/GuidePanel'
+import DeskChat, { useDeskChat } from './rooms/feat/sojeong/desk/DeskChat'
+import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
 import HUD from '../ui/HUD'
 import { badgesFor } from '../ui/badges'
@@ -201,7 +203,11 @@ const ROOMS: Record<RoomId, RoomView> = {
     constrainCamera: constrainCafeCamera,
     SeatExtra: CafeSeatExtra,
   },
-  foyer: { ceiling: FOYER_CEIL, Scene: FoyerHall, spots: FOYER_SPOTS, constrainCamera: constrainFoyerCamera },
+  // + Information 데스크 앞 '안내데스크에 물어보기' (소정 작업: 묻는 곳의 길을 알려 준다)
+  foyer: {
+    ceiling: FOYER_CEIL, Scene: FoyerHall, constrainCamera: constrainFoyerCamera,
+    spots: [...FOYER_SPOTS, { x: GREET_POINT[0], z: GREET_POINT[1], radius: 2.4, label: '안내데스크에 물어보기', run: () => useDeskChat.getState().show() }],
+  },
   // 바깥: 카메라 높이는 constrainPlazaCamera 가 지붕 밑/광장 위로 나눠 제한한다. ceiling 은 기본 클램프 전용 — 광장 위 높이로
   plaza: { ceiling: 9, Scene: Plaza, spots: PLAZA_SPOTS, constrainCamera: constrainPlazaCamera },
   // 두란노 서점 1F · 2F 카페 (사용자 시안 포팅, 상호작용 없음). 카메라 높이는 constrain 함수가 구역별로 제한한다
@@ -293,6 +299,7 @@ export default function World() {
       </div>
       <MiniMap />
       <GuidePanel />
+      <DeskChat />
       <HUD />
       <Toaster />
       <AttendanceButton />

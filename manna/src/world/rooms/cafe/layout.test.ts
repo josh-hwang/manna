@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
+import { CAFE_BARISTA, CAFE_GUESTS, CAFE_GUEST_SEATS } from './cafePeople'
 import {
   CAFE_OBSTACLES, CAFE_STAIRS, CAFE_TABLES, CEIL, COUNTER, COUNTER_SPOT, DRUM, FLOOR_R, HALL_DOORS, LIGHT_RING, MENTOR_TABLES, OPENINGS, OPENING_W,
   PILLARS, PILLAR_R, PLATFORM, QT_TABLES, STAIRS, stairDoor, stairLanding,
@@ -249,5 +250,14 @@ describe('B1 원형커피숍 배치', () => {
             expect(Math.hypot(d.x - cx, d.z - cz), `${d.x},${d.z}`).toBeGreaterThan(d.r)
           }
     })
+  })
+
+  it('원형카페 손님 7명(커피·차·책·핸드폰)은 모두 빈 의자에 앉고, 직원 1명은 카운터 뒤에서 안쪽을 본다', () => {
+    expect(CAFE_GUESTS).toHaveLength(7)
+    expect(new Set(CAFE_GUESTS.map((g) => g.activity))).toEqual(new Set(['coffee', 'tea', 'book', 'phone']))
+    for (const s of CAFE_GUEST_SEATS) expect(isWalkable(cafe, ...s)).toBe(true)
+    expect(Math.hypot(CAFE_BARISTA.x, CAFE_BARISTA.z)).toBeGreaterThan(COUNTER.r0 + COUNTER.depth)
+    expect(Math.hypot(CAFE_BARISTA.x, CAFE_BARISTA.z)).toBeLessThan(FLOOR_R - 0.8)
+    expect(CAFE_BARISTA.ry).toBeCloseTo(Math.atan2(-CAFE_BARISTA.x, -CAFE_BARISTA.z))
   })
 })

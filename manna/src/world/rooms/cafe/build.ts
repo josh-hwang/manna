@@ -461,17 +461,17 @@ export function buildCafe(): CafeScene {
       cups.push({ p: [x, h + 0.08, z] })
     }
     instanced(new THREE.CylinderGeometry(0.07, 0.055, 0.16, 12), M(P.white, { roughness: 0.4 }), cups)
-    // 뒤 작업대 + 커피 머신 + 메뉴판
+    // 뒤 작업대 + 커피 머신 + 메뉴판 (COUNTER 146°~172° 뒤 벽에 맞춘다)
     sector(FLOOR_R - 0.75, FLOOR_R, b0 - 1, b1 + 1, 0.92, M(P.woodLight, { roughness: 0.4 }), true)
     arc(FLOOR_R - 0.75, b0 - 1, b1 + 1, 0, 0.92, M(P.wood, { roughness: 0.6 }))
-    for (const b of [206, 214]) {
+    for (const b of [b0 + 4, b0 + 9]) {
       const [x, z] = polar(b, FLOOR_R - 0.42)
       box(0.7, 0.5, 0.5, M(P.espresso, { metalness: 0.4, roughness: 0.35 }), x, 1.17, z, faceIn(b))
       const [sx, sz] = polar(b, FLOOR_R - 0.68)
       box(0.5, 0.06, 0.04, steel, sx, 1.3, sz, faceIn(b))
     }
     // 선반 위 상자들
-    for (const b of [220, 226, 232]) {
+    for (const b of [bFridge - 3, bFridge + 2, b1 - 2]) {
       const [x, z] = polar(b, FLOOR_R - 0.25)
       box(0.8, 0.04, 0.35, wood, x, 1.7, z, faceIn(b))
       box(0.24, 0.22, 0.2, M(P.paper, { roughness: 0.8 }), x, 1.83, z, faceIn(b))
@@ -480,22 +480,17 @@ export function buildCafe(): CafeScene {
     const sb = 2.6
     arc(r0 + 0.25, b0 - 1, b1 + 1, sb, CEIL.out, soffit)
     sector(r0 + 0.25, FLOOR_R, b0 - 1, b1 + 1, sb, soffit, false)
-    // 계산대 바로 위, 검은 띠 아래에 매달린 메뉴판 (나무 테두리 + 매달기 줄 2개)
+    // 카운터 상단 검은 띠 위에 붙인 메뉴판 (나무 테두리, 아래 판매 직원·카운터가 가리지 않게)
     {
       const bm = (b0 + bFridge) / 2
-      const [x, z] = polar(bm, r0 + 0.2)
+      const [x, z] = polar(bm, r0 + 0.17)
       const g = add(new THREE.Group())
-      g.position.set(x, 1.95, z) // 판 위 2.55 · 아래 1.35 — 줄이 검은 띠(2.6)까지 이어짐
+      g.position.set(x, 3.45, z) // 검은 띠(2.6~4.5) 상단 중앙
       g.rotation.set(0, faceIn(bm), 0)
       add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, 0.06), wood), g)
       const face = add(new THREE.Mesh(new THREE.PlaneGeometry(2.16, 1.08), basic({ map: T.menu })), g)
       face.position.z = 0.032
       face.name = 'menu-board'
-      for (const sx of [-0.9, 0.9]) {
-        const rod = add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), steel), g)
-        rod.position.set(sx, 0.7, 0)
-      }
-      g.children.forEach((c) => (c.rotation.x -= 0.08)) // 아래 손님 쪽으로 살짝 기울임
     }
   }
 

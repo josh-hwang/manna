@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import { PALETTE as P, hex } from '../../palette'
 import { makeB2Textures } from '../b2/textures'
 import { createRoomKit, type Item } from '../b2/roomKit'
+import { CAR_SHAPE as C } from '../feat/sojeong/parking/layout'
 import { CARS, CEIL, HALF_D, HALF_W, LIGHTS, PILLARS } from './layout'
 
 export function buildB2Parking() {
@@ -26,16 +27,43 @@ export function buildB2Parking() {
   k.instanced(new THREE.BoxGeometry(1.0, CEIL, 1.0), k.M(P.concreteSeam, { roughness: 0.85 }), PILLARS.map(([x, z]) => ({ p: [x, CEIL / 2, z] })))
   k.instanced(new THREE.BoxGeometry(1.04, 0.45, 1.04), k.M(P.safetyYellow, { roughness: 0.5 }), PILLARS.map(([x, z]) => ({ p: [x, 0.6, z] })))
 
-  // 주차된 차량들
+  // 주차된 차량들 (지상 1층 주차장과 동일한 각진 파스텔 자동차 스타일)
+  const cabinH = 0.62, cabinL = C.l * 0.52
+  const bodyGeo = new THREE.BoxGeometry(C.w, C.bodyH, C.l)
+  const roofGeo = new THREE.BoxGeometry(C.w - 0.12, 0.06, cabinL)
+  const glassGeo = new THREE.BoxGeometry(C.w - 0.16, cabinH, cabinL - 0.04)
+  const tireGeo = new THREE.CylinderGeometry(C.wheelR, C.wheelR, 0.3, 16).rotateZ(Math.PI / 2)
+  const hubGeo = new THREE.CylinderGeometry(C.wheelR * 0.5, C.wheelR * 0.5, 0.32, 12).rotateZ(Math.PI / 2)
+  const lightGeo = new THREE.BoxGeometry(0.36, 0.14, 0.04)
+  const bumperGeo = new THREE.BoxGeometry(C.w + 0.02, 0.16, 0.12)
+  const glassMat = k.M(P.carGlass, { roughness: 0.15, metalness: 0.3 })
+  const tireMat = k.M(P.carTire, { roughness: 0.8 })
+  const hubMat = k.M(P.carSilver, { roughness: 0.4, metalness: 0.4 })
+  const headMat = k.M(P.white, { roughness: 0.3, emissive: hex(P.white), emissiveIntensity: 0.2 })
+  const tailMat = k.M(P.carRed, { roughness: 0.4 })
+  const addPart = (g: THREE.Group, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+    const m = new THREE.Mesh(geo, mat)
+    m.position.set(x, y, z)
+    g.add(m)
+  }
   for (const c of CARS) {
     const g = new THREE.Group()
     g.position.set(c.x, 0, c.z)
     g.rotation.y = c.ry
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 4.2), k.M(c.color, { roughness: 0.35, metalness: 0.25 }))
-    body.position.y = 0.55
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.55, 2.2), k.M(P.curtainGlass, { roughness: 0.25 }))
-    cabin.position.set(0, 1.15, -0.1)
-    g.add(body, cabin)
+    const paint = k.M(c.color, { roughness: 0.45, metalness: 0.1 })
+    addPart(g, bodyGeo, paint, 0, C.lift + C.bodyH / 2, 0)
+    addPart(g, roofGeo, paint, 0, C.lift + C.bodyH + cabinH, -0.2)
+    addPart(g, glassGeo, glassMat, 0, C.lift + C.bodyH + cabinH / 2, -0.2)
+    for (const [wx, wz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      const lx = wx * (C.w / 2 - 0.1), lz = wz * (C.l / 2 - 0.7)
+      addPart(g, tireGeo, tireMat, lx, C.wheelR, lz)
+      addPart(g, hubGeo, hubMat, lx, C.wheelR, lz)
+    }
+    for (const s of [-1, 1] as const) {
+      addPart(g, lightGeo, headMat, s * (C.w / 2 - 0.3), C.lift + C.bodyH * 0.7, C.l / 2 + 0.01)
+      addPart(g, lightGeo, tailMat, s * (C.w / 2 - 0.3), C.lift + C.bodyH * 0.7, -C.l / 2 - 0.01)
+      addPart(g, bumperGeo, tireMat, 0, C.lift + 0.1, s * (C.l / 2 + 0.02))
+    }
     k.add(g)
   }
 

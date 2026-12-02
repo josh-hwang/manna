@@ -3,6 +3,7 @@ import { usePeers } from '../net/presence'
 import { usePlayer } from '../state/player'
 import { toast } from '../ui/Toast'
 import type { ActionSpot } from '../world/Controls'
+import { CAFE_GUEST_SEATS } from '../world/rooms/cafe/cafePeople'
 import { CAFE_TABLES, COUNTER_SPOT, HALL_DOORS, OPEN_HALL_DOORS } from '../world/rooms/cafe/layout'
 import { useCoffeeMenu } from './CoffeeMenu'
 
@@ -35,9 +36,12 @@ export const CAFE_SPOTS: ActionSpot[] = [
     radius: 1.8,
     label: '자리에 앉기',
     run() {
-      const occupied = Object.values(usePeers.getState().peers)
-        .filter((p) => p.pose === 'sit')
-        .map((p): [number, number] => [p.pos[0], p.pos[1]])
+      const occupied: [number, number][] = [
+        ...CAFE_GUEST_SEATS,
+        ...Object.values(usePeers.getState().peers)
+          .filter((p) => p.pose === 'sit')
+          .map((p): [number, number] => [p.pos[0], p.pos[1]]),
+      ]
       const seat = freeSeatFor(t.seats, occupied, usePlayer.getState().pos)
       // facing 0 = +z 를 봄 → 의자에서 테이블 쪽
       usePlayer.setState({ pos: seat, facing: Math.atan2(t.x - seat[0], t.z - seat[1]) })

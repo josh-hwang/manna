@@ -17,12 +17,12 @@ export const PILLARS: [number, number][] = [
   [-9, 4], [9, 4],
 ]
 export const CARS: { x: number; z: number; ry: number; color: string }[] = [
-  { x: -12.5, z: 9.5, ry: Math.PI, color: P.carSilver },
-  { x: -6.5, z: 9.5, ry: Math.PI, color: P.carNavy },
-  { x: 6.5, z: 9.5, ry: Math.PI, color: P.carBeige },
-  { x: 12.5, z: 9.5, ry: Math.PI, color: P.carGrey },
-  { x: -13.5, z: -8.5, ry: Math.PI / 2, color: P.carRed },
-  { x: 13.5, z: -8.5, ry: -Math.PI / 2, color: P.carMint },
+  { x: -12.5, z: 9.5, ry: Math.PI, color: P.carPink },
+  { x: -6.5, z: 9.5, ry: Math.PI, color: P.carSky },
+  { x: 6.5, z: 9.5, ry: Math.PI, color: P.carLemon },
+  { x: 12.5, z: 9.5, ry: Math.PI, color: P.carMint },
+  { x: -13.5, z: -8.5, ry: Math.PI / 2, color: P.carLilac },
+  { x: 13.5, z: -8.5, ry: -Math.PI / 2, color: P.carPeach },
 ]
 export const LIGHTS: [number, number, number, number, number][] = [
   [-9, 3.8, -5, 0.46, 20],

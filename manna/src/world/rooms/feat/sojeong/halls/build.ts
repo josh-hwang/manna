@@ -240,14 +240,6 @@ export function buildOnyu(): HallScene {
       k.inst(new THREE.BoxGeometry(0.03, ONYU_TABLE.h, 0.03), leg, ONYU_TABLES.map(([x, z]) => ({ p: [x + dx, ONYU_TABLE.h / 2, z + dz] })))
     k.chairs(ONYU_TABLES.flatMap(([x, z]) => [-0.45, 0.45].map((dx): Item => ({ p: [x + dx, 0, z + 0.65], ry: Math.PI }))), k.M(P.white, { roughness: 0.4 }), leg)
   }
-  // 벽 TV 셋 (북쪽 벽 가운데 · 동서 벽) — 초록 화면 (영상)
-  const tvM = k.BM(k.label(['온유홀', 'Gentleness Hall'], P.white, P.posterGreen, 512, 288))
-  for (const [x, z, ry] of [[0, z0 + 0.06, 0], [x0 + 0.06, -2, Math.PI / 2], [x1 - 0.06, -2, -Math.PI / 2]] as const) {
-    k.box(1.7, 1.0, 0.08, k.M(P.hallFrame), x, 2.1, z, ry)
-    k.plane(1.6, 0.9, tvM, x + Math.sin(ry) * 0.05, 2.1, z + Math.cos(ry) * 0.05, ry)
-  }
-  // 빨간 안내판 벽 (서쪽 벽, 초록 띠)
-  k.plane(2.4, 1.6, k.BM(k.label(['소년3부 주일예배', '예배 안내'], P.white, P.clothRed, 512, 340)), x0 + 0.05, 1.7, 4.2, Math.PI / 2)
   // 출입문 (남쪽 벽 안쪽)
   k.door(ONYU_DOOR[0], z1 - 0.03, Math.PI, P.hallPanel)
   return { root: k.S, dispose: k.dispose }

@@ -5,6 +5,7 @@ import { freeSeatFor } from '../../../cafe/spots'
 import { usePeers } from '../../../net/presence'
 import { usePlayer } from '../../../state/player'
 import { CLOSED_DOORS, HALLS, SOFA_GROUPS, closedSpot, sofasOf } from './layout'
+import { FOYER_SOFA_SITTERS } from '../feat/sojeong/qt/qtGroups'
 
 export const FOYER_SPOTS: ActionSpot[] = HALLS.filter(() => false).map((h): ActionSpot => ({
   x: h.spot[0],
@@ -29,7 +30,10 @@ for (const g of SOFA_GROUPS) {
       const occupied = Object.values(usePeers.getState().peers)
         .filter((p) => p.pose === 'sit')
         .map((p): [number, number] => [p.pos[0], p.pos[1]])
-      const seat = freeSeatFor(sofas.map((s): [number, number] => [s.x, s.z]), occupied, usePlayer.getState().pos)
+      // 소파에 앉아 있는 사람(소정 작업) 자리도 빼고 빈 소파에만 앉는다
+      const people = FOYER_SOFA_SITTERS.map((s): [number, number] => [s.x, s.z])
+      const free = sofas.filter((s) => !people.some(([x, z]) => Math.hypot(x - s.x, z - s.z) < 0.3)).map((s): [number, number] => [s.x, s.z])
+      const seat = freeSeatFor(free.length ? free : sofas.map((s): [number, number] => [s.x, s.z]), occupied, usePlayer.getState().pos)
       usePlayer.setState({ pos: seat, facing: g.facing })
       usePlayer.getState().sit()
     },

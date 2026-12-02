@@ -25,15 +25,15 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .place { max-width: calc(100vw - 240px); line-height: 1.3; border-radius: 18px; }
 .world .place b { white-space: nowrap; }
 .world .place b { color: #c4476e; margin-right: 6px; }
-.world .act { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 13px 22px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-family: inherit; cursor: pointer; white-space: nowrap; z-index: 2; }
+.world .act { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 13px 22px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-family: inherit; cursor: pointer; white-space: nowrap; z-index: 2; }
 .world .act small { opacity: .6; font-weight: 400; margin-left: 6px; }
-.world .joy { position: fixed; left: 26px; bottom: 30px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.55); z-index: 2; touch-action: none; }
+.world .joy { position: fixed; left: 26px; bottom: 74px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.55); z-index: 2; touch-action: none; }
 .world .knob { position: absolute; left: 39px; top: 39px; width: 40px; height: 40px; border-radius: 50%; background: rgba(42,31,26,.85); pointer-events: none; }
-.world .hint { position: fixed; right: 14px; bottom: 34px; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); text-align: right; line-height: 1.5; pointer-events: none; }
-.world .seatbar { position: fixed; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 8px; z-index: 3; }
+.world .hint { position: fixed; right: 14px; bottom: 78px; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); text-align: right; line-height: 1.5; pointer-events: none; }
+.world .seatbar { position: fixed; left: 0; right: 0; bottom: 66px; display: flex; justify-content: center; gap: 8px; z-index: 3; }
 .world .seatbar button { border: 0; border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 700; font-family: inherit; background: rgba(255,250,242,.94); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; }
 .world .seatbar button.dark { background: var(--ink); color: #fff; }
-.world .emotebar { position: fixed; right: 14px; bottom: 76px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; z-index: 2; max-width: calc(100vw - 170px); }
+.world .emotebar { position: fixed; right: 14px; bottom: 120px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; z-index: 2; max-width: calc(100vw - 170px); }
 .world .emotebar button { border: 0; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 700; font-family: inherit; background: rgba(255,250,242,.94); color: var(--ink); box-shadow: 0 3px 10px rgba(0,0,0,.25); cursor: pointer; white-space: nowrap; }
 .world .emotebar button.on { background: var(--ink); color: #ffd27a; }
 /* 말씀 카드 (레퍼런스 #modal/#card/.verse/.ref/.row/.btn) */
@@ -64,7 +64,7 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .attend { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 3; border: 0; font-family: inherit; color: var(--ink); }
 .world button.attend { cursor: pointer; background: var(--ink); color: #fff; font-weight: 700; }
 .world button.attend:disabled { opacity: .6; }
-.world .prayer-timer { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 4px 14px rgba(0,0,0,.3)); }
+.world .prayer-timer { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 4px 14px rgba(0,0,0,.3)); }
 .world .attend.below-panel { top: calc(92px + min(100vw, 480px) * 9 / 16 + 8px); }
 /* ---- Task 9: HUD · 보물창고 · 의복 상점 ---- */
 .world .hud { position: fixed; top: 0; right: 0; padding: 12px 14px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; z-index: 2; pointer-events: none; }

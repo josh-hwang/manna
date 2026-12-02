@@ -12,6 +12,8 @@ export interface YouTubeVideo {
   published: string
 }
 
+/** 우선순위 키워드 — 여호수아 > 양재캠퍼스 > 나머지 */
+const PRIORITY_KEYWORDS = ['여호수아', '여호수아서', '여호수아 강해']
 const YANGJAE_KEYWORDS = ['양재', '전체예배', '위임목사', '주일예배', '이재훈']
 const EXCLUDE_LIVE = ['shorts', 'Shorts', '#shorts']
 
@@ -35,10 +37,17 @@ function parseRSS(xml: string): YouTubeVideo[] {
     if (id && title && published) videos.push({ id, title, published })
   })
   return videos.sort((a, b) => {
+    // 1순위: 여호수아 관련
+    const aP = PRIORITY_KEYWORDS.some((k) => a.title.includes(k))
+    const bP = PRIORITY_KEYWORDS.some((k) => b.title.includes(k))
+    if (aP && !bP) return -1
+    if (!aP && bP) return 1
+    // 2순위: 양재캠퍼스
     const aY = YANGJAE_KEYWORDS.some((k) => a.title.includes(k))
     const bY = YANGJAE_KEYWORDS.some((k) => b.title.includes(k))
     if (aY && !bY) return -1
     if (!aY && bY) return 1
+    // 3순위: 최신순
     return new Date(b.published).getTime() - new Date(a.published).getTime()
   })
 }

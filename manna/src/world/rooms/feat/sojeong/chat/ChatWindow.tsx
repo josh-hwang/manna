@@ -8,6 +8,7 @@ import { useProfile } from '../../../../../state/profile'
 import { toast } from '../../../../../ui/Toast'
 import { useModalClose } from '../../../../../ui/useModalClose'
 import { listenInbox, sendDm, useDm, type DmMsg } from './dm'
+import { npcReply } from '../npc/npcs'
 
 const PREVIEW = isPreview(import.meta.env)
 const me = () => {
@@ -44,7 +45,8 @@ export default function ChatWindow() {
   const partner = useDm((s) => s.partner)
   const close = useDm((s) => s.close)
   const msgs = useDm((s) => (partner ? s.threads[partner.id] : undefined)) ?? []
-  const here = usePeers((s) => (partner ? !!s.peers[partner.id] : false))
+  const isNpc = !!partner?.id.startsWith('npc:')
+  const here = usePeers((s) => (partner ? isNpc || !!s.peers[partner.id] : false))
   const [text, setText] = useState('')
   const [qtOpen, setQtOpen] = useState(false)
   const list = useRef<HTMLDivElement>(null)
@@ -62,7 +64,15 @@ export default function ChatWindow() {
   }), [myId])
 
   if (!partner) return <UnreadButton />
-  const send = (kind: DmMsg['kind'], body: string) => void sendDm(me(), partner, kind, body, PREVIEW).catch(() => toast('보내지 못했어요. 잠시 후 다시 해 주세요'))
+  const send = (kind: DmMsg['kind'], body: string) => {
+    if (!body.trim()) return
+    // 서 있는 사람(npc)은 서버 없이 내 화면에서만 — 잠시 뒤 짧게 답한다
+    void sendDm(me(), partner, kind, body, PREVIEW || isNpc).catch(() => toast('보내지 못했어요. 잠시 후 다시 해 주세요'))
+    if (isNpc) {
+      const p = partner, n = (useDm.getState().threads[p.id] ?? []).length
+      setTimeout(() => useDm.getState().receive({ id: `${p.id}-r${Date.now()}`, from: p.id, nickname: p.nickname, kind: 'text', text: npcReply(body, kind, n), t: Date.now() }), 1100)
+    }
+  }
   const inviteQt = () => {
     setQtOpen(true)
     send('qt', '📖 같이 QT해요! 오늘 본문을 함께 읽고 묵상을 나눠요')
@@ -72,7 +82,7 @@ export default function ChatWindow() {
     <div className="modal sheet" role="dialog" aria-modal="true" aria-label={`${partner.nickname}님과 대화`} onClick={close}>
       <div className="card" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
         <h2>💬 {partner.nickname}님과 대화</h2>
-        <div className="sub">{here ? '가까이 있어요' : '지금은 다른 곳에 있어요 (메시지는 보낼 수 있어요)'}{PREVIEW ? ' · 미리보기에서는 내 화면에만 보여요' : ''}</div>
+        <div className="sub">{here ? '가까이 있어요' : '지금은 다른 곳에 있어요 (메시지는 보낼 수 있어요)'}{PREVIEW && !isNpc ? ' · 미리보기에서는 내 화면에만 보여요' : ''}</div>
         {qtOpen && <QtTogether onShare={(t) => send('text', t)} />}
         <div ref={list} style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: qtOpen ? '18vh' : '40vh', overflowY: 'auto', marginBottom: 10 }}>
           {msgs.length === 0 && <div className="sub">먼저 인사해 보세요 👋</div>}

@@ -8,6 +8,7 @@ import {
   LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
 } from '../world/rooms/feat/sojeong/hpstair/layout'
 import { PARKED_OBSTACLES } from '../world/rooms/feat/sojeong/parking/layout'
+import { npcBoxes } from '../world/rooms/feat/sojeong/npc/npcs'
 import { HWAPYEONG_QT_TABLE_BOXES } from '../world/rooms/feat/sojeong/qt/qtGroups'
 import {
   KUM_DOOR, KUM_FLOOR, KUM_LANDING, KUM_OBSTACLES, MIDEUM_DOOR, MIDEUM_FLOOR, MIDEUM_LANDING, MIDEUM_OBSTACLES, ONYU_DOOR, ONYU_FLOOR, ONYU_LANDING, ONYU_OBSTACLES,
@@ -297,7 +298,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       arriveFacing: Math.PI / 2,
       // 1F 에서 내려오거나 바깥에서 들어오면 복도(북쪽)를 보고, B2에서 올라오면 남쪽을 본다
       arriveFacings: { lobby: Math.PI, plaza: GLASS_ARRIVE_FACE, b2: 0 },
-      obstacles: FOYER_OBSTACLES,
+      obstacles: [...FOYER_OBSTACLES, ...npcBoxes('foyer')], // + 복도에 서 있는 사람들 (feat/sojeong/npc)
     },
     hwapyeong: {
       id: 'hwapyeong',
@@ -351,7 +352,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'pass-parking': { at: PARKING_PASS_LANDING, facing: 0 },
         'pass-plaza': { at: PLAZA_PASS_LANDING, facing: PLAZA_PASS_FACING },
       },
-      obstacles: [...OUTSIDE_OBSTACLES, ...PARKED_OBSTACLES], // + 지상주차장 귀여운 자동차 (feat/sojeong/parking)
+      obstacles: [...OUTSIDE_OBSTACLES, ...PARKED_OBSTACLES, ...npcBoxes('outside')], // + 지상주차장 귀여운 자동차 · 서 있는 사람들 (feat/sojeong)
     },
     plaza: {
       id: 'plaza',

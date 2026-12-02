@@ -56,7 +56,7 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
       ...JOY_DOORS.map((d) => ({ to: 'joy', at: d.at, pair: d.pair })),
     ])
     expect(HP_DOORS.map((d) => d.pair)).toEqual(['hp-n', 'hp-e1', 'hp-e2', 'hp-s'])
-    expect(foyer.obstacles).toBe(FOYER_OBSTACLES)
+    expect(foyer.obstacles).toEqual(expect.arrayContaining(FOYER_OBSTACLES)) // + 복도에 서 있는 사람들 (feat/sojeong/npc)
     expect(foyer.spawn).toEqual(foyer.arrivals!.cafe)
   })
 

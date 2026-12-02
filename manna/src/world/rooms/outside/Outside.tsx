@@ -11,6 +11,7 @@ import { usePlayer } from '../../../state/player'
 import { buildOutside } from './build'
 import { sparkleLevel } from './layout'
 import ParkingCars from '../feat/sojeong/parking/ParkingCars'
+import StandingPeople from '../feat/sojeong/npc/StandingPeople'
 
 const GOLD = new THREE.Color(hex(PALETTE.bigTreeGold))
 const WHITE = new THREE.Color(hex(PALETTE.white))
@@ -78,6 +79,7 @@ export default function Outside() {
       <directionalLight args={[hex(PALETTE.sun), 0.6]} position={[120, 70, -60]} />
       <primitive object={scene.root} />
       <ParkingCars />
+      <StandingPeople room="outside" />
     </group>
   )
 }

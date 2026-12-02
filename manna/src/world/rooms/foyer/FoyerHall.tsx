@@ -7,6 +7,7 @@ import { PALETTE, hex } from '../../palette'
 import { buildFoyer } from './build'
 import { FOYER_LIGHTS } from './layout'
 import WelcomeDesk from '../feat/sojeong/WelcomeDesk'
+import StandingPeople from '../feat/sojeong/npc/StandingPeople'
 import QtPeople from '../feat/sojeong/qt/QtPeople'
 import { FOYER_SOFA_SITTERS } from '../feat/sojeong/qt/qtGroups'
 import FoyerStairDoor from '../feat/sojeong/hpstair/FoyerStairDoor'
@@ -25,6 +26,7 @@ export default function FoyerHall() {
       <primitive object={foyer.root} />
       {/* Information 데스크 안내 직원: 지나갈 때마다 '환영합니다~' (소정 작업) */}
       <WelcomeDesk />
+      <StandingPeople room="foyer" />
       {/* 복도 1인 소파에 앉은 사람들 (소정 작업, 사용자 요청) */}
       <QtPeople list={FOYER_SOFA_SITTERS} books={false} />
       {/* 북벽 화평홀 옆 계단실 문 (→ 1F 사랑홀 로비, 소정 작업) */}

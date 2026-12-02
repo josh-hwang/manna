@@ -93,6 +93,7 @@ import GuidePanel from '../ui/GuidePanel'
 import DeskChat, { useDeskChat } from './rooms/feat/sojeong/desk/DeskChat'
 import ChatWindow from './rooms/feat/sojeong/chat/ChatWindow'
 import { peerChatSpots } from './rooms/feat/sojeong/chat/peerSpots'
+import { npcChatSpots } from './rooms/feat/sojeong/npc/npcSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
 import HUD from '../ui/HUD'
@@ -258,6 +259,7 @@ export default function World() {
     () => [
       ...(room === 'cafe' ? [...view.spots, ...mentorSpots(isMentor, isPreview(import.meta.env))] : view.spots),
       ...peerChatSpots(peerIds ? peerIds.split(',') : []),
+      ...npcChatSpots(room), // 서 있는 사람들 (광장·주차장·복도)
     ],
     [room, view, isMentor, peerIds],
   )

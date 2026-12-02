@@ -1,4 +1,4 @@
-/** 전체 채팅 — Supabase Realtime Broadcast 사용 */
+/** 전체 채팅 — 하단 고정 바. 메시지 목록은 위로 펼침 */
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
@@ -13,46 +13,42 @@ interface ChatMsg {
 
 const MAX_MSGS = 50
 
-const wrapper: React.CSSProperties = {
-  position: 'fixed', left: 10, top: 90, zIndex: 90, width: 260,
-  fontFamily: "'Noto Sans KR', sans-serif",
+const bar: React.CSSProperties = {
+  position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 90,
+  background: 'rgba(42,31,26,.92)', backdropFilter: 'blur(10px)',
+  padding: '6px 10px', paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
+  fontFamily: "'Noto Sans KR', sans-serif',",
 }
-const toggle: React.CSSProperties = {
-  background: 'rgba(42,31,26,.85)', color: '#fff', border: 'none',
-  borderRadius: 10, padding: '6px 12px', fontSize: 13, fontWeight: 700,
-  cursor: 'pointer', backdropFilter: 'blur(6px)', marginBottom: 6,
+const inputRow: React.CSSProperties = {
+  display: 'flex', gap: 6, alignItems: 'center',
 }
-const chatBox: React.CSSProperties = {
-  background: 'rgba(42,31,26,.88)', borderRadius: 14, padding: 10,
-  backdropFilter: 'blur(10px)', maxHeight: 220, display: 'flex',
-  flexDirection: 'column',
+const inputStyle: React.CSSProperties = {
+  flex: 1, background: 'rgba(255,255,255,.12)', border: 'none',
+  borderRadius: 20, padding: '8px 14px', fontSize: 14, color: '#fff',
+  fontFamily: 'inherit', outline: 'none',
 }
-const msgList: React.CSSProperties = {
-  flex: 1, overflowY: 'auto', maxHeight: 160, marginBottom: 8,
-  fontSize: 13, color: '#fff', lineHeight: 1.5,
+const sendBtn: React.CSSProperties = {
+  background: '#c8a96e', border: 'none', borderRadius: 20,
+  padding: '8px 14px', fontSize: 13, fontWeight: 700, color: '#2a1f1a',
+  cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+}
+const msgPanel: React.CSSProperties = {
+  maxHeight: 180, overflowY: 'auto', marginBottom: 6,
+  fontSize: 13, color: '#fff', lineHeight: 1.6,
 }
 const msgRow: React.CSSProperties = {
-  padding: '2px 0', wordBreak: 'break-word',
+  padding: '1px 4px', wordBreak: 'break-word',
 }
 const nickStyle: React.CSSProperties = {
   color: '#c8a96e', fontWeight: 700, marginRight: 6,
 }
-const inputRow: React.CSSProperties = {
-  display: 'flex', gap: 6,
-}
-const inputStyle: React.CSSProperties = {
-  flex: 1, background: 'rgba(255,255,255,.12)', border: 'none',
-  borderRadius: 8, padding: '6px 10px', fontSize: 13, color: '#fff',
-  fontFamily: 'inherit', outline: 'none',
-}
-const sendBtn: React.CSSProperties = {
-  background: '#c8a96e', border: 'none', borderRadius: 8,
-  padding: '6px 12px', fontSize: 13, fontWeight: 700, color: '#2a1f1a',
-  cursor: 'pointer', fontFamily: 'inherit',
+const expandBtn: React.CSSProperties = {
+  background: 'none', border: 'none', color: '#a09080', fontSize: 12,
+  cursor: 'pointer', padding: '2px 6px', fontFamily: 'inherit',
 }
 
 export default function GlobalChat() {
-  const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [msgs, setMsgs] = useState<ChatMsg[]>([])
   const [text, setText] = useState('')
   const [unread, setUnread] = useState(0)
@@ -64,18 +60,14 @@ export default function GlobalChat() {
 
   useEffect(() => {
     if (preview) return
-
     const ch = supabase.channel('global-chat')
     channelRef.current = ch
-
     ch.on('broadcast', { event: 'chat' }, ({ payload }: { payload: ChatMsg }) => {
       if (!payload?.text) return
       setMsgs((prev) => [...prev.slice(-(MAX_MSGS - 1)), payload])
       setUnread((n) => n + 1)
     })
-
     ch.subscribe()
-
     return () => {
       void ch.unsubscribe()
       void supabase.removeChannel(ch)
@@ -84,11 +76,11 @@ export default function GlobalChat() {
   }, [preview])
 
   useEffect(() => {
-    if (open) {
+    if (expanded) {
       setUnread(0)
       listRef.current?.scrollTo(0, listRef.current.scrollHeight)
     }
-  }, [open, msgs.length])
+  }, [expanded, msgs.length])
 
   function send() {
     if (!text.trim() || !channelRef.current) return
@@ -101,40 +93,36 @@ export default function GlobalChat() {
     void channelRef.current.send({ type: 'broadcast', event: 'chat', payload: msg })
     setMsgs((prev) => [...prev.slice(-(MAX_MSGS - 1)), msg])
     setText('')
+    setExpanded(true)
   }
 
   return (
-    <div style={wrapper}>
-      <button style={toggle} onClick={() => { setOpen(!open); setUnread(0) }}>
-        💬 채팅{unread > 0 && !open ? ` (${unread})` : ''}
-      </button>
-      {open && (
-        <div style={chatBox}>
-          <div ref={listRef} style={msgList}>
-            {msgs.length === 0 && (
-              <div style={{ color: '#a09080', fontSize: 12, padding: 8 }}>
-                메시지가 없어요. 첫 인사를 남겨보세요!
-              </div>
-            )}
-            {msgs.map((m) => (
-              <div key={m.id} style={msgRow}>
-                <span style={nickStyle}>{m.nickname}</span>
-                <span>{m.text}</span>
-              </div>
-            ))}
-          </div>
-          <form style={inputRow} onSubmit={(e) => { e.preventDefault(); send() }}>
-            <input
-              style={inputStyle}
-              value={text}
-              maxLength={100}
-              placeholder="메시지 입력..."
-              onChange={(e) => setText(e.target.value)}
-            />
-            <button style={sendBtn} type="submit">전송</button>
-          </form>
+    <div style={bar}>
+      {expanded && (
+        <div ref={listRef} style={msgPanel}>
+          {msgs.length === 0 ? (
+            <div style={{ color: '#a09080', fontSize: 12, padding: 4 }}>첫 인사를 남겨보세요!</div>
+          ) : msgs.slice(-20).map((m) => (
+            <div key={m.id} style={msgRow}>
+              <span style={nickStyle}>{m.nickname}</span>{m.text}
+            </div>
+          ))}
         </div>
       )}
+      <form style={inputRow} onSubmit={(e) => { e.preventDefault(); send() }}>
+        <button type="button" style={expandBtn} onClick={() => { setExpanded(!expanded); setUnread(0) }}>
+          {expanded ? '▼' : `▲${unread > 0 ? ` (${unread})` : ''}`}
+        </button>
+        <input
+          style={inputStyle}
+          value={text}
+          maxLength={100}
+          placeholder="메시지를 입력하세요..."
+          onFocus={() => setExpanded(true)}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button style={sendBtn} type="submit">전송</button>
+      </form>
     </div>
   )
 }

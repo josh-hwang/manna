@@ -31,13 +31,16 @@ function groups(name: string, rows: number[], all: [number, number][], stageRy: 
 
 /** 화평홀: 무대가 서쪽 → 무대를 보면 ry -π/2 */
 const HP_PAIRS = [0, 3, 6]
-const HP_WINDOWS: [number, number][] = [[-8.6, -7.3], [-3.6, -2.4], [2.3, 3.6], [6.6, 7.9]]
+const HP_WINDOWS: [number, number][] = [[-8.9, -6.4], [-3.9, -1.4], [1.4, 3.9], [6.4, 8.9]] // 모임 하나에 마주 앉은 4명씩 (긴 책상)
 export const HWAPYEONG_QT: QtSitter[] = groups('hp', CHAIR_ROW_X, chairSeats(), -Math.PI / 2, HP_PAIRS, HP_WINDOWS)
 /** 화평홀 QT 모임마다 마주 앉은 두 줄 사이 흰 책상 (사용자 요청) — 그 모임 의자 z 범위보다 조금 길게 */
 export const HWAPYEONG_QT_TABLES: QtTable[] = HP_PAIRS.flatMap((r) => HP_WINDOWS.map(([z0, z1]): QtTable => {
   const zs = HWAPYEONG_QT.filter((s) => s.z >= z0 && s.z <= z1 && (Math.abs(s.x - CHAIR_ROW_X[r]) < 0.01 || Math.abs(s.x - CHAIR_ROW_X[r + 1]) < 0.01)).map((s) => s.z)
   return { x: (CHAIR_ROW_X[r] + CHAIR_ROW_X[r + 1]) / 2, z0: Math.min(...zs) - 0.3, z1: Math.max(...zs) + 0.3 }
 }))
+/** 책상 폭 (의자 한 개 폭쯤) · 걸을 수 없는 자리 */
+export const QT_TABLE_D = 0.5
+export const HWAPYEONG_QT_TABLE_BOXES = HWAPYEONG_QT_TABLES.map((t) => ({ x0: t.x - QT_TABLE_D / 2, x1: t.x + QT_TABLE_D / 2, z0: t.z0, z1: t.z1 }))
 /** 기쁨홀: 무대가 동쪽 → ry +π/2 (줄은 무대에서 가까운 쪽부터) */
 const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)
 // 사용자 요청: 기쁨홀에 앉은 사람은 모두 무대(동)를 본다 — 뒤돌아 앉지 않는다

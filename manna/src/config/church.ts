@@ -8,6 +8,7 @@ import {
   LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
 } from '../world/rooms/feat/sojeong/hpstair/layout'
 import { PARKED_OBSTACLES } from '../world/rooms/feat/sojeong/parking/layout'
+import { HWAPYEONG_QT_TABLE_BOXES } from '../world/rooms/feat/sojeong/qt/qtGroups'
 import {
   KUM_DOOR, KUM_FLOOR, KUM_LANDING, KUM_OBSTACLES, MIDEUM_DOOR, MIDEUM_FLOOR, MIDEUM_LANDING, MIDEUM_OBSTACLES, ONYU_DOOR, ONYU_FLOOR, ONYU_LANDING, ONYU_OBSTACLES,
   kumWalkable, mideumWalkable, onyuWalkable,
@@ -308,7 +309,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       doors: HWAPYEONG_DOORS.map((d) => ({ to: 'foyer' as const, at: d.at, pair: d.pair })),
       landings: Object.fromEntries(HWAPYEONG_DOORS.map((d) => [d.pair, { at: d.land, facing: d.face }])),
       arriveFacing: Math.PI,
-      obstacles: HWAPYEONG_OBSTACLES,
+      obstacles: [...HWAPYEONG_OBSTACLES, ...HWAPYEONG_QT_TABLE_BOXES],
     },
     joy: {
       id: 'joy',

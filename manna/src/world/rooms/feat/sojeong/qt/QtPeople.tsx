@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { buildCrowd } from '../../../../avatar/blockyCrowd'
 import { PALETTE as P, hex } from '../../../../palette'
-import type { QtSitter, QtTable } from './qtGroups'
+import { QT_TABLE_D, type QtSitter, type QtTable } from './qtGroups'
 
 const TOPS = [P.carNavy, P.carBeige, P.carGreen, P.carBurgundy, P.carMint, P.white, P.carSky, P.posterPurple, P.woodLight]
 const BOTTOMS = [P.dark, P.carNavy, P.carGrey, P.carBeige]
@@ -46,7 +46,7 @@ export default function QtPeople({ list, books: withBooks = true, tables = [] }:
       t.rotation.y = s.ry
     }
     // 흰 책상 (상판 + 가는 다리 넷)
-    const TH = 0.72, TD = 0.42
+    const TH = 0.72, TD = QT_TABLE_D
     for (const tb of tables) {
       const len = tb.z1 - tb.z0, cz = (tb.z0 + tb.z1) / 2
       const topM = new THREE.Mesh(new THREE.BoxGeometry(TD, 0.035, len), new THREE.MeshStandardMaterial({ color: hex(P.white), roughness: 0.4 }))

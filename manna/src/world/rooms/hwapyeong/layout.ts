@@ -33,8 +33,10 @@ export const COLUMN_R = 0.55
 export const COLUMNS: [number, number][] = [[1, -5], [1, 5]]
 
 /** 접이식 의자 (무대 = 서쪽을 본다): 줄 x, 한 줄 안 z 간격 */
-export const CHAIR_ROW_X = Array.from({ length: 10 }, (_, i) => -5.6 + i)
-export const CHAIR_STEP = 0.62
+/** 줄 간격 1.5m · 한 줄 안 0.7m — 좁아 보이지 않게, 줄 사이로 지나갈 수 있게 (사용자 요청) */
+export const CHAIR_ROW_GAP = 1.5
+export const CHAIR_ROW_X = Array.from({ length: 8 }, (_, i) => -6.4 + i * CHAIR_ROW_GAP)
+export const CHAIR_STEP = 0.7
 export const CHAIR_SECTIONS: [number, number][] = [[-9, -1], [1, 9]]
 export function chairSeats(): [number, number][] {
   const out: [number, number][] = []
@@ -80,7 +82,8 @@ export const HWAPYEONG_OBSTACLES: Box[] = [
   box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1),
   ...COLUMNS.map((c) => centered(c, COLUMN_R * 2, COLUMN_R * 2)),
   // 의자 구역 (앞뒤 줄 + 의자 깊이)
-  ...CHAIR_SECTIONS.map(([z0, z1]) => box(CHAIR_ROW_X[0] - 0.3, CHAIR_ROW_X[CHAIR_ROW_X.length - 1] + 0.3, z0 - 0.3, z1 + 0.3)),
+  // 의자 줄마다 (줄 사이는 걸을 수 있다)
+  ...CHAIR_SECTIONS.flatMap(([z0, z1]) => CHAIR_ROW_X.map((x) => box(x - 0.28, x + 0.28, z0 - 0.3, z1 + 0.3))),
   ...CARTS.map((c) => centered(c, CART.w, CART.d)),
   // 테이블 + 둘레 의자
   box(TABLES[0][0] - TABLE.w / 2 - 0.4, TABLES[1][0] + TABLE.w / 2 + 0.2, TABLES[0][1] - TABLE.d / 2 - 0.5, TABLES[0][1] + TABLE.d / 2 + 0.5),

@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
-import { B2_DOOR, FLIGHT_Z0, FLIGHT_Z1, FOYER_DOOR, FOYER_DOWN_DOOR, LEVEL, LOBBY_DOOR, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
+import { FLIGHT_Z0, FLIGHT_Z1, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
 
 export interface HpScene { root: THREE.Group; dispose(): void }
 
@@ -90,7 +90,27 @@ export function buildHpStair(): HpScene {
     const { x0, x1, z0, z1, y0, h } = SHAFT
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = h - y0, cy = (h + y0) / 2
     plane(w, H, wall, cx, cy, z0)
-    plane(w, H, wall, cx, cy, z1, Math.PI)
+    // 남쪽 벽: B1 · B2 입구 자리를 뚫는다 (사용자 요청: 문 없이 뚫린 입구)
+    {
+      const sh = new THREE.Shape()
+      sh.moveTo(x0, y0)
+      sh.lineTo(x1, y0)
+      sh.lineTo(x1, h)
+      sh.lineTo(x0, h)
+      sh.closePath()
+      for (const o of Object.values(OPENINGS)) {
+        const hole = new THREE.Path()
+        hole.moveTo(o.x0, o.y)
+        hole.lineTo(o.x0, o.y + o.h)
+        hole.lineTo(o.x1, o.y + o.h)
+        hole.lineTo(o.x1, o.y)
+        hole.closePath()
+        sh.holes.push(hole)
+      }
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), wall)
+      m.position.z = z1
+      S.add(m)
+    }
     plane(d, H, wall, x0, cy, cz, Math.PI / 2)
     plane(d, H, wall, x1, cy, cz, -Math.PI / 2)
     box(w, 0.1, d, under, cx, h, cz) // 천장
@@ -211,10 +231,21 @@ export function buildHpStair(): HpScene {
     s.position.set(0, 2.62, 0.06)
     g.add(s)
   }
-  door(FOYER_DOOR[0], LEVEL.E, SHAFT.z1 - 0.05, Math.PI, ['B1 화평홀 · 기쁨홀 로비'])
   door(LOBBY_DOOR[0], LEVEL.T, SHAFT.z1 - 0.05, Math.PI, ['1F 사랑홀 로비'])
-  door(FOYER_DOWN_DOOR[0], LEVEL.E, SHAFT.z1 - 0.05, Math.PI, ['B1 화평홀 · 기쁨홀 로비'])
-  door(B2_DOOR[0], LEVEL.D, SHAFT.z1 - 0.05, Math.PI, ['B2 시온홀 · 충성홀 · JDS홀'])
+  // 뚫린 입구 (B1 로비 · B2 로비): 나무 틀 + 너머로 짧은 통로와 그 끝 로비 벽, 위에 보라색 안내판 하나씩
+  const opening = (o: { x0: number; x1: number; y: number; h: number }, label: string, beyond: string, floorC: string) => {
+    const ow = o.x1 - o.x0, ocx = (o.x0 + o.x1) / 2, z = SHAFT.z1, deep = 2.6
+    for (const x of [o.x0, o.x1]) box(0.12, o.h, 0.18, frameM, x, o.y + o.h / 2, z)
+    box(ow + 0.24, 0.14, 0.18, frameM, ocx, o.y + o.h + 0.07, z)
+    box(ow, 0.02, deep, M(floorC, { roughness: 0.8 }), ocx, o.y + 0.01, z + deep / 2)
+    box(ow, 0.05, deep, under, ocx, o.y + o.h, z + deep / 2)
+    for (const x of [o.x0, o.x1]) plane(deep, o.h, wall, x, o.y + o.h / 2, z + deep / 2, x === o.x0 ? Math.PI / 2 : -Math.PI / 2)
+    plane(ow, o.h, M(beyond, { roughness: 0.85 }), ocx, o.y + o.h / 2, z + deep, Math.PI)
+    const s = plane(Math.min(ow, 3.2), 0.42, basic(sign([label], P.posterPurple, P.white, 640, 150)), ocx, o.y + o.h + 0.45, z - 0.03, Math.PI)
+    s.name = `opening-${label}`
+  }
+  opening(OPENINGS.B1, 'B1 화평홀 · 기쁨홀 로비', P.cream, P.graniteLight)
+  opening(OPENINGS.B2, 'B2 시온홀 · 충성홀 · JDS홀', P.cream, P.graniteLight)
   // 내려가는 쪽 쉼 단 게시판 · 'B2' 층 표지
   plane(2.4, 1.5, basic(poster(1)), -6, LEVEL.C + 1.7, SHAFT.z0 + 0.02)
   plane(0.5, 0.6, basic(sign(['B2', '↓'], P.hpWall, P.dark, 200, 240)), -8.2, LEVEL.C + 2.2, SHAFT.z0 + 0.03)

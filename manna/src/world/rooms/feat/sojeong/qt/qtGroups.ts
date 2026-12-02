@@ -1,0 +1,34 @@
+/**
+ * 화평홀 · 기쁨홀 QT 나눔 모임 (소정 작업, 사용자 요청 '사람들 좀 추가해주고 QT나눔하고 있는 모습으로').
+ * 의자 두 줄을 한 모임으로: 앞줄은 뒤돌아 앉고 뒷줄은 그대로 앉아 서로 마주 본다, 무릎 위에 펼친 QT 책.
+ * 순수 데이터 (three 없음).
+ */
+import { CHAIR_ROW_X, chairSeats } from '../../../hwapyeong/layout'
+import { SEAT_ROW_X, seats as joySeats } from '../../../joy/layout'
+
+export interface QtSitter { x: number; z: number; ry: number; seed: string }
+
+/**
+ * rows: 무대에서 가까운 순서의 줄 x · seatsOf: 의자 자리 · stageRy: 무대를 볼 때 ry · pairs: 모임을 만들 줄 쌍(앞줄 번호) · windows: 모임 z 범위
+ */
+function groups(name: string, rows: number[], all: [number, number][], stageRy: number, pairs: number[], windows: [number, number][]): QtSitter[] {
+  const out: QtSitter[] = []
+  for (const r of pairs)
+    for (const [z0, z1] of windows) {
+      const front = rows[r], back = rows[r + 1]
+      for (const [x, z] of all) {
+        if (z < z0 || z > z1) continue
+        if (Math.abs(x - front) < 0.01) out.push({ x, z, ry: stageRy + Math.PI, seed: `${name}-qt-${r}-${x}-${z}` }) // 뒤돌아 앉음
+        else if (Math.abs(x - back) < 0.01) out.push({ x, z, ry: stageRy, seed: `${name}-qt-${r}-${x}-${z}` })
+      }
+    }
+  return out
+}
+
+/** 화평홀: 무대가 서쪽 → 무대를 보면 ry -π/2 */
+export const HWAPYEONG_QT: QtSitter[] = groups('hp', CHAIR_ROW_X, chairSeats(), -Math.PI / 2, [0, 3, 6],
+  [[-8.6, -7.3], [-3.6, -2.4], [2.3, 3.6], [6.6, 7.9]])
+/** 기쁨홀: 무대가 동쪽 → ry +π/2 (줄은 무대에서 가까운 쪽부터) */
+const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)
+export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 2, [1, 4, 7],
+  [[-10.8, -9.6], [-1.0, 0.3], [8.0, 9.3]])

@@ -5,6 +5,8 @@ import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../palette'
 import { buildJoy } from './build'
 import { LIGHTS } from './layout'
+import QtPeople from '../feat/sojeong/qt/QtPeople'
+import { JOY_QT } from '../feat/sojeong/qt/qtGroups'
 
 export default function JoyHall() {
   const hall = useMemo(buildJoy, [])
@@ -18,6 +20,8 @@ export default function JoyHall() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}
       <primitive object={hall.root} />
+      {/* QT 나눔 모임: 두 줄씩 마주 보고 앉아 QT 책을 펼친 사람들 (소정 작업) */}
+      <QtPeople list={JOY_QT} />
     </group>
   )
 }

@@ -84,6 +84,14 @@ export const FOYER_DOWN_LANDING: [number, number] = [FOYER_DOWN_DOOR[0], 6.2]
 /** B2 쉼 단 문 (→ B2 시온홀·충성홀 앞 로비, pair 'hpstair-b2') */
 export const B2_DOOR: [number, number] = [(REGIONS.Z.x0 + REGIONS.Z.x1) / 2, 9.0]
 export const B2_LANDING: [number, number] = [B2_DOOR[0], 7.2]
+/**
+ * 남쪽 벽에 뚫린 입구 (사용자 요청: 문 없이 뚫린 입구, B1 은 로비 쪽 계단실 입구와 같은 크기).
+ * B1: 오르내리는 계단 모두로 들어가는 넓은 입구 하나 · B2: 같은 높이의 입구 (아래 쉼 단 폭)
+ */
+export const OPENINGS = {
+  B1: { x0: REGIONS.E.x0 + 0.2, x1: REGIONS.E.x0 + 0.2 + 5.0, y: LEVEL.E, h: 2.7 },
+  B2: { x0: REGIONS.Z.x0 + 0.1, x1: REGIONS.Z.x1 - 0.1, y: LEVEL.D, h: 2.7 },
+}
 export const LOBBY_DOOR: [number, number] = [(REGIONS.T.x0 + REGIONS.T.x1) / 2, 9.0]
 export const LOBBY_LANDING: [number, number] = [LOBBY_DOOR[0], 7.2]
 /** 들어오면 계단 쪽(북)을 본다 */

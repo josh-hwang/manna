@@ -50,9 +50,8 @@ export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + Math
 export const CAFE_STAIR_INSETS: Box[] = CAFE_STAIRS.filter((c) => c.inset > 0).map((c) => ({ x0: -HALF_W, x1: -HALF_W + c.inset - 0.4, z0: c.z - CAFE_STAIR.w / 2, z1: c.z + CAFE_STAIR.w / 2 }))
 /** 북쪽 복도 큰 나무 원기둥 (아래 짙은 세로 홈 띠, 영상 IMG_7575) */
 export const ROUND_COLUMN = { x: -7.6, z: -17.2, r: 0.75, base: 1.6 }
-/** 서쪽 벽 계단 북쪽 옆 검은 세로 판 · 북쪽 복도 서쪽 흰 벽 구간 (나무 띠, 영상) */
+/** 서쪽 벽 계단 북쪽 옆 검은 세로 판 (영상) */
 export const BLACK_PANEL = { z: -16.75, w: 0.55 }
-export const WHITE_WALL_X1 = -9.6
 /** B2(시온홀·충성홀·JDS홀 앞 복도)로 내려가는 계단: 북벽 믿음홀·온유홀 사이 */
 /**
  * 화평홀 옆 계단실 입구 (사용자 사진): 북벽 문 하나(나무 틀 · 열린 방화문 두 짝 · 위 비상구 표시) 안으로 들어서면

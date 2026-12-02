@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   STAIRWELL, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
-  BLACK_PANEL, ONYU_WALL_X, ROUND_COLUMN, WHITE_WALL_X1, CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, SHOW_STEEL_STAIR, STEEL_STAIR, VENDING, WOOD_DOORS,
+  BLACK_PANEL, ONYU_WALL_X, ROUND_COLUMN, CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, SHOW_STEEL_STAIR, STEEL_STAIR, VENDING, WOOD_DOORS,
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -525,14 +525,7 @@ export function buildFoyer(): FoyerScene {
       const a = (i / 24) * Math.PI * 2
       box(0.035, base - 0.05, 0.035, M(P.hallFrame, { roughness: 0.6 }), x + Math.sin(a) * (r + 0.045), base / 2, z + Math.cos(a) * (r + 0.045), a)
     }
-    // 흰 벽 + 나무 띠: 북쪽 벽 서쪽 끝 ~ 계단실 입구 / 서쪽 벽 북쪽 (꿈누리홀 쪽)
-    const plaster = M(P.hpWall, { roughness: 0.9 })
-    const sx0 = -HALF_W, sx1 = Math.min(WHITE_WALL_X1, STAIRWELL.x - STAIRWELL.w / 2)
-    plane(sx1 - sx0, CEIL, plaster, (sx0 + sx1) / 2, CEIL / 2, -HALF_D + 0.012)
-    box(sx1 - sx0, 0.1, 0.04, M(P.woodLight, { roughness: 0.5 }), (sx0 + sx1) / 2, 0.95, -HALF_D + 0.03)
-    const wz0 = -HALF_D, wz1 = BLACK_PANEL.z - BLACK_PANEL.w / 2
-    plane(wz1 - wz0, CEIL, plaster, -HALF_W + 0.012, CEIL / 2, (wz0 + wz1) / 2, Math.PI / 2)
-    box(0.04, 0.1, wz1 - wz0, M(P.woodLight, { roughness: 0.5 }), -HALF_W + 0.03, 0.95, (wz0 + wz1) / 2)
+    // (북쪽 복도 서쪽 끝 벽도 다른 벽과 같은 노출콘크리트 — 사용자 요청으로 흰 칠·나무 띠는 뺐다)
     // 검은 세로 판 (계단 북쪽 옆)
     box(0.08, CEIL, BLACK_PANEL.w, M(P.dark, { roughness: 0.4 }), -HALF_W + 0.05, CEIL / 2, BLACK_PANEL.z)
     // 화장실 표지 (화장실 문 위)

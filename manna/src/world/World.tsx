@@ -90,6 +90,8 @@ import SermonPicker from '../worship/SermonPicker'
 import EmoteBar from '../ui/EmoteBar'
 import GuidePanel from '../ui/GuidePanel'
 import DeskChat, { useDeskChat } from './rooms/feat/sojeong/desk/DeskChat'
+import ChatWindow from './rooms/feat/sojeong/chat/ChatWindow'
+import { peerChatSpots } from './rooms/feat/sojeong/chat/peerSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
 import HUD from '../ui/HUD'
@@ -248,9 +250,14 @@ export default function World() {
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
   const [quality] = useState(detectQuality)
+  // 같은 방 사람들 (id 목록이 바뀔 때만 다시) — 가까이 가면 '💬 대화하기' (소정 작업)
+  const peerIds = usePeers((s) => Object.keys(s.peers).sort().join(','))
   const spots = useMemo(
-    () => (room === 'cafe' ? [...view.spots, ...mentorSpots(isMentor, isPreview(import.meta.env))] : view.spots),
-    [room, view, isMentor],
+    () => [
+      ...(room === 'cafe' ? [...view.spots, ...mentorSpots(isMentor, isPreview(import.meta.env))] : view.spots),
+      ...peerChatSpots(peerIds ? peerIds.split(',') : []),
+    ],
+    [room, view, isMentor, peerIds],
   )
   const seatCam = useMemo(
     // 고정 시점은 사랑홀에 앉았을 때만 (무릎 꿇고 기도할 때는 3인칭으로 내 모습을 본다). 실제로 앉은 자리(어느 줄이든)에서 본다
@@ -301,6 +308,7 @@ export default function World() {
       <MiniMap />
       <GuidePanel />
       <DeskChat />
+      <ChatWindow />
       <HUD />
       <Toaster />
       <AttendanceButton />

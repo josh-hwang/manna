@@ -7,6 +7,13 @@ export const WALK_SPEED = 13
 /** 조이스틱 데드존 (레퍼런스 loop()의 mag>.08) */
 const DEAD_ZONE = 0.08
 
+/** 가속·감속 비율 — 마인크래프트 느낌 (높을수록 빠르게 반응, 낮을수록 미끄러짐) */
+const ACCEL = 18
+const DECEL = 10
+
+/** 관성 속도 상태 */
+export const velocity = { x: 0, z: 0 }
+
 /** pos에서 target 쪽으로 speed*dt 만큼 이동. target을 넘지 않는다. */
 export function step(pos: Vec2, target: Vec2, speed: number, dt: number): Vec2 {
   const dx = target[0] - pos[0]
@@ -27,15 +34,45 @@ export function slide(room: Room, pos: Vec2, dx: number, dz: number): Vec2 {
 }
 
 /**
- * 레퍼런스 loop() 공식: 조이스틱(jx 오른쪽+, jy 아래+)을 카메라 yaw 기준 월드 이동량으로.
- * 위로 밀면(jy<0) 카메라가 보는 앞쪽으로 간다.
+ * 관성 기반 조이스틱 이동 — 마인크래프트처럼 가속/감속.
+ * 조이스틱 입력이 있으면 가속, 없으면 부드럽게 감속.
  */
 export function joystickToMove(jx: number, jy: number, cameraYaw: number, speed: number, dt: number): Vec2 {
   const mag = Math.min(1, Math.hypot(jx, jy))
-  if (mag <= DEAD_ZONE) return [0, 0]
-  const sp = speed * mag * dt
-  const a = Math.atan2(jx, jy) + cameraYaw
-  return [Math.sin(a) * sp, Math.cos(a) * sp]
+
+  if (mag > DEAD_ZONE) {
+    // 입력 방향으로 가속
+    const a = Math.atan2(jx, jy) + cameraYaw
+    const targetVx = Math.sin(a) * speed * mag
+    const targetVz = Math.cos(a) * speed * mag
+    const accelK = 1 - Math.exp(-ACCEL * dt)
+    velocity.x += (targetVx - velocity.x) * accelK
+    velocity.z += (targetVz - velocity.z) * accelK
+  } else {
+    // 입력 없으면 감속 (미끄러지듯)
+    const decelK = 1 - Math.exp(-DECEL * dt)
+    velocity.x *= (1 - decelK)
+    velocity.z *= (1 - decelK)
+    // 거의 멈추면 완전히 정지
+    if (Math.abs(velocity.x) < 0.01 && Math.abs(velocity.z) < 0.01) {
+      velocity.x = 0
+      velocity.z = 0
+    }
+  }
+
+  return [velocity.x * dt, velocity.z * dt]
+}
+
+/** 머리 흔들림 (걸을 때 카메라 위아래 살짝 움직임) */
+export function headBob(time: number, speed: number): number {
+  if (speed < 0.5) return 0
+  const intensity = Math.min(speed / WALK_SPEED, 1) * 0.04
+  return Math.sin(time * 10) * intensity
+}
+
+/** 현재 이동 속도 (머리 흔들림에 사용) */
+export function currentSpeed(): number {
+  return Math.hypot(velocity.x, velocity.z)
 }
 
 /** (x,z)에서 가장 가까운 걸을 수 있는 지점. 바닥 밖이면 경계로 당기고, 장애물 안이면 주변을 원형으로 탐색한다. */

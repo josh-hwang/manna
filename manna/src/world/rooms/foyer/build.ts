@@ -318,8 +318,9 @@ export function buildFoyer(): FoyerScene {
     // 실제로 들어가는 홀 문 (믿음홀·온유홀 나무문 + 'OO홀 / English', 꿈누리홀 노란 문) — 사용자 영상
     for (const e of HALL_ENTRANCES) {
       // 벽 위 점 (along: 벽을 따라 · out: 벽에서 방 안쪽으로)
-      const east = e.wall === 'E', ry = east ? -Math.PI / 2 : 0
-      const at = (along: number, out: number): [number, number] => east ? [HALF_W - out, e.x - along] : [e.x + along, -HALF_D + out]
+      const ry = e.wall === 'E' ? -Math.PI / 2 : e.wall === 'W' ? Math.PI / 2 : 0
+      const at = (along: number, out: number): [number, number] =>
+        e.wall === 'E' ? [HALF_W - out, e.x - along] : e.wall === 'W' ? [-HALF_W + out, e.x + along] : [e.x + along, -HALF_D + out]
       const [fx, fz] = at(0, 0.03)
       box(1.36, 2.48, 0.06, woodDeep, fx, 1.24, fz, ry)
       const face = e.yellow ? M(P.kidsYellow, { roughness: 0.45 }) : woodDoor

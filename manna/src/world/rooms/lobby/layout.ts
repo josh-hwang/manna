@@ -27,6 +27,18 @@ export const PLAZA_DOORS: { z: number; pair: string }[] = [
   { z: 4.8, pair: 'plaza-lobby-s1' },
   { z: 12, pair: 'plaza-lobby-s2' },
 ]
+/**
+ * 이중 유리문 (사용자 사진 IMG_7581): 바깥 유리문 줄에서 VESTIBULE.d 안쪽에 같은 곡선으로 안쪽 유리문 줄이 하나 더 있고,
+ * 두 줄 사이 공간에 주보·주일신문 비치대(짙은 나무 장)를 둔다. 안쪽 줄은 바깥 문과 같은 z 에 열린 유리 양문(폭 doorW).
+ */
+export const VESTIBULE = { d: 3.6, doorW: 2.2, t: 0.1 }
+export const innerGlassX = (z: number) => facadeX(z) + VESTIBULE.d
+/** 안쪽 유리문 줄에서 문(열린 자리)인가 */
+export const inInnerDoor = (z: number) => PLAZA_DOORS.some((d) => Math.abs(z - d.z) <= VESTIBULE.doorW / 2)
+/** 주보·주일신문 비치대: 문 사이 칸 가운데 z, 길이 (안쪽 유리 앞, 두 줄 사이 공간 쪽) */
+export const NEWS_STANDS: { z: number; len: number }[] = [{ z: -8.4, len: 2.4 }, { z: -2.4, len: 1.5 }, { z: 2.4, len: 1.5 }, { z: 8.4, len: 2.4 }]
+export const NEWS_STAND = { d: 0.6, h: 0.92 }
+export const newsStandX = (z: number) => innerGlassX(z) - VESTIBULE.t / 2 - NEWS_STAND.d / 2 - 0.02
 /** 바닥 사각형 (유리문 줄이 가장 서쪽으로 물러난 양 끝까지 덮는다; 실제 걷기는 lobbyWalkable 이 유리문 안쪽으로 자른다) */
 export const FLOOR = { x: -3.5, z: 0, w: 23, d: END_Z * 2 }
 export const HALF_D = END_Z
@@ -199,7 +211,7 @@ export const INFO_TABLE = { w: 2, d: 0.7, h: 0.76 }
 export const FLOWERS: [number, number][] = [[EAST_X - 1.1, 0]]
 /** 유리문 쪽 크림 1인 의자 (사랑홀 쪽을 본다) */
 export const CHAIR_Z = [-10, -9, -8, 8, 9, 10]
-export const CHAIRS: [number, number][] = CHAIR_Z.map((z) => [facadeX(z) + 1.1, z])
+export const CHAIRS: [number, number][] = CHAIR_Z.map((z) => [innerGlassX(z) + 1.1, z]) // 이중 유리문 안쪽 (사용자 사진)
 /** 주보 꽂이 (남쪽 끝 벽, 계단과 계단실 사이) */
 export const RACKS: [number, number][] = [[0.4, END_Z - 0.4], [1.3, END_Z - 0.4]]
 export const RACK = { w: 0.8, d: 0.55, h: 1.5 }
@@ -219,6 +231,7 @@ export const LOBBY_OBSTACLES: Box[] = [
   ...CHAIRS.map((p) => centered(p, 0.8, 0.8)),
   ...CABINETS_Z.map((z) => box(EAST_X - CABINET.d, EAST_X, z - CABINET.w / 2, z + CABINET.w / 2)),
   ...RACKS.map((p) => centered(p, RACK.w, RACK.d)),
+  ...NEWS_STANDS.map((n) => centered([newsStandX(n.z), n.z], NEWS_STAND.d, n.len)),
   centered([TREE.x, TREE.z], TREE.r * 1.9, TREE.r * 1.9),
 ]
 
@@ -241,6 +254,8 @@ export const spiralR = (s: Spiral, x: number, z: number) => Math.hypot(x - s.cx,
  */
 export function lobbyWalkable(x: number, z: number): boolean {
   if (x < facadeX(z) + 0.6) return false
+  // 안쪽 유리문 줄 (열린 문 자리만 지나간다)
+  if (Math.abs(x - innerGlassX(z)) <= VESTIBULE.t / 2 + CL && !inInnerDoor(z) && Math.abs(z) < END_Z) return false
   for (const p of PITS) {
     const s = Math.sign(p.z1)
     const u = s * (z - p.z0) // 계단실 안쪽으로 들어간 거리

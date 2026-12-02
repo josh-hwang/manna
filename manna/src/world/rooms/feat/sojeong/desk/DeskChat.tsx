@@ -14,7 +14,7 @@ export const useDeskChat = create<{ open: boolean; show(): void; close(): void }
   close: () => set({ open: false }),
 }))
 
-const QUICK = ['사랑홀이 어디에요?', '화장실 어디에요?', '커피 마시고 싶어요', '식당은 어디에요?', '주차장 가는 길']
+const QUICK = ['사랑홀이 어디에요?', '온유홀은 어디에요?', '커피 마시고 싶어요', '식당은 어디에요?', '주차장 가는 길']
 const HELLO: Msg = { me: false, text: '안녕하세요, 환영합니다~ 무엇이든 물어보세요! 찾는 곳을 말씀해 주시면 길을 알려 드릴게요.' }
 
 export default function DeskChat() {

@@ -14,7 +14,7 @@ export interface DeskAnswer {
 interface Place { room: RoomId; label: string; floor: string; words: string[]; note?: string }
 
 const floorOf = (room: RoomId) => CHURCH.rooms[room].floorLabel ?? ''
-/** 길잡이 목적지 + 소정 작업 방 + 자주 묻는 말(화장실·커피·밥·주차·셔틀·기도·QT) */
+/** 길잡이 목적지 + 소정 작업 방 + 자주 묻는 말(자판기·커피·밥·주차·셔틀·기도·QT) */
 export const PLACES: Place[] = [
   ...GUIDE_DESTINATIONS.map((d): Place => ({ room: d.room, label: d.label, floor: d.floor, words: [d.label.replace(/\s/g, '')] })),
   { room: 'onyu', label: '온유홀', floor: 'B1', words: ['온유홀', '온유'] },
@@ -29,7 +29,7 @@ export const PLACES: Place[] = [
   { room: 'duranno', label: '두란노 서점', floor: '1F', words: ['서점', '책', '두란노'] },
   { room: 'outside', label: '지상주차장 · 광장', floor: '1F', words: ['주차', '주차장', '셔틀', '버스', '광장', '트리', '밖', '바깥', '출구'], note: '노란 셔틀버스 두 대도 지상주차장에 있어요.' },
   { room: 'b2parking', label: 'B2주차장', floor: 'B2', words: ['지하주차장', 'b2주차장'] },
-  { room: 'foyer', label: '화평홀·기쁨홀 로비 화장실', floor: 'B1', words: ['화장실', '자판기'], note: '화장실은 이 로비 북쪽 복도 서쪽 끝이에요. 자판기도 그 옆에 있어요.' },
+  { room: 'foyer', label: '화평홀·기쁨홀 로비 자판기', floor: 'B1', words: ['자판기', '음료수'], note: '자판기는 이 로비 북쪽 복도 서쪽 끝, 믿음홀 옆에 있어요.' },
   { room: 'jds', label: 'JDS홀', floor: 'B2', words: ['jds'] },
 ]
 
@@ -70,6 +70,6 @@ export function answer(q: string, here: RoomId = 'foyer', pos?: [number, number]
   }
   if (/안녕|하이|hello|hi/.test(t)) return { text: '안녕하세요, 환영합니다~ 어디를 찾으세요?' }
   if (/고마|감사|thank/.test(t)) return { text: '천만에요! 좋은 시간 보내세요 😊' }
-  if (/어디|가는길|길|위치|찾/.test(t)) return { text: '어느 곳을 찾으시는지 이름을 말씀해 주세요. 예: 사랑홀, 원형커피숍, 화장실, 식당, 주차장, 온유홀' }
-  return { text: '죄송해요, 그건 아직 잘 몰라요. 교회 안 장소(예: 사랑홀, 커피숍, 화장실, 식당, 주차장, 서점)를 물어봐 주시면 길을 알려 드릴게요.' }
+  if (/어디|가는길|길|위치|찾/.test(t)) return { text: '어느 곳을 찾으시는지 이름을 말씀해 주세요. 예: 사랑홀, 원형커피숍, 식당, 주차장, 온유홀' }
+  return { text: '죄송해요, 그건 아직 잘 몰라요. 교회 안 장소(예: 사랑홀, 커피숍, 식당, 주차장, 서점, 온유홀)를 물어봐 주시면 길을 알려 드릴게요.' }
 }

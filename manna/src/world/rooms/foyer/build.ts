@@ -473,7 +473,39 @@ export function buildFoyer(): FoyerScene {
       }))
       for (let k = 0; k <= n; k++) grod(V(-w / 2 + 0.07, k * rise + rise, run * k + 0.1), V(-w / 2 + 0.07, k * rise + rise + 0.85, run * k + 0.1), 0.014, steel)
     }
-    gmesh(new THREE.PlaneGeometry(w, 3.2), basic({ map: T.stairTop }), 0, top + 1.6, z1 + 0.3, Math.PI)
+    if (label.includes('원형커피숍')) {
+      // 계단 위로 원형커피숍 안이 보인다 (사용자 요청): 원목 바닥 · 둥근 크림 벽 · 커피 카운터 + 메뉴판 · 둥근 탁자 · 따뜻한 펜던트 등
+      const z0 = z1 + 0.3, D = 7, Wc = 9, H = 3.4
+      const warm = (c: string, k = 0.35) => M(c, { roughness: 0.7, emissive: hex(c), emissiveIntensity: k })
+      const fl = new THREE.PlaneGeometry(Wc, D)
+      fl.rotateX(-Math.PI / 2)
+      gmesh(fl, warm(P.woodLight, 0.25), 0, top + 0.005, z0 + D / 2)
+      const ce = new THREE.PlaneGeometry(Wc, D)
+      ce.rotateX(Math.PI / 2)
+      gmesh(ce, warm(P.cream, 0.3), 0, top + H, z0 + D / 2)
+      // 둥근 벽 (반원통)
+      const cw = new THREE.CylinderGeometry(Wc / 2, Wc / 2, H, 32, 1, true, Math.PI / 2, Math.PI)
+      gmesh(cw, M(P.cream, { roughness: 0.85, side: THREE.BackSide, emissive: hex(P.cream), emissiveIntensity: 0.3 }), 0, top + H / 2, z0 + D - Wc / 2)
+      for (const s of [-1, 1]) gmesh(new THREE.PlaneGeometry(D - Wc / 2, H), warm(P.cream), s * Wc / 2, top + H / 2, z0 + (D - Wc / 2) / 2, -s * Math.PI / 2)
+      // 커피 카운터 (짙은 나무) + 에스프레소 머신 + 메뉴판
+      gmesh(new THREE.BoxGeometry(3.6, 1.05, 0.7), M(P.hallWood, { roughness: 0.5 }), 0.6, top + 0.525, z0 + D - 1.6)
+      gmesh(new THREE.BoxGeometry(3.7, 0.05, 0.8), M(P.hallFrame, { roughness: 0.3 }), 0.6, top + 1.07, z0 + D - 1.6)
+      gmesh(new THREE.BoxGeometry(0.7, 0.45, 0.45), M(P.bandSteel, { metalness: 0.7, roughness: 0.3 }), 1.4, top + 1.32, z0 + D - 1.6)
+      gmesh(new THREE.PlaneGeometry(2.6, 0.9), basic({ map: T.sign('☕ 원형커피숍 · MENU', { bg: P.dark, fg: P.light, w: 640, h: 220 }) }), 0.6, top + 2.4, z0 + D - 0.62, Math.PI)
+      // 둥근 탁자 · 의자
+      for (const [tx, tz] of [[-2.6, z0 + 1.6], [-1.2, z0 + 3.4], [2.6, z0 + 2.2]]) {
+        gmesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 20), M(P.white, { roughness: 0.4 }), tx, top + 0.74, tz)
+        gmesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 8), M(P.bandSteel), tx, top + 0.36, tz)
+        for (const a of [0, Math.PI]) gmesh(new THREE.BoxGeometry(0.42, 0.45, 0.42), M(P.woodDeep, { roughness: 0.6 }), tx + Math.sin(a) * 0.75, top + 0.225, tz + Math.cos(a) * 0.75)
+      }
+      // 따뜻한 펜던트 등
+      for (const [lx, lz] of [[-2, z0 + 2.4], [1, z0 + 2], [0.6, z0 + D - 2.2]]) {
+        gmesh(new THREE.CylinderGeometry(0.01, 0.01, 0.8, 4), M(P.dark), lx, top + H - 0.4, lz)
+        gmesh(new THREE.SphereGeometry(0.16, 12, 8), M(P.lamp, { emissive: hex(P.lamp), emissiveIntensity: 1.2 }), lx, top + H - 0.85, lz)
+      }
+      // 계단 위 끝 남는 위 벽 (천장 경사 끝 ~ 커피숍 천장)
+      gmesh(new THREE.PlaneGeometry(w, 0.6), M(P.cream, { roughness: 0.9 }), 0, top + H + 0.3, z0, Math.PI)
+    } else gmesh(new THREE.PlaneGeometry(w, 3.2), basic({ map: T.stairTop }), 0, top + 1.6, z1 + 0.3, Math.PI)
     const fl = new THREE.PlaneGeometry(w, 0.3)
     fl.rotateX(-Math.PI / 2)
     gmesh(fl, tread, 0, top, z1 + 0.15)

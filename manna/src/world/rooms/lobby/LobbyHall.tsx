@@ -7,6 +7,7 @@ import { useBulletin } from '../../../bulletin/bulletin'
 import { PALETTE, hex } from '../../palette'
 import { buildLobby } from './build'
 import ChristmasTree from './ChristmasTree'
+import Vestibule from '../feat/sojeong/vestibule/Vestibule'
 import { BULLETIN_BOARDS, EAST_X } from './layout'
 
 export const LIGHTS: [number, number, number, number, number][] = [
@@ -33,6 +34,8 @@ export default function LobbyHall() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.6]} position={[x, y, z]} />
       ))}
       <primitive object={lobby.root} />
+      {/* 이중 유리문 · 주보 비치대 (소정 작업, 사용자 사진) */}
+      <Vestibule />
       <ChristmasTree />
       {BULLETIN_BOARDS.map((b) => (
         <mesh

@@ -81,7 +81,7 @@ export const HPSTAIR_DOOR: [number, number] = [HPSTAIR_X, -HALF_D + 1.0]
 export const HPSTAIR_ARRIVAL: [number, number] = [HPSTAIR_X, -HALF_D + 3.2]
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
 export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
-  { x: -21.6, z: -HALF_D, ry: 0 }, // 화장실: 북벽 서쪽 끝 자판기 옆 (서쪽 벽은 꿈누리홀·커피숍 계단)
+  // (믿음홀 옆 화장실 문은 사용자 요청으로 없앴다)
 ]
 /** 약도의 다른 방 (작은 나무문 + 금속 글자, 다가가면 '준비 중'): 벽, 벽을 따른 위치 */
 export interface ClosedDoor { name: string; wall: 'N' | 'E'; at: number }

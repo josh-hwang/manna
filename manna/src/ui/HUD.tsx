@@ -1,4 +1,4 @@
-/** 상단 HUD. 1행 오른쪽: 달란트 · 양육 메뉴 · 보물창고 · 상점 · 나가기(아이콘). 2행 가운데: 시청자 배지 */
+/** 상단 HUD. 달란트 + 메뉴(드롭다운) + 시청자 배지 */
 import { useState } from 'react'
 import JoinCode from '../mentoring/JoinCode'
 import MentorRegister from '../mentoring/MentorRegister'
@@ -13,32 +13,56 @@ import TreasurePanel from './TreasurePanel'
 
 type Panel = 'treasure' | 'shop' | 'join' | 'register'
 
+const menuStyle: React.CSSProperties = {
+  position: 'fixed', right: 8, top: 44, zIndex: 300,
+  background: 'rgba(42,31,26,.95)', borderRadius: 14, padding: '6px 0',
+  backdropFilter: 'blur(12px)', boxShadow: '0 8px 30px rgba(0,0,0,.4)',
+  minWidth: 160, fontFamily: "'Noto Sans KR', sans-serif",
+}
+const menuItem: React.CSSProperties = {
+  display: 'block', width: '100%', padding: '10px 16px', border: 'none',
+  background: 'transparent', color: '#fff', fontSize: 14, textAlign: 'left',
+  cursor: 'pointer', fontFamily: 'inherit',
+}
+const sep: React.CSSProperties = {
+  height: 1, background: 'rgba(255,255,255,.1)', margin: '4px 12px',
+}
+const scrim: React.CSSProperties = {
+  position: 'fixed', inset: 0, zIndex: 299,
+}
+
 export default function HUD({ preview = isPreview(import.meta.env) }: { preview?: boolean }) {
   const talents = useProfile((s) => s.profile!.talents)
   const inLobby = usePlayer((s) => s.room === 'lobby')
   const [panel, setPanel] = useState<Panel | null>(null)
   const [menu, setMenu] = useState(false)
   const close = () => setPanel(null)
-  const pick = (p: 'join' | 'register') => {
+  const pick = (p: Panel) => {
     setMenu(false)
-    if (preview) toast(LOGIN_FIRST)
+    if ((p === 'join' || p === 'register') && preview) toast(LOGIN_FIRST)
     else setPanel(p)
   }
   return (
     <>
       <div className="hud">
         <div className="pill talents" aria-label={`달란트 ${talents}`}>✦ {talents}</div>
-        <button className="hudbtn" aria-label="양육" title="양육" aria-expanded={menu} onClick={() => setMenu(!menu)}>🤝</button>
-        <button className="hudbtn" aria-label="보물창고" title="보물창고" onClick={() => setPanel('treasure')}>🏛</button>
-        <button className="hudbtn" aria-label="상점" title="상점" onClick={() => setPanel('shop')}>👕</button>
-        {!inLobby && <button className="hudbtn" aria-label="나가기" title="나가기" onClick={() => usePlayer.getState().changeRoom('lobby')}>🚪</button>}
+        <button className="hudbtn" aria-label="메뉴" title="메뉴" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
       </div>
       {menu && (
         <>
-          <div className="hudmenu-scrim" onPointerDown={() => setMenu(false)} />
-          <div className="hudmenu" role="menu">
-            <button role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
-            <button role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>
+          <div style={scrim} onPointerDown={() => setMenu(false)} />
+          <div style={menuStyle} role="menu">
+            <button style={menuItem} role="menuitem" onClick={() => pick('treasure')}>🏛 보물창고</button>
+            <button style={menuItem} role="menuitem" onClick={() => pick('shop')}>👕 의복 상점</button>
+            <div style={sep} />
+            <button style={menuItem} role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
+            <button style={menuItem} role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>
+            {!inLobby && (
+              <>
+                <div style={sep} />
+                <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
+              </>
+            )}
           </div>
         </>
       )}

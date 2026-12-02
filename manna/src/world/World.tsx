@@ -100,6 +100,7 @@ import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
 import HUD from '../ui/HUD'
 import OnlinePanel from '../ui/OnlinePanel'
+import GlobalChat from '../ui/GlobalChat'
 import { badgesFor } from '../ui/badges'
 import { WorshipPanel } from '../worship/WorshipScreen'
 import { useWorship } from '../worship/worship'
@@ -321,6 +322,7 @@ export default function World() {
       <JuboPanel />
       <HUD />
       <OnlinePanel />
+      <GlobalChat />
       <Toaster />
       <AttendanceButton />
       {(room === 'sanctuary' || room === 'sanctuary2f') && (

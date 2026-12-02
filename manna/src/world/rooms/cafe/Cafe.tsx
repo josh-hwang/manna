@@ -5,6 +5,7 @@
 import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../palette'
 import { buildCafe } from './build'
+import { buildCafePeople } from './cafePeople'
 import { polar } from './layout'
 
 const LIGHTS: [number, number, number, number, number][] = [
@@ -18,7 +19,8 @@ const LIGHTS: [number, number, number, number, number][] = [
 
 export default function Cafe() {
   const cafe = useMemo(buildCafe, [])
-  useEffect(() => () => cafe.dispose(), [cafe])
+  const people = useMemo(buildCafePeople, [])
+  useEffect(() => () => { cafe.dispose(); people.dispose() }, [cafe, people])
   const lamp = hex(PALETTE.lamp)
   return (
     <group>
@@ -28,6 +30,7 @@ export default function Cafe() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}
       <primitive object={cafe.root} />
+      <primitive object={people.group} />
     </group>
   )
 }

@@ -8,6 +8,8 @@ import { buildLobby } from '../lobby/build'
 import { buildLobby2F } from './build'
 import { Door } from '../Lobby'
 import { EAST_X } from '../lobby/layout'
+import QtPeople from '../feat/sojeong/qt/QtPeople'
+import { LOBBY2F_SITTERS } from '../feat/sojeong/qt/qtGroups'
 import { LIGHTS_2F, LOWER, SARANG_SIDE_DOORS_2F } from './layout'
 
 export default function Lobby2F() {
@@ -30,6 +32,8 @@ export default function Lobby2F() {
         <primitive object={lobby.root} />
       </group>
       <primitive object={furniture.root} />
+      {/* 모임 의자에 앉아 있는 사람들 (소정 작업, 사용자 요청) */}
+      <QtPeople list={LOBBY2F_SITTERS} books={false} />
       {/* 사랑홀 쪽 벽 남북 끝 입구 조금 안쪽 문 → 사랑홀 2층 가로 통로 옆벽 출입구 */}
       {SARANG_SIDE_DOORS_2F.map(([, z]) => (
         <Door key={z} position={[EAST_X - 0.02, z]} ry={-Math.PI / 2} kind="gold" label="사랑홀 2층" />

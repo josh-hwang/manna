@@ -190,8 +190,8 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
     expect(CHAIR_ROWS).toHaveLength(0) // 대기 의자 줄은 지웠다 (사용자 요청)
     for (const r of CHAIR_ROWS) for (const s of chairSeats(r)) expect(isWalkable(foyer, ...s), `chair ${s}`).toBe(false)
     expect(isWalkable(foyer, (DESK.x0 + DESK.x1) / 2, (DESK.z0 + DESK.z1) / 2)).toBe(false)
-    // 철제 계단도 지웠다 (사용자 요청) — 그 자리는 걸을 수 있다
-    expect(isWalkable(foyer, (STEEL_STAIR.x0 + STEEL_STAIR.x1) / 2, STEEL_STAIR.z1 + 0.6)).toBe(true)
+    // 철제 계단은 지웠고, 그 자리(북쪽 복도 동쪽 끝)는 이제 온유홀 벽 너머라 걸을 수 없다 (사용자 요청)
+    expect(isWalkable(foyer, (STEEL_STAIR.x0 + STEEL_STAIR.x1) / 2, STEEL_STAIR.z1 + 0.6)).toBe(false)
   })
 
   it('문·홀 문 앞 접근로(문 앞 1.6m 띠)는 막히지 않는다', () => {

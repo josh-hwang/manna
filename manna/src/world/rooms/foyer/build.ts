@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   STAIRWELL, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
-  BLACK_PANEL, ROUND_COLUMN, WHITE_WALL_X1, CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, SHOW_STEEL_STAIR, STEEL_STAIR, VENDING, WOOD_DOORS,
+  BLACK_PANEL, ONYU_WALL_X, ROUND_COLUMN, WHITE_WALL_X1, CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, SHOW_STEEL_STAIR, STEEL_STAIR, VENDING, WOOD_DOORS,
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -321,7 +321,7 @@ export function buildFoyer(): FoyerScene {
       // 벽 위 점 (along: 벽을 따라 · out: 벽에서 방 안쪽으로)
       const ry = e.wall === 'E' ? -Math.PI / 2 : e.wall === 'W' ? Math.PI / 2 : 0
       const at = (along: number, out: number): [number, number] =>
-        e.wall === 'E' ? [HALF_W - out, e.x - along] : e.wall === 'W' ? [-HALF_W + out, e.x + along] : [e.x + along, -HALF_D + out]
+        e.wall === 'E' ? [(e.wallX ?? HALF_W) - out, e.x - along] : e.wall === 'W' ? [-HALF_W + out, e.x + along] : [e.x + along, -HALF_D + out]
       const [fx, fz] = at(0, 0.03)
       box(1.36, 2.48, 0.06, woodDeep, fx, 1.24, fz, ry)
       const face = e.yellow ? M(P.kidsYellow, { roughness: 0.45 }) : woodDoor
@@ -506,6 +506,13 @@ export function buildFoyer(): FoyerScene {
       g.name = `stairs-to-cafe-${c.pair}`
     }
     // (B2 로 내려가는 계단은 화평홀 옆 계단실 입구 왼쪽 반 — feat/sojeong/hpstair/FoyerStairDoor 가 그린다)
+  }
+
+  // ===== 온유홀 벽: 북쪽 복도를 가로막는 노출콘크리트 벽 (사용자 요청, 가운데 온유홀 문) =====
+  {
+    const w = JOY_BLOCK.z0 + HALF_D
+    plane(w, CEIL, concrete, ONYU_WALL_X, CEIL / 2, -HALF_D + w / 2, -Math.PI / 2, CONCRETE_M).name = 'onyu-wall'
+    box(0.03, 0.1, w, dark, ONYU_WALL_X - 0.015, 0.05, -HALF_D + w / 2)
   }
 
   // ===== 북쪽 복도 서쪽 끝 (영상 IMG_7575): 큰 나무 원기둥 · 흰 벽 + 나무 띠 · 계단 옆 검은 세로 판 · 화장실 표지 =====

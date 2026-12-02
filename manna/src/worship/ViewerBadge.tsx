@@ -8,7 +8,7 @@ import { useWorship } from './worship'
 export const REFRESH_MS = 30_000
 
 export default function ViewerBadge({ fetcher = fetchViewers }: { fetcher?: typeof fetchViewers }) {
-  const inHall = usePlayer((s) => s.room === 'sanctuary')
+  const inHall = usePlayer((s) => s.room === 'sanctuary' || s.room === 'sanctuary2f')
   // 같은 방(본당) 채널 인원 + 나
   const manna = usePeers((s) => Object.keys(s.peers).length) + 1
   const live = useWorship((s) => s.mode === 'live')

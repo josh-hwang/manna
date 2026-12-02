@@ -146,7 +146,8 @@ const ROOMS: Record<RoomId, RoomView> = {
   },
   lobby2f: { ceiling: LOBBY2F_H, Scene: Lobby2F, spots: [], constrainCamera: constrainLobby2FCamera },
   // 2층 장의자 · 3층 주황 의자: 줄마다 통로 끝 '이 줄에 앉기' (소정 작업)
-  sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: seatSpots('sanctuary2f'), constrainCamera: constrainSarang2FCamera },
+  // 앉으면 1층처럼 예배 영상 패널 · [말씀] [설교 선택] (사용자 요청)
+  sanctuary2f: { ceiling: SARANG2F_H, Scene: Sarang2F, spots: seatSpots('sanctuary2f'), constrainCamera: constrainSarang2FCamera, SeatExtra: SarangSeatExtra },
   hwapyeong: { ceiling: HWAPYEONG_CEIL, Scene: HwapyeongHall, spots: [], constrainCamera: constrainHwapyeongCamera },
   // 강당: 카메라를 낮게 두고 내 캐릭터 너머 무대 위(높이 1.8)를 본다
   outside: { ceiling: 40, Scene: Outside, spots: [], constrainCamera: constrainOutsideCamera },
@@ -303,7 +304,7 @@ export default function World() {
       <HUD />
       <Toaster />
       <AttendanceButton />
-      {room === 'sanctuary' && (
+      {(room === 'sanctuary' || room === 'sanctuary2f') && (
         <>
           <WorshipPanel />
           <SermonPicker />

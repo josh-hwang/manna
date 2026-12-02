@@ -94,14 +94,16 @@ export const CLOSED_DOORS: ClosedDoor[] = [
  * 믿음홀(사용자 요청으로 서쪽 끝) · 그 서쪽 옆 노란 꿈누리홀 문 · 동쪽 끝 철제 계단 옆 온유홀.
  */
 /** x: 벽을 따른 위치 (북벽이면 x, 동벽 wall 'E' 면 z) */
-export interface HallEntrance { room: 'mideum' | 'kumnuri' | 'onyu'; name: string; en: string; x: number; pair: string; yellow?: boolean; wall?: 'N' | 'E' | 'W' }
+/** 북쪽 복도 동쪽을 가로막는 온유홀 벽 x (사용자 요청: 온유홀이 너무 멀어 복도 중간에 출입문) — 그 동쪽은 온유홀 */
+export const ONYU_WALL_X = 16.5
+export interface HallEntrance { room: 'mideum' | 'kumnuri' | 'onyu'; name: string; en: string; x: number; pair: string; yellow?: boolean; wall?: 'N' | 'E' | 'W'; wallX?: number }
 export const HALL_ENTRANCES: HallEntrance[] = [
   { room: 'kumnuri', name: '꿈누리홀', en: '', x: -18.6, pair: 'foyer-kumnuri', yellow: true, wall: 'W' }, // 사용자 약도: 서쪽 벽 북쪽 끝 (예전 커피숍 계단 자리)
   { room: 'mideum', name: '믿음홀', en: 'Faith Hall', x: -19.9, pair: 'foyer-mideum' },
-  { room: 'onyu', name: '온유홀', en: 'Gentleness Hall', x: -17.6, pair: 'foyer-onyu', wall: 'E' }, // 사용자 요청: 북쪽 복도 동쪽 끝 벽
+  { room: 'onyu', name: '온유홀', en: 'Gentleness Hall', x: -18, pair: 'foyer-onyu', wall: 'E', wallX: ONYU_WALL_X }, // 사용자 요청: 북쪽 복도를 가로막는 벽 가운데
 ]
-export const hallEntranceDoor = (e: HallEntrance): [number, number] => e.wall === 'E' ? [HALF_W - 1.2, e.x] : e.wall === 'W' ? [-HALF_W + 1.2, e.x] : [e.x, -HALF_D + 1.2]
-export const hallEntranceArrival = (e: HallEntrance): [number, number] => e.wall === 'E' ? [HALF_W - 3.2, e.x] : e.wall === 'W' ? [-HALF_W + 3.2, e.x] : [e.x, -HALF_D + 3.2]
+export const hallEntranceDoor = (e: HallEntrance): [number, number] => e.wall === 'E' ? [(e.wallX ?? HALF_W) - 1.2, e.x] : e.wall === 'W' ? [-HALF_W + 1.2, e.x] : [e.x, -HALF_D + 1.2]
+export const hallEntranceArrival = (e: HallEntrance): [number, number] => e.wall === 'E' ? [(e.wallX ?? HALF_W) - 3.2, e.x] : e.wall === 'W' ? [-HALF_W + 3.2, e.x] : [e.x, -HALF_D + 3.2]
 /** 홀에서 나오면 벽 반대쪽(복도)을 본다 */
 export const hallEntranceFace = (e: HallEntrance) => e.wall === 'E' ? -Math.PI / 2 : e.wall === 'W' ? Math.PI / 2 : 0
 /** 준비 중 문 앞 걸을 수 있는 자리 */
@@ -231,6 +233,8 @@ function rowBox(r: ChairRow): Box {
 }
 
 export const FOYER_OBSTACLES: Box[] = [
+  // 온유홀 벽 너머 (북쪽 복도 동쪽 끝)는 걸을 수 없다
+  { x0: ONYU_WALL_X, x1: HALF_W, z0: -HALF_D, z1: JOY_BLOCK.z0 },
   ...CAFE_STAIR_INSETS,
   centered(ROUND_COLUMN.x, ROUND_COLUMN.z, ROUND_COLUMN.r * 2, ROUND_COLUMN.r * 2),
   ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),

@@ -8,7 +8,8 @@ import type { QtSitter } from './qtGroups'
 const TOPS = [P.carNavy, P.carBeige, P.carGreen, P.carBurgundy, P.carMint, P.white, P.carSky, P.posterPurple, P.woodLight]
 const BOTTOMS = [P.dark, P.carNavy, P.carGrey, P.carBeige]
 
-export default function QtPeople({ list }: { list: QtSitter[] }) {
+/** books: 무릎 위 펼친 QT 책 (기본 있음, 로비처럼 그냥 앉은 사람은 false) */
+export default function QtPeople({ list, books: withBooks = true }: { list: QtSitter[]; books?: boolean }) {
   const g = useMemo(() => {
     const root = new THREE.Group()
     root.name = 'qt-sharing'
@@ -43,15 +44,15 @@ export default function QtPeople({ list }: { list: QtSitter[] }) {
       t.position.set(s.x + Math.cos(s.ry) * lx + Math.sin(s.ry) * lz, y, s.z - Math.sin(s.ry) * lx + Math.cos(s.ry) * lz)
       t.rotation.y = s.ry
     }
-    mk(new THREE.BoxGeometry(0.34, 0.02, 0.24), P.hallWood, (s, t) => { at(s, t, 0, 0.66, 0.3); t.rotation.x = -0.5 }, [0])
-    mk(new THREE.BoxGeometry(0.155, 0.012, 0.22), P.white, (s, t, side) => {
+    if (withBooks) mk(new THREE.BoxGeometry(0.34, 0.02, 0.24), P.hallWood, (s, t) => { at(s, t, 0, 0.66, 0.3); t.rotation.x = -0.5 }, [0])
+    if (withBooks) mk(new THREE.BoxGeometry(0.155, 0.012, 0.22), P.white, (s, t, side) => {
       at(s, t, side * 0.08, 0.68 + 0.01, 0.3)
       t.rotation.order = 'YXZ'
       t.rotation.x = -0.5
       t.rotation.z = side * 0.12
     }, [-1, 1])
     return { root, crowd, books }
-  }, [list])
+  }, [list, withBooks])
   useEffect(() => () => {
     g.crowd.dispose()
     for (const im of g.books) {

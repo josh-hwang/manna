@@ -5,6 +5,7 @@
  */
 import { CHAIR_ROW_X, chairSeats } from '../../../hwapyeong/layout'
 import { SEAT_ROW_X, seats as joySeats } from '../../../joy/layout'
+import { CHAIR_COL_DZ, CHAIR_ROWS_X, GATHER_Z } from '../../../lobby2f/layout'
 
 export interface QtSitter { x: number; z: number; ry: number; seed: string }
 
@@ -32,3 +33,8 @@ export const HWAPYEONG_QT: QtSitter[] = groups('hp', CHAIR_ROW_X, chairSeats(), 
 const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)
 export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 2, [1, 4, 7],
   [[-10.8, -9.6], [-1.0, 0.3], [8.0, 9.3]])
+
+/** 2층 로비 모임 의자(TV 를 본다, ry π/2)에 앉아 있는 사람들 (사용자 요청) — 고정된 무늬로 열에 여섯 명쯤 */
+export const LOBBY2F_SITTERS: QtSitter[] = GATHER_Z.flatMap((gz) => CHAIR_ROWS_X.flatMap((x, r) => CHAIR_COL_DZ.map((dz, c): QtSitter | null =>
+  (r * 5 + c * 3 + (gz > 0 ? 2 : 0)) % 7 < 4 ? { x, z: gz + dz, ry: Math.PI / 2, seed: `l2f-${gz}-${r}-${c}` } : null)))
+  .filter((s): s is QtSitter => !!s)

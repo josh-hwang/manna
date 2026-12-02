@@ -32,7 +32,8 @@ export function ScreenView({ videoId, started, onStart }: { videoId: string | nu
 
 /** 앉았을 때 화면 상단 고정 16:9 패널 (3D 안 iframe은 폰에서 너무 작다) */
 export function WorshipPanel() {
-  const show = usePlayer((s) => s.room === 'sanctuary' && s.pose === 'sit')
+  // 1층·2층 사랑홀 모두 (2층 발코니도 같은 예배, 사용자 요청)
+  const show = usePlayer((s) => (s.room === 'sanctuary' || s.room === 'sanctuary2f') && s.pose === 'sit')
   const videoId = useWorship((s) => s.videoId)
   const started = useWorship((s) => s.started)
   const start = useWorship((s) => s.start)

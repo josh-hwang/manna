@@ -33,6 +33,7 @@ export function placeLabel(
 ): { tag: string; name: string } {
   const r = CHURCH.rooms[room]
   if (room === 'sanctuary' && pose === 'sit') return { tag: '예배 중', name: '사랑홀 회중석' }
+  if (room === 'sanctuary2f' && pose === 'sit') return { tag: '예배 중', name: '사랑홀 2층 회중석' }
   if (room === 'sanctuary' && pose === 'kneel') return { tag: '기도 중', name: '사랑홀 강단 앞' }
   if (room === 'cafe' && extra?.table) return { tag: '양육 중', name: `테이블 ${extra.table}` }
   if (room === 'cafe' && extra?.qt) return { tag: 'QT 중', name: r.name }

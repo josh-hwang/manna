@@ -6,6 +6,7 @@
 import { CHAIR_ROW_X, chairSeats } from '../../../hwapyeong/layout'
 import { SEAT_ROW_X, seats as joySeats } from '../../../joy/layout'
 import { CHAIR_COL_DZ, CHAIR_ROWS_X, GATHER_Z } from '../../../lobby2f/layout'
+import { SOFAS } from '../../../foyer/layout'
 
 export interface QtSitter { x: number; z: number; ry: number; seed: string }
 
@@ -38,3 +39,7 @@ export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 
 export const LOBBY2F_SITTERS: QtSitter[] = GATHER_Z.flatMap((gz) => CHAIR_ROWS_X.flatMap((x, r) => CHAIR_COL_DZ.map((dz, c): QtSitter | null =>
   (r * 5 + c * 3 + (gz > 0 ? 2 : 0)) % 7 < 4 ? { x, z: gz + dz, ry: Math.PI / 2, seed: `l2f-${gz}-${r}-${c}` } : null)))
   .filter((s): s is QtSitter => !!s)
+
+/** 화평홀·기쁨홀 로비 복도 1인 소파에 앉은 사람들 (사용자 요청) — 셋 중 둘쯤, 소파가 보는 쪽을 본다 */
+export const FOYER_SOFA_SITTERS: QtSitter[] = SOFAS.filter((_, i) => (i * 7 + 2) % 3 !== 0)
+  .map((s, i) => ({ x: s.x, z: s.z, ry: s.facing, seed: `foyer-sofa-${i}` }))

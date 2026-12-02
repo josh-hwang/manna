@@ -16,7 +16,7 @@ import { Avatar, type AvatarLook } from './avatar/Avatar'
 import { isTypingTarget, keyOf, type KeyAction } from './keys'
 import { arrivalYaw, firstPersonCamera, followCamera } from './camera'
 import { findFloorPath, findRoomRoute, useGuide } from './guide'
-import { WALK_SPEED, doorAt, doorHit, joystickToMove, nearestWalkable, slide, step, turnToward, headBob, currentSpeed, velocity } from './movement'
+import { WALK_SPEED, doorAt, doorHit, joystickToMove, nearestWalkable, slide, step, turnToward, velocity } from './movement'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
 const input = {
@@ -295,7 +295,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     input.seatMode = false
   }, [])
 
-  useFrame((threeState, delta) => {
+  useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
     const c = cur.current
     const s = usePlayer.getState()
@@ -505,21 +505,18 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         _camT.y = clamp(y, 0.8, ceilRef.current - 0.35)
       }
     }
-    // 머리 흔들림 (걸을 때 자연스러운 움직임)
-    const bob = headBob(threeState.clock.elapsedTime, currentSpeed())
-
     if (s.viewMode === 'first') {
       const fp = firstPersonCamera(c.x, c.y, c.z, input.yaw, input.pitch, s.pose)
-      clampCam(fp.position.x, fp.position.y + bob, fp.position.z)
+      clampCam(fp.position.x, fp.position.y, fp.position.z)
       camera.position.lerp(_camT, Math.min(1, dt * 15))
-      _look.set(fp.lookAt.x, fp.lookAt.y + bob, fp.lookAt.z)
+      _look.set(fp.lookAt.x, fp.lookAt.y, fp.lookAt.z)
       camera.lookAt(_look)
       return
     }
     const { x: cx, y: cy0, z: cz } = followCamera(c.x, c.z, input.yaw, input.pitch)
     // 높낮이가 큰 바깥(계단·광장)에서는 카메라·보는 곳도 내 발 높이만큼 올린다
     const lift = room.cameraFollowsFloor ? c.y : 0
-    const cy = cy0 + lift + bob
+    const cy = cy0 + lift
     clampCam(cx, cy, cz)
     if (roomChanged || viewChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 8))

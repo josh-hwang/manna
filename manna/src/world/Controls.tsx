@@ -17,6 +17,7 @@ import { isTypingTarget, keyOf, type KeyAction } from './keys'
 import { arrivalYaw, firstPersonCamera, followCamera } from './camera'
 import { findFloorPath, findRoomRoute, useGuide } from './guide'
 import { WALK_SPEED, doorAt, doorHit, joystickToMove, nearestWalkable, slide, step, turnToward } from './movement'
+import { createJump, pressJump, resetJump, spinAngle, stepJump } from './jump'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
 const input = {
@@ -30,6 +31,49 @@ const input = {
   seatMode: false,
   seatYaw: 0,
   seatPitch: 0,
+  /** 화면의 점프 버튼을 누르고 있는 중 (연속 점프) */
+  jumpHeld: false,
+}
+
+// ---------- 점프 (Space · 점프 버튼. 공중에서 한 번 더 = 2단 점프, 누르고 있으면 연속) ----------
+const jumpState = createJump()
+
+/** 테스트용: 지금 점프 높이 */
+export const jumpHeight = () => jumpState.y
+
+function tryJump() {
+  const s = usePlayer.getState()
+  if (s.seated || anyModalOpen()) return
+  pressJump(jumpState)
+}
+
+/** 조이스틱 오른쪽 점프 버튼 — 누르고 있으면 착지할 때마다 다시 뛴다 */
+export function JumpButton() {
+  const pid = useRef<number | null>(null)
+  const end = (e: React.PointerEvent) => {
+    if (e.pointerId !== pid.current) return
+    pid.current = null
+    input.jumpHeld = false
+  }
+  useEffect(() => () => { input.jumpHeld = false }, [])
+  return (
+    <button
+      className="jump"
+      aria-label="점프"
+      onPointerDown={(e) => {
+        e.preventDefault()
+        pid.current = e.pointerId
+        e.currentTarget.setPointerCapture(e.pointerId)
+        input.jumpHeld = true
+        tryJump()
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+    >
+      ⤒
+    </button>
+  )
 }
 
 // ---------- 상호작용 지점 ----------
@@ -132,6 +176,7 @@ export function useKeyboard() {
         usePlayer.getState().toggleView()
         return
       }
+      if (k === 'jump' && !e.repeat) tryJump()
       input.keys.add(k)
       if (k === 'act') runNear()
       // 양육 중에는 Esc로 일어나지 않는다 (일어나면 대화가 사라진다 — '양육 마치기'·'일어나기' 버튼으로만)
@@ -463,9 +508,12 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     // ----- 내 캐릭터 -----
     const fy = room.floorY?.(c.x, c.z) ?? 0
     c.y = roomChanged || s.seated ? fy : c.y + (fy - c.y) * Math.min(1, dt * 14)
+    // 점프: 앉았거나 방을 옮기면 땅으로, 아니면 Space·점프 버튼을 누르고 있는 동안 연속으로
+    if (roomChanged || s.seated) resetJump(jumpState)
+    else stepJump(jumpState, dt, (input.keys.has('jump') || input.jumpHeld) && !anyModalOpen())
     if (rig.current) {
-      rig.current.position.set(c.x, c.y, c.z)
-      rig.current.rotation.y = c.face
+      rig.current.position.set(c.x, c.y + jumpState.y, c.z)
+      rig.current.rotation.y = c.face + spinAngle(jumpState)
     }
     if (marker.current) {
       const t = usePlayer.getState().target

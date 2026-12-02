@@ -9,7 +9,7 @@ import { useProfile } from '../state/profile'
 import { useUi } from '../state/ui'
 import { setupRenderer } from './renderer'
 import { defaultLook } from './avatar/blocky'
-import { ActionButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
+import { ActionButton, JumpButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
 import OtherPlayers from './OtherPlayers'
 import { areaOf, placeLabel } from './place'
 import LobbyHall from './rooms/lobby/LobbyHall'
@@ -307,11 +307,12 @@ export default function World() {
         <>
           <ActionButton />
           <Joystick />
+          <JumpButton />
           <EmoteBar />
           <div className="hint">
             드래그: 시점 회전 · 탭: 그 자리로 이동
             <br />
-            WASD/방향키 · E: 상호작용 · V: 시점 전환
+            WASD/방향키 · Space: 점프(2단·꾹 누르면 연속) · E: 상호작용 · V: 시점 전환
           </div>
         </>
       )}

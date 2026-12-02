@@ -198,7 +198,7 @@ describe('대기 의자·기둥·데스크·철제 계단', () => {
     // 1F 계단·유리 양문: 북쪽으로, 커피숍 계단: 동쪽으로, 홀 문: 문이 보는 쪽(복도)으로 1.6m
     const lanes: { from: [number, number]; dir: [number, number] }[] = [
       { from: [Math.min(GLASS_DOOR[0], HALF_W - 1), GLASS_DOOR[1]], dir: [-1, 0] },
-      ...CAFE_STAIRS.map((c) => ({ from: [-HALF_W + 1, c.z] as [number, number], dir: [1, 0] as [number, number] })),
+      ...CAFE_STAIRS.map((c) => ({ from: [cafeStairDoor(c.z)[0] + 0.4, c.z] as [number, number], dir: [1, 0] as [number, number] })),
       ...HALLS.map((h) => {
         const dir: [number, number] = [Math.round(Math.sin(h.ry)), Math.round(Math.cos(h.ry))]
         return { from: [h.x + dir[0] * 0.31, h.z + dir[1] * 0.31] as [number, number], dir }

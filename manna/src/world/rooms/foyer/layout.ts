@@ -37,13 +37,22 @@ export const STAIRS = { x: 8, w: 3.8, steps: 14, run: 0.32, rise: 0.19, openH: 3
 export const STAIR_DOOR: [number, number] = [8, HALF_D - 1.2]
 export const STAIR_ARRIVAL: [number, number] = [8, HALF_D - 3.7]
 /** 커피숍(북동·남동 계단)에서 내려오는 계단 2개: 서쪽 벽(화평홀 덩어리 북·남)을 뚫고 바깥(서)으로 올라간다. z 중심, 폭 w */
-export const CAFE_STAIRS: { z: number; pair: string }[] = [
-  { z: -15, pair: 'cafe-foyer-n' }, // 사용자 약도: 화평홀 덩어리 바로 북쪽 (꿈누리홀 남쪽 옆)
-  { z: 17.5, pair: 'cafe-foyer-s' },
+/** inset: 계단 첫 단이 서쪽 벽에서 복도 안으로 나온 길이 (영상 IMG_7575: 북쪽 계단은 화평홀 나무 벽 끝에서 바로 시작해 벽을 따라 서쪽으로 오른다, 위는 트여 있다) */
+export const CAFE_STAIRS: { z: number; pair: string; inset: number }[] = [
+  { z: -14.6, pair: 'cafe-foyer-n', inset: 1.6 }, // 사용자 약도: 화평홀 덩어리 바로 북쪽 (꿈누리홀 남쪽 옆), 남쪽 끝이 화평홀 나무 벽에 붙는다
+  { z: 17.5, pair: 'cafe-foyer-s', inset: 0 },
 ]
 export const CAFE_STAIR = { w: 3.2, steps: 14, run: 0.32, rise: 0.19, openH: 3.0 }
-export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + 1.2, z]
-export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + 3.7, z]
+const insetAt = (z: number) => CAFE_STAIRS.find((c) => Math.abs(c.z - z) < 0.01)?.inset ?? 0
+export const cafeStairDoor = (z: number): [number, number] => [-HALF_W + Math.max(1.2, insetAt(z) - 0.2), z]
+export const cafeStairArrival = (z: number): [number, number] => [-HALF_W + Math.max(3.7, insetAt(z) + 2.3), z]
+/** 복도 안으로 나온 계단 단 (걸을 수 없다, 첫 단 앞 0.4m 는 문으로 비운다) */
+export const CAFE_STAIR_INSETS: Box[] = CAFE_STAIRS.filter((c) => c.inset > 0).map((c) => ({ x0: -HALF_W, x1: -HALF_W + c.inset - 0.4, z0: c.z - CAFE_STAIR.w / 2, z1: c.z + CAFE_STAIR.w / 2 }))
+/** 북쪽 복도 큰 나무 원기둥 (아래 짙은 세로 홈 띠, 영상 IMG_7575) */
+export const ROUND_COLUMN = { x: -7.6, z: -17.2, r: 0.75, base: 1.6 }
+/** 서쪽 벽 계단 북쪽 옆 검은 세로 판 · 북쪽 복도 서쪽 흰 벽 구간 (나무 띠, 영상) */
+export const BLACK_PANEL = { z: -16.75, w: 0.55 }
+export const WHITE_WALL_X1 = -9.6
 /** B2(시온홀·충성홀·JDS홀 앞 복도)로 내려가는 계단: 북벽 믿음홀·온유홀 사이 */
 /**
  * 화평홀 옆 계단실 입구 (사용자 사진): 북벽 문 하나(나무 틀 · 열린 방화문 두 짝 · 위 비상구 표시) 안으로 들어서면
@@ -222,6 +231,8 @@ function rowBox(r: ChairRow): Box {
 }
 
 export const FOYER_OBSTACLES: Box[] = [
+  ...CAFE_STAIR_INSETS,
+  centered(ROUND_COLUMN.x, ROUND_COLUMN.z, ROUND_COLUMN.r * 2, ROUND_COLUMN.r * 2),
   ...COLUMNS.map(([x, z]) => centered(x, z, COLUMN_R * 2, COLUMN_R * 2)),
   ...CHAIR_ROWS.map(rowBox),
   // 남쪽 벽 1인 소파 10개

@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PALETTE as P, hex } from '../../palette'
 import {
   STAIRWELL, CEIL, CHAIR_ROWS, COLUMNS, COLUMN_R, COLUMN_SPLIT, COVES, DESK, GLASS_DOOR_W, GLASS_DOOR_Z, GREEN_TABLE, HWAPYEONG_BLOCK, JOY_BLOCK,
-  CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, SHOW_STEEL_STAIR, STEEL_STAIR, VENDING, WOOD_DOORS,
+  BLACK_PANEL, ROUND_COLUMN, WHITE_WALL_X1, CAFE_STAIR, CAFE_STAIRS, CLOSED_DOORS, HALL_ENTRANCES, HALF_D, HALF_W, HALLS, HALL_DOOR, MAT, NOTICE_BOARD, SHOW_STEEL_STAIR, STEEL_STAIR, VENDING, WOOD_DOORS,
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
@@ -144,11 +144,12 @@ export function buildFoyer(): FoyerScene {
   // 서: 노출콘크리트 (커피숍 계단 2곳만 뚫고 위는 낮은 턱; 가운데는 화평홀 덩어리가 막는다)
   {
     const slat = concrete
-    const cuts = CAFE_STAIRS.map((c) => [c.z - CAFE_STAIR.w / 2, c.z + CAFE_STAIR.w / 2]).sort((p, q) => p[0] - q[0])
+    // 복도로 나온 계단(inset)은 위가 트여 있다 (영상) — 벽 위 판·문틀 없이 천장까지 뚫는다
+    const cuts = CAFE_STAIRS.map((c) => [c.z - CAFE_STAIR.w / 2, c.z + CAFE_STAIR.w / 2, c.inset]).sort((p, q) => p[0] - q[0])
     let z = -HALF_D
-    for (const [c0, c1] of [...cuts, [HALF_D, HALF_D]]) {
+    for (const [c0, c1, inset] of [...cuts, [HALF_D, HALF_D, 0]]) {
       if (c0 > z) plane(c0 - z, CEIL, slat, -HALF_W, CEIL / 2, (z + c0) / 2, Math.PI / 2, CONCRETE_M)
-      if (c1 > c0) {
+      if (c1 > c0 && !inset) {
         plane(c1 - c0, CEIL - CAFE_STAIR.openH, M(P.cream, { roughness: 0.9 }), -HALF_W, (CEIL + CAFE_STAIR.openH) / 2, (c0 + c1) / 2, Math.PI / 2)
         box(0.12, 0.06, c1 - c0 + 0.1, woodDeep, -HALF_W + 0.03, CAFE_STAIR.openH - 0.03, (c0 + c1) / 2)
       }
@@ -421,7 +422,7 @@ export function buildFoyer(): FoyerScene {
 
   // ===== 넓은 계단 (벽 너머로 올라감): 짙은 원목 디딤판 · 스테인리스 난간 · 베이지 석재 벽 =====
   // 로컬 좌표: 벽은 z=0, +z 가 벽 바깥(올라가는 쪽), x 가 계단 폭 방향. G 를 벽 위치·방향에 놓는다.
-  const wideStair = (G: THREE.Group, w: number, steps: number, run: number, rise: number, openH: number, label: string) => {
+  const wideStair = (G: THREE.Group, w: number, steps: number, run: number, rise: number, openH: number, label: string, inset = 0) => {
     const madd = <O extends THREE.Object3D>(o: O) => (G.add(o), o)
     const gmesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0) => {
       const m = new THREE.Mesh(geo, mat)
@@ -460,8 +461,18 @@ export function buildFoyer(): FoyerScene {
     const wallH = top + 3
     const tile = texMat(T.tile, { roughness: 0.6 })
     const tg = (len: number, h: number) => uvScale(new THREE.PlaneGeometry(len, h), len / TILE_M.w, h / TILE_M.h)
-    gmesh(tg(wellLen, wallH), tile, -w / 2, wallH / 2, wellLen / 2, Math.PI / 2).name = 'stair-wall'
-    gmesh(tg(wellLen, wallH), tile, w / 2, wallH / 2, wellLen / 2, -Math.PI / 2)
+    // 옆 벽은 벽 너머(z ≥ inset)부터. 복도 안 부분은 한쪽이 화평홀 나무 벽, 다른 쪽은 트인 난간 (영상)
+    gmesh(tg(wellLen - inset, wallH), tile, -w / 2, wallH / 2, (wellLen + inset) / 2, Math.PI / 2).name = 'stair-wall'
+    gmesh(tg(wellLen - inset, wallH), tile, w / 2, wallH / 2, (wellLen + inset) / 2, -Math.PI / 2)
+    if (inset > 0) {
+      // 트인 쪽(로컬 -x = 북) 짙은 나무 옆판 (계단 기울기대로) + 세로 난간살
+      const n = Math.ceil(inset / run)
+      ims(new THREE.BoxGeometry(0.06, 1, run), woodDeep, Array.from({ length: n }, (_, i): Item => {
+        const h = (i + 1) * rise + 0.08
+        return { p: [-w / 2 - 0.03, h / 2, run * (i + 0.5)], s: [1, h, 1] }
+      }))
+      for (let k = 0; k <= n; k++) grod(V(-w / 2 + 0.07, k * rise + rise, run * k + 0.1), V(-w / 2 + 0.07, k * rise + rise + 0.85, run * k + 0.1), 0.014, steel)
+    }
     gmesh(new THREE.PlaneGeometry(w, 3.2), basic({ map: T.stairTop }), 0, top + 1.6, z1 + 0.3, Math.PI)
     const fl = new THREE.PlaneGeometry(w, 0.3)
     fl.rotateX(-Math.PI / 2)
@@ -483,18 +494,42 @@ export function buildFoyer(): FoyerScene {
     grod(V(rx, 0, -0.4), V(rx, 0.9, -0.4), 0.02, steel)
     const lx = -w / 2 + 0.07
     grod(V(lx, rise + 0.85, run * 0.5), V(lx, top + 0.85, z1 - run * 0.5), 0.025, steel)
-    gmesh(new THREE.PlaneGeometry(2.6, 0.38), basic({ map: T.sign(label, { bg: P.dark, fg: P.light, w: 560, h: 80 }) }), 0, (CEIL + openH) / 2, -0.02, Math.PI)
+    if (!inset) gmesh(new THREE.PlaneGeometry(2.6, 0.38), basic({ map: T.sign(label, { bg: P.dark, fg: P.light, w: 560, h: 80 }) }), 0, (CEIL + openH) / 2, -0.02, Math.PI)
   }
   {
     // 서쪽 북서·남서: 원형커피숍으로
     for (const c of CAFE_STAIRS) {
       const g = add(new THREE.Group())
-      g.position.set(-HALF_W, 0, c.z)
+      g.position.set(-HALF_W + c.inset, 0, c.z)
       g.rotation.y = -Math.PI / 2 // 로컬 +z → 서쪽
-      wideStair(g, CAFE_STAIR.w, CAFE_STAIR.steps, CAFE_STAIR.run, CAFE_STAIR.rise, CAFE_STAIR.openH, '↑ 원형커피숍')
+      wideStair(g, CAFE_STAIR.w, CAFE_STAIR.steps, CAFE_STAIR.run, CAFE_STAIR.rise, c.inset ? CEIL : CAFE_STAIR.openH, '↑ 원형커피숍', c.inset)
       g.name = `stairs-to-cafe-${c.pair}`
     }
     // (B2 로 내려가는 계단은 화평홀 옆 계단실 입구 왼쪽 반 — feat/sojeong/hpstair/FoyerStairDoor 가 그린다)
+  }
+
+  // ===== 북쪽 복도 서쪽 끝 (영상 IMG_7575): 큰 나무 원기둥 · 흰 벽 + 나무 띠 · 계단 옆 검은 세로 판 · 화장실 표지 =====
+  {
+    const { x, z, r, base } = ROUND_COLUMN
+    mesh(new THREE.CylinderGeometry(r, r, CEIL, 32), M(P.woodLight, { roughness: 0.55 }), x, CEIL / 2, z).name = 'round-column'
+    mesh(new THREE.CylinderGeometry(r + 0.03, r + 0.03, base, 40), M(P.hallWood, { roughness: 0.5 }), x, base / 2, z)
+    // 세로 홈 (짙은 띠 위 옅은 줄)
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2
+      box(0.035, base - 0.05, 0.035, M(P.hallFrame, { roughness: 0.6 }), x + Math.sin(a) * (r + 0.045), base / 2, z + Math.cos(a) * (r + 0.045), a)
+    }
+    // 흰 벽 + 나무 띠: 북쪽 벽 서쪽 끝 ~ 계단실 입구 / 서쪽 벽 북쪽 (꿈누리홀 쪽)
+    const plaster = M(P.hpWall, { roughness: 0.9 })
+    const sx0 = -HALF_W, sx1 = Math.min(WHITE_WALL_X1, STAIRWELL.x - STAIRWELL.w / 2)
+    plane(sx1 - sx0, CEIL, plaster, (sx0 + sx1) / 2, CEIL / 2, -HALF_D + 0.012)
+    box(sx1 - sx0, 0.1, 0.04, M(P.woodLight, { roughness: 0.5 }), (sx0 + sx1) / 2, 0.95, -HALF_D + 0.03)
+    const wz0 = -HALF_D, wz1 = BLACK_PANEL.z - BLACK_PANEL.w / 2
+    plane(wz1 - wz0, CEIL, plaster, -HALF_W + 0.012, CEIL / 2, (wz0 + wz1) / 2, Math.PI / 2)
+    box(0.04, 0.1, wz1 - wz0, M(P.woodLight, { roughness: 0.5 }), -HALF_W + 0.03, 0.95, (wz0 + wz1) / 2)
+    // 검은 세로 판 (계단 북쪽 옆)
+    box(0.08, CEIL, BLACK_PANEL.w, M(P.dark, { roughness: 0.4 }), -HALF_W + 0.05, CEIL / 2, BLACK_PANEL.z)
+    // 화장실 표지 (화장실 문 위)
+    for (const d of WOOD_DOORS) plane(1.0, 0.3, basic({ map: T.sign('🚻 화장실', { bg: P.white, fg: P.dark, w: 400, h: 120 }) }), d.x, 2.7, d.z + 0.03)
   }
 
   // ===== 계단 발치 오른쪽: 하얀 테이블(초록 덮개) + 안내 게시판 =====

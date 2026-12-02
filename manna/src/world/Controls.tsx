@@ -12,6 +12,7 @@ import { CHURCH, isWalkable, platformTop, type RoomId } from '../config/church'
 import { useMentoring } from '../mentoring/mentoring'
 import { usePlayer } from '../state/player'
 import { anyModalOpen, useUi } from '../state/ui'
+import { useSpeech } from './speech'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
 import { isTypingTarget, keyOf, type KeyAction } from './keys'
 import { arrivalYaw, firstPersonCamera, followCamera } from './camera'
@@ -587,6 +588,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     camera.lookAt(_look)
   })
 
+  const mySay = useSpeech((s) => s.mine?.text)
+
   return (
     <>
       <group ref={rig}>
@@ -602,6 +605,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           kneeling={kneeling}
           drink={drink}
           emote={emote}
+          say={mySay}
           hideLabel={viewMode === 'first'}
         />}
       </group>

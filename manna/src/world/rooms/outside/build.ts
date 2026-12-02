@@ -193,6 +193,8 @@ export function buildOutside(): OutsideScene {
     const trunks: Item[] = [], crowns = new Map<string, Item[]>()
     const colors = [P.treeGreen, P.treeGreen, P.treeAutumn, P.treeGold, P.treeRed, P.leafGreen]
     for (const [x, z] of spots) {
+      const passA = ((Math.atan2(z - PLAZA.cz, x - PLAZA.cx) * 180) / Math.PI + 360) % 360
+      if (passA > PASSAGE.a0 - 8 && passA < PASSAGE.a1 + 8) continue // 두란노홀 통로 끝이 트여 보이게
       const s = 0.8 + r() * 0.9
       trunks.push({ p: [x, 0, z], s: [s, s, s] })
       const c = colors[Math.floor(r() * colors.length)]
@@ -1018,7 +1020,7 @@ export function buildOutside(): OutsideScene {
     ringStone(302, PASSAGE.a0, 18)
     ringStone(PASSAGE.a1, 360 - half, 18)
     {
-      // 지붕 통로: 바닥 · 어두운 천장 · 매입등 · 흰 원기둥(왼쪽) · 어두운 유리(오른쪽) · 끝 표지
+      // 지붕 통로 (영상 5~7초): 흰 천장 · 매입등 · 왼쪽 띠 두른 돌기둥과 돌벽 · 오른쪽 짙은 유리 · 끝은 열려 안뜰과 4층 건물이 보인다
       const sector = (r0: number, r1: number, a0: number, a1: number) => {
         const sh = new THREE.Shape()
         const n = 8
@@ -1028,26 +1030,42 @@ export function buildOutside(): OutsideScene {
         g.rotateX(-Math.PI / 2)
         return g
       }
-      const r0 = PLAZA.r - 0.5, r1 = PLAZA.r + PASSAGE.len + 2
+      const r0 = PLAZA.r - 0.5, r1 = PLAZA.r + PASSAGE.len + 2, far = r1 + 22
       mesh(sector(r0, r1, PASSAGE.a0, PASSAGE.a1), M(P.graniteLight, { roughness: 0.8 }), 0, PLAZA_Y + 0.02, 0)
-      const ceil = mesh(sector(r0, r1, PASSAGE.a0, PASSAGE.a1), M(P.snDarkCeil, { side: THREE.DoubleSide }), 0, PLAZA_Y + PASSAGE.h, 0)
-      ceil.renderOrder = 1
+      mesh(sector(r1, far, PASSAGE.a0 - 6, PASSAGE.a1 + 6), M(P.snCobble, { roughness: 0.95 }), 0, PLAZA_Y + 0.01, 0)
+      const farWall = tex(512, 256, (g, W, H) => {
+        g.fillStyle = P.snBeige
+        g.fillRect(0, 0, W, H)
+        g.fillStyle = P.snWindow
+        for (let y = 20; y < H; y += 64) for (let x = 14; x < W; x += 64) g.fillRect(x, y, 34, 30)
+        g.fillStyle = P.snLeaf
+        g.fillRect(0, H - 34, W, 34)
+      })
+      arcWall(far, PASSAGE.a0 - 8, PASSAGE.a1 + 8, PLAZA_Y, PLAZA_Y + 13, basic({ side: THREE.DoubleSide, map: farWall }), 24)
+      mesh(sector(r0, r1, PASSAGE.a0, PASSAGE.a1), M(P.white, { side: THREE.DoubleSide }), 0, PLAZA_Y + PASSAGE.h, 0)
       const lampGeo = new THREE.CircleGeometry(0.2, 14)
       lampGeo.rotateX(Math.PI / 2)
-      for (let r = PLAZA.r + 1; r < r1; r += 3) for (const a of [PASSAGE.a - 2.5, PASSAGE.a + 2.5]) { const [x, z] = passagePoint(r, a); mesh(lampGeo, basic({ color: hex(P.lamp) }), x, PLAZA_Y + PASSAGE.h - 0.02, z) }
-      for (let r = PLAZA.r + 2; r < r1; r += 4.5) { const [x, z] = passagePoint(r, PASSAGE.a0 + 2.2); mesh(new THREE.CylinderGeometry(0.4, 0.4, PASSAGE.h, 18), M(P.white), x, PLAZA_Y + PASSAGE.h / 2, z) }
-      arcWall(PLAZA.r + PASSAGE.len + 2, PASSAGE.a0, PASSAGE.a1, PLAZA_Y + PASSAGE.h, PLAZA_Y + 10, stoneFacade(8, 6), 1)
-      // 오른쪽(사랑홀 쪽) 어두운 유리 띠
-      const gl = M(P.snDarkGlass, { roughness: 0.15, metalness: 0.3, side: THREE.DoubleSide })
-      const [ga, gb] = [passagePoint(PLAZA.r + 1, PASSAGE.a1 - 1.3), passagePoint(PLAZA.r + PASSAGE.len, PASSAGE.a1 - 1.3)]
-      const len = Math.hypot(gb[0] - ga[0], gb[1] - ga[1])
-      plane(len, PASSAGE.h - 0.4, gl, (ga[0] + gb[0]) / 2, PLAZA_Y + (PASSAGE.h - 0.4) / 2, (ga[1] + gb[1]) / 2, Math.atan2(-(gb[1] - ga[1]), gb[0] - ga[0]))
+      const lampMat = basic({ color: hex(P.lamp) })
+      for (let r = PLAZA.r + 1; r < r1; r += 3) for (const a of [PASSAGE.a - 3, PASSAGE.a, PASSAGE.a + 3]) { const [x, z] = passagePoint(r, a); mesh(lampGeo, lampMat, x, PLAZA_Y + PASSAGE.h - 0.03, z) }
+      for (let r = PLAZA.r + 1.5; r < r1; r += 6) {
+        const [x, z] = passagePoint(r, PASSAGE.a0 + 0.9)
+        mesh(new THREE.CylinderGeometry(0.45, 0.45, PASSAGE.h, 18), M(P.graniteLight), x, PLAZA_Y + PASSAGE.h / 2, z)
+        for (const y of [0.35, 0.65, 0.95]) mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.1, 18), M(P.snCarpet), x, PLAZA_Y + y, z)
+      }
+      const side = (a: number, mat: THREE.Material) => {
+        const [p, q] = [passagePoint(PLAZA.r + 0.5, a), passagePoint(r1, a)]
+        plane(Math.hypot(q[0] - p[0], q[1] - p[1]), PASSAGE.h, mat, (p[0] + q[0]) / 2, PLAZA_Y + PASSAGE.h / 2, (p[1] + q[1]) / 2, Math.atan2(-(q[1] - p[1]), q[0] - p[0]))
+      }
+      side(PASSAGE.a0 + 0.2, M(P.facadeStone, { side: THREE.DoubleSide, roughness: 0.8 }))
+      side(PASSAGE.a1 - 0.6, M(P.snDarkGlass, { roughness: 0.15, metalness: 0.3, side: THREE.DoubleSide }))
+      // 통로 위는 막힌 건물 (광장 쪽에서 양옆 건물과 이어져 보이게)
+      arcWall(PLAZA.r + 0.5, PASSAGE.a0, PASSAGE.a1, PLAZA_Y + PASSAGE.h, PLAZA_Y + 18, stoneFacade(8, 13), 1)
       // 통로 입구 위 표지
       const label = tex(512, 96, (g, W, H) => {
         g.fillStyle = P.dark
         g.fillRect(0, 0, W, H)
         g.fillStyle = P.white
-        g.font = `700 ${H * 0.42}px sans-serif`
+        g.font = `700 ${H * 0.34}px sans-serif`
         g.textAlign = 'center'
         g.textBaseline = 'middle'
         g.fillText('→ 두란노홀 · 큐티나눔방 (선교동)', W / 2, H / 2)

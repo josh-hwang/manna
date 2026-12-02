@@ -7,6 +7,7 @@ import { isPreview } from '../state/previewData'
 import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
 import { badgesFor } from '../ui/badges'
+import { useSpeech } from './speech'
 import { Avatar } from './avatar/Avatar'
 import { defaultLook } from './avatar/blocky'
 
@@ -40,7 +41,7 @@ function Peer({ id }: { id: string }) {
   if (!head) return null
   return (
     <group ref={group} position={[head.pos[0], 0, head.pos[1]]} rotation-y={head.facing}>
-      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} drink={head.drink} emote={head.emote} />
+      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} drink={head.drink} emote={head.emote} say={head.say?.text} />
     </group>
   )
 }
@@ -54,10 +55,11 @@ export default function OtherPlayers() {
     if (isPreview(import.meta.env)) return
     return joinRoom(room, (): PeerState => {
       const { pos, facing, pose, drink, emote } = usePlayer.getState()
+      const say = useSpeech.getState().mine
       const p = useProfile.getState().profile!
       return {
         id: p.id, nickname: p.nickname ?? '', outfitId: p.equipped_outfit,
-        pos, facing, seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}), badges: badgesFor(p), t: Date.now(),
+        pos, facing, seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}), ...(say ? { say } : {}), badges: badgesFor(p), t: Date.now(),
       }
     })
   }, [room])

@@ -168,6 +168,7 @@ export function outsideArea(x: number, z: number): string {
   if (z >= STAIRS.z1) return '지상주차장'
   if (z > STAIRS.z0 && x > SUNKEN_BAND.x0 && x < SUNKEN_BAND.x1) return '원형커피숍 가는 길'
   if (z > STAIRS.z0 && x >= STAIRS.x0 && x <= STAIRS.x1) return '광장 계단'
+  if (inPassage(x, z)) return '두란노홀 가는 통로'
   return '사랑홀 앞 광장'
 }
 
@@ -192,7 +193,17 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
  * 높이는 그 자리 바닥 + 0.8 ~ 발 높이 + CAM_MAX_ABOVE.
  */
 export function constrainOutsideCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
-  if (cam.z < STAIRS.z0) {
+  const pr = Math.hypot(px - PLAZA.cx, pz - PLAZA.cz), pa = pAng(px, pz)
+  if (pr > PLAZA.r - 4 && pa > PASSAGE.a0 && pa < PASSAGE.a1) {
+    // 사랑홀 · TRINITY 사이 통로: 광장 원 밖이면 통로 폭 안, 천장 아래
+    const r = Math.hypot(cam.x - PLAZA.cx, cam.z - PLAZA.cz)
+    if (r > PLAZA.r - 0.4) {
+      const p = passagePoint(Math.min(r, PLAZA.r + PASSAGE.len + 1), clamp(pAng(cam.x, cam.z), PASSAGE.a0 + 1.2, PASSAGE.a1 - 1.2))
+      cam.x = p[0]
+      cam.z = p[1]
+    }
+    cam.y = Math.min(cam.y, PLAZA_Y + PASSAGE.h - 0.5)
+  } else if (cam.z < STAIRS.z0) {
     const dx = cam.x - PLAZA.cx, dz = cam.z - PLAZA.cz
     const r = Math.hypot(dx, dz), max = PLAZA.r - 0.4
     if (r > max) {

@@ -14,6 +14,7 @@ export const GUIDE_DESTINATIONS: GuideDestination[] = [
   { room: 'sanctuary', label: '사랑홀', floor: '1F', emoji: '⛪' },
   { room: 'lobby', label: '사랑홀 로비', floor: '1F', emoji: '🏛️' },
   { room: 'duranno', label: '두란노 서점', floor: '1F', emoji: '📚' },
+  { room: 'seongyo', label: '선교동 · 두란노홀', floor: '1F', emoji: '🙏' },
   { room: 'outside', label: '사랑홀 앞 광장', floor: '1F', emoji: '🎄' },
   { room: 'sanctuary2f', label: '사랑홀 2층', floor: '2F', emoji: '⛪' },
   { room: 'lobby2f', label: '2층 로비', floor: '2F', emoji: '🏛️' },

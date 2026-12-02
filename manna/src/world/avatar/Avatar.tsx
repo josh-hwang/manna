@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import type { DrinkId } from '../../cafe/drinks'
 import { EMOTES, type Emote } from '../../state/player'
+import { SpeechBubble } from '../SpeechBubble'
 import { useProfile } from '../../state/profile'
 import { blockyCharacter, disposeCharacter, emotePose, kneelPose, walkPose, type AvatarLook } from './blocky'
 import { holdArm, holdCup } from './cup'
@@ -40,10 +41,12 @@ export interface AvatarProps {
   emote?: Emote | null
   /** 근접 1인칭 시점에서 닉네임 말풍선이 정면 시야를 가리지 않도록 숨김 */
   hideLabel?: boolean
+  /** 머리 위 말풍선 글 */
+  say?: string
 }
 
 /** 블록 캐릭터 하나 (레퍼런스 player 그룹: 캐릭터 + 내 것은 발밑 금색 링) */
-export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, drink, emote, hideLabel }: AvatarProps) {
+export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, drink, emote, hideLabel, say }: AvatarProps) {
   const outfit = useProfile((s) => s.outfits.find((o) => o.id === outfitId))
   const body = outfit?.body_color ?? FALLBACK.body
   const accent = outfit?.accent_color ?? FALLBACK.accent
@@ -90,19 +93,20 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
           <meshBasicMaterial color={0xffd27a} transparent opacity={0.85} />
         </mesh>
       )}
-      {!hideLabel && (
+      {(!hideLabel || say) && (
         <Html position={[0, kneeling ? 1.85 : 2.2, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-            {emoteMeta && (
+            {say && <SpeechBubble text={say} />}
+            {!hideLabel && emoteMeta && (
               <div style={{ ...bubble, background: '#2a1f1a', color: '#ffd27a', fontSize: 11, padding: '2px 8px' }}>
                 {emoteMeta.emoji} {emoteMeta.label}
               </div>
             )}
-            <div style={bubble}>
+            {!hideLabel && <div style={bubble}>
               {isMe && <span style={meBadge}>나</span>}
               {badges ? `${badges} ` : ''}
               {nickname}
-            </div>
+            </div>}
           </div>
         </Html>
       )}

@@ -53,8 +53,8 @@ import {
   DURANNO_1F_OBSTACLES, DURANNO_2F_OBSTACLES, ENTRY_ARRIVAL, ENTRY_DOOR, FLOOR_1F, FLOOR_2F, STAIR_DOWN_DOOR, STAIR_FOOT, STAIR_HEAD,
   STAIR_UP_DOOR, duranno1FFloorY, duranno2FFloorY,
 } from '../world/rooms/duranno/layout'
-import { ENTRY_DOOR as SEONGYO_DOOR, ENTRY_LAND as SEONGYO_LAND, FLOOR as SEONGYO_FLOOR, SEONGYO_OBSTACLES, seongyoWalkable } from '../world/rooms/seongyo/layout'
-import { SEONGYO_DOOR as OUTSIDE_SEONGYO_DOOR, SEONGYO_LANDING as OUTSIDE_SEONGYO_LANDING } from '../world/rooms/outside/layout'
+import { ENTRY_DOOR as SEONGYO_DOOR, ENTRY_LAND as SEONGYO_LAND, FLOOR as SEONGYO_FLOOR, SEONGYO_OBSTACLES, seongyoFloorAt, seongyoWalkable } from '../world/rooms/seongyo/layout'
+import { PASSAGE, SEONGYO_DOOR as OUTSIDE_SEONGYO_DOOR, SEONGYO_LANDING as OUTSIDE_SEONGYO_LANDING } from '../world/rooms/outside/layout'
 import {
   CAFE_DOOR as PASS_CAFE_DOOR, CAFE_LANDING as PASS_CAFE_LANDING, FLOOR as PASS_FLOOR, PASS_OBSTACLES, PLAZA_DOOR as PASS_PLAZA_DOOR, PLAZA_LANDING as PASS_PLAZA_LANDING,
   TUNNEL_DOOR as PASS_TUNNEL_DOOR, TUNNEL_LANDING as PASS_TUNNEL_LANDING, passFloorY, passWalkable,
@@ -359,7 +359,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'pass-parking': { at: PARKING_PASS_LANDING, facing: 0 },
         'pass-plaza': { at: PLAZA_PASS_LANDING, facing: PLAZA_PASS_FACING },
         // 두란노홀 쪽에서 돌아오면 광장 북쪽 끝, 광장 가운데(남)를 본다
-        'plaza-seongyo': { at: OUTSIDE_SEONGYO_LANDING, facing: 0 },
+        'plaza-seongyo': { at: OUTSIDE_SEONGYO_LANDING, facing: Math.atan2(-Math.cos((PASSAGE.a * Math.PI) / 180), -Math.sin((PASSAGE.a * Math.PI) / 180)) },
       },
       obstacles: [...OUTSIDE_OBSTACLES, ...PARKED_OBSTACLES, ...npcBoxes('outside')], // + 지상주차장 귀여운 자동차 · 서 있는 사람들 (feat/sojeong)
     },
@@ -671,9 +671,11 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'seongyo',
       name: '선교동 · 두란노홀',
       floorLabel: '1F',
-      // 사용자 영상: 광장 북쪽 연결 통로 → 안뜰 → 두란노 건물 로비 → 복도 → 큐티나눔방 · 두란노홀 (rooms/seongyo/layout.ts)
+      // 사용자 영상: 통로 끝 → 안뜰 → 선교동 로비 → B1 계단 → 큐티나눔방 · 두란노홀 (rooms/seongyo/layout.ts)
       floor: SEONGYO_FLOOR,
       walkable: seongyoWalkable,
+      floorY: seongyoFloorAt,
+      cameraFollowsFloor: true,
       spawn: SEONGYO_LAND,
       doors: [{ to: 'outside', at: SEONGYO_DOOR, pair: 'plaza-seongyo' }],
       landings: { 'plaza-seongyo': { at: SEONGYO_LAND, facing: Math.PI } },

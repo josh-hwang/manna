@@ -9,7 +9,7 @@ import { b2Area } from './rooms/b2/layout'
 import { seongyoArea } from './rooms/seongyo/layout'
 
 /** 영역이 다른 층이면 그 층 표시 (사랑홀 2층 방 안의 3층 단) */
-const AREA_FLOOR: Record<string, string> = { '사랑홀 3층': '3F' }
+const AREA_FLOOR: Record<string, string> = { '사랑홀 3층': '3F', 계단참: 'B1', 'B1 출입문': 'B1', '두란노홀 · 큐티나눔방 앞': 'B1', '두란노홀 문': 'B1', '큐티나눔방 문': 'B1', 두란노홀: 'B1', 큐티나눔방: 'B1' }
 
 /** 방 안의 영역 이름 (HUD 라벨을 바꾼다): 2F 카페 안의 41 세미나실, 바깥 영역, 사랑홀 3층 단, B2 영역 */
 export function areaOf(room: RoomId, pos: [number, number]): string | undefined {

@@ -5,8 +5,8 @@ import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
 import { areaOf, placeLabel } from '../../place'
 import { toMap } from '../../../ui/MiniMap'
-import { LOBBY_LANDING, SEONGYO_DOOR } from '../outside/layout'
-import { AREAS, ENTRY_DOOR, ENTRY_LAND, LIGHTS, constrainSeongyoCamera, CEIL } from './layout'
+import { LOBBY_LANDING, PASSAGE, PLAZA_Y, SEONGYO_DOOR, constrainOutsideCamera } from '../outside/layout'
+import { AREAS, ENTRY_DOOR, ENTRY_LAND, B1_CEIL, B1_Y, LIGHTS, STAIR, constrainSeongyoCamera, seongyoFloorAt } from './layout'
 
 const room = CHURCH.rooms.seongyo
 const outside = CHURCH.rooms.outside
@@ -49,13 +49,32 @@ describe('1F 선교동 · 두란노홀 (영상)', () => {
     }
   })
 
-  it('영상 순서대로 입구 → 안뜰 → 로비 → 복도 → 노란 벽 앞 → 큐티나눔방 · 두란노홀 까지 걸어간다', () => {
-    for (const name of ['안뜰', '로비', '복도', '두란노홀 · 큐티나눔방 앞', '큐티나눔방', '두란노홀'])
-      expect(reach(ENTRY_LAND, center(name === '로비' ? '로비' : name).map((v, i) => (name === '로비' && i === 0 ? 3 : v)) as [number, number]), name).toBe(true)
+  it('영상 순서대로 입구 → 안뜰 → 로비 → 계단 → 계단참 → B1 노란 벽 앞 → 큐티나눔방 · 두란노홀 까지 걸어간다', () => {
+    for (const name of ['안뜰', '선교동 로비', '내려가는 계단', '계단참', '두란노홀 · 큐티나눔방 앞', '큐티나눔방', '두란노홀'])
+      expect(reach(ENTRY_LAND, center(name)), name).toBe(true)
   })
 
   it('광장(사랑홀 로비 유리문 앞)에서 사랑홀 · TRINITY 사이 통로 끝 문까지 걸어간다', () => {
     expect(reach(LOBBY_LANDING, SEONGYO_DOOR, outside)).toBe(true)
+  })
+
+  it('로비는 1층, 계단으로 내려가 두란노홀·큐티나눔방은 지하', () => {
+    expect(seongyoFloorAt(...center('선교동 로비'))).toBe(0)
+    let last = 0
+    for (let x = STAIR.x0; x <= STAIR.x1; x += 0.1) {
+      const y = seongyoFloorAt(x, 1.6)
+      expect(y).toBeLessThanOrEqual(last)
+      expect(last - y).toBeLessThan(0.4)
+      last = y
+    }
+    for (const n of ['계단참', '두란노홀 · 큐티나눔방 앞', '두란노홀', '큐티나눔방']) expect(seongyoFloorAt(...center(n)), n).toBe(B1_Y)
+  })
+
+  it('통로 안에서는 카메라도 통로로 따라오고 천장 아래에 있다', () => {
+    const cam = { x: SEONGYO_DOOR[0], y: 20, z: SEONGYO_DOOR[1] }
+    constrainOutsideCamera(cam, ...SEONGYO_DOOR)
+    expect(dist([cam.x, cam.z], SEONGYO_DOOR)).toBeLessThan(0.1)
+    expect(cam.y).toBeLessThan(PLAZA_Y + PASSAGE.h)
   })
 
   it('약도에 1F 두란노홀이 있고 내 위치가 그 안에 찍힌다', () => {
@@ -70,7 +89,7 @@ describe('1F 선교동 · 두란노홀 (영상)', () => {
     expect(LIGHTS.length).toBeLessThanOrEqual(6)
     const cam = { x: 0, y: 9, z: -40 }
     constrainSeongyoCamera(cam, ...center('두란노홀'))
-    expect(cam.y).toBeLessThanOrEqual(CEIL)
+    expect(cam.y).toBeLessThanOrEqual(B1_CEIL)
   })
 
   it('색은 palette 에서만, 그림자 없음', () => {

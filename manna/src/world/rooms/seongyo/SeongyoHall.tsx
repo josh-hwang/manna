@@ -2,6 +2,8 @@
  * 1F 선교동 · 두란노홀 — 사용자가 보낸 영상 재현. 건축은 build.ts, 좌표는 layout.ts. 여기서는 조명과 정리만 (점광원 6).
  */
 import { useEffect, useMemo } from 'react'
+import { useThree } from '@react-three/fiber'
+import * as THREE from 'three'
 import { PALETTE, hex } from '../../palette'
 import { buildSeongyo } from './build'
 import { LIGHTS } from './layout'
@@ -9,6 +11,13 @@ import { LIGHTS } from './layout'
 export default function SeongyoHall() {
   const hall = useMemo(buildSeongyo, [])
   useEffect(() => () => hall.dispose(), [hall])
+  const three = useThree((q) => q.scene)
+  // 안뜰 위 하늘
+  useEffect(() => {
+    const bg = three.background
+    three.background = new THREE.Color(hex(PALETTE.passSky))
+    return () => { three.background = bg }
+  }, [three])
   const lamp = hex(PALETTE.lamp)
   return (
     <group>

@@ -14,7 +14,7 @@ interface ChatMsg {
 const MAX_MSGS = 50
 
 const wrapper: React.CSSProperties = {
-  position: 'fixed', left: 10, bottom: 60, zIndex: 90, width: 260,
+  position: 'fixed', left: 10, top: 90, zIndex: 90, width: 260,
   fontFamily: "'Noto Sans KR', sans-serif",
 }
 const toggle: React.CSSProperties = {

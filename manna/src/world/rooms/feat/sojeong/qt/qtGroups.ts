@@ -41,7 +41,7 @@ export const HWAPYEONG_QT_TABLES: QtTable[] = HP_PAIRS.flatMap((r) => HP_WINDOWS
 /** 기쁨홀: 무대가 동쪽 → ry +π/2 (줄은 무대에서 가까운 쪽부터) */
 const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)
 // 사용자 요청: 기쁨홀에 앉은 사람은 모두 무대(동)를 본다 — 뒤돌아 앉지 않는다
-export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 2, [1, 4, 7],
+export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 2, [0, 2, 4],
   [[-10.8, -9.6], [-1.0, 0.3], [8.0, 9.3]]).map((s) => ({ ...s, ry: Math.PI / 2 }))
 
 /** 2층 로비 모임 의자(TV 를 본다, ry π/2)에 앉아 있는 사람들 (사용자 요청) — 고정된 무늬로 열에 여섯 명쯤 */

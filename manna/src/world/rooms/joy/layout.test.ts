@@ -5,7 +5,7 @@ import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
 import { placeLabel } from '../../place'
 import { JOY_BLOCK, JOY_DOORS } from '../foyer/layout'
-import { CAM_MAX_Y, CEIL, DOORS, HALF_D, HALF_W, LIGHTS, OFFSET_X, STAGE, constrainJoyCamera, seats } from './layout'
+import { CAM_MAX_Y, CEIL, DOORS, HALF_D, HALF_W, LIGHTS, OFFSET_X, SEAT_ROW_X, SEAT_SECTIONS, STAGE, constrainJoyCamera, seats } from './layout'
 
 const hall = CHURCH.rooms.joy
 const foyer = CHURCH.rooms.foyer
@@ -65,6 +65,10 @@ describe('B1 기쁨홀 내부 (영상)', () => {
     expect(isWalkable(hall, (STAGE.x0 + STAGE.x1) / 2, 0)).toBe(false)
     expect(seats().length).toBeGreaterThan(200)
     for (const s of seats().slice(0, 30)) expect(isWalkable(hall, ...s)).toBe(false)
+    // 줄 사이로 지나갈 수 있다 (사용자 요청): 이웃한 두 줄 가운데 선은 구역 끝까지 걸을 수 있다
+    for (let i = 0; i + 1 < SEAT_ROW_X.length; i++)
+      for (const [z0, z1] of SEAT_SECTIONS)
+        for (let z = z0; z <= z1; z += 0.5) expect(isWalkable(hall, (SEAT_ROW_X[i] + SEAT_ROW_X[i + 1]) / 2, z), `row ${i} z ${z}`).toBe(true)
     for (const d of DOORS) expect(reach(DOORS[1].land, d.land), d.pair).toBe(true)
     expect(reach(DOORS[0].land, [STAGE.x0 - 0.6, 10])).toBe(true)
   })

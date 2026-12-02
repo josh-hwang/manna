@@ -520,8 +520,14 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     if (roomChanged || viewChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 7))
     const la = lookRef.current ?? DEFAULT_LOOK
-    if (la) _look.set(c.x - Math.sin(input.yaw) * la.ahead, la.y + lift, c.z - Math.cos(input.yaw) * la.ahead)
-    else _look.set(c.x, 1.2 + lift, c.z)
+    if (la) {
+      const lookDist = la.ahead
+      _look.set(
+        c.x - Math.sin(input.yaw) * lookDist * Math.cos(input.pitch),
+        la.y + lift - Math.sin(input.pitch) * lookDist,
+        c.z - Math.cos(input.yaw) * lookDist * Math.cos(input.pitch),
+      )
+    } else _look.set(c.x, 1.2 + lift, c.z)
     camera.lookAt(_look)
   })
 

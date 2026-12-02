@@ -31,12 +31,21 @@ export const PLAZA_DOORS: { z: number; pair: string }[] = [
  * 이중 유리문 (사용자 사진 IMG_7581): 바깥 유리문 줄에서 VESTIBULE.d 안쪽에 같은 곡선으로 안쪽 유리문 줄이 하나 더 있고,
  * 두 줄 사이 공간에 주보·주일신문 비치대(짙은 나무 장)를 둔다. 안쪽 줄은 바깥 문과 같은 z 에 열린 유리 양문(폭 doorW).
  */
-export const VESTIBULE = { d: 3.6, doorW: 2.2, t: 0.1 }
-export const innerGlassX = (z: number) => facadeX(z) + VESTIBULE.d
+export const VESTIBULE = { d: 5.0, doorW: 2.2, t: 0.1 } // 사용자 요청: 두 유리문 줄 사이를 조금 더 넓게
+/** 남북 끝 곡선 계단(서쪽 끝 x -6.6) 앞에서는 안쪽 유리문 줄이 계단을 비켜 그 서쪽으로 휜다 */
+const VEST_STAIR_X = -6.95
+export const innerGlassX = (z: number) => {
+  const a = Math.abs(z), base = facadeX(z) + VESTIBULE.d
+  if (a <= 9) return base
+  if (a >= 10.4) return Math.min(base, VEST_STAIR_X)
+  const from = facadeX(9) + VESTIBULE.d
+  return Math.min(base, from + ((VEST_STAIR_X - from) * (a - 9)) / 1.4)
+}
 /** 안쪽 유리문 줄에서 문(열린 자리)인가 */
 export const inInnerDoor = (z: number) => PLAZA_DOORS.some((d) => Math.abs(z - d.z) <= VESTIBULE.doorW / 2)
 /** 주보·주일신문 비치대: 문 사이 칸 가운데 z, 길이 (안쪽 유리 앞, 두 줄 사이 공간 쪽) */
-export const NEWS_STANDS: { z: number; len: number }[] = [{ z: -8.4, len: 2.4 }, { z: -2.4, len: 1.5 }, { z: 2.4, len: 1.5 }, { z: 8.4, len: 2.4 }]
+// 사용자 요청: 양 끝 가까이 두 개만
+export const NEWS_STANDS: { z: number; len: number }[] = [{ z: -15.2, len: 2.4 }, { z: 15.2, len: 2.4 }]
 export const NEWS_STAND = { d: 0.6, h: 0.92 }
 export const newsStandX = (z: number) => innerGlassX(z) - VESTIBULE.t / 2 - NEWS_STAND.d / 2 - 0.02
 /** 바닥 사각형 (유리문 줄이 가장 서쪽으로 물러난 양 끝까지 덮는다; 실제 걷기는 lobbyWalkable 이 유리문 안쪽으로 자른다) */
@@ -210,7 +219,7 @@ export const INFO_TABLE = { w: 2, d: 0.7, h: 0.76 }
 /** 꽃 장식 (두 정문 사이, 간판 밑) */
 export const FLOWERS: [number, number][] = [[EAST_X - 1.1, 0]]
 /** 유리문 쪽 크림 1인 의자 (사랑홀 쪽을 본다) */
-export const CHAIR_Z = [-10, -9, -8, 8, 9, 10]
+export const CHAIR_Z = [-7.9, -7.1, 7.1, 7.9] // 이중 유리문 안쪽, 계단 도착 자리를 비켜서
 export const CHAIRS: [number, number][] = CHAIR_Z.map((z) => [innerGlassX(z) + 1.1, z]) // 이중 유리문 안쪽 (사용자 사진)
 /** 주보 꽂이 (남쪽 끝 벽, 계단과 계단실 사이) */
 export const RACKS: [number, number][] = [[0.4, END_Z - 0.4], [1.3, END_Z - 0.4]]

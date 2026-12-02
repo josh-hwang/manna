@@ -6,7 +6,7 @@ import { PALETTE, hex } from '../../palette'
 import { buildHwapyeong } from './build'
 import { LIGHTS } from './layout'
 import QtPeople from '../feat/sojeong/qt/QtPeople'
-import { HWAPYEONG_QT } from '../feat/sojeong/qt/qtGroups'
+import { HWAPYEONG_QT, HWAPYEONG_QT_TABLES } from '../feat/sojeong/qt/qtGroups'
 
 export default function HwapyeongHall() {
   const hall = useMemo(buildHwapyeong, [])
@@ -21,7 +21,7 @@ export default function HwapyeongHall() {
       ))}
       <primitive object={hall.root} />
       {/* QT 나눔 모임: 두 줄씩 마주 보고 앉아 QT 책을 펼친 사람들 (소정 작업) */}
-      <QtPeople list={HWAPYEONG_QT} />
+      <QtPeople list={HWAPYEONG_QT} tables={HWAPYEONG_QT_TABLES} />
     </group>
   )
 }

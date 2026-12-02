@@ -20,7 +20,7 @@ export default function JoyHall() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}
       <primitive object={hall.root} />
-      {/* QT 나눔 모임: 두 줄씩 마주 보고 앉아 QT 책을 펼친 사람들 (소정 작업) */}
+      {/* 앉아서 QT 책을 펼친 사람들 — 모두 무대를 본다 (소정 작업, 사용자 요청) */}
       <QtPeople list={JOY_QT} />
     </group>
   )

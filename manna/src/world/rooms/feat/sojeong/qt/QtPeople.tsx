@@ -3,13 +3,14 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { buildCrowd } from '../../../../avatar/blockyCrowd'
 import { PALETTE as P, hex } from '../../../../palette'
-import type { QtSitter } from './qtGroups'
+import type { QtSitter, QtTable } from './qtGroups'
 
 const TOPS = [P.carNavy, P.carBeige, P.carGreen, P.carBurgundy, P.carMint, P.white, P.carSky, P.posterPurple, P.woodLight]
 const BOTTOMS = [P.dark, P.carNavy, P.carGrey, P.carBeige]
 
 /** books: 무릎 위 펼친 QT 책 (기본 있음, 로비처럼 그냥 앉은 사람은 false) */
-export default function QtPeople({ list, books: withBooks = true }: { list: QtSitter[]; books?: boolean }) {
+/** tables: 마주 앉은 줄 사이 흰 책상 — 있으면 QT 책은 무릎 대신 책상 위 (내 앞쪽) */
+export default function QtPeople({ list, books: withBooks = true, tables = [] }: { list: QtSitter[]; books?: boolean; tables?: QtTable[] }) {
   const g = useMemo(() => {
     const root = new THREE.Group()
     root.name = 'qt-sharing'
@@ -44,17 +45,40 @@ export default function QtPeople({ list, books: withBooks = true }: { list: QtSi
       t.position.set(s.x + Math.cos(s.ry) * lx + Math.sin(s.ry) * lz, y, s.z - Math.sin(s.ry) * lx + Math.cos(s.ry) * lz)
       t.rotation.y = s.ry
     }
-    if (withBooks) mk(new THREE.BoxGeometry(0.34, 0.02, 0.24), P.hallWood, (s, t) => { at(s, t, 0, 0.66, 0.3); t.rotation.x = -0.5 }, [0])
+    // 흰 책상 (상판 + 가는 다리 넷)
+    const TH = 0.72, TD = 0.42
+    for (const tb of tables) {
+      const len = tb.z1 - tb.z0, cz = (tb.z0 + tb.z1) / 2
+      const topM = new THREE.Mesh(new THREE.BoxGeometry(TD, 0.035, len), new THREE.MeshStandardMaterial({ color: hex(P.white), roughness: 0.4 }))
+      topM.position.set(tb.x, TH, cz)
+      root.add(topM)
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, TH, 6), new THREE.MeshStandardMaterial({ color: hex(P.bandSteel), metalness: 0.6, roughness: 0.3 }))
+        leg.position.set(tb.x + dx * (TD / 2 - 0.04), TH / 2, cz + dz * (len / 2 - 0.05))
+        root.add(leg)
+      }
+    }
+    // 책상이 있으면 책은 책상 위 내 앞, 없으면 무릎 위
+    const onTable = tables.length > 0
+    const bookY = onTable ? TH + 0.03 : 0.66, bookZ = onTable ? 0.38 : 0.3, tilt = onTable ? 0 : -0.5
+    if (withBooks) mk(new THREE.BoxGeometry(0.34, 0.02, 0.24), P.hallWood, (s, t) => { at(s, t, 0, bookY, bookZ); t.rotation.x = tilt }, [0])
     if (withBooks) mk(new THREE.BoxGeometry(0.155, 0.012, 0.22), P.white, (s, t, side) => {
-      at(s, t, side * 0.08, 0.68 + 0.01, 0.3)
+      at(s, t, side * 0.08, bookY + 0.02, bookZ)
       t.rotation.order = 'YXZ'
-      t.rotation.x = -0.5
+      t.rotation.x = tilt
       t.rotation.z = side * 0.12
     }, [-1, 1])
     return { root, crowd, books }
-  }, [list, withBooks])
+  }, [list, withBooks, tables])
   useEffect(() => () => {
     g.crowd.dispose()
+    g.root.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (m.isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !g.crowd.group.getObjectById(o.id)) {
+        m.geometry.dispose()
+        ;(m.material as THREE.Material).dispose()
+      }
+    })
     for (const im of g.books) {
       im.geometry.dispose()
       ;(im.material as THREE.Material).dispose()

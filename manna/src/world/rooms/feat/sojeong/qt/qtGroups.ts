@@ -9,6 +9,8 @@ import { CHAIR_COL_DZ, CHAIR_ROWS_X, GATHER_Z } from '../../../lobby2f/layout'
 import { SOFAS } from '../../../foyer/layout'
 
 export interface QtSitter { x: number; z: number; ry: number; seed: string }
+/** 마주 앉은 두 줄 사이 흰 책상 (가운데 x, z 범위) */
+export interface QtTable { x: number; z0: number; z1: number }
 
 /**
  * rows: 무대에서 가까운 순서의 줄 x · seatsOf: 의자 자리 · stageRy: 무대를 볼 때 ry · pairs: 모임을 만들 줄 쌍(앞줄 번호) · windows: 모임 z 범위
@@ -28,12 +30,19 @@ function groups(name: string, rows: number[], all: [number, number][], stageRy: 
 }
 
 /** 화평홀: 무대가 서쪽 → 무대를 보면 ry -π/2 */
-export const HWAPYEONG_QT: QtSitter[] = groups('hp', CHAIR_ROW_X, chairSeats(), -Math.PI / 2, [0, 3, 6],
-  [[-8.6, -7.3], [-3.6, -2.4], [2.3, 3.6], [6.6, 7.9]])
+const HP_PAIRS = [0, 3, 6]
+const HP_WINDOWS: [number, number][] = [[-8.6, -7.3], [-3.6, -2.4], [2.3, 3.6], [6.6, 7.9]]
+export const HWAPYEONG_QT: QtSitter[] = groups('hp', CHAIR_ROW_X, chairSeats(), -Math.PI / 2, HP_PAIRS, HP_WINDOWS)
+/** 화평홀 QT 모임마다 마주 앉은 두 줄 사이 흰 책상 (사용자 요청) — 그 모임 의자 z 범위보다 조금 길게 */
+export const HWAPYEONG_QT_TABLES: QtTable[] = HP_PAIRS.flatMap((r) => HP_WINDOWS.map(([z0, z1]): QtTable => {
+  const zs = HWAPYEONG_QT.filter((s) => s.z >= z0 && s.z <= z1 && (Math.abs(s.x - CHAIR_ROW_X[r]) < 0.01 || Math.abs(s.x - CHAIR_ROW_X[r + 1]) < 0.01)).map((s) => s.z)
+  return { x: (CHAIR_ROW_X[r] + CHAIR_ROW_X[r + 1]) / 2, z0: Math.min(...zs) - 0.3, z1: Math.max(...zs) + 0.3 }
+}))
 /** 기쁨홀: 무대가 동쪽 → ry +π/2 (줄은 무대에서 가까운 쪽부터) */
 const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)
+// 사용자 요청: 기쁨홀에 앉은 사람은 모두 무대(동)를 본다 — 뒤돌아 앉지 않는다
 export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 2, [1, 4, 7],
-  [[-10.8, -9.6], [-1.0, 0.3], [8.0, 9.3]])
+  [[-10.8, -9.6], [-1.0, 0.3], [8.0, 9.3]]).map((s) => ({ ...s, ry: Math.PI / 2 }))
 
 /** 2층 로비 모임 의자(TV 를 본다, ry π/2)에 앉아 있는 사람들 (사용자 요청) — 고정된 무늬로 열에 여섯 명쯤 */
 export const LOBBY2F_SITTERS: QtSitter[] = GATHER_Z.flatMap((gz) => CHAIR_ROWS_X.flatMap((x, r) => CHAIR_COL_DZ.map((dz, c): QtSitter | null =>

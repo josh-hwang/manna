@@ -92,6 +92,8 @@ import EmoteBar from '../ui/EmoteBar'
 import GuidePanel from '../ui/GuidePanel'
 import DeskChat, { useDeskChat } from './rooms/feat/sojeong/desk/DeskChat'
 import ChatWindow from './rooms/feat/sojeong/chat/ChatWindow'
+import JuboPanel from './rooms/feat/sojeong/jubo/JuboPanel'
+import { JUBO_SPOTS, useJubo } from './rooms/feat/sojeong/jubo/jubo'
 import { peerChatSpots } from './rooms/feat/sojeong/chat/peerSpots'
 import { npcChatSpots } from './rooms/feat/sojeong/npc/npcSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
@@ -141,6 +143,8 @@ const ROOMS: Record<RoomId, RoomView> = {
       // 바닥 둥근 무늬 가운데 크리스마스트리: 편지 쓰고 걸기 · 걸린 편지 읽기
       { x: TREE_SPOT[0], z: TREE_SPOT[1], radius: 2.6, label: '🎄 트리에 편지 걸기', run: () => useTreeLetters.getState().show() },
       ...BULLETIN_BOARDS.map((b) => ({ x: b.spot[0], z: b.spot[1], radius: 2.6, label: b.label, run: () => useBulletin.getState().open() })),
+      // 정문 양옆 하얀 주보 테이블: 안내위원에게 주보 받기 (소정 작업, 사용자 요청)
+      ...JUBO_SPOTS.map(([x, z]) => ({ x, z, radius: 1.6, label: '📄 주보 받기', run: () => { useJubo.getState().receive(); toast('📄 주보를 받았어요') } })),
       ...CLOSED_DOORS.map((c) => {
         const [x, z] = closedSpot(c.x)
         return { x, z, label: `${c.name} (준비 중)`, run: () => toast(`${c.name}은(는) 준비 중이에요`) }
@@ -313,6 +317,7 @@ export default function World() {
       <GuidePanel />
       <DeskChat />
       <ChatWindow />
+      <JuboPanel />
       <HUD />
       <Toaster />
       <AttendanceButton />

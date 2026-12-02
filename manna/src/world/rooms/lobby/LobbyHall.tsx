@@ -7,6 +7,7 @@ import { useBulletin } from '../../../bulletin/bulletin'
 import { PALETTE, hex } from '../../palette'
 import { buildLobby } from './build'
 import ChristmasTree from './ChristmasTree'
+import StandingPeople from '../feat/sojeong/npc/StandingPeople'
 import Vestibule from '../feat/sojeong/vestibule/Vestibule'
 import { BULLETIN_BOARDS, EAST_X } from './layout'
 
@@ -37,6 +38,8 @@ export default function LobbyHall() {
       {/* 이중 유리문 · 주보 비치대 (소정 작업, 사용자 사진) */}
       <Vestibule />
       <ChristmasTree />
+      {/* 정문 앞 주보 테이블 안내위원 (소정 작업) */}
+      <StandingPeople room="lobby" />
       {BULLETIN_BOARDS.map((b) => (
         <mesh
           key={b.id}

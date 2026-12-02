@@ -139,7 +139,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       // pair 없이 들어올 때 (사랑홀 문, HUD 🚪)
       arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_S, lobby2f: FOOT_N },
       arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceTo(B1_S, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
-      obstacles: LOBBY_OBSTACLES,
+      obstacles: [...LOBBY_OBSTACLES, ...npcBoxes('lobby')], // + 주보 테이블 안내위원 (feat/sojeong)
     },
     lobby2f: {
       id: 'lobby2f',

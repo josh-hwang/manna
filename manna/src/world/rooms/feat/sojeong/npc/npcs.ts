@@ -5,6 +5,7 @@
  */
 import type { Box, RoomId } from '../../../../../config/church'
 import { PALETTE as P } from '../../../../palette'
+import { USHERS } from '../jubo/jubo'
 
 export interface Npc { id: string; name: string; room: RoomId; x: number; z: number; facing: number; top: string; bottom: string; long: boolean }
 
@@ -32,10 +33,14 @@ const SPOTS: [RoomId, number, number, number][] = [
   ['foyer', 12, -17.4, N],
 ]
 
-export const NPCS: Npc[] = SPOTS.map(([room, x, z, facing], i) => ({
-  id: `npc:${room}:${i}`, name: NAMES[i % NAMES.length], room, x, z, facing,
-  top: TOPS[(i * 4 + 1) % TOPS.length], bottom: BOTTOMS[(i * 3) % BOTTOMS.length], long: i % 3 === 1,
-}))
+export const NPCS: Npc[] = [
+  ...SPOTS.map(([room, x, z, facing], i): Npc => ({
+    id: `npc:${room}:${i}`, name: NAMES[i % NAMES.length], room, x, z, facing,
+    top: TOPS[(i * 4 + 1) % TOPS.length], bottom: BOTTOMS[(i * 3) % BOTTOMS.length], long: i % 3 === 1,
+  })),
+  // 1F 사랑홀 로비 정문 앞 주보 테이블 뒤 안내위원 (로비 쪽 서를 본다, feat/sojeong/jubo)
+  ...USHERS.map(([x, z], i): Npc => ({ id: `npc:usher:${i}`, name: '안내위원', room: 'lobby', x, z, facing: W, top: P.carNavy, bottom: P.dark, long: i === 1 })),
+]
 export const npcsIn = (room: RoomId) => NPCS.filter((n) => n.room === room)
 /** 서 있는 사람 자리는 걸을 수 없다 (몸 폭 0.6) */
 export const npcBoxes = (room: RoomId): Box[] => npcsIn(room).map((n) => ({ x0: n.x - 0.3, x1: n.x + 0.3, z0: n.z - 0.3, z1: n.z + 0.3 }))
@@ -47,6 +52,7 @@ export function npcReply(text: string, kind: 'text' | 'qt', seed = 0): string {
   if (/기도/.test(t)) return pick(['감사해요, 저도 기도할게요 🙏', '함께 기도해요. 하나님이 함께하실 거예요 🙏'], seed)
   if (/고마|감사/.test(t)) return pick(['저도 고마워요 😊', '천만에요! 좋은 하루 보내세요'], seed)
   if (/안녕|샬롬|반가|하이/.test(t)) return pick(['안녕하세요! 반가워요 😊', '샬롬! 오늘 예배 오셨어요?', '반가워요~ 처음 뵙는 것 같아요!'], seed)
+  if (/주보/.test(t)) return '주보는 이 테이블에서 받아 가세요! 화면 위 📄 주보로 언제든 다시 볼 수 있어요'
   if (/어디|길/.test(t)) return '길은 안내데스크(B1 로비)나 위 🧭 길잡이 버튼으로 찾아보세요!'
   return pick(['그렇군요! 😊', '맞아요, 정말 그래요', '나눠 주셔서 고마워요 🙏', '좋은 말씀이네요!'], seed)
 }

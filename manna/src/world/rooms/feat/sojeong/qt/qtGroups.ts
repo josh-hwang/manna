@@ -47,9 +47,10 @@ const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)
 export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 2, [0, 2, 4],
   [[-10.8, -9.6], [-1.0, 0.3], [8.0, 9.3]]).map((s) => ({ ...s, ry: Math.PI / 2 }))
 
-/** 2층 로비 모임 의자(TV 를 본다, ry π/2)에 앉아 있는 사람들 (사용자 요청) — 고정된 무늬로 열에 여섯 명쯤 */
+/** 2층 로비 모임 의자(TV 를 본다, ry π/2)에 앉아 있는 사람들 (사용자 요청) — 띄엄띄엄 */
 export const LOBBY2F_SITTERS: QtSitter[] = GATHER_Z.flatMap((gz) => CHAIR_ROWS_X.flatMap((x, r) => CHAIR_COL_DZ.map((dz, c): QtSitter | null =>
-  (r * 5 + c * 3 + (gz > 0 ? 2 : 0)) % 7 < 4 ? { x, z: gz + dz, ry: Math.PI / 2, seed: `l2f-${gz}-${r}-${c}` } : null)))
+  // 사용자 요청: 다닥다닥 붙지 않게 — 줄마다 네 자리에 한 명, 앞뒤 줄은 엇갈리게
+  (c + r * 2 + (gz > 0 ? 1 : 0)) % 4 === 0 ? { x, z: gz + dz, ry: Math.PI / 2, seed: `l2f-${gz}-${r}-${c}` } : null)))
   .filter((s): s is QtSitter => !!s)
 
 /** 화평홀·기쁨홀 로비 복도 1인 소파에 앉은 사람들 (사용자 요청) — 셋 중 둘쯤, 소파가 보는 쪽을 본다 */

@@ -1,7 +1,10 @@
-/** 오른쪽 접속자 목록 패널 */
-import { useState } from 'react'
-import { usePeers, type PeerState } from '../net/presence'
+/** 오른쪽 접속자 목록 패널 — 전체 접속자 (방 무관) */
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
+import { isPreview } from '../state/previewData'
+
+interface OnlineUser { id: string; nickname: string }
 
 const toggle: React.CSSProperties = {
   position: 'fixed', right: 10, top: 50, zIndex: 90,
@@ -27,12 +30,50 @@ const row: React.CSSProperties = {
 
 export default function OnlinePanel() {
   const [open, setOpen] = useState(false)
-  const peers = usePeers((s) => s.peers)
+  const [others, setOthers] = useState<OnlineUser[]>([])
   const myNick = useProfile((s) => s.profile?.nickname ?? '나')
+  const myId = useProfile((s) => s.profile?.id ?? '')
+  const preview = isPreview(import.meta.env)
 
-  const allPeers = Object.values(peers) as PeerState[]
-  const online = allPeers.filter((p) => p.nickname)
-  const count = online.length + 1
+  useEffect(() => {
+    if (preview) return
+
+    const channel = supabase.channel('global-presence', {
+      config: { presence: { key: myId || 'anon' } },
+    })
+
+    channel.on('presence', { event: 'sync' }, () => {
+      const state = channel.presenceState<{ nickname: string }>()
+      const users: OnlineUser[] = []
+      for (const [key, entries] of Object.entries(state)) {
+        if (key === myId) continue
+        for (const e of entries) {
+          if (e.nickname) users.push({ id: key, nickname: e.nickname })
+        }
+      }
+      setOthers(users)
+    })
+
+    channel.subscribe((status: string) => {
+      if (status === 'SUBSCRIBED') {
+        channel.track({ nickname: myNick })
+      }
+    })
+
+    return () => {
+      void channel.unsubscribe()
+      void supabase.removeChannel(channel)
+    }
+  }, [myId, myNick, preview])
+
+  // 닉네임이 바뀌면 다시 track
+  useEffect(() => {
+    if (preview || !myId) return
+    const ch = supabase.getChannels().find((c) => c.topic === 'realtime:global-presence')
+    if (ch) void (ch as any).track({ nickname: myNick })
+  }, [myNick, myId, preview])
+
+  const count = others.length + 1
 
   return (
     <>
@@ -47,12 +88,12 @@ export default function OnlinePanel() {
           <div style={row}>
             <span style={dot} />{myNick} (나)
           </div>
-          {online.map((p) => (
+          {others.map((p) => (
             <div key={p.id} style={row}>
               <span style={dot} />{p.nickname}
             </div>
           ))}
-          {online.length === 0 && (
+          {others.length === 0 && (
             <div style={{ color: '#a09080', fontSize: 12, padding: '8px 0' }}>
               아직 다른 사람이 없어요
             </div>

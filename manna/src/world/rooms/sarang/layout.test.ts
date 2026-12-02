@@ -6,13 +6,25 @@ describe('강단 (사용자 요청): 더 높게, 오르는 계단은 가운데�
   it('강단 높이는 1.6m (예전 1.1m 보다 높다)', () => {
     expect(STAGE_H).toBe(1.6)
   })
-  it('가운데 강단 앞은 계단 없이 걸을 수 있고, 양쪽 끝 계단 자리는 막혀 있다', () => {
+  it('가운데 강단 앞은 걸을 수 있고, 양쪽 끝 계단으로 강단 위까지 한 단씩 오른다 (사용자 요청)', () => {
     const room = CHURCH.rooms.sanctuary
     expect(isWalkable(room, 0, 0.6)).toBe(true)
+    // 강단 앞 가장자리는 막혀 바로 오르내릴 수 없다
+    expect(isWalkable(room, 0, -1.5)).toBe(false)
     for (const s of [-1, 1]) {
       const x = (s * (STAGE_STAIR.x0 + STAGE_STAIR.x1)) / 2
-      expect(isWalkable(room, x, (STAGE_STAIR.z0 + STAGE_STAIR_Z1) / 2), `${x}`).toBe(false)
+      let prev = 0
+      for (let z = STAGE_STAIR_Z1 + 0.5; z >= -2.6; z -= 0.1) {
+        expect(isWalkable(room, x, z), `${x},${z}`).toBe(true)
+        const y = sarangFloorY(x, z)
+        expect(y - prev).toBeLessThanOrEqual(0.3)
+        prev = y
+      }
+      expect(prev).toBe(STAGE_H)
     }
+    // 강단 위 앞쪽은 걸어 다닌다
+    expect(isWalkable(room, 0, -2.4)).toBe(true)
+    expect(sarangFloorY(0, -2.4)).toBe(STAGE_H)
     expect(STAGE_STAIR.x0).toBeGreaterThan(12)
     expect(STAGE_STAIR.x1).toBeLessThanOrEqual(18)
   })

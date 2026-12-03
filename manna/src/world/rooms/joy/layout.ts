@@ -29,9 +29,7 @@ export const SCREEN_MAIN = { z: -0.5, w: 4.6, h: 2.6, y: 3.4 }
 export const SCREEN_SIDE = { x: 1.2, w: 3.6, h: 2.0, y: 2.6 }
 
 /** 극장 의자: 줄 x (동쪽을 본다), 구역 z 범위, 한 줄 안 간격 */
-/** 줄 간격 1.6m: 줄 사이로 사람이 지나갈 수 있다 (사용자 요청) */
-export const SEAT_ROW_GAP = 1.6
-export const SEAT_ROW_X = Array.from({ length: 7 }, (_, i) => -6.6 + i * SEAT_ROW_GAP)
+export const SEAT_ROW_X = Array.from({ length: 11 }, (_, i) => -6.4 + i * 0.9)
 export const SEAT_STEP = 0.62
 export const SEAT_SECTIONS: [number, number][] = [[-11.8, -4.6], [-3.2, 3.2], [4.6, 11.8]]
 export function seats(): [number, number][] {
@@ -70,10 +68,10 @@ export const LIGHTS: [number, number, number, number, number][] = [
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
 
 export const JOY_OBSTACLES: Box[] = [
-  box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1),
-  box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1),
-  // 의자 줄마다 (줄 사이는 걸을 수 있다)
-  ...SEAT_SECTIONS.flatMap(([z0, z1]) => SEAT_ROW_X.map((x) => box(x - 0.32, x + 0.3, z0 - 0.3, z1 + 0.3))),
+  // 무대·앞 낮은 단: top 이 있어서 점프하면 올라선다 (앞 단 0.45 → 무대 1.0)
+  { ...box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1), top: STAGE.h },
+  { ...box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1), top: STAGE_STEP.h },
+  ...SEAT_SECTIONS.map(([z0, z1]) => box(SEAT_ROW_X[0] - 0.35, SEAT_ROW_X[SEAT_ROW_X.length - 1] + 0.35, z0 - 0.3, z1 + 0.3)),
   box(CONTROL_DESK.x0, CONTROL_DESK.x1, CONTROL_DESK.z0, CONTROL_DESK.z1),
 ]
 

@@ -79,7 +79,7 @@ const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, 
 const centered = ([x, z]: [number, number], w: number, d: number) => box(x - w / 2, x + w / 2, z - d / 2, z + d / 2)
 
 export const HWAPYEONG_OBSTACLES: Box[] = [
-  box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1),
+  { ...box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1), top: STAGE.h }, // 무대 (0.4 m): 점프해서 올라선다
   ...COLUMNS.map((c) => centered(c, COLUMN_R * 2, COLUMN_R * 2)),
   // 의자 구역 (앞뒤 줄 + 의자 깊이)
   // 의자 줄마다 (줄 사이는 걸을 수 있다)

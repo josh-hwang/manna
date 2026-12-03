@@ -33,6 +33,14 @@ it('e.code 가 비어 오는 브라우저(웹뷰)에서는 e.key 로: 방향키�
 
 it('입력창에서 친 키는 무시한다', () => {
   expect(isTypingTarget({ tagName: 'INPUT' })).toBe(true)
+})
+
+it('스페이스바는 점프 (e.code 가 비어도 e.key 로)', () => {
+  expect(keyOf('Space')).toBe('jump')
+  expect(keyOf('', ' ')).toBe('jump')
+})
+
+it('입력창에서 친 키는 무시한다 (textarea·contentEditable 포함)', () => {
   expect(isTypingTarget({ tagName: 'TEXTAREA' })).toBe(true)
   expect(isTypingTarget({ tagName: 'DIV', isContentEditable: true })).toBe(true)
   expect(isTypingTarget({ tagName: 'BODY' })).toBe(false)

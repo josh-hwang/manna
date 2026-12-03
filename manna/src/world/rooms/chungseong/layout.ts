@@ -50,7 +50,7 @@ const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, 
 const centered = (x: number, z: number, w: number, d: number) => box(x - w / 2, x + w / 2, z - d / 2, z + d / 2)
 
 export const CHUNGSEONG_OBSTACLES: Box[] = [
-  box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1),
+  { ...box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1), top: STAGE.h }, // 유치부 무대: 걸어서·점프로 올라선다
   centered(SHOE_RACK.x, SHOE_RACK.z, SHOE_RACK.w, SHOE_RACK.d),
   centered(PILLAR.x, PILLAR.z, PILLAR.w, PILLAR.d),
   centered(KID_TABLE.x, KID_TABLE.z, KID_TABLE.w, KID_TABLE.d),

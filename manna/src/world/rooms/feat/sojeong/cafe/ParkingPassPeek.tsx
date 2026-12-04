@@ -8,14 +8,17 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
 import { FLOOR_R } from '../../../cafe/layout'
 
-export const PASS_PEEK = { w: 3.2, len: 9, h: 2.9 }
+/** 천장 h 는 유리문 위 벽(2.62) 밑으로 — 통로 천장 끝선이 문 위 간판에 겹쳐 보이지 않게 (사용자 요청) */
+export const PASS_PEEK = { w: 3.2, len: 9, h: 2.58 }
 
 export default function ParkingPassPeek() {
   const root = useMemo(() => {
     const g = new THREE.Group()
     g.name = 'cafe-pass-peek'
     const { w, len, h } = PASS_PEEK
-    const z0 = FLOOR_R - 0.3, z1 = FLOOR_R + len, cz = (z0 + z1) / 2
+    // 벽·천장은 커피숍 둥근 벽 바로 뒤부터 (앞으로 튀어나오면 문 둘레·간판에 선이 보인다), 바닥만 문턱 밑까지
+    const z0 = FLOOR_R + 0.02, z1 = FLOOR_R + len, cz = (z0 + z1) / 2
+    const fz0 = FLOOR_R - 0.3, fcz = (fz0 + z1) / 2
     const M = (c: string, o?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: hex(c), roughness: 0.7, ...o })
     const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0) => {
       const o = new THREE.Mesh(geo, m)
@@ -26,11 +29,11 @@ export default function ParkingPassPeek() {
     }
     const lit = (c: string, k: number) => M(c, { emissive: hex(c), emissiveIntensity: k })
     // 바닥 (반질한 화강암) · 천장 · 양옆 벽 · 걸레받이
-    add(new THREE.PlaneGeometry(w, len).rotateX(-Math.PI / 2), M(P.graniteLight, { roughness: 0.3 }), 0, 0.004, cz)
-    add(new THREE.PlaneGeometry(w, len).rotateX(Math.PI / 2), lit(P.white, 0.25), 0, h, cz)
+    add(new THREE.PlaneGeometry(w, z1 - fz0).rotateX(-Math.PI / 2), M(P.graniteLight, { roughness: 0.3 }), 0, 0.004, fcz)
+    add(new THREE.PlaneGeometry(w, z1 - z0).rotateX(Math.PI / 2), lit(P.white, 0.25), 0, h, cz)
     for (const s of [-1, 1]) {
-      add(new THREE.PlaneGeometry(len, h), lit(P.cream, 0.3), s * w / 2, h / 2, cz, -s * Math.PI / 2)
-      add(new THREE.BoxGeometry(0.04, 0.14, len), M(P.granite), s * (w / 2 - 0.02), 0.07, cz)
+      add(new THREE.PlaneGeometry(z1 - z0, h), lit(P.cream, 0.3), s * w / 2, h / 2, cz, -s * Math.PI / 2)
+      add(new THREE.BoxGeometry(0.04, 0.14, z1 - z0), M(P.granite), s * (w / 2 - 0.02), 0.07, cz)
     }
     // 천장 매입등
     for (let z = z0 + 1.5; z < z1 - 0.5; z += 2.2) add(new THREE.PlaneGeometry(1.0, 0.5).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: hex(P.white) }), 0, h - 0.01, z)

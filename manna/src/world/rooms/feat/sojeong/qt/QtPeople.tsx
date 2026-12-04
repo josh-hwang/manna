@@ -3,10 +3,23 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { buildCrowd } from '../../../../avatar/blockyCrowd'
 import { PALETTE as P, hex } from '../../../../palette'
-import { QT_TABLE_D, type QtSitter, type QtTable } from './qtGroups'
+import { QT_TABLE_D, type QtMood, type QtSitter, type QtTable } from './qtGroups'
+import type { FaceKey } from '../../../../avatar/blocky'
 
 const TOPS = [P.carNavy, P.carBeige, P.carGreen, P.carBurgundy, P.carMint, P.white, P.carSky, P.posterPurple, P.woodLight]
 const BOTTOMS = [P.dark, P.carNavy, P.carGrey, P.carBeige]
+/** 모습마다 표정 · 팔 [왼, 오] · 고개 — 같은 모습이라도 사람마다 조금씩 다르게 */
+function moodPose(m: QtMood | undefined, i: number): { face?: FaceKey; arms?: [[number, number], [number, number]]; head?: { tilt: number; roll: number } } {
+  const j = (i * 37) % 5
+  if (m === 'talk') {
+    // 한 손을 들어 이야기 (입을 벌린 얼굴), 사람마다 손 높이 · 고개 조금씩
+    const up: [number, number] = [-1.55 - j * 0.06, 0.4 + j * 0.04]
+    return { face: j % 2 ? 'sing' : 'joy', arms: i % 2 ? [[-1.0, 0.12], up] : [up, [-1.0, 0.12]], head: { tilt: -0.08, roll: (j - 2) * 0.04 } }
+  }
+  if (m === 'read') return { face: j % 2 ? 'calm' : 'gentle', arms: [[-0.95, 0.1], [-0.95, 0.1]], head: { tilt: 0.38 + j * 0.03, roll: 0 } } // 책을 내려다본다
+  if (m === 'listen') return { face: j % 3 === 0 ? 'smile' : j % 3 === 1 ? 'gentle' : 'blush', arms: [[-0.5, 0.05], [-0.5, 0.05]], head: { tilt: 0.08, roll: (j % 2 ? 1 : -1) * 0.14 } } // 무릎에 손, 고개 갸웃
+  return {}
+}
 
 /** books: 무릎 위 펼친 QT 책 (기본 있음, 로비처럼 그냥 앉은 사람은 false) */
 /** tables: 마주 앉은 줄 사이 흰 책상 — 있으면 QT 책은 무릎 대신 책상 위 (내 앞쪽) */
@@ -21,6 +34,7 @@ export default function QtPeople({ list, books: withBooks = true, tables = [] }:
       sit: true,
       long: i % 3 === 1,
       seed: s.seed,
+      ...moodPose(s.mood, i),
     })))
     root.add(crowd.group)
     // 무릎 위 펼친 QT 책: 갈색 표지 + 흰 종이 두 쪽 (조금 V 로)

@@ -8,7 +8,9 @@ import { SEAT_ROW_X, seats as joySeats } from '../../../joy/layout'
 import { CHAIR_COL_DZ, CHAIR_ROWS_X, GATHER_Z } from '../../../lobby2f/layout'
 import { SOFAS } from '../../../foyer/layout'
 
-export interface QtSitter { x: number; z: number; ry: number; seed: string }
+/** QT 하는 모습: 책 읽기 · 이야기하기 · 들어 주기 (사용자 요청: 다 똑같지 않게) */
+export type QtMood = 'read' | 'talk' | 'listen'
+export interface QtSitter { x: number; z: number; ry: number; seed: string; mood?: QtMood }
 /** 마주 앉은 두 줄 사이 흰 책상 (가운데 x, z 범위) */
 export interface QtTable { x: number; z0: number; z1: number }
 
@@ -32,7 +34,12 @@ function groups(name: string, rows: number[], all: [number, number][], stageRy: 
 /** 화평홀: 무대가 서쪽 → 무대를 보면 ry -π/2 */
 const HP_PAIRS = [0, 3, 6]
 const HP_WINDOWS: [number, number][] = [[-8.9, -6.4], [-3.9, -1.4], [1.4, 3.9], [6.4, 8.9]] // 모임 하나에 마주 앉은 4명씩 (긴 책상)
-export const HWAPYEONG_QT: QtSitter[] = groups('hp', CHAIR_ROW_X, chairSeats(), -Math.PI / 2, HP_PAIRS, HP_WINDOWS)
+const HP_ALL = groups('hp', CHAIR_ROW_X, chairSeats(), -Math.PI / 2, HP_PAIRS, HP_WINDOWS)
+/** 모임마다 한 명이 이야기하고, 몇 명은 QT 책을 읽고, 나머지는 들어 준다 — 모임 안 자리 순서로 고정 */
+export const HWAPYEONG_QT: QtSitter[] = HP_ALL.map((s, i): QtSitter => {
+  const k = i % 8
+  return { ...s, mood: k === 0 || k === 5 ? 'talk' : k === 2 || k === 6 || k === 7 ? 'read' : 'listen' }
+})
 /** 화평홀 QT 모임마다 마주 앉은 두 줄 사이 흰 책상 (사용자 요청) — 그 모임 의자 z 범위보다 조금 길게 */
 export const HWAPYEONG_QT_TABLES: QtTable[] = HP_PAIRS.flatMap((r) => HP_WINDOWS.map(([z0, z1]): QtTable => {
   const zs = HWAPYEONG_QT.filter((s) => s.z >= z0 && s.z <= z1 && (Math.abs(s.x - CHAIR_ROW_X[r]) < 0.01 || Math.abs(s.x - CHAIR_ROW_X[r + 1]) < 0.01)).map((s) => s.z)

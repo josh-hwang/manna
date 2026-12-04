@@ -304,26 +304,66 @@ export function buildOutside(): OutsideScene {
   // ===== 넓은 두 단 돌계단 (광장 ↔ 쉼 단 ↔ 주차장): 가운데 파란 유리 지붕길(원형커피숍 가는 길)을 사이에 둔 좌우 두 갈래 + 스테인리스 난간 =====
   {
     const { x0, x1, z0, zl0, zl1, z1, upper, lower } = STAIRS
-    const stone = M(P.graniteLight, { roughness: 0.6 })
-    const nose = M(P.facadeStone, { roughness: 0.5 })
+    // 사용자 요청: 단단한 돌 느낌 — 화강암 잡티 · 옅은 돌 결 · 1.2m 돌판 이음매, 살짝 울퉁불퉁(bump)
+    const granite = tex(256, 256, (g, W, H) => {
+      g.fillStyle = P.graniteLight
+      g.fillRect(0, 0, W, H)
+      for (let i = 0; i < 5200; i++) {
+        const v = Math.random(), r = v < 0.05 ? 2 : 1
+        g.fillStyle = v < 0.6 ? `rgba(50,44,38,${0.06 + v * 0.14})` : `rgba(255,255,255,${(v - 0.6) * 0.4})`
+        g.fillRect(Math.random() * W, Math.random() * H, r, r)
+      }
+      g.strokeStyle = 'rgba(70,60,50,0.07)'
+      g.lineWidth = 1.5
+      for (let i = 0; i < 5; i++) {
+        g.beginPath(); g.moveTo(0, Math.random() * H)
+        for (let x = 0; x <= W; x += 32) g.lineTo(x, H * (0.15 + 0.7 * Math.random()))
+        g.stroke()
+      }
+      g.fillStyle = 'rgba(50,44,38,0.32)' // 돌판 이음매 (왼쪽·위)
+      g.fillRect(0, 0, 2, H)
+      g.fillRect(0, 0, W, 2)
+    })
+    const stoneM = (rx: number, ry: number) => {
+      const t = granite.clone()
+      t.repeat.set(rx, ry)
+      t.needsUpdate = true
+      own.push(t)
+      return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.7, roughness: 0.62 })
+    }
+    const halfW = (SUNKEN_BAND.x0 - x0)
+    const stone = stoneM(halfW / 1.2, 1) // 디딤판·챌면: 폭 방향으로 1.2m 돌판
+    const grooves = tex(64, 16, (g, W, H) => { // 미끄럼 방지 홈 (짙은 화강암)
+      g.fillStyle = P.granite
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = 'rgba(0,0,0,0.35)'
+      for (let y = 2; y < H; y += 4) g.fillRect(0, y, W, 1)
+      g.fillStyle = 'rgba(255,255,255,0.08)'
+      for (let i = 0; i < 60; i++) g.fillRect(Math.random() * W, Math.random() * H, 1, 1)
+    })
+    grooves.repeat.set(halfW / 0.15, 1)
+    const nose = new THREE.MeshStandardMaterial({ map: grooves, roughness: 0.5 })
+    const lip = M(P.granite, { roughness: 0.8 }) // 단 끝 밑 그늘 줄
     const halves: [number, number][] = [[x0, SUNKEN_BAND.x0], [SUNKEN_BAND.x1, x1]]
     for (const [ha, hb] of halves) {
-      const items: Item[] = [], noses: Item[] = []
+      const items: Item[] = [], noses: Item[] = [], lips: Item[] = []
       const flight = (za: number, zb: number, ya: number, yb: number, n: number) => {
         const run = (zb - za) / n
         for (let i = 0; i < n; i++) {
           const top = ya - ((ya - yb) * i) / n
           items.push({ p: [(ha + hb) / 2, top / 2, za + run * (i + 0.5)], s: [1, top, run + 0.01] })
-          noses.push({ p: [(ha + hb) / 2, top - 0.01, za + run * i + 0.03] })
+          noses.push({ p: [(ha + hb) / 2, top + 0.005, za + run * i + 0.045] })
+          lips.push({ p: [(ha + hb) / 2, top - 0.03, za + run * i - 0.006] })
         }
       }
       flight(z0, zl0, PLAZA_Y, LANDING_Y, upper)
       flight(zl1, z1, LANDING_Y, 0, lower)
       instanced(new THREE.BoxGeometry(hb - ha, 1, 1), stone, items)
-      instanced(new THREE.BoxGeometry(hb - ha, 0.03, 0.06), nose, noses)
-      box(hb - ha, LANDING_Y, zl1 - zl0, stone, (ha + hb) / 2, LANDING_Y / 2, (zl0 + zl1) / 2) // 쉼 단
+      instanced(new THREE.BoxGeometry(hb - ha, 0.035, 0.09), nose, noses)
+      instanced(new THREE.BoxGeometry(hb - ha, 0.03, 0.012), lip, lips)
+      box(hb - ha, LANDING_Y, zl1 - zl0, stoneM((hb - ha) / 1.2, (zl1 - zl0) / 1.2), (ha + hb) / 2, LANDING_Y / 2, (zl0 + zl1) / 2) // 쉼 단
     }
-    box(x1 - x0, PLAZA_Y, z0 - 24, stone, (x0 + x1) / 2, PLAZA_Y / 2, (z0 + 24) / 2) // 위 광장 쪽 단 (유리 지붕길 문은 이 남쪽 면 가운데)
+    box(x1 - x0, PLAZA_Y, z0 - 24, stoneM((x1 - x0) / 1.2, (z0 - 24) / 1.2), (x0 + x1) / 2, PLAZA_Y / 2, (z0 + 24) / 2) // 위 광장 쪽 단 (유리 지붕길 문은 이 남쪽 면 가운데)
     // 스테인리스 난간 (위 계단·아래 계단 따로, 여러 줄)
     const steel = M(P.steel, { metalness: 0.8, roughness: 0.25 })
     const rail = (x: number, za: number, ya: number, zb: number, yb: number) => {

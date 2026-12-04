@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { PALETTE as P, hex } from '../../palette'
 import { SLAT_M, makeFoyerTextures } from '../foyer/textures'
 import {
@@ -191,15 +192,44 @@ export function buildJoy(): JoyScene {
 
   // ===== 짙은 회색 극장 의자 (나무 팔걸이), 무대(동쪽)를 본다 =====
   {
+    // 사용자 요청: 푹신한 영화관 좌석 — 둥글고 두툼한 방석 · 세로로 누빈 등받이 + 머리 받침 · 천 씌운 팔걸이 + 컵홀더 · 벨벳 천
     const all = seats()
+    const at = (dz = 0, y = 0): Item[] => all.map(([x, z]) => ({ p: [x, y, z + dz] }))
+    const rb = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 3, r).toNonIndexed()
+    const tilt = (g: THREE.BufferGeometry, a: number, x: number, y: number, z: number) => g.rotateZ(a).translate(x, y, z)
+    // 벨벳 결: 고운 잡티 + 세로 누빔 골 (흰 바탕 × 좌석 색)
+    const velvetTex = canvasTex(128, 128, (g, W, H) => {
+      g.fillStyle = P.white
+      g.fillRect(0, 0, W, H)
+      for (let i = 0; i < 2400; i++) {
+        const v = Math.random()
+        g.fillStyle = v < 0.5 ? `rgba(0,0,0,${0.04 + v * 0.06})` : `rgba(255,255,255,${(v - 0.5) * 0.12})`
+        g.fillRect(Math.random() * W, Math.random() * H, 1, 1)
+      }
+    })
+    own.push(velvetTex)
+    const velvet = new THREE.MeshPhysicalMaterial({
+      color: hex(P.joySeat), map: velvetTex, bumpMap: velvetTex, bumpScale: 0.6,
+      roughness: 0.85, sheen: 1, sheenRoughness: 0.45, sheenColor: hex(P.joySeatSheen),
+    })
     // 로컬: 앞 = +x (동쪽), 등받이 -x
-    const cushion = mergeGeometries([
-      new THREE.BoxGeometry(0.5, 0.12, 0.52).translate(0.02, 0.44, 0),
-      new THREE.BoxGeometry(0.12, 0.62, 0.52).translate(-0.24, 0.8, 0),
+    const seatG = mergeGeometries([
+      rb(0.52, 0.17, 0.5, 0.07).translate(0.03, 0.43, 0), // 두툼한 방석
+      rb(0.12, 0.1, 0.48, 0.045).rotateZ(Math.PI / 2).translate(0.27, 0.42, 0), // 앞이 둥글게 부푼 가장자리
+      // 등받이: 세로 누빔 세 칸 (살짝 뒤로 기울고 가운데가 더 부풂)
+      ...[-0.165, 0, 0.165].map((dz) => tilt(rb(dz === 0 ? 0.17 : 0.15, 0.6, 0.165, 0.06), 0.12, -0.24, 0.82, dz)),
+      tilt(rb(0.17, 0.2, 0.46, 0.08), 0.12, -0.27, 1.17, 0), // 머리 받침
     ])!
-    instanced(cushion, M(P.joySeat, { roughness: 0.6 }), all.map(([x, z]) => ({ p: [x, 0, z] })))
-    instanced(new THREE.BoxGeometry(0.46, 0.38, 0.06).translate(-0.02, 0.19, 0), black, all.map(([x, z]) => ({ p: [x, 0, z + 0.29] })))
-    instanced(new THREE.BoxGeometry(0.42, 0.04, 0.06), M(P.woodLight, { roughness: 0.45 }), all.map(([x, z]) => ({ p: [x, 0.66, z + 0.29] })))
+    instanced(seatG, velvet, at())
+    // 등 뒤 껍데기 + 방석 밑 받침 (검정)
+    instanced(mergeGeometries([
+      tilt(rb(0.05, 0.86, 0.52, 0.02), 0.12, -0.36, 0.86, 0),
+      new THREE.BoxGeometry(0.44, 0.3, 0.46).toNonIndexed().translate(0, 0.2, 0),
+    ])!, black, at())
+    // 팔걸이 (자리 사이마다): 검은 옆판 + 천 씌운 둥근 윗면 + 앞쪽 컵홀더
+    instanced(new THREE.BoxGeometry(0.46, 0.6, 0.06).translate(-0.04, 0.3, 0), black, at(0.29))
+    instanced(rb(0.5, 0.09, 0.1, 0.04).translate(-0.02, 0.64, 0), velvet, at(0.29))
+    instanced(new THREE.CylinderGeometry(0.045, 0.04, 0.03, 16, 1, true).translate(0.2, 0.7, 0), M(P.bandSteel, { metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }), at(0.29))
     void SEAT_ROW_X
   }
 

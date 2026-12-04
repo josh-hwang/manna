@@ -460,6 +460,7 @@ export const PALETTE = {
   joyWall: '#d8c29a',
   joyWallShade: '#b39c74',
   joySeat: '#2f3034',
+  joySeatSheen: '#8a8d96', // 기쁨홀 벨벳 좌석의 은은한 결 빛 (소정 작업)
   joyCarpet: '#55524c',
   joyStage: '#8a5a32',
   /** 벽화 사진을 둘레 돌벽·햇빛 톤에 맞추는 옅은 따뜻한 틴트 */

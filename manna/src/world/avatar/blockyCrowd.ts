@@ -29,6 +29,7 @@ export type CrowdProp =
   | { kind: 'phone'; hand: 'L' | 'R' | 'both'; ear?: boolean }
   | { kind: 'book'; hand: 'both' }
   | { kind: 'zzz' }
+  | { kind: 'mic'; hand: 'L' | 'R' }
 
 /** 앉은 사람 기본 팔: 무릎 위에 손을 편히 올린다 (예전엔 팔을 앞으로 쭉 뻗은 자세) */
 export const SIT_LAP: [number, number] = [-0.64, 0.45]
@@ -80,6 +81,8 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
     cup: own(new THREE.CylinderGeometry(0.055, 0.045, 0.13, 10)),
     sleeve: own(new THREE.CylinderGeometry(0.058, 0.05, 0.05, 10)),
     phone: own(new THREE.BoxGeometry(0.085, 0.015, 0.16)),
+    micBody: own(new THREE.CylinderGeometry(0.025, 0.018, 0.18, 10)),
+    micHead: own(new THREE.SphereGeometry(0.045, 12, 8)),
     cover: own(new THREE.BoxGeometry(0.32, 0.02, 0.23)),
     pages: own(new THREE.BoxGeometry(0.29, 0.035, 0.21)),
   }
@@ -147,6 +150,10 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
         const c = a.clone().add(new THREE.Vector3(0, 0.06, 0))
         put('prop-book', PG.cover, plain, at(TRS(c, -1.05)), PALETTE.hallWood)
         put('prop-pages', PG.pages, plain, at(TRS(c, -1.05).multiply(_m.makeTranslation(0, 0.02, 0))), PALETTE.bookCream)
+      } else if (pr.kind === 'mic') {
+        // 손에 쥔 마이크: 윗부분이 입 쪽으로 기운다
+        put('prop-mic', PG.micBody, plain, at(TRS(a.clone().add(new THREE.Vector3(0, 0.05, 0)), -0.5)), PALETTE.bandBlack)
+        put('prop-mic-head', PG.micHead, plain, at(TRS(a.clone().add(new THREE.Vector3(0, 0.05 + 0.13 * 0.88, -0.13 * 0.48)))), PALETTE.bandSteel)
       }
     }
     if (pr?.kind === 'zzz') {

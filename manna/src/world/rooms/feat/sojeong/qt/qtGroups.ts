@@ -4,7 +4,7 @@
  * 순수 데이터 (three 없음).
  */
 import { CHAIR_ROW_X, chairSeats } from '../../../hwapyeong/layout'
-import { SEAT_ROW_X, seats as joySeats } from '../../../joy/layout'
+import { seats as joySeats } from '../../../joy/layout'
 import { CHAIR_COL_DZ, CHAIR_ROWS_X, GATHER_Z } from '../../../lobby2f/layout'
 import { SOFAS } from '../../../foyer/layout'
 
@@ -49,10 +49,30 @@ export const HWAPYEONG_QT_TABLES: QtTable[] = HP_PAIRS.flatMap((r) => HP_WINDOWS
 export const QT_TABLE_D = 0.47 // 사용자 요청: 책상 폭 1.3배 (0.36 → 0.47)
 export const HWAPYEONG_QT_TABLE_BOXES = HWAPYEONG_QT_TABLES.map((t) => ({ x0: t.x - QT_TABLE_D / 2, x1: t.x + QT_TABLE_D / 2, z0: t.z0, z1: t.z1 }))
 /** 기쁨홀: 무대가 동쪽 → ry +π/2 (줄은 무대에서 가까운 쪽부터) */
-const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)
 // 사용자 요청: 기쁨홀에 앉은 사람은 모두 무대(동)를 본다 — 뒤돌아 앉지 않는다
-export const JOY_QT: QtSitter[] = groups('joy', JOY_ROWS, joySeats(), Math.PI / 2, [0, 2, 4],
-  [[-10.8, -9.6], [-1.0, 0.3], [8.0, 9.3]]).map((s) => ({ ...s, ry: Math.PI / 2 }))
+// 사용자 요청: 기쁨홀에 앉은 사람 자리는 랜덤으로 — 전체 의자 중 무작위(고정 씨앗이라 들어올 때마다 같은 자리) 28 자리, 바로 옆자리는 피해 듬성듬성
+export const JOY_QT_COUNT = 28
+export const JOY_QT: QtSitter[] = (() => {
+  let a = 0x6a09e667 // mulberry32 고정 씨앗
+  const rnd = () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const all = joySeats()
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[all[i], all[j]] = [all[j], all[i]]
+  }
+  const out: QtSitter[] = []
+  for (const [x, z] of all) {
+    if (out.length >= JOY_QT_COUNT) break
+    if (out.some((s) => Math.abs(s.x - x) < 0.01 && Math.abs(s.z - z) < 0.7)) continue // 같은 줄 바로 옆자리는 비워 둔다
+    out.push({ x, z, ry: Math.PI / 2, seed: `joy-rand-${x}-${z}` })
+  }
+  return out
+})()
 
 /** 2층 로비 모임 의자(TV 를 본다, ry π/2)에 앉아 있는 사람들 (사용자 요청) — 띄엄띄엄 */
 export const LOBBY2F_SITTERS: QtSitter[] = GATHER_Z.flatMap((gz) => CHAIR_ROWS_X.flatMap((x, r) => CHAIR_COL_DZ.map((dz, c): QtSitter | null =>

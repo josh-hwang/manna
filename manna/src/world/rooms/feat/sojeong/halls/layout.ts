@@ -29,7 +29,7 @@ export const onyuWalkable = (x: number, z: number) => [ONYU_HALL, ONYU_HALL_W, O
 export const ONYU_DOOR: [number, number] = [5, 8.6]
 export const ONYU_LANDING: [number, number] = [5, 7.0]
 /** 기둥 (아래 나무 · 위 흰) */
-export const ONYU_COLUMNS: [number, number][] = [[-4.5, -3.5], [4.5, -3.5], [-4.5, 1.5], [4.5, 1.5]]
+export const ONYU_COLUMNS: [number, number][] = [] // 사용자 요청: 온유홀 안 기둥 다 없앰 (예전 4개)
 export const ONYU_COLUMN = 0.8
 /** 접이식 탁자 줄 (1.8×0.6) — 의자는 탁자 남쪽에 두 개씩, 북쪽(화면)을 본다 */
 export const ONYU_TABLES: [number, number][] = [-6, -4.6, -1.3, 0.2, 3.4].flatMap((z) => [-6.6, -2.2, 2.2, 6.6].map((x): [number, number] => [x, z]))

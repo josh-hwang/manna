@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import { SLAT_M, makeFoyerTextures } from '../foyer/textures'
+import { HWAPYEONG_QT } from '../feat/sojeong/qt/qtGroups'
 import {
   CART, CARTS, CEIL, COLUMNS, COLUMN_R, DOORS, HALF_D, HALF_W, PIANO, PODIUM, SCREENS, SKYLIGHT, SPEAKERS, STAGE, TABLE, TABLES,
   WAINSCOT, WHITEBOARD, chairSeats,
@@ -240,8 +241,11 @@ export function buildHwapyeong(): HwapyeongScene {
       new THREE.BoxGeometry(0.03, 0.95, 0.03).translate(0.24, 0.47, -0.2),
       new THREE.BoxGeometry(0.03, 0.95, 0.03).translate(0.24, 0.47, 0.2),
     ])!
-    instanced(shell, M(P.chairGrey, { roughness: 0.85 }), seats.map(([x, z]) => ({ p: [x, 0, z] })))
-    instanced(frame, steel, seats.map(([x, z]) => ({ p: [x, 0, z] })))
+    // QT 모임에서 뒤돌아(동쪽을 보고) 앉은 사람의 의자는 같이 돌려 등받이가 등 뒤로 가게 (사용자 요청)
+    const turned = new Set(HWAPYEONG_QT.filter((s) => Math.cos(s.ry - Math.PI / 2) > 0.5).map((s) => `${s.x},${s.z}`))
+    const items = seats.map(([x, z]): Item => ({ p: [x, 0, z], ry: turned.has(`${x},${z}`) ? Math.PI : 0 }))
+    instanced(shell, M(P.chairGrey, { roughness: 0.85 }), items)
+    instanced(frame, steel, items)
   }
 
   // ===== 동쪽: 수납 카트 (쌓인 하얀 접이식 테이블) · 북동 테이블 + 의자 =====

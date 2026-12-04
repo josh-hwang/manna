@@ -7,7 +7,11 @@ import type { Box, RoomId } from '../../../../../config/church'
 import { PALETTE as P } from '../../../../palette'
 import { USHERS } from '../jubo/jubo'
 
-export interface Npc { id: string; name: string; room: RoomId; x: number; z: number; facing: number; top: string; bottom: string; long: boolean }
+export interface Npc { id: string; name: string; room: RoomId; x: number; z: number; facing: number; top: string; bottom: string; long: boolean; /** 머리 위 이름표 */ tag?: string }
+
+/** 사랑홀 강단 가운데 목사님 (사용자 요청) — 회중석(+z)을 본다 */
+export const PASTOR_ID = 'npc:pastor'
+export const PASTOR = { x: 0, z: -2.6, name: '최성민 목사님' }
 
 const E = Math.PI / 2, W = -Math.PI / 2, S = 0, N = Math.PI
 const TOPS = [P.carNavy, P.carBeige, P.carGreen, P.carBurgundy, P.carMint, P.posterPurple, P.carSky, P.woodLight, P.white]
@@ -40,10 +44,23 @@ export const NPCS: Npc[] = [
   })),
   // 1F 사랑홀 로비 정문 앞 주보 테이블 뒤 안내위원 (로비 쪽 서를 본다, feat/sojeong/jubo)
   ...USHERS.map(([x, z], i): Npc => ({ id: `npc:usher:${i}`, name: '안내위원', room: 'lobby', x, z, facing: W, top: P.carNavy, bottom: P.dark, long: i === 1 })),
+  { id: PASTOR_ID, name: PASTOR.name, tag: PASTOR.name, room: 'sanctuary', x: PASTOR.x, z: PASTOR.z, facing: S, top: P.dark, bottom: P.dark, long: false },
 ]
 export const npcsIn = (room: RoomId) => NPCS.filter((n) => n.room === room)
 /** 서 있는 사람 자리는 걸을 수 없다 (몸 폭 0.6) */
 export const npcBoxes = (room: RoomId): Box[] => npcsIn(room).map((n) => ({ x0: n.x - 0.3, x1: n.x + 0.3, z0: n.z - 0.3, z1: n.z + 0.3 }))
+
+/** '님' 이 이미 붙은 이름(OO 목사님)에는 또 붙이지 않는다 */
+export const honorific = (name: string) => (name.endsWith('님') ? name : `${name}님`)
+
+/** 목사님의 답 (축복 · 기도 · 말씀) */
+export function pastorReply(text: string, kind: 'text' | 'qt', seed = 0): string {
+  const t = text.replace(/\s/g, '')
+  if (kind === 'qt' || /qt|큐티|말씀/i.test(t)) return pick(['좋습니다. 오늘 말씀을 붙들고 한 주를 사시길 바랍니다 📖', '말씀 묵상을 나눠 주셔서 감사합니다. 하나님이 깨닫게 하실 거예요'], seed)
+  if (/기도/.test(t)) return pick(['함께 기도하겠습니다. 주님의 평강이 함께하시길 🙏', '기도 제목 나눠 주셔서 감사해요. 꼭 기억하고 기도할게요 🙏'], seed)
+  if (/안녕|샬롬|반가|하이|목사님/.test(t)) return pick(['샬롬! 오늘 예배에 오신 것을 환영합니다 😊', '반갑습니다. 오늘도 주님의 은혜가 가득하시길 축복합니다'], seed)
+  return pick(['주님께서 오늘도 함께하시길 축복합니다 🙏', '귀한 이야기 나눠 주셔서 감사합니다', '하나님이 당신을 사랑하십니다 💛'], seed)
+}
 
 /** 서 있는 사람의 짧은 답 (인사 · QT · 기도 · 고마움 · 그 밖) */
 export function npcReply(text: string, kind: 'text' | 'qt', seed = 0): string {

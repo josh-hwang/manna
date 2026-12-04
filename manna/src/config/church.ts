@@ -197,7 +197,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       },
       floorY: sarangFloorY,
       cameraFollowsFloor: true,
-      obstacles: SARANG_OBSTACLES, // 강단·계단 난간·기둥·장의자 섹션 (레퍼런스 block())
+      obstacles: [...SARANG_OBSTACLES, ...npcBoxes('sanctuary')], // 강단·계단 난간·기둥·장의자 섹션 (레퍼런스 block()) + 강단 가운데 목사님 (feat/sojeong)
     },
     sanctuary2f: {
       id: 'sanctuary2f',

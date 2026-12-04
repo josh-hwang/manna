@@ -23,8 +23,8 @@ describe('강단 (사용자 요청): 더 높게, 오르는 계단은 가운데�
       expect(prev).toBe(STAGE_H)
     }
     // 강단 위 앞쪽은 걸어 다닌다
-    expect(isWalkable(room, 0, -2.4)).toBe(true)
-    expect(sarangFloorY(0, -2.4)).toBe(STAGE_H)
+    expect(isWalkable(room, 4, -2.4)).toBe(true) // (가운데 x 0 에는 목사님이 서 있다)
+    expect(sarangFloorY(4, -2.4)).toBe(STAGE_H)
     expect(STAGE_STAIR.x0).toBeGreaterThan(12)
     expect(STAGE_STAIR.x1).toBeLessThanOrEqual(18)
   })
@@ -56,7 +56,7 @@ describe('사랑홀 배치', () => {
     expect(hall.spawn).toEqual([0, 26])
     expect(hall.doors.filter((d) => d.to === 'lobby')).toEqual(BACK_DOORS.map((at) => ({ to: 'lobby', at })))
     expect(hall.doors.filter((d) => d.to === 'sanctuary2f').map((d) => d.pair)).toEqual(['sarang-stair-l', 'sarang-stair-r'])
-    expect(hall.obstacles).toBe(SARANG_OBSTACLES)
+    expect(hall.obstacles).toEqual(expect.arrayContaining(SARANG_OBSTACLES)) // + 강단 가운데 목사님 (feat/sojeong/npc)
   })
   it('맨 뒤 의자와 뒷벽 사이 가로 통로: 두 사람이 나란히 지나가고, 뒷벽 금색 문 4곳 모두 걸어가서 나간다', () => {
     // 걷는 폭 (의자 뒷면 + 여유 0.3 ~ 바닥 끝) 이 2m 넘게

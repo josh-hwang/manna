@@ -8,7 +8,7 @@ import { useProfile } from '../../../../../state/profile'
 import { toast } from '../../../../../ui/Toast'
 import { useModalClose } from '../../../../../ui/useModalClose'
 import { listenInbox, sendDm, useDm, type DmMsg } from './dm'
-import { npcReply } from '../npc/npcs'
+import { PASTOR_ID, honorific, npcReply, pastorReply } from '../npc/npcs'
 
 const PREVIEW = isPreview(import.meta.env)
 const me = () => {
@@ -70,7 +70,7 @@ export default function ChatWindow() {
     void sendDm(me(), partner, kind, body, PREVIEW || isNpc).catch(() => toast('보내지 못했어요. 잠시 후 다시 해 주세요'))
     if (isNpc) {
       const p = partner, n = (useDm.getState().threads[p.id] ?? []).length
-      setTimeout(() => useDm.getState().receive({ id: `${p.id}-r${Date.now()}`, from: p.id, nickname: p.nickname, kind: 'text', text: npcReply(body, kind, n), t: Date.now() }), 1100)
+      setTimeout(() => useDm.getState().receive({ id: `${p.id}-r${Date.now()}`, from: p.id, nickname: p.nickname, kind: 'text', text: (p.id === PASTOR_ID ? pastorReply : npcReply)(body, kind, n), t: Date.now() }), 1100)
     }
   }
   const inviteQt = () => {
@@ -79,9 +79,9 @@ export default function ChatWindow() {
   }
 
   return (
-    <div className="modal sheet" role="dialog" aria-modal="true" aria-label={`${partner.nickname}님과 대화`} onClick={close}>
+    <div className="modal sheet" role="dialog" aria-modal="true" aria-label={`${honorific(partner.nickname)}과 대화`} onClick={close}>
       <div className="card" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-        <h2>💬 {partner.nickname}님과 대화</h2>
+        <h2>💬 {honorific(partner.nickname)}과 대화</h2>
         <div className="sub">{here ? '가까이 있어요' : '지금은 다른 곳에 있어요 (메시지는 보낼 수 있어요)'}{PREVIEW && !isNpc ? ' · 미리보기에서는 내 화면에만 보여요' : ''}</div>
         {qtOpen && <QtTogether onShare={(t) => send('text', t)} />}
         <div ref={list} style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: qtOpen ? '18vh' : '40vh', overflowY: 'auto', marginBottom: 10 }}>

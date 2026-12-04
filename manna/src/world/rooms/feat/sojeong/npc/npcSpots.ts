@@ -3,7 +3,7 @@ import type { RoomId } from '../../../../../config/church'
 import type { ActionSpot } from '../../../../Controls'
 import { useDm } from '../chat/dm'
 import { FOYER_SOFA_SITTERS } from '../qt/qtGroups'
-import { npcsIn } from './npcs'
+import { honorific, npcsIn } from './npcs'
 
 const SOFA_NAMES = ['나오미', '사무엘', '루디아', '바울', '마리아', '디모데', '룻', '베드로', '드보라', '야곱', '리브가', '요한', '미리암', '갈렙']
 /** 앉아 있는 사람(대화 상대): B1 로비 복도 1인 소파 (사용자 요청) */
@@ -13,7 +13,7 @@ const SEATED: Partial<Record<RoomId, { id: string; name: string; x: number; z: n
 
 const chatSpot = (id: string, name: string, x: number, z: number, radius: number): ActionSpot => ({
   x, z, radius,
-  label: `💬 ${name}님과 대화하기`,
+  label: `💬 ${honorific(name)}과 대화하기`,
   run: () => useDm.getState().open({ id, nickname: name }),
 })
 

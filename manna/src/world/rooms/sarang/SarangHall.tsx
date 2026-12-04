@@ -18,6 +18,7 @@ import { PEWS, isReservedPew, zf } from './layout'
 import { SCREEN_REDRAW_S, VERSES, drawClock, drawScreens, makeSquares, screensToDraw } from './textures'
 import { useWorship } from '../../../worship/worship'
 import PraiseBand from '../feat/sojeong/PraiseBand'
+import StandingPeople from '../feat/sojeong/npc/StandingPeople'
 import { setNpcSeats } from '../feat/sojeong/sarangSeats'
 
 /** 레퍼런스 군중 수: 데스크톱 ~800, 터치 기기 ~300 */
@@ -96,6 +97,8 @@ export default function SarangHall() {
       <primitive object={hall.root} />
       {/* 강단 오른편 찬양팀 밴드: 드럼 · 전자피아노 · 기타 연주자 (소정 작업) */}
       <PraiseBand />
+      {/* 강단 가운데 목사님 (소정 작업, 사용자 요청) */}
+      <StandingPeople room="sanctuary" />
       <primitive object={crowd.group} />
       {/* Task 7: 큰 왼쪽 LED 스크린 위 예배 영상 (서 있을 때) */}
       <WorshipScreen />

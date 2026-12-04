@@ -173,7 +173,17 @@ export function outsideArea(x: number, z: number): string {
 }
 
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
+/**
+ * ② 본당(벽화 건물, 동쪽 끝 x MURAL_BUILDING.x1) 과 ③ 별관(서점, 서쪽 끝 x ANNEX_FRONT…) 사이 틈을 메우는 벽 (사용자 요청: 두 건물이 틈 없이 이어져 보이게).
+ * 별관 깊이(z)만큼, 별관 높이로. 걸을 수 없다.
+ */
+export const BUILDING_JOIN = (() => {
+  const [ax0, az0] = annexToWorld([DURANNO_HALL.x1, DURANNO_HALL.z0])
+  const [, az1] = annexToWorld([DURANNO_HALL.x0, DURANNO_HALL.z0])
+  return { x0: MURAL_BUILDING.x1 - 0.05, x1: ax0 + 0.05, z0: Math.min(az0, az1), z1: Math.max(az0, az1), h: DURANNO_HALL.h }
+})()
 export const OUTSIDE_OBSTACLES: Box[] = [
+  box(BUILDING_JOIN.x0, BUILDING_JOIN.x1, BUILDING_JOIN.z0, BUILDING_JOIN.z1),
   box(PLAZA_TREE.x - PLAZA_TREE.r, PLAZA_TREE.x + PLAZA_TREE.r, PLAZA_TREE.z - PLAZA_TREE.r, PLAZA_TREE.z + PLAZA_TREE.r),
   ...CAR_ROWS.map((r) => box(r.x0 - CAR.w / 2, r.x1 + CAR.w / 2, r.z - CAR.l / 2, r.z + CAR.l / 2)),
   ...(BUS.show ? [box(BUS.x - BUS.w / 2, BUS.x + BUS.w / 2, BUS.z - BUS.l / 2, BUS.z + BUS.l / 2)] : []),

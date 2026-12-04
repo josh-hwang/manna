@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { PLAZA_FACADE as FACADE, PLAZA_DOORS, plazaFacadeX as facadeX } from '../lobby/layout'
 import {
-  ANNEX_T, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, CONE_LINES, PLAZA_PASS_ANGLE, SUNKEN, SUNKEN_BAND, SUNKEN_WALL_T, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING, PASSAGE, passagePoint,
+  ANNEX_T, BUILDING_JOIN, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, CONE_LINES, PLAZA_PASS_ANGLE, SUNKEN, SUNKEN_BAND, SUNKEN_WALL_T, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING, PASSAGE, passagePoint,
 } from './layout'
 import { buildPlazaTree } from './plazaTree'
 
@@ -397,6 +397,11 @@ export function buildOutside(): OutsideScene {
     const b = MURAL_BUILDING
     const w = b.x1 - b.x0, d = b.z1 - b.z0
     box(w, b.h, d, [stoneFacade(d, b.h), stoneFacade(d, b.h), M(P.graniteLight), M(P.graniteLight), stoneFacade(w, b.h), stoneFacade(w, b.h)], (b.x0 + b.x1) / 2, b.h / 2, (b.z0 + b.z1) / 2)
+    // 본당과 별관 사이 틈을 같은 돌벽으로 메운다 (사용자 요청: 두 건물이 틈 없이 이어져 보이게)
+    {
+      const j = BUILDING_JOIN, jw = j.x1 - j.x0, jd = j.z1 - j.z0
+      box(jw, j.h, jd, [stoneFacade(jd, j.h), stoneFacade(jd, j.h), M(P.graniteLight), M(P.graniteLight), stoneFacade(jw, j.h), stoneFacade(jw, j.h)], (j.x0 + j.x1) / 2, j.h / 2, (j.z0 + j.z1) / 2)
+    }
     // 자주색 띠 · 세로 창 홈 · 꼭대기 작은 창: 서쪽 면(계단 쪽) 전체, 남쪽 면은 벽화 양옆 (띠는 벽화에서 끊긴다)
     facadeDetails('z', b.z0 + 6, b.z1, b.x0, -1, b.h)
     facadeDetails('x', b.x0, MURAL.x0 - 1, b.z1, 1, b.h)

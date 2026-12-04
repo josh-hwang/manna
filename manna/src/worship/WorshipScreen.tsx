@@ -10,6 +10,8 @@ import { useEffect, useRef } from 'react'
 import { usePlayer } from '../state/player'
 import { SCREENS } from '../world/rooms/sarang/layout'
 import { registerFrame, resetEpoch, setLive, syncedEmbedUrl, useWorshipView } from '../world/rooms/feat/sojeong/worship/screenSync'
+import WorshipMirrors from '../world/rooms/feat/sojeong/worship/WorshipMirrors'
+import { HANGING_TVS, SLAB_Y } from '../world/rooms/sarang/balcony'
 import { isVideoId } from './viewers'
 import { useWorship } from './worship'
 
@@ -135,6 +137,8 @@ export default function WorshipScreen() {
 
   return (
     <>
+      {/* 2층 발코니 천장에 매단 TV 둘 (발코니 쪽을 본다) */}
+      <WorshipMirrors name="hang" screens={HANGING_TVS.map(([x, z]) => ({ x, y: SLAB_Y + 7.2, z: z + 0.08, w: 2.36, h: 1.32, ry: 0 }))} />
       {SCREENS.map(([w, h, x, y, z], i) => {
         const main = i === 0
         // 시작 전에는 큰 왼쪽 스크린에만 '참여' 버튼 (나머지는 원래 가사 화면)

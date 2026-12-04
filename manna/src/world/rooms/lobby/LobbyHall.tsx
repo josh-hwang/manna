@@ -8,6 +8,8 @@ import { PALETTE, hex } from '../../palette'
 import { buildLobby } from './build'
 import ChristmasTree from './ChristmasTree'
 import StandingPeople from '../feat/sojeong/npc/StandingPeople'
+import WorshipMirrors from '../feat/sojeong/worship/WorshipMirrors'
+import { CABINET, CABINETS_Z } from './layout'
 import Vestibule from '../feat/sojeong/vestibule/Vestibule'
 import { BULLETIN_BOARDS, EAST_X } from './layout'
 
@@ -40,6 +42,8 @@ export default function LobbyHall() {
       <ChristmasTree />
       {/* 정문 앞 주보 테이블 안내위원 (소정 작업) */}
       <StandingPeople room="lobby" />
+      {/* 예배 참여 뒤 나무장 TV 넷에도 같은 영상 (음소거) */}
+      <WorshipMirrors name="lobby-tv" screens={CABINETS_Z.map((z) => ({ x: EAST_X - 0.135, y: CABINET.h + 0.45, z, w: 0.96, h: 0.54, ry: -Math.PI / 2 }))} />
       {BULLETIN_BOARDS.map((b) => (
         <mesh
           key={b.id}

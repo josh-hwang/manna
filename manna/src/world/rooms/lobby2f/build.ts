@@ -176,9 +176,9 @@ export function buildLobby2F(): Lobby2FScene {
     add(merge(seams), M(P.partitionSeam, { roughness: 0.85 }))
   }
 
-  // ===== 북쪽 끝: 세족 청동 조각상 (앉은 분의 발을 무릎 꿇고 씻기는 모습, 블록) =====
+  // ===== 사랑홀 쪽 벽 가운데: 세족 청동 조각상 (앉은 분의 발을 무릎 꿇고 씻기는 모습, 블록) =====
   {
-    const { x, z, w, d } = STATUE_2F
+    const { x, z, w, d, ry } = STATUE_2F
     add(new THREE.BoxGeometry(w, 0.14, d), M(P.plinthDark, { roughness: 0.45 }), x, 0.07, z)
     const b = 0.14 // 받침 윗면
     // 앉은 분 (동쪽, 서쪽을 본다)
@@ -201,9 +201,9 @@ export function buildLobby2F(): Lobby2FScene {
       bx(0.36, 0.09, 0.09, -0.12, b + 0.4, -0.16, 0, -0.6),
     ]
     const bronze = M(P.statueBronze, { metalness: 0.55, roughness: 0.42 })
-    add(merge([...seated, ...kneel]), bronze, x, 0, z)
+    add(merge([...seated, ...kneel]).rotateY(ry), bronze, x, 0, z)
     // 대야
-    add(new THREE.CylinderGeometry(0.2, 0.15, 0.1, 20), bronze, x + 0.08, b + 0.05, z)
+    add(new THREE.CylinderGeometry(0.2, 0.15, 0.1, 20), bronze, x + 0.08 * Math.cos(ry), b + 0.05, z - 0.08 * Math.sin(ry))
   }
 
   // ===== 검은 스탠딩 테이블 =====

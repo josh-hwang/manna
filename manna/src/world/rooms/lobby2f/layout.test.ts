@@ -127,7 +127,8 @@ describe('2F 로비 — 1F 사랑홀 로비 바로 위, 바닥이 전부 덮인 
     expect(GATHER_Z[0]).toBeCloseTo(-GATHER_Z[1])
     expect(Math.abs(GATHER_Z[0])).toBeGreaterThan(6)
     for (const b of CHAIR_BLOCKS) expect(b.z0 > 2 || b.z1 < -2).toBe(true)
-    for (let x = -5; x <= 7; x += 0.5) expect(isWalkable(room, x, 0), `가운데 ${x},0`).toBe(true)
+    // 사랑홀 쪽 벽 가운데 간판 밑에는 세족 조각상 (사용자 요청) — 그 앞까지는 비어 있다
+    for (let x = -5; x <= STATUE_2F.x - STATUE_2F.w / 2 - 0.4; x += 0.5) expect(isWalkable(room, x, 0), `가운데 ${x},0`).toBe(true)
     expect(CHAIR_ROWS_X).toHaveLength(4)
     expect(CHAIR_COL_DZ).toHaveLength(8)
     expect(TV_2F.y + TV_2F.h / 2).toBeLessThan(2.4)

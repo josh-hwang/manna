@@ -507,19 +507,20 @@ export function buildOutside(): OutsideScene {
     // 유리 너머로 따뜻한 로비 불빛이 비친다 · 차양은 얇은 짙은 금속판 + 아래 빛 줄
     {
       const DH = 2.5, TOP = 3.25, ez = ENTRY.z, ew = ENTRY.w
-      const inner = tex(128, 256, (g, W, H) => { // 유리 너머 로비: 위는 따뜻한 빛, 아래로 갈수록 어둡게
+      // 유리 너머 로비 (사용자 요청: 빛이 어색하다 → 스스로 빛나지 않는 차분한 실내, 천장 쪽만 아주 옅게 따뜻한 기운)
+      const inner = tex(128, 256, (g, W, H) => {
         const gr = g.createLinearGradient(0, 0, 0, H)
-        gr.addColorStop(0, P.glowSoft); gr.addColorStop(0.45, P.lamp); gr.addColorStop(1, P.steelDark)
+        gr.addColorStop(0, P.steel); gr.addColorStop(0.35, P.steelDark); gr.addColorStop(1, P.curtainGlass)
         g.fillStyle = gr
         g.fillRect(0, 0, W, H)
-        g.fillStyle = P.light
-        for (const x of [0.25, 0.75]) g.fillRect(W * x - 6, 6, 12, 4) // 천장 매입등
+        g.fillStyle = 'rgba(255,226,176,0.12)'
+        g.fillRect(0, 0, W, H * 0.25)
       })
-      plane(ew + 0.3, TOP, basic({ map: inner }), fx - 0.045, TOP / 2, ez, -Math.PI / 2)
+      plane(ew + 0.3, TOP, new THREE.MeshStandardMaterial({ map: inner, roughness: 0.9 }), fx - 0.045, TOP / 2, ez, -Math.PI / 2)
       const sheen = tex(128, 256, (g, W, H) => { // 유리 위 비스듬한 반사 줄
         g.clearRect(0, 0, W, H)
-        g.fillStyle = 'rgba(255,255,255,0.22)'
-        for (const [o, w] of [[0.15, 18], [0.42, 6], [0.62, 26]] as const) {
+        g.fillStyle = 'rgba(255,255,255,0.07)' // 반사 줄은 옅게 두 줄만
+        for (const [o, w] of [[0.2, 10], [0.55, 5]] as const) {
           g.beginPath(); g.moveTo(W * o, H); g.lineTo(W * o + w, H); g.lineTo(W * o + w + W * 0.5, 0); g.lineTo(W * o + W * 0.5, 0); g.fill()
         }
       })

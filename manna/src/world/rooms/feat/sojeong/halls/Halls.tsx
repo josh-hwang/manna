@@ -22,4 +22,4 @@ function Hall({ build, lights, warm }: { build: () => HallScene; lights: [number
 
 export const OnyuHall = () => <Hall build={buildOnyu} lights={ONYU_LIGHTS} />
 export const MideumHall = () => <Hall build={buildMideum} lights={MIDEUM_LIGHTS} warm />
-export const KumnuriHall = () => <Hall build={buildKumnuri} lights={KUM_LIGHTS} />
+export const KumnuriHall = () => <Hall build={buildKumnuri} lights={KUM_LIGHTS} warm />

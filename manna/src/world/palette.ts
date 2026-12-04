@@ -608,6 +608,8 @@ export const PALETTE = {
   kidsYellow: '#f2cf2e',
   kidsTile: '#eceeed',
   kidsGreen: '#7cc08a',
+  kidsSky: '#9fcbe3', // 꿈누리홀 아이 그림 하늘 (소정 작업)
+  kidsCoral: '#f29b8f', // 꿈누리홀 아이 그림 하트·꽃
   actsTeal: '#2e8f8f',
   // 지상주차장 귀여운 자동차 · 주차선 (feat/sojeong/parking, 사용자 요청)
   carPink: '#f2a7b8',

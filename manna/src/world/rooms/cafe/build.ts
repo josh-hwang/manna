@@ -483,6 +483,11 @@ export function buildCafe(): CafeScene {
     // 뒤 작업대 + 커피 머신 + 메뉴판 (COUNTER 146°~172° 뒤 벽에 맞춘다)
     sector(FLOOR_R - 0.75, FLOOR_R, b0 - 1, b1 + 1, 0.92, M(P.woodLight, { roughness: 0.4 }), true)
     arc(FLOOR_R - 0.75, b0 - 1, b1 + 1, 0, 0.92, M(P.wood, { roughness: 0.6 }))
+    // 뒤 작업대 양 끝 옆면 막기 (사용자 요청: 옆이 뚫려 보이지 않게)
+    for (const b of [b0 - 1, b1 + 1]) {
+      const [x, z] = polar(b, FLOOR_R - 0.375)
+      plane(0.75, 0.92, M(P.wood, { roughness: 0.6, side: THREE.DoubleSide }), x, 0.46, z, faceIn(b) + Math.PI / 2)
+    }
     for (const b of [b0 + 4, b0 + 9]) {
       const [x, z] = polar(b, FLOOR_R - 0.42)
       box(0.7, 0.5, 0.5, M(P.espresso, { metalness: 0.4, roughness: 0.35 }), x, 1.17, z, faceIn(b))

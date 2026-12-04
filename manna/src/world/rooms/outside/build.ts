@@ -477,12 +477,56 @@ export function buildOutside(): OutsideScene {
     const frame = M(P.steelDark, { roughness: 0.5 })
     for (let z = lowZ0; z <= CURTAIN.z1 + 1e-6; z += 1.6) box(0.08, 3.4, 0.08, frame, fx - 0.06, 1.7, z)
     box(0.1, 0.1, CURTAIN.z1 - lowZ0, frame, fx - 0.06, 3.4, (lowZ0 + CURTAIN.z1) / 2)
-    // 출입문: 유리 양문 + 노란빛 차양 + 파란 간판
-    const glassDoor = new THREE.MeshStandardMaterial({ color: hex(P.glass), transparent: true, opacity: 0.5, metalness: 0.3, roughness: 0.1 })
-    plane(ENTRY.w, 2.6, glassDoor, fx - 0.1, 1.3, ENTRY.z, -Math.PI / 2)
-    for (const dz of [-0.12, 0.12]) box(0.06, 0.9, 0.06, M(P.steel, { metalness: 0.7, roughness: 0.3 }), fx - 0.2, 1.1, ENTRY.z + dz)
-    box(1.6, 0.18, 3.6, M(P.flyerYellow, { roughness: 0.6 }), fx - 0.8, 3.15, ENTRY.z - 0.4)
-    box(1.6, 0.35, 0.06, M(P.flyerYellow, { roughness: 0.6 }), fx - 0.8, 3.0, ENTRY.z - 0.4 + 1.8)
+    // 출입문 (사용자 요청: 세련된 유리문): 가는 짙은 금속 틀 + 위 유리 채광창 + 맑은 유리 양문(긴 스테인리스 손잡이 · 아래 발판)
+    // 유리 너머로 따뜻한 로비 불빛이 비친다 · 차양은 얇은 짙은 금속판 + 아래 빛 줄
+    {
+      const DH = 2.5, TOP = 3.25, ez = ENTRY.z, ew = ENTRY.w
+      const inner = tex(128, 256, (g, W, H) => { // 유리 너머 로비: 위는 따뜻한 빛, 아래로 갈수록 어둡게
+        const gr = g.createLinearGradient(0, 0, 0, H)
+        gr.addColorStop(0, P.glowSoft); gr.addColorStop(0.45, P.lamp); gr.addColorStop(1, P.steelDark)
+        g.fillStyle = gr
+        g.fillRect(0, 0, W, H)
+        g.fillStyle = P.light
+        for (const x of [0.25, 0.75]) g.fillRect(W * x - 6, 6, 12, 4) // 천장 매입등
+      })
+      plane(ew + 0.3, TOP, basic({ map: inner }), fx - 0.045, TOP / 2, ez, -Math.PI / 2)
+      const sheen = tex(128, 256, (g, W, H) => { // 유리 위 비스듬한 반사 줄
+        g.clearRect(0, 0, W, H)
+        g.fillStyle = 'rgba(255,255,255,0.22)'
+        for (const [o, w] of [[0.15, 18], [0.42, 6], [0.62, 26]] as const) {
+          g.beginPath(); g.moveTo(W * o, H); g.lineTo(W * o + w, H); g.lineTo(W * o + w + W * 0.5, 0); g.lineTo(W * o + W * 0.5, 0); g.fill()
+        }
+      })
+      const glassM = new THREE.MeshStandardMaterial({ color: hex(P.glassBlue), transparent: true, opacity: 0.28, metalness: 0.6, roughness: 0.05 })
+      const sheenM = new THREE.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false })
+      const frameD = M(P.steelDark, { metalness: 0.6, roughness: 0.3 })
+      const steelM = M(P.steel, { metalness: 0.85, roughness: 0.2 })
+      const x = fx - 0.12
+      // 바깥 틀 (양옆 · 위) + 문과 채광창 사이 가로대
+      for (const s of [-1, 1]) box(0.12, TOP, 0.07, frameD, x, TOP / 2, ez + s * (ew / 2 + 0.035))
+      box(0.12, 0.08, ew + 0.14, frameD, x, TOP - 0.04, ez)
+      box(0.12, 0.09, ew + 0.14, frameD, x, DH + 0.045, ez)
+      // 채광창 유리
+      plane(ew, TOP - DH - 0.17, glassM, x, (DH + 0.09 + TOP - 0.08) / 2, ez, -Math.PI / 2)
+      // 문짝 두 장: 얇은 테 + 유리 + 반사 + 긴 손잡이 + 아래 발판
+      const lw = ew / 2
+      for (const s of [-1, 1]) {
+        const cz = ez + s * lw / 2
+        box(0.05, DH, 0.04, frameD, x - 0.01, DH / 2, ez + s * (lw - 0.02)) // 바깥 세로 테
+        box(0.05, DH, 0.025, frameD, x - 0.01, DH / 2, ez + s * 0.012) // 가운데 맞닿는 테
+        box(0.05, 0.05, lw, frameD, x - 0.01, DH - 0.025, cz)
+        box(0.05, 0.14, lw, steelM, x - 0.01, 0.07, cz) // 스테인리스 발판
+        plane(lw - 0.06, DH - 0.2, glassM, x - 0.02, DH / 2 + 0.05, cz, -Math.PI / 2)
+        plane(lw - 0.06, DH - 0.2, sheenM, x - 0.025, DH / 2 + 0.05, cz, -Math.PI / 2)
+        // 긴 세로 손잡이 (문 가운데 쪽, 바깥으로 받침 두 개)
+        const hz = ez + s * 0.16
+        box(0.035, 1.25, 0.035, steelM, x - 0.11, 1.1, hz)
+        for (const hy of [0.6, 1.6]) box(0.09, 0.025, 0.025, steelM, x - 0.065, hy, hz)
+      }
+      // 얇은 짙은 금속 차양 (문틀 바로 위, 벽에서 튀어나온 판) + 아래 빛 줄 — 위 '두란노홀' 간판을 가리지 않게 낮게
+      box(1.1, 0.06, ew + 1.2, frameD, fx - 0.55, TOP + 0.05, ez)
+      box(0.04, 0.015, ew + 0.9, basic({ color: hex(P.glowSoft) }), fx - 1.0, TOP + 0.015, ez)
+    }
     const blueSign = tex(512, 96, (g, W, H) => {
       g.fillStyle = P.carNavy
       g.fillRect(0, 0, W, H)

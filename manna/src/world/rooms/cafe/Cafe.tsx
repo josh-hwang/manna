@@ -7,6 +7,7 @@ import { PALETTE, hex } from '../../palette'
 import { buildCafe } from './build'
 import { buildCafePeople } from './cafePeople'
 import { polar } from './layout'
+import ParkingPassPeek from '../feat/sojeong/cafe/ParkingPassPeek'
 
 const LIGHTS: [number, number, number, number, number][] = [
   // x, y, z, 세기, 거리 — 가운데 하나 + 빛 천장 띠 아래 넷
@@ -30,6 +31,8 @@ export default function Cafe() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}
       <primitive object={cafe.root} />
+      {/* 지상주차장 유리문 너머 앞 통로 (소정 작업) */}
+      <ParkingPassPeek />
       <primitive object={people.group} />
     </group>
   )

@@ -141,9 +141,16 @@ export function buildCafe(): CafeScene {
     add(floor)
   }
 
-  // ===== 둘레 벽: 크림 + 화강암 걸레받이 (계단 4곳만 비움) =====
+  // ===== 둘레 벽: 크림 + 화강암 걸레받이 (계단 4곳 · 지상주차장 유리문 자리만 비움) =====
   const gaps = CAFE_STAIRS.map((st) => st.bearing).sort((a, b) => a - b)
-  const wallSpans: [number, number][] = gaps.map((b, i) => [b + STAIR_GAP_HALF, (i + 1 < gaps.length ? gaps[i + 1] : gaps[0] + 360) - STAIR_GAP_HALF])
+  // 지상주차장 유리문은 투명 — 문 너머 앞 통로가 보이도록 벽을 문 폭만큼 뚫는다 (소정 작업, 사용자 요청)
+  const PASS_B = 180, PASS_HALF = deg(HALL_DOOR_W / 2 + 0.12), PASS_DOOR_H = 2.62
+  const cuts: [number, number][] = [
+    ...gaps.map((b): [number, number] => [b - STAIR_GAP_HALF, b + STAIR_GAP_HALF]),
+    [PASS_B - PASS_HALF, PASS_B + PASS_HALF] as [number, number],
+  ].sort((p, q) => p[0] - q[0])
+  const wallSpans: [number, number][] = cuts.map(([, e], i) => [e, i + 1 < cuts.length ? cuts[i + 1][0] : cuts[0][0] + 360])
+  arc(FLOOR_R, PASS_B - PASS_HALF, PASS_B + PASS_HALF, PASS_DOOR_H, CEIL.out, wallCream) // 유리문 위 벽
   for (const [b0, b1] of wallSpans) {
     arc(FLOOR_R, b0, b1, 0, CEIL.out, wallCream)
     arc(FLOOR_R - 0.02, b0, b1, 0, 0.14, M(P.granite, { roughness: 0.4 }))
@@ -348,10 +355,22 @@ export function buildCafe(): CafeScene {
       const r = FLOOR_R - 0.04
       // 문틀
       const half = deg(w / 2)
-      arc(r, b - deg(w / 2 + 0.12), b + deg(w / 2 + 0.12), 0, doorH + 0.12, kind === 'wood' ? M(P.woodDeep, { roughness: 0.6 }) : steel)
-      const dm = basic({ map: T.door[kind] })
-      if (kind === 'wood') dm.color.setScalar(0.92)
-      arc(r - 0.02, b - half, b + half, 0, doorH, dm).name = `hall-door-${d.name}`
+      if (d.name === '지상주차장') {
+        // 투명문: 틀은 양옆·위 테두리만 (가운데가 막히지 않게)
+        for (const [a0, a1] of [[b - deg(w / 2 + 0.12), b - half], [b + half, b + deg(w / 2 + 0.12)]]) arc(r, a0, a1, 0, doorH + 0.12, steel)
+        arc(r, b - deg(w / 2 + 0.12), b + deg(w / 2 + 0.12), doorH, doorH + 0.12, steel)
+      } else arc(r, b - deg(w / 2 + 0.12), b + deg(w / 2 + 0.12), 0, doorH + 0.12, kind === 'wood' ? M(P.woodDeep, { roughness: 0.6 }) : steel)
+      if (d.name === '지상주차장') {
+        // 투명 유리 양문 + 가운데 세로 틀 (문 너머 앞 통로가 보인다 — feat/sojeong/cafe/ParkingPassPeek)
+        const clear = new THREE.MeshStandardMaterial({ color: hex(P.hallGlass), transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide })
+        arc(r - 0.02, b - half, b + half, 0, doorH, clear).name = `hall-door-${d.name}`
+        arc(r - 0.03, b - deg(0.04), b + deg(0.04), 0, doorH, steel)
+        arc(r - 0.03, b - half, b + half, 1.0, 1.06, steel)
+      } else {
+        const dm = basic({ map: T.door[kind] })
+        if (kind === 'wood') dm.color.setScalar(0.92)
+        arc(r - 0.02, b - half, b + half, 0, doorH, dm).name = `hall-door-${d.name}`
+      }
       // 간판 (문 위)
       const sign = T.sign(d.name, { bg: P.dark, fg: P.goldLight, w: 640, h: 128, serif: false })
       const sw = Math.min(2.6, 0.55 + d.name.length * 0.32)

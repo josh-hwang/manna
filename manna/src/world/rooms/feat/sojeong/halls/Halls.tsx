@@ -3,6 +3,8 @@ import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../../../palette'
 import { buildKumnuri, buildMideum, buildOnyu, type HallScene } from './build'
 import { KUM_LIGHTS, MIDEUM_LIGHTS, ONYU_LIGHTS } from './layout'
+import QtPeople from '../qt/QtPeople'
+import { ONYU_QT } from '../qt/qtGroups'
 
 function Hall({ build, lights, warm }: { build: () => HallScene; lights: [number, number, number, number, number][]; warm?: boolean }) {
   const scene = useMemo(build, [build])
@@ -20,6 +22,12 @@ function Hall({ build, lights, warm }: { build: () => HallScene; lights: [number
   )
 }
 
-export const OnyuHall = () => <Hall build={buildOnyu} lights={ONYU_LIGHTS} />
+// 온유홀: 탁자에 둘러앉아 QT 나누는 사람들 (화평홀처럼 이야기하고 끄덕이고 읽는다, 사용자 요청)
+export const OnyuHall = () => (
+  <>
+    <Hall build={buildOnyu} lights={ONYU_LIGHTS} />
+    <QtPeople list={ONYU_QT} live />
+  </>
+)
 export const MideumHall = () => <Hall build={buildMideum} lights={MIDEUM_LIGHTS} warm />
 export const KumnuriHall = () => <Hall build={buildKumnuri} lights={KUM_LIGHTS} warm />

@@ -7,6 +7,7 @@ import { CHAIR_ROW_X, chairSeats } from '../../../hwapyeong/layout'
 import { seats as joySeats } from '../../../joy/layout'
 import { CHAIR_COL_DZ, CHAIR_ROWS_X, GATHER_Z } from '../../../lobby2f/layout'
 import { SOFAS } from '../../../foyer/layout'
+import { ONYU_TABLES } from '../halls/layout'
 
 /** QT 하는 모습: 책 읽기 · 이야기하기 · 들어 주기 (사용자 요청: 다 똑같지 않게) */
 export type QtMood = 'read' | 'talk' | 'listen'
@@ -83,3 +84,29 @@ export const LOBBY2F_SITTERS: QtSitter[] = GATHER_Z.flatMap((gz) => CHAIR_ROWS_X
 /** 화평홀·기쁨홀 로비 복도 1인 소파에 앉은 사람들 (사용자 요청) — 셋 중 둘쯤, 소파가 보는 쪽을 본다 */
 export const FOYER_SOFA_SITTERS: QtSitter[] = SOFAS.filter((_, i) => (i * 7 + 2) % 3 !== 0)
   .map((s, i) => ({ x: s.x, z: s.z, ry: s.facing, seed: `foyer-sofa-${i}` }))
+
+/**
+ * 온유홀 QT 나눔 (사용자 요청: '화평홀처럼 사람들이 앉아서 큐티하거나 대화하는 사람들') — 의자는 탁자 남쪽(z+0.65)에서 북쪽을 본다.
+ * 두 줄씩 짝: 앞줄 사람은 뒤돌아(의자도 같이) 뒷줄 탁자를 사이에 두고 뒷줄 사람과 마주 본다 → 탁자 하나에 넷이 한 모임.
+ * 모임마다 한 명이 이야기하고 나머지는 듣거나 QT 책을 읽는다. 맨 뒷줄엔 혼자 읽는 사람 둘.
+ */
+const ONYU_ROWS = [...new Set(ONYU_TABLES.map(([, z]) => z))].sort((a, b) => a - b)
+const ONYU_SEAT_DX = [-0.45, 0.45]
+const ONYU_PAIRS: { front: number; cols: number[] }[] = [
+  { front: 0, cols: [-6.6, -2.2, 2.2] },
+  { front: 2, cols: [-2.2, 2.2, 6.6] },
+]
+export const ONYU_QT: QtSitter[] = [
+  ...ONYU_PAIRS.flatMap(({ front, cols }) => cols.flatMap((cx, g) => {
+    const zf = ONYU_ROWS[front] + 0.65, zb = ONYU_ROWS[front + 1] + 0.65
+    const moods: QtMood[] = [(['talk', 'listen', 'read'] as QtMood[])[g % 3], 'listen', g % 2 ? 'talk' : 'read', 'listen']
+    // 앞줄 둘(뒤돌아 남쪽을 본다, ry 0) · 뒷줄 둘(북쪽을 본다, ry π)
+    return [
+      ...ONYU_SEAT_DX.map((dx, k): QtSitter => ({ x: cx + dx, z: zf, ry: 0, seed: `onyu-qt-${front}-${cx}-f${k}`, mood: moods[k] })),
+      ...ONYU_SEAT_DX.map((dx, k): QtSitter => ({ x: cx + dx, z: zb, ry: Math.PI, seed: `onyu-qt-${front}-${cx}-b${k}`, mood: moods[2 + k] })),
+    ]
+  })),
+  ...ONYU_SEAT_DX.map((dx, k): QtSitter => ({ x: -6.6 + dx, z: ONYU_ROWS[4] + 0.65, ry: Math.PI, seed: `onyu-qt-solo-${k}`, mood: 'read' })),
+]
+/** 뒤돌아 앉은 자리 (온유홀 build 가 그 의자를 돌린다) */
+export const isOnyuTurned = (x: number, z: number) => ONYU_QT.some((s) => s.ry === 0 && Math.abs(s.x - x) < 0.01 && Math.abs(s.z - z) < 0.01)

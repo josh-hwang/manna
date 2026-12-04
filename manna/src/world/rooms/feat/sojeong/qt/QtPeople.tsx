@@ -1,5 +1,6 @@
 /** QT 나눔하는 사람들 (앉아서 마주 보고 무릎 위에 펼친 QT 책). 좌표는 qtGroups.ts. 화평홀 · 기쁨홀 장면 안에 넣는다. */
 import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildCrowd } from '../../../../avatar/blockyCrowd'
 import { PALETTE as P, hex } from '../../../../palette'
@@ -23,7 +24,11 @@ function moodPose(m: QtMood | undefined, i: number): { face?: FaceKey; arms?: [[
 
 /** books: 무릎 위 펼친 QT 책 (기본 있음, 로비처럼 그냥 앉은 사람은 false) */
 /** tables: 마주 앉은 줄 사이 흰 책상 — 있으면 QT 책은 무릎 대신 책상 위 (내 앞쪽) */
-export default function QtPeople({ list, books: withBooks = true, tables = [] }: { list: QtSitter[]; books?: boolean; tables?: QtTable[] }) {
+/**
+ * live: 대화하는 모습으로 움직인다 (사용자 요청 '고개 끄덕거리거나 말하는 제스처') —
+ * 이야기하는 사람은 손짓하며 고개를 흔들고, 들어 주는 사람은 가끔씩 고개를 끄덕이고, 읽는 사람은 가끔 책에서 고개를 든다.
+ */
+export default function QtPeople({ list, books: withBooks = true, tables = [], live = false }: { list: QtSitter[]; books?: boolean; tables?: QtTable[]; live?: boolean }) {
   const g = useMemo(() => {
     const root = new THREE.Group()
     root.name = 'qt-sharing'
@@ -105,5 +110,29 @@ export default function QtPeople({ list, books: withBooks = true, tables = [] }:
       im.dispose()
     }
   }, [g])
+  const base = useMemo(() => list.map((s, i) => ({ mood: s.mood, ph: i * 1.7 + (i % 5) * 0.9, ...moodPose(s.mood, i) })), [list])
+  useFrame(({ clock }) => {
+    if (!live) return
+    const t = clock.elapsedTime
+    base.forEach((b, i) => {
+      const tilt0 = b.head?.tilt ?? 0, roll0 = b.head?.roll ?? 0
+      if (b.mood === 'talk' && b.arms) {
+        // 말하는 손짓: 든 손을 박자 없이 오르내리고 좌우로, 고개도 같이
+        const up = b.arms[0][0] < b.arms[1][0] ? 0 : 1
+        const ga: [number, number] = [b.arms[up][0] + Math.sin(t * 3.1 + b.ph) * 0.3, b.arms[up][1] + Math.cos(t * 2.3 + b.ph) * 0.12]
+        const arms: [[number, number], [number, number]] = up === 0 ? [ga, b.arms[1]] : [b.arms[0], ga]
+        g.crowd.pose(i, { tilt: tilt0 + Math.sin(t * 2.2 + b.ph) * 0.06, roll: roll0 + Math.sin(t * 1.3 + b.ph) * 0.1 }, arms)
+      } else if (b.mood === 'read') {
+        // 가끔 책에서 고개를 든다
+        const look = Math.pow(Math.max(0, Math.sin(t * 0.45 + b.ph)), 8)
+        g.crowd.pose(i, { tilt: tilt0 - 0.3 * look, roll: roll0 })
+      } else {
+        // 들어 주기: 몇 번씩 끄덕이다 쉰다
+        const burst = Math.max(0, Math.sin(t * 0.8 + b.ph))
+        g.crowd.pose(i, { tilt: tilt0 + burst * Math.abs(Math.sin(t * 5 + b.ph)) * 0.16, roll: roll0 + Math.sin(t * 0.6 + b.ph) * 0.05 })
+      }
+    })
+    g.crowd.commit()
+  })
   return <primitive object={g.root} />
 }

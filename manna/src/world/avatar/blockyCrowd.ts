@@ -56,7 +56,14 @@ function shirtTex() {
 
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _b = new THREE.Matrix4()
 
-export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose(): void } {
+export interface CrowdScene {
+  group: THREE.Group
+  pose(i: number, head: { tilt: number; roll: number }, arms?: [[number, number], [number, number]]): void
+  commit(): void
+  dispose(): void
+}
+
+export function buildCrowd(people: CrowdPerson[]): CrowdScene {
   const G = blockGeos()
   const group = new THREE.Group()
   group.name = 'people'
@@ -76,7 +83,11 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
     let p = parts.get(key)
     if (!p) parts.set(key, (p = { geo, mat, list: [] }))
     p.list.push({ m: m.clone(), c: new THREE.Color(col) })
+    return { key, idx: p.list.length - 1 }
   }
+  type Ref = { key: string; idx: number }
+  /** 그린 뒤에도 고개·팔을 움직일 수 있게 사람마다 머리·팔 조각 자리를 기억한다 (pose()) */
+  const handles: { upper: THREE.Matrix4; heads: (Ref & { local: THREE.Matrix4 })[]; arms: (Ref & { s: number })[] }[] = []
 
   // 손에 드는 물건 (공용 기하는 여기서 만들고 dispose 에서 정리)
   const geos: THREE.BufferGeometry[] = []
@@ -115,16 +126,19 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
       .multiply(new THREE.Matrix4().makeRotationZ(p.head.roll ?? 0))
       .multiply(new THREE.Matrix4().makeTranslation(0, -1.36, 0)) : null
     const atHead = (local: THREE.Matrix4) => at(neck ? new THREE.Matrix4().multiplyMatrices(neck, local) : local)
+    const hd = { upper: upper.clone(), heads: [] as (Ref & { local: THREE.Matrix4 })[], arms: [] as (Ref & { s: number })[] }
+    handles.push(hd)
+    const putHead = (key: string, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], local: THREE.Matrix4, col: string) =>
+      hd.heads.push({ ...put(key, geo, mat, atHead(local), col), local: local.clone() })
     const faceMat = p.face && p.face !== 'smile' ? faceOf(p.face) : face
-    put(p.face && p.face !== 'smile' ? `head-${p.face}` : 'head', G.head, [plain, plain, plain, plain, faceMat, plain], atHead(L.head), look.skin)
+    putHead(p.face && p.face !== 'smile' ? `head-${p.face}` : 'head', G.head, [plain, plain, plain, plain, faceMat, plain], L.head, look.skin)
     put('torso', G.torso, [plain, plain, plain, plain, shirt, plain], at(L.torso), p.top)
     const [ax, az] = p.sit ? SIT_LAP : POSES.down
     const armAngles = (s: number) => (p.arms ? p.arms[s < 0 ? 0 : 1] : [ax, az]) as [number, number]
     for (const s of [-1, 1]) {
       const [pax, paz] = armAngles(s)
       const arm = at(armLocal(s, pax, paz, new THREE.Matrix4()))
-      put('arm', G.arm, plain, arm, p.top)
-      put('hand', G.hand, plain, arm, look.skin)
+      hd.arms.push({ ...put('arm', G.arm, plain, arm, p.top), s }, { ...put('hand', G.hand, plain, arm, look.skin), s })
       if (p.sit) {
         // 무릎을 굽혀 앉는다: 넓적다리는 앞으로(엉덩이 뒤 0.08 ~ 무릎 0.42), 정강이는 아래로, 발은 바닥에
         const kz = -0.08 + thigh - 0.13 // 정강이 자리 (무릎 앞끝에서 반 두께 안쪽)
@@ -171,12 +185,13 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
       group.add(sp)
       sprites.push(sp)
     }
-    put('hairTop', G.hairTop, plain, atHead(L.hairTop), look.hair)
-    put('hairBack', G.hairBack, plain, atHead(hairBackLocal(p.long ? 1.15 : 0.35)), look.hair)
-    if (look.fringe) put('fringe', G.fringe, plain, atHead(L.fringe), look.hair)
+    putHead('hairTop', G.hairTop, plain, L.hairTop, look.hair)
+    putHead('hairBack', G.hairBack, plain, hairBackLocal(p.long ? 1.15 : 0.35), look.hair)
+    if (look.fringe) putHead('fringe', G.fringe, plain, L.fringe, look.hair)
   }
 
   const meshes: THREE.InstancedMesh[] = []
+  const byKey = new Map<string, THREE.InstancedMesh>()
   for (const [key, { geo, mat, list }] of parts) {
     const im = new THREE.InstancedMesh(geo, mat, list.length)
     im.name = `person-${key}`
@@ -187,9 +202,36 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
     im.frustumCulled = false
     group.add(im)
     meshes.push(im)
+    byKey.set(key, im)
   }
+  const _n = new THREE.Matrix4(), _w = new THREE.Matrix4(), _q = new THREE.Matrix4()
+  const dirty = new Set<THREE.InstancedMesh>()
   return {
     group,
+    /**
+     * i 번째 사람의 고개(목 축 tilt 숙임 + · roll 갸웃)와 팔 [왼, 오] 각도를 바꾼다 (손에 든 물건은 따라가지 않는다).
+     * 한 프레임에 여러 사람을 바꾼 뒤 commit() 한 번.
+     */
+    pose(i: number, head: { tilt: number; roll: number }, arms?: [[number, number], [number, number]]) {
+      const h = handles[i]
+      if (!h) return
+      _n.makeTranslation(0, 1.36, 0).multiply(_q.makeRotationX(head.tilt)).multiply(_q.makeRotationZ(head.roll)).multiply(_q.makeTranslation(0, -1.36, 0))
+      for (const r of h.heads) {
+        const im = byKey.get(r.key)!
+        im.setMatrixAt(r.idx, _w.multiplyMatrices(h.upper, _q.multiplyMatrices(_n, r.local)))
+        dirty.add(im)
+      }
+      if (arms) for (const r of h.arms) {
+        const [ax, az] = arms[r.s < 0 ? 0 : 1]
+        const im = byKey.get(r.key)!
+        im.setMatrixAt(r.idx, _w.multiplyMatrices(h.upper, armLocal(r.s, ax, az, _q)))
+        dirty.add(im)
+      }
+    },
+    commit() {
+      for (const im of dirty) im.instanceMatrix.needsUpdate = true
+      dirty.clear()
+    },
     // 공용 기하(blockGeos)·얼굴·옷 텍스처는 캐시라 남기고, 여기서 만든 재질·인스턴스만 정리
     dispose() {
       group.removeFromParent()

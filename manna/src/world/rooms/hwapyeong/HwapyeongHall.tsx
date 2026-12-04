@@ -21,7 +21,7 @@ export default function HwapyeongHall() {
       ))}
       <primitive object={hall.root} />
       {/* QT 나눔 모임: 두 줄씩 마주 보고 앉아 QT 책을 펼친 사람들 (소정 작업) */}
-      <QtPeople list={HWAPYEONG_QT} tables={HWAPYEONG_QT_TABLES} />
+      <QtPeople list={HWAPYEONG_QT} tables={HWAPYEONG_QT_TABLES} live />
     </group>
   )
 }

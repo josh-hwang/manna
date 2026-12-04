@@ -7,6 +7,7 @@ import {
   KUM, KUM_BENCH, KUM_BENCHES, MIDEUM, MIDEUM_DOOR, MIDEUM_EASEL, MIDEUM_TABLES, MIDEUM_TABLE_R, ONYU, ONYU_COLUMN, ONYU_COLUMNS,
   ONYU_DOOR, ONYU_TABLE, ONYU_TABLES, ONYU_XMAS, KUM_DOOR,
 } from './layout'
+import { isOnyuTurned } from '../qt/qtGroups'
 
 export interface HallScene { root: THREE.Group; dispose(): void }
 type Item = { p: [number, number, number]; ry?: number; s?: [number, number, number] }
@@ -238,7 +239,8 @@ export function buildOnyu(): HallScene {
     k.inst(new THREE.BoxGeometry(ONYU_TABLE.w, 0.04, ONYU_TABLE.d), top, ONYU_TABLES.map(([x, z]) => ({ p: [x, ONYU_TABLE.h, z] })))
     for (const [dx, dz] of [[-0.8, -0.25], [0.8, -0.25], [-0.8, 0.25], [0.8, 0.25]])
       k.inst(new THREE.BoxGeometry(0.03, ONYU_TABLE.h, 0.03), leg, ONYU_TABLES.map(([x, z]) => ({ p: [x + dx, ONYU_TABLE.h / 2, z + dz] })))
-    k.chairs(ONYU_TABLES.flatMap(([x, z]) => [-0.45, 0.45].map((dx): Item => ({ p: [x + dx, 0, z + 0.65], ry: Math.PI }))), k.M(P.white, { roughness: 0.4 }), leg)
+    // QT 모임에서 뒤돌아 앉은 사람의 의자는 같이 돌린다 (등받이가 등 뒤로)
+    k.chairs(ONYU_TABLES.flatMap(([x, z]) => [-0.45, 0.45].map((dx): Item => ({ p: [x + dx, 0, z + 0.65], ry: isOnyuTurned(x + dx, z + 0.65) ? 0 : Math.PI }))), k.M(P.white, { roughness: 0.4 }), leg)
   }
   // 출입문 (남쪽 벽 안쪽)
   k.door(ONYU_DOOR[0], z1 - 0.03, Math.PI, P.hallPanel)

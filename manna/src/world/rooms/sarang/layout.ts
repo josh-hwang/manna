@@ -59,8 +59,10 @@ export function sideStairY(z: number): number {
   const run = (SIDE_STAIR.z1 - SIDE_STAIR.z0) / SIDE_STAIR.n
   return (Math.min(SIDE_STAIR.n, Math.floor((z - SIDE_STAIR.z0) / run) + 1) * SIDE_STAIR.top) / SIDE_STAIR.n
 }
-/** 강단 위 (사용자 요청: 양쪽 끝 계단으로 올라가 강단 위를 걸어 다닌다) — 강단 판 |x| 18, z 뒤 벽 ~ 앞 가장자리 -1.5 */
-export const STAGE_TOP = { x: 18, z0: -13.1, z1: -1.5 }
+/** 강단 앞 가장자리 z (사용자 요청: 강단을 회중석 쪽으로 1.2m 넓혀 성가대와 목사님 사이를 띄웠다, 예전 -1.5) */
+export const STAGE_FRONT = -0.3
+/** 강단 위 (사용자 요청: 양쪽 끝 계단으로 올라가 강단 위를 걸어 다닌다) — 강단 판 |x| 18, z 뒤 벽 ~ 앞 가장자리 */
+export const STAGE_TOP = { x: 18, z0: -13.1, z1: STAGE_FRONT }
 export const onStage = (x: number, z: number) => Math.abs(x) <= STAGE_TOP.x && z >= STAGE_TOP.z0 && z <= STAGE_TOP.z1
 /** 강단 양쪽 끝 계단 위 디딤판 높이 (강단 바로 앞 단이 가장 높다) — 계단 위가 아니면 null */
 export function stageStairY(x: number, z: number): number | null {
@@ -83,7 +85,7 @@ export const STAGE_H = 1.6
 /**
  * 강단 오르는 계단: 가운데가 아니라 강단 앞 양쪽 끝에서 오른다 (사용자 요청). |x| x0..x1, 강단 앞 가장자리(z -1.5)에서 앞으로 n 단
  */
-export const STAGE_STAIR = { x0: 14.6, x1: 17.8, z0: -1.5, n: 5, run: 0.36 }
+export const STAGE_STAIR = { x0: 14.6, x1: 17.8, z0: STAGE_FRONT, n: 5, run: 0.3 } // 넓힌 강단 앞 장의자까지 통로를 남기려고 한 단 깊이 0.3
 export const STAGE_STAIR_Z1 = STAGE_STAIR.z0 + STAGE_STAIR.n * STAGE_STAIR.run
 
 /**
@@ -99,9 +101,9 @@ const BAND_BOXES: Box[] = [
 const SINGERS: [number, number][] = [[-3.8, -3.6], [-1.6, -3.7], [3.6, -3.8], [6.8, -4.2], [10.6, -5.2], [11.8, -4]]
 export const SARANG_OBSTACLES: Box[] = [
   // 강단 앞 가장자리 (양쪽 끝 계단 자리만 열림) · 옆 가장자리
-  box(-STAGE_STAIR.x0, STAGE_STAIR.x0, -1.6, -1.45),
-  box(-18.2, -STAGE_STAIR.x1, -1.6, -1.45), box(STAGE_STAIR.x1, 18.2, -1.6, -1.45),
-  box(-18.2, -17.95, -14, -1.45), box(17.95, 18.2, -14, -1.45),
+  box(-STAGE_STAIR.x0, STAGE_STAIR.x0, STAGE_FRONT - 0.1, STAGE_FRONT + 0.05),
+  box(-18.2, -STAGE_STAIR.x1, STAGE_FRONT - 0.1, STAGE_FRONT + 0.05), box(STAGE_STAIR.x1, 18.2, STAGE_FRONT - 0.1, STAGE_FRONT + 0.05),
+  box(-18.2, -17.95, -14, STAGE_FRONT + 0.05), box(17.95, 18.2, -14, STAGE_FRONT + 0.05),
   // 강단 계단 양옆 (바닥과 높이가 달라 옆으로는 못 오르내린다)
   ...[-1, 1].flatMap((s) => [
     s < 0 ? box(-STAGE_STAIR.x0, -STAGE_STAIR.x0 + 0.05, STAGE_STAIR.z0, STAGE_STAIR_Z1) : box(STAGE_STAIR.x0 - 0.05, STAGE_STAIR.x0, STAGE_STAIR.z0, STAGE_STAIR_Z1),
@@ -142,8 +144,8 @@ export const SCREENS: [number, number, number, number, number][] = [
   [7.2, 4.2, -13.2, 6.8, -12.4],
   [6.4, 3.6, 13.4, 6.6, -12.4],
   // 강단 양쪽 끝 계단 위에 떠 있던 작은 화면 둘은 계단을 비켜 강단 앞 가장자리 위로 (사용자 요청: 강단에 올라갈 수 있게)
-  [2.4, 1.4, -12.6, 3.3, -1.0],
-  [1.6, 0.9, 12.6, 3.1, -1.0],
+  [2.4, 1.4, -12.6, 3.3, 0.5],
+  [1.6, 0.9, 12.6, 3.1, 0.5],
 ]
 export const SCREEN_ANCHOR: { position: [number, number, number]; width: number; height: number } = {
   position: [SCREENS[0][2], SCREENS[0][3], SCREENS[0][4]],

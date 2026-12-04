@@ -11,7 +11,7 @@ export interface Npc { id: string; name: string; room: RoomId; x: number; z: num
 
 /** 사랑홀 강단 가운데 목사님 (사용자 요청) — 회중석(+z)을 본다 */
 export const PASTOR_ID = 'npc:pastor'
-export const PASTOR = { x: 0, z: -2.6, name: '최성민 목사님' }
+export const PASTOR = { x: 0, z: -1.4, name: '최성민 목사님' } // 넓힌 강단 앞쪽 — 성가대 앞줄과 2m 넘게 떨어진다
 
 const E = Math.PI / 2, W = -Math.PI / 2, S = 0, N = Math.PI
 const TOPS = [P.carNavy, P.carBeige, P.carGreen, P.carBurgundy, P.carMint, P.posterPurple, P.carSky, P.woodLight, P.white]

@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, STAGE_H, STAGE_STAIR, zf } from './layout'
+import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, STAGE_FRONT, STAGE_H, STAGE_STAIR, zf } from './layout'
 import { CROSS, SIDE_EXIT, SLAB_Y, balconyY } from './balcony'
 import { buildBalcony } from './balconyBuild'
 import { clockCanvas, makeTextures, screenCanvas, type Screen } from './textures'
@@ -92,10 +92,10 @@ export function buildSarangHall(): SarangHallScene {
   const UP = STAGE_H - 1.1 // 강단을 높인 만큼 강단 위 물건도 올린다
   // 강단 앞면 (사용자 사진): 회색 판넬 (강단 조명을 정면으로 받아 밝게 보이므로 조금 어둡게) + 판넬 사이 이음 줄, 윗모서리 원목 띠
   const panelM = M(0x6a665f, { roughness: 0.9 }), seamM = M(0x3e3b37), trimM = M(0x4a2e18, { roughness: 0.55 })
-  box(36, STAGE_H, 11.6, [M(0xbfa47c), M(0xbfa47c), stM, M(0xbfa47c), panelM, M(0xbfa47c)], 0, STAGE_H / 2, -7.3)
+  box(36, STAGE_H, STAGE_FRONT + 13.1, [M(0xbfa47c), M(0xbfa47c), stM, M(0xbfa47c), panelM, M(0xbfa47c)], 0, STAGE_H / 2, (STAGE_FRONT - 13.1) / 2)
   for (let x = -18 + 1.8; x < 18 - 0.1; x += 1.8)
-    if (Math.abs(Math.abs(x) - (STAGE_STAIR.x0 + STAGE_STAIR.x1) / 2) > 1.8) box(0.03, STAGE_H - 0.12, 0.01, seamM, x, (STAGE_H - 0.12) / 2, -1.495)
-  box(36, 0.12, 0.08, trimM, 0, STAGE_H - 0.06, -1.46)
+    if (Math.abs(Math.abs(x) - (STAGE_STAIR.x0 + STAGE_STAIR.x1) / 2) > 1.8) box(0.03, STAGE_H - 0.12, 0.01, seamM, x, (STAGE_H - 0.12) / 2, STAGE_FRONT + 0.005)
+  box(36, 0.12, 0.08, trimM, 0, STAGE_H - 0.06, STAGE_FRONT + 0.04)
   // 강단 오르는 계단 (사용자 사진): 앞 양쪽 끝에서 강단 쪽으로 오른다 — 회색 돌 디딤판 · 밝은 회색 챌판 · 단 끝 원목 띠 ·
   // 계단 양옆 면에 단 모양을 따라 지그재그로 꺾이는 원목 띠. 강단 바로 앞 단이 가장 높고, 회중석 쪽으로 한 단씩 낮아진다
   {

@@ -8,6 +8,7 @@ import { buildCafe } from './build'
 import { buildCafePeople } from './cafePeople'
 import { polar } from './layout'
 import ParkingPassPeek from '../feat/sojeong/cafe/ParkingPassPeek'
+import BaristaGreeter from '../feat/sojeong/cafe/BaristaGreeter'
 
 const LIGHTS: [number, number, number, number, number][] = [
   // x, y, z, 세기, 거리 — 가운데 하나 + 빛 천장 띠 아래 넷
@@ -34,6 +35,8 @@ export default function Cafe() {
       {/* 지상주차장 유리문 너머 앞 통로 (소정 작업) */}
       <ParkingPassPeek />
       <primitive object={people.group} />
+      {/* 카운터 점원: 가까워지면 손 흔들며 '어서오세요~' (소정 작업) */}
+      <BaristaGreeter />
     </group>
   )
 }

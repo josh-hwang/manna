@@ -95,14 +95,7 @@ export function buildCafePeople(): { group: THREE.Group; dispose(): void } {
       long: g.long,
       seed: g.id,
     })),
-    {
-      m: new THREE.Matrix4().makeRotationY(CAFE_BARISTA.ry).setPosition(CAFE_BARISTA.x, 0, CAFE_BARISTA.z),
-      top: CAFE_BARISTA.top,
-      bottom: CAFE_BARISTA.bottom,
-      sit: false,
-      long: CAFE_BARISTA.long,
-      seed: CAFE_BARISTA.id,
-    },
+    // 점원은 손 흔들며 인사하는 움직이는 사람으로 따로 세운다 (feat/sojeong/cafe/BaristaGreeter) — 앞치마·컵은 아래 그대로
   ]
   const crowd = buildCrowd(list)
   root.add(crowd.group)

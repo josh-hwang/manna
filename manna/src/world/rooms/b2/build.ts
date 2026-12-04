@@ -233,7 +233,7 @@ export function buildB2(): B2Scene {
     // 모든 tile 값을 CEIL(4.0) 통일 → 코너에서 줄무늬 높이가 완전히 일치
     plane(13.6, CEIL, wallMat, -22.6, CEIL / 2, -18.75, Math.PI / 2, CEIL)
     plane(6.4, CEIL, wallMat, -19.4, CEIL / 2, -25.5, 0, CEIL)
-    plane(12.3, CEIL, wallMat, 0.65, CEIL / 2, -25.5, 0, CEIL)
+    plane(9.8, CEIL, wallMat, -0.6, CEIL / 2, -25.5, 0, CEIL) // 커피숍 계단(x 4.3~6.7) 자리는 계단 끝 벽이 대신한다 (개구부)
     plane(7.1, CEIL, wallMat, 6.8, CEIL / 2, -21.95, -Math.PI / 2, CEIL)
     for (const [px, pz] of CAFETERIA_PILLARS) {
       box(CAFETERIA_PILLAR.w, CEIL, CAFETERIA_PILLAR.d, creamWall, px, CEIL / 2, pz).name = 'cafeteria-pillar'
@@ -551,10 +551,16 @@ export function buildB2(): B2Scene {
     box(s.w + 0.28, 0.06, 0.2, railWoodMat, s.x, CEIL - 0.92, s.zStart)
     plane(s.w * 0.9, 0.48, new THREE.MeshBasicMaterial({ map: T.plaque(s.label) }), s.x, CEIL - 0.46, s.zStart + 0.1, 0).name = `stair-sign-${s.id}`
 
-    // 계단 상단 B1 연결 개구부 마감 (크림 벽틀 + 밝은 원형커피숍 방향 채광 유리창)
-    box(s.w + 0.1, CEIL, 0.1, stairSideMat, s.x, CEIL / 2, s.zEnd - 0.08)
-    plane(s.w * 0.82, CEIL - topY - 0.22, M(P.woodDeep, { roughness: 0.55 }), s.x, (CEIL + topY) / 2 - 0.05, s.zEnd - 0.01, 0)
-    plane(s.w * 0.74, CEIL - topY - 0.34, M(P.glowSoft, { roughness: 0.4 }), s.x, (CEIL + topY) / 2 - 0.05, s.zEnd + 0.01, 0)
+    // 계단 상단 끝 벽: 가운데를 뚫어 너머로 B1 원형커피숍 안이 보인다 (사용자 요청 — 커피숍 한 귀퉁이는 Concourse 의 b2CafePeek)
+    {
+      const wz = s.zEnd - 0.08, ow = s.w * 0.82, oy1 = CEIL - 0.12, ww = s.w + 0.1, jw = (ww - ow) / 2
+      box(ww, topY, 0.1, stairSideMat, s.x, topY / 2, wz)
+      for (const sd of [-1, 1]) box(jw, CEIL - topY, 0.1, stairSideMat, s.x + sd * (ow / 2 + jw / 2), (topY + CEIL) / 2, wz)
+      box(ow, CEIL - oy1, 0.1, stairSideMat, s.x, (oy1 + CEIL) / 2, wz)
+      const trim = M(P.woodDeep, { roughness: 0.55 })
+      for (const sd of [-1, 1]) box(0.06, oy1 - topY, 0.14, trim, s.x + sd * (ow / 2 + 0.03), (topY + oy1) / 2, wz)
+      box(ow + 0.12, 0.06, 0.14, trim, s.x, oy1 + 0.03, wz)
+    }
   }
   plane(3.2, 1.0, new THREE.MeshBasicMaterial({ map: T.dirSign }), 2.2, 3.05, -18.35, 0).name = 'b2-dir-sign'
 

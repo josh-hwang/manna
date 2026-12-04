@@ -5,11 +5,18 @@
 import { useEffect, useMemo } from 'react'
 import { PALETTE, hex } from '../../palette'
 import { buildB2 } from './build'
-import { B2_LIGHTS } from './layout'
+import { B2_LIGHTS, B2_STAIRS } from './layout'
+import { buildCafePeek } from '../feat/sojeong/b2CafePeek'
 
 export default function B2Concourse() {
   const b2 = useMemo(buildB2, [])
   useEffect(() => () => b2.dispose(), [b2])
+  // 커피숍 계단 꼭대기 개구부 너머 원형커피숍 한 귀퉁이 (소정 작업, 사용자 요청)
+  const peek = useMemo(() => {
+    const s = B2_STAIRS.find((t) => t.id === 'cafe')!
+    return buildCafePeek({ x: s.x, z: s.zEnd - 0.13, y: s.baseY + s.steps * s.rise })
+  }, [])
+  useEffect(() => () => peek.dispose(), [peek])
   const lamp = hex(PALETTE.lamp)
   return (
     <group>
@@ -19,6 +26,7 @@ export default function B2Concourse() {
         <pointLight key={`${x},${z}`} args={[lamp, i, d, 1.4]} position={[x, y, z]} />
       ))}
       <primitive object={b2.root} />
+      <primitive object={peek.root} />
     </group>
   )
 }

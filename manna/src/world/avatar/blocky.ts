@@ -61,9 +61,16 @@ export const FACES = {
   calm: (p: Paint) => { brows(p); p(9, 14, 2, 3, INK); p(21, 14, 2, 3, INK); p(14, 22, 4, 1, INK) },
   blush: (p: Paint) => { brows(p); eyesOpen(p, true); smile(p); cheeks(p) },
   gentle: (p: Paint) => { brows(p, 1); happyEyes(p); smile(p) },
+  /** 꾸벅꾸벅 조는 얼굴: 처진 눈썹 · 아래로 감은 눈 · 살짝 벌린 입 (앉아 쉬는 사람 전용, 무작위 얼굴에는 안 나온다) */
+  doze: (p: Paint) => {
+    p(7, 10, 5, 1, BROW); p(20, 10, 5, 1, BROW)
+    for (const x of [7, 19]) { p(x, 15, 1, 1, INK); p(x + 1, 16, 4, 1, INK); p(x + 5, 15, 1, 1, INK) }
+    p(14, 22, 3, 2, MOUTH)
+  },
 }
 export type FaceKey = keyof typeof FACES
-export const FACE_KEYS = Object.keys(FACES) as FaceKey[]
+/** 무작위로 고르는 얼굴 (순서·개수가 바뀌면 모든 사람 얼굴이 바뀌므로 그대로 둔다) */
+export const FACE_KEYS: FaceKey[] = ['smile', 'grin', 'joy', 'pray', 'sing', 'wink', 'glasses', 'calm', 'blush', 'gentle']
 
 export const SKINS = ['#f4d6b8', '#efcaa6', '#e6bc95', '#ddb088']
 export const HAIRS = ['#1a1512', '#1a1512', '#251b16', '#33241b', '#4a3426', '#6e6a66', '#a9a59f']

@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { L, POSES, armLocal, blockGeos, defaultLook, faceTexture, hairBackLocal, pixTex, type FaceKey } from './blocky'
+import { PALETTE } from '../palette'
 
 export interface CrowdPerson {
   /** 서 있는 자리·방향 (발 밑 기준 행렬) */
@@ -18,7 +19,19 @@ export interface CrowdPerson {
   face?: FaceKey
   arms?: [[number, number], [number, number]]
   head?: { tilt?: number; roll?: number }
+  /** (선택, 앉은 사람) 윗몸을 등받이 쪽으로 기대기(-) · 앞으로 숙이기(+) — 엉덩이를 축으로 */
+  lean?: number
+  /** (선택) 손에 든 물건: 커피 컵 · 휴대폰(귀에 대거나 두 손으로 보기) · 펼친 책 · 조는 사람 머리 위 'Zz' */
+  prop?: CrowdProp
 }
+export type CrowdProp =
+  | { kind: 'cup'; hand: 'L' | 'R' | 'both' }
+  | { kind: 'phone'; hand: 'L' | 'R' | 'both'; ear?: boolean }
+  | { kind: 'book'; hand: 'both' }
+  | { kind: 'zzz' }
+
+/** 앉은 사람 기본 팔: 무릎 위에 손을 편히 올린다 (예전엔 팔을 앞으로 쭉 뻗은 자세) */
+export const SIT_LAP: [number, number] = [-0.64, 0.45]
 
 const FOOT = '#2a211c'
 const INK = '#2a1f1a'
@@ -60,10 +73,34 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
     p.list.push({ m: m.clone(), c: new THREE.Color(col) })
   }
 
+  // 손에 드는 물건 (공용 기하는 여기서 만들고 dispose 에서 정리)
+  const geos: THREE.BufferGeometry[] = []
+  const own = <G extends THREE.BufferGeometry>(g: G) => (geos.push(g), g)
+  const PG = {
+    cup: own(new THREE.CylinderGeometry(0.055, 0.045, 0.13, 10)),
+    sleeve: own(new THREE.CylinderGeometry(0.058, 0.05, 0.05, 10)),
+    phone: own(new THREE.BoxGeometry(0.085, 0.015, 0.16)),
+    cover: own(new THREE.BoxGeometry(0.32, 0.02, 0.23)),
+    pages: own(new THREE.BoxGeometry(0.29, 0.035, 0.21)),
+  }
+  let zzzMat: THREE.SpriteMaterial | null = null
+  const zzzTex = () => pixTex(16, 12, (q) => {
+    q(1, 6, 4, 1, PALETTE.white); q(3, 7, 1, 1, PALETTE.white); q(2, 8, 1, 1, PALETTE.white); q(1, 9, 4, 1, PALETTE.white)
+    q(8, 1, 6, 1, PALETTE.white); q(12, 2, 1, 1, PALETTE.white); q(11, 3, 1, 1, PALETTE.white); q(10, 4, 1, 1, PALETTE.white); q(9, 5, 1, 1, PALETTE.white); q(8, 6, 6, 1, PALETTE.white)
+  })
+  const sprites: THREE.Sprite[] = []
+  const handPt = (s: number, ax: number, az: number) => new THREE.Vector3(0, -0.6, 0).applyMatrix4(armLocal(s, ax, az, new THREE.Matrix4()))
+  const TRS = (pos: THREE.Vector3, rx = 0, ry = 0, rz = 0) =>
+    new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1))
+
   for (const p of people) {
     const look = defaultLook(p.seed)
     const body = _b.copy(p.m).multiply(_m.makeTranslation(0, p.sit ? -0.17 : 0, 0)).clone()
-    const at = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(body, local)
+    const lower = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(body, local)
+    // 윗몸(몸통·팔·머리·든 물건): 엉덩이(0.62)를 축으로 기대거나 숙인다
+    const upper = p.lean ? new THREE.Matrix4().multiplyMatrices(body, new THREE.Matrix4().makeTranslation(0, 0.62, 0)
+      .multiply(new THREE.Matrix4().makeRotationX(p.lean)).multiply(new THREE.Matrix4().makeTranslation(0, -0.62, 0))) : body
+    const at = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(upper, local)
     // 고개: 목(1.36) 을 축으로 숙이거나 갸웃 — 머리·머리카락이 함께 움직인다
     const neck = p.head ? new THREE.Matrix4().makeTranslation(0, 1.36, 0)
       .multiply(new THREE.Matrix4().makeRotationX(p.head.tilt ?? 0))
@@ -73,15 +110,53 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
     const faceMat = p.face && p.face !== 'smile' ? faceOf(p.face) : face
     put(p.face && p.face !== 'smile' ? `head-${p.face}` : 'head', G.head, [plain, plain, plain, plain, faceMat, plain], atHead(L.head), look.skin)
     put('torso', G.torso, [plain, plain, plain, plain, shirt, plain], at(L.torso), p.top)
-    const [ax, az] = p.sit ? POSES.book : POSES.down
+    const [ax, az] = p.sit ? SIT_LAP : POSES.down
+    const armAngles = (s: number) => (p.arms ? p.arms[s < 0 ? 0 : 1] : [ax, az]) as [number, number]
     for (const s of [-1, 1]) {
-      const [pax, paz] = p.arms ? p.arms[s < 0 ? 0 : 1] : [ax, az]
+      const [pax, paz] = armAngles(s)
       const arm = at(armLocal(s, pax, paz, new THREE.Matrix4()))
       put('arm', G.arm, plain, arm, p.top)
       put('hand', G.hand, plain, arm, look.skin)
-      const leg = at(_m.makeTranslation(s * 0.13, 0.62, 0).multiply(_r.makeRotationX(p.sit ? -Math.PI / 2 : 0)))
-      put('leg', G.leg, plain, leg, p.bottom)
-      put('foot', G.foot, plain, leg, FOOT)
+      if (p.sit) {
+        // 무릎을 굽혀 앉는다: 넓적다리는 앞으로(엉덩이 뒤 0.08 ~ 무릎 0.42), 정강이는 아래로, 발은 바닥에
+        put('leg', G.leg, plain, lower(_m.makeTranslation(s * 0.13, 0.62, -0.08).multiply(_r.makeRotationX(-Math.PI / 2)).multiply(new THREE.Matrix4().makeScale(1, 0.83, 1))), p.bottom)
+        put('leg', G.leg, plain, lower(_m.makeTranslation(s * 0.13, 0.62, 0.29).multiply(_r.makeScale(1, 0.35 / 0.6, 1))), p.bottom)
+        put('foot', G.foot, plain, lower(_m.makeTranslation(s * 0.13, 0.84, 0.29)), FOOT)
+      } else {
+        const leg = lower(_m.makeTranslation(s * 0.13, 0.62, 0))
+        put('leg', G.leg, plain, leg, p.bottom)
+        put('foot', G.foot, plain, leg, FOOT)
+      }
+    }
+    // 손에 든 물건
+    const pr = p.prop
+    if (pr && pr.kind !== 'zzz') {
+      const hp = (s: number) => handPt(s, ...armAngles(s))
+      const a = pr.hand === 'both' ? hp(-1).add(hp(1)).multiplyScalar(0.5) : hp(pr.hand === 'L' ? -1 : 1)
+      if (pr.kind === 'cup') {
+        put('prop-cup', PG.cup, plain, at(TRS(a.clone().add(new THREE.Vector3(0, 0.05, 0.02)))), PALETTE.drCup)
+        put('prop-sleeve', PG.sleeve, plain, at(TRS(a.clone().add(new THREE.Vector3(0, 0.04, 0.02)))), PALETTE.hallWood)
+      } else if (pr.kind === 'phone' && pr.ear) {
+        // 귀에 댄 휴대폰: 손에서 귀 쪽으로, 뺨에 붙여 세운다
+        const s = pr.hand === 'L' ? -1 : 1
+        const ear = new THREE.Vector3(s * 0.28, 1.47, 0.04)
+        put('prop-phone', PG.phone, plain, at(TRS(a.clone().lerp(ear, 0.75), 0, 0, s * Math.PI / 2).multiply(_r.makeRotationX(0.2))), PALETTE.drInk)
+      } else if (pr.kind === 'phone') {
+        put('prop-phone', PG.phone, plain, at(TRS(a.clone().add(new THREE.Vector3(0, 0.04, 0.01)), -1.0)), PALETTE.drInk)
+      } else if (pr.kind === 'book') {
+        const c = a.clone().add(new THREE.Vector3(0, 0.06, 0))
+        put('prop-book', PG.cover, plain, at(TRS(c, -1.05)), PALETTE.hallWood)
+        put('prop-pages', PG.pages, plain, at(TRS(c, -1.05).multiply(_m.makeTranslation(0, 0.02, 0))), PALETTE.bookCream)
+      }
+    }
+    if (pr?.kind === 'zzz') {
+      zzzMat ??= (mats.push(new THREE.SpriteMaterial({ map: zzzTex(), transparent: true, depthWrite: false })), mats[mats.length - 1] as THREE.SpriteMaterial)
+      const sp = new THREE.Sprite(zzzMat)
+      sp.scale.set(0.34, 0.26, 1)
+      sp.position.copy(new THREE.Vector3(0.32, 1.95, 0).applyMatrix4(upper))
+      sp.name = 'person-zzz'
+      group.add(sp)
+      sprites.push(sp)
     }
     put('hairTop', G.hairTop, plain, atHead(L.hairTop), look.hair)
     put('hairBack', G.hairBack, plain, atHead(hairBackLocal(p.long ? 1.15 : 0.35)), look.hair)
@@ -107,6 +182,8 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
       group.removeFromParent()
       meshes.forEach((m) => m.dispose())
       mats.forEach((m) => m.dispose())
+      geos.forEach((g) => g.dispose())
+      zzzMat?.map?.dispose()
     },
   }
 }

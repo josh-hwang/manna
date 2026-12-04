@@ -92,7 +92,6 @@ import AttendanceButton from '../rewards/AttendanceButton'
 import PrayerTimer from '../rewards/PrayerTimer'
 import { Toaster } from '../ui/Toast'
 import SermonPicker from '../worship/SermonPicker'
-import EmoteBar from '../ui/EmoteBar'
 import GuidePanel from '../ui/GuidePanel'
 import DeskChat, { useDeskChat } from './rooms/feat/sojeong/desk/DeskChat'
 import ChatWindow from './rooms/feat/sojeong/chat/ChatWindow'
@@ -358,7 +357,7 @@ export default function World() {
           <ActionButton />
           <Joystick />
           <JumpButton />
-          <EmoteBar />
+          {/* 아멘·기도·찬양·샬롬 몸짓은 🙌 표현하기 안으로 합쳤다 (소정 작업, 사용자 요청) */}
           <SpeechBar />
           <div className="hint">
             드래그: 시점 회전 · 탭: 그 자리로 이동

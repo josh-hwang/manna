@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber'
+import { MirrorBudget } from './rooms/feat/sojeong/glassReflect'
 import Effects from './Effects'
 import { QUALITY, detectQuality } from './quality'
 import { useMemo, useState } from 'react'
@@ -300,6 +301,8 @@ export default function World() {
         <view.Scene key={`scene-${room}`} />
         <NpcBubbles room={room} />
         <GuideArrows />
+        {/* 유리문 비침: 내 앞 가까운 유리문만 (화질 낮은 기기는 한 장) — 소정 작업 */}
+        <MirrorBudget maxOn={quality === 'low' ? 1 : 2} />
         <OtherPlayers key={`peers-${room}`} />
         {/* 빛·그림자·재질 (기기에 맞춰 자동) */}
         <Effects quality={quality} room={room} />

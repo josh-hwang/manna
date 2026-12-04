@@ -6,6 +6,7 @@ import { makeB2Textures } from '../b2/textures'
 import { createRoomKit, type Item } from '../b2/roomKit'
 import { CAR_SHAPE as C } from '../feat/sojeong/parking/layout'
 import { CARS, CEIL, HALF_D, HALF_W, LIGHTS, PILLARS } from './layout'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export function buildB2Parking() {
   const k = createRoomKit('b2parking')
@@ -69,11 +70,11 @@ export function buildB2Parking() {
 
   // 북쪽 벽 출입구 (유리 양문 → 충성홀 · 시온홀 · JDS홀 복도)
   const glassDoorMat = new THREE.MeshBasicMaterial({ map: t2.glassDoor })
-  k.plane(2.6, 2.45, glassDoorMat, 0, 1.22, -HALF_D + 0.05, 0).name = 'door-b2-parking'
+  addGlassReflection(Object.assign(k.plane(2.6, 2.45, glassDoorMat, 0, 1.22, -HALF_D + 0.05, 0), { name: 'door-b2-parking' }), 2.6, 2.45)
   k.plane(2.4, 0.42, new THREE.MeshBasicMaterial({ map: k.signTex('↑ 충성홀 · 시온홀 · 식당', P.exitGreen, P.tvText, 640, 128) }), 0, 2.75, -HALF_D + 0.06, 0)
 
   // 서쪽 벽 출입구 (유리 양문 → 반층 계단 · 화장실 · 드림홀 · B1주차장)
-  k.plane(2.6, 2.45, glassDoorMat, -HALF_W + 0.05, 1.22, 2.5, Math.PI / 2).name = 'door-b2-parking-s'
+  addGlassReflection(Object.assign(k.plane(2.6, 2.45, glassDoorMat, -HALF_W + 0.05, 1.22, 2.5, Math.PI / 2), { name: 'door-b2-parking-s' }), 2.6, 2.45)
   k.plane(2.8, 0.44, new THREE.MeshBasicMaterial({ map: k.signTex('↑ 드림홀 · 화장실 · B1주차장', P.exitGreen, P.tvText, 768, 128) }), -HALF_W + 0.06, 2.75, 2.5, Math.PI / 2)
 
   // 천장 형광등 띠

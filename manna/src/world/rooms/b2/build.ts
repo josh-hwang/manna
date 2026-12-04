@@ -10,6 +10,7 @@ import {
   RING_OUT_R, SOUTH_EAST_PASS, STAIR_RIM_R, VESTIBULE, polar,
 } from './layout'
 import { TILE_M, makeB2Textures } from './textures'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface B2Scene {
   root: THREE.Group
@@ -187,7 +188,7 @@ export function buildB2(): B2Scene {
     ] as const) {
       const wx = d.at[0] - ox * 3.5, wz = d.at[1] - oz * 3.5
       plane(2.5, 2.52, M(P.woodDeep, { roughness: 0.5 }), wx + ox * 0.5, 1.26, wz + oz * 0.5, ry)
-      plane(2.3, 2.38, new THREE.MeshBasicMaterial({ map: T.glassDoor }), wx + ox, 1.2, wz + oz, ry).name = `door-${d.pair}`
+      addGlassReflection(Object.assign(plane(2.3, 2.38, new THREE.MeshBasicMaterial({ map: T.glassDoor }), wx + ox, 1.2, wz + oz, ry), { name: `door-${d.pair}` }), 2.3, 2.38)
       plane(0.55, 0.2, new THREE.MeshBasicMaterial({ map: T.plaque('드림홀') }), wx + ox + (ry === 0 || ry === Math.PI ? 1.55 : 0), 1.65, wz + oz + (ry !== 0 && ry !== Math.PI ? 1.55 : 0), ry)
     }
   }
@@ -223,7 +224,7 @@ export function buildB2(): B2Scene {
     // 남쪽 통로 화장실 문 2 (심플 문판 + 남 파랑/여 빨강 로고 + 상단 화장실 안내판)
     restroomPair(5.35, 7.05, 0, SOUTH_EAST_PASS.z1 - 0.05, Math.PI, 1.15, 2.1)
     // 반층 계단 아래 B2주차장 연결문 (door-b2-parking-s)
-    plane(2.6, 2.45, new THREE.MeshBasicMaterial({ map: T.glassDoor }), SOUTH_EAST_PASS.x1 - 0.06, HALF_DROP_Y + 1.22, 20.4, -Math.PI / 2).name = 'door-b2-parking-s'
+    addGlassReflection(Object.assign(plane(2.6, 2.45, new THREE.MeshBasicMaterial({ map: T.glassDoor }), SOUTH_EAST_PASS.x1 - 0.06, HALF_DROP_Y + 1.22, 20.4, -Math.PI / 2), { name: 'door-b2-parking-s' }), 2.6, 2.45)
     plane(1.2, 0.34, new THREE.MeshBasicMaterial({ map: T.plaque('B2주차장') }), SOUTH_EAST_PASS.x1 - 0.08, HALF_DROP_Y + 2.75, 20.4, -Math.PI / 2)
   }
 
@@ -332,7 +333,7 @@ export function buildB2(): B2Scene {
     plane(3.1, glassWallH, frostMat, 24.85, HALF_DROP_Y + glassWallH / 2, -12.82, Math.PI)
     plane(2.6, 0.85, frostMat, 22.0, HALF_DROP_Y + 3.07, -12.82, Math.PI)
     plane(8.8, eastH - glassWallH, creamWall, 22.0, HALF_DROP_Y + glassWallH + (eastH - glassWallH) / 2, -12.8, Math.PI, CEIL)
-    plane(2.6, 2.65, new THREE.MeshBasicMaterial({ map: T.peekGlassDoor, transparent: true }), 22.0, HALF_DROP_Y + 1.32, -12.82, Math.PI).name = 'door-b2-parking'
+    addGlassReflection(Object.assign(plane(2.6, 2.65, new THREE.MeshBasicMaterial({ map: T.peekGlassDoor, transparent: true }), 22.0, HALF_DROP_Y + 1.32, -12.82, Math.PI), { name: 'door-b2-parking' }), 2.6, 2.65, { opacity: 0.25 })
     plane(1.6, 0.4, new THREE.MeshBasicMaterial({ map: T.plaque('B2주차장', 384) }), 22.0, HALF_DROP_Y + 4.15, -12.86, Math.PI)
     // 유리벽 너머 미리보기 B2주차장 공간 (x=17.2..27.0, z=-12.8..-4.8)
     floorPlane(9.8, 8.0, M(P.b2ParkingFloor, { roughness: 0.6 }), 22.1, HALF_DROP_Y, -8.8, 2.0)
@@ -361,8 +362,8 @@ export function buildB2(): B2Scene {
     plane(2.4, vestGlassH, glassPartMat, 24.6, HALF_DROP_Y + vestGlassH / 2, -18.4, 0)
     plane(2.8, 0.9, glassPartMat, 22.0, HALF_DROP_Y + 3.15, -18.4, 0)
     box(7.6, eastH - vestGlassH, 0.14, creamWall, 22.0, HALF_DROP_Y + vestGlassH + (eastH - vestGlassH) / 2, -18.4)
-    plane(1.2, 2.7, glassPartMat, 20.6, HALF_DROP_Y + 1.35, -19.0, Math.PI * 0.42)
-    plane(1.2, 2.7, glassPartMat, 23.4, HALF_DROP_Y + 1.35, -19.0, -Math.PI * 0.42)
+    addGlassReflection(plane(1.2, 2.7, glassPartMat, 20.6, HALF_DROP_Y + 1.35, -19.0, Math.PI * 0.42), 1.2, 2.7) // 열린 유리문도 비친다
+    addGlassReflection(plane(1.2, 2.7, glassPartMat, 23.4, HALF_DROP_Y + 1.35, -19.0, -Math.PI * 0.42), 1.2, 2.7)
     plane(2.8, 0.46, new THREE.MeshBasicMaterial({ map: T.plaque('↑ 충성홀 · 시온홀 · B1 계단', 560) }), 22.0, HALF_DROP_Y + 4.35, -18.31, 0).name = 'vestibule-sign-front'
     plane(2.8, 0.46, new THREE.MeshBasicMaterial({ map: T.plaque('↓ B2주차장 · JDS홀 · 화장실 · 식당', 560) }), 22.0, HALF_DROP_Y + 4.35, -18.49, Math.PI)
 
@@ -395,8 +396,8 @@ export function buildB2(): B2Scene {
     plane(1.4, vestGlassH, glassPartMat, 33.0, HALF_DROP_Y + vestGlassH / 2, -13.5, Math.PI / 2)
     plane(2.8, 0.9, glassPartMat, 33.0, HALF_DROP_Y + 3.15, -15.6, Math.PI / 2)
     box(0.14, eastH - vestGlassH, 5.6, creamWall, 33.0, HALF_DROP_Y + vestGlassH + (eastH - vestGlassH) / 2, -15.6)
-    plane(1.1, 2.7, glassPartMat, 33.6, HALF_DROP_Y + 1.35, -16.8, 0.18)
-    plane(1.1, 2.7, glassPartMat, 33.6, HALF_DROP_Y + 1.35, -14.4, -0.18)
+    addGlassReflection(plane(1.1, 2.7, glassPartMat, 33.6, HALF_DROP_Y + 1.35, -16.8, 0.18), 1.1, 2.7)
+    addGlassReflection(plane(1.1, 2.7, glassPartMat, 33.6, HALF_DROP_Y + 1.35, -14.4, -0.18), 1.1, 2.7)
     plane(2.2, 0.46, new THREE.MeshBasicMaterial({ map: T.plaque('↑ JDS홀', 420) }), 32.91, HALF_DROP_Y + 4.35, -15.6, -Math.PI / 2).name = 'jds-lobby-sign'
     plane(2.8, 0.46, new THREE.MeshBasicMaterial({ map: T.plaque('↑ 충성·시온홀 · B2주차장 · 식당', 560) }), 33.09, HALF_DROP_Y + 4.35, -15.6, Math.PI / 2)
     mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.65, 12), M(P.steel, { roughness: 0.5 }), 32.5, HALF_DROP_Y + 0.325, -13.3)
@@ -458,7 +459,9 @@ export function buildB2(): B2Scene {
     }
     const tex = d.kind === 'glass' ? T.glassDoor : T.woodDoor
     const dw = d.name === 'VIP홀' ? 1.6 : 2.0
-    plane(dw, 2.4, new THREE.MeshBasicMaterial({ map: tex }), d.doorAt[0] + nx * 0.06, by + 1.2, d.doorAt[1] + nz * 0.06, d.ry).name = `closed-${d.name}`
+    const door = plane(dw, 2.4, new THREE.MeshBasicMaterial({ map: tex }), d.doorAt[0] + nx * 0.06, by + 1.2, d.doorAt[1] + nz * 0.06, d.ry)
+    door.name = `closed-${d.name}`
+    if (d.kind === 'glass') addGlassReflection(door, dw, 2.4) // 유리문은 앞이 비친다
     plane(0.75, 0.22, new THREE.MeshBasicMaterial({ map: T.plaque(d.name) }), d.doorAt[0] + nx * 0.08, by + 2.68, d.doorAt[1] + nz * 0.08, d.ry)
   }
 

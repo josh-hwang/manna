@@ -13,6 +13,7 @@ import {
   SPEAKERS, STAGE, STAGE_STEP, TABLE_H, TABLE_R, TVS, polar,
 } from './layout'
 import { PLANK_M, SLAT_M, makeDreamTextures } from './textures'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface DreamScene {
   root: THREE.Group
@@ -142,7 +143,7 @@ export function buildDream(): DreamScene {
     const [dx, dz] = polar(b, FLOOR_R - 0.14)
     const ry = faceIn(b)
     box(2.5, 2.55, 0.16, M(P.woodDeep, { roughness: 0.55 }), dx, 1.28, dz, ry)
-    plane(2.3, 2.4, new THREE.MeshBasicMaterial({ map: T.glassDoor }), dx - Math.sin(rad(b)) * 0.09, 1.2, dz + Math.cos(rad(b)) * 0.09, ry).name = `door-${d.pair}`
+    addGlassReflection(Object.assign(plane(2.3, 2.4, new THREE.MeshBasicMaterial({ map: T.glassDoor }), dx - Math.sin(rad(b)) * 0.09, 1.2, dz + Math.cos(rad(b)) * 0.09, ry), { name: `door-${d.pair}` }), 2.3, 2.4)
     plane(0.45, 0.2, M(P.exitGreen, { emissive: hex(P.exitGreen), emissiveIntensity: 0.6 }), dx - Math.sin(rad(b)) * 0.1, 2.74, dz + Math.cos(rad(b)) * 0.1, ry)
     const [px, pz] = polar(b + 8, FLOOR_R - 0.16)
     plane(0.5, 0.2, new THREE.MeshBasicMaterial({ map: T.plaque }), px, 1.65, pz, faceIn(b + 8))

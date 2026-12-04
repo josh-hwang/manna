@@ -13,6 +13,7 @@ import {
   bearingOf, polar, qtSeats, railSpans,
 } from './layout'
 import { FLOOR_TILE_M, GRANITE_M, PLANK_M, makeCafeTextures } from './textures'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface CafeScene {
   root: THREE.Group
@@ -370,6 +371,14 @@ export function buildCafe(): CafeScene {
         const dm = basic({ map: T.door[kind] })
         if (kind === 'wood') dm.color.setScalar(0.92)
         arc(r - 0.02, b - half, b + half, 0, doorH, dm).name = `hall-door-${d.name}`
+      }
+      // 유리문에는 커피숍 안이 비친다 (둥근 벽이라 문 앞에 평평한 거울 한 장, 안쪽을 본다)
+      if (kind === 'glass') {
+        const [gx, gz] = polar(b, r - 0.05)
+        const g = add(new THREE.Group())
+        g.position.set(gx, doorH / 2, gz)
+        g.rotation.y = faceIn(b)
+        addGlassReflection(g, w * 0.98, doorH, { opacity: d.name === '지상주차장' ? 0.22 : 0.3 })
       }
       // 간판 (문 위)
       const sign = T.sign(d.name, { bg: P.dark, fg: P.goldLight, w: 640, h: 128, serif: false })

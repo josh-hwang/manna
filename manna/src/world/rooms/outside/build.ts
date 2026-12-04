@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 import { PALETTE as P, hex } from '../../palette'
 import { PLAZA_FACADE as FACADE, PLAZA_DOORS, plazaFacadeX as facadeX } from '../lobby/layout'
 import {
@@ -706,6 +707,7 @@ export function buildOutside(): OutsideScene {
       const glassM = new THREE.Mesh(new THREE.PlaneGeometry(w, h), dark)
       glassM.position.set(0, h / 2, 0.02)
       gp.add(glassM)
+      addGlassReflection(glassM, w, h, { opacity: 0.4 }) // 짙은 유리에 앞 풍경이 비친다
       const bar = (bw: number, bh: number, x: number, y: number) => {
         const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.1), steel)
         b.position.set(x, y, 0.04)
@@ -966,7 +968,7 @@ export function buildOutside(): OutsideScene {
         const at = (off: number, side: number): [number, number] => [fx + nx * off + tx * side, d.z + nz * off + tz * side]
         for (const side of [-0.56, 0.56]) {
           const [x, z] = at(0.2, side)
-          plane(1.0, 2.55, leafGlass, x, PLAZA_Y + 1.3, z, ry)
+          addGlassReflection(plane(1.0, 2.55, leafGlass, x, PLAZA_Y + 1.3, z, ry), 1.0, 2.55) // 사랑홀 문 유리에 광장이 비친다
           // 문짝 틀 (위·아래·바깥 세로)
           box(1.08, 0.08, 0.06, bronze, x, PLAZA_Y + 2.6, z, ry)
           box(1.08, 0.1, 0.06, bronze, x, PLAZA_Y + 0.07, z, ry)

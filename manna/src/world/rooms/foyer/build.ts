@@ -11,6 +11,7 @@ import {
   SOFA, SOFAS, WOOD_ZONES, chairSeats,
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface FoyerScene {
   root: THREE.Group
@@ -349,7 +350,7 @@ export function buildFoyer(): FoyerScene {
     const gz = GLASS_DOOR_Z
     const gw = GLASS_DOOR_W, gh = 3.2
     box(0.1, gh + 0.1, gw + 0.2, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), HALF_W - 0.04, (gh + 0.1) / 2, gz)
-    plane(gw, gh, basic({ map: T.glassDouble }), HALF_W - 0.1, gh / 2, gz, -Math.PI / 2).name = 'glass-double-door'
+    addGlassReflection(Object.assign(plane(gw, gh, basic({ map: T.glassDouble }), HALF_W - 0.1, gh / 2, gz, -Math.PI / 2), { name: 'glass-double-door' }), gw, gh) // 유리에 로비가 비친다
     const red = M(P.rope, { roughness: 0.85 })
     for (const sz of [-1, 1]) {
       box(0.07, 0.95, 0.07, red, HALF_W - 0.22, 1.15, gz + sz * 0.13)

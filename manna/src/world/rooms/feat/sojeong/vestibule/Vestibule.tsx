@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
 import { BALCONY_H, END_Z, NEWS_STAND, NEWS_STANDS, PLAZA_DOORS, TRANSOM_Y, FROST, VESTIBULE, facadeX, inInnerDoor, innerGlassX, newsStandX } from '../../../lobby/layout'
+import { addGlassReflection } from '../glassReflect'
 
 function signTexture(lines: string[]) {
   const c = document.createElement('canvas')
@@ -112,6 +113,7 @@ export default function Vestibule() {
       pane.position.set(0, 1.5, -0.53 * 1)
       pane.rotation.y = Math.PI / 2
       leaf.add(pane)
+      addGlassReflection(pane, 1.05, 2.9, { opacity: 0.3 }) // 열린 유리문에도 앞이 비친다
       // 얇은 청동 테두리 (앞뒤 세로대 · 위아래 가로대) — 가운데는 유리
       for (const [h, d, y, z] of [[2.95, 0.05, 1.5, -0.03], [2.95, 0.05, 1.5, -1.04], [0.05, 1.06, 2.97, -0.53], [0.08, 1.06, 0.06, -0.53]] as const) {
         const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, d), bronze)

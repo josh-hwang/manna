@@ -10,6 +10,7 @@ import {
   FREEZER, GLASS_DOOR_W, GLASS_WALLS, PARKING_DOOR, HOUSES, PARKING_ROWS, PERIMETER_X, PLAZA_CONES, PLAZA_EXTENT, POSTERS, RACK, SLAT_H, TREES, BOOK_DOOR,
 } from './layout'
 import { BRICK_M, CARPET_M, CURTAIN_M, DECK_M, FAN_M, GRANITE_M, SLAT_M, makePlazaTextures } from './textures'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface PlazaScene {
   root: THREE.Group
@@ -213,7 +214,7 @@ export function buildPlaza(opts: { asView?: boolean } = {}): PlazaScene {
     wallX(gx + gw / 2 + 0.1, cx1, 0, CH, FOYER_WALL_Z, granite, ry, GRANITE_M)
     wallX(gx - gw / 2 - 0.1, gx + gw / 2 + 0.1, gh + 0.05, CH, FOYER_WALL_Z, granite, ry, GRANITE_M)
     box(gw + 0.2, gh + 0.1, 0.1, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), gx, (gh + 0.1) / 2, FOYER_WALL_Z - 0.02)
-    plane(gw, gh, basic({ map: T.glassDoor }), gx, gh / 2, FOYER_WALL_Z - 0.08, ry).name = 'foyer-glass-door'
+    addGlassReflection(Object.assign(plane(gw, gh, basic({ map: T.glassDoor }), gx, gh / 2, FOYER_WALL_Z - 0.08, ry), { name: 'foyer-glass-door' }), gw, gh)
     // 빨간 천을 감은 세로 손잡이 (f9)
     const red = M(P.rope, { roughness: 0.85 })
     for (const sx of [-1, 1]) {
@@ -244,7 +245,7 @@ export function buildPlaza(opts: { asView?: boolean } = {}): PlazaScene {
     wallZ(gz0 - 0.1, gz1 + 0.1, h + 0.05, CH, x - 0.07, granite, ry, GRANITE_M)
     // 금색 틀 + 유리 양문 (닫힘)
     box(0.1, h + 0.1, w + 0.2, M(P.bronze, { metalness: 0.5, roughness: 0.4 }), x - 0.02, (h + 0.1) / 2, z).name = 'parking-door-frame'
-    plane(w, h, basic({ map: T.glassDoor }), x - 0.08, h / 2, z, ry).name = 'parking-glass-door'
+    addGlassReflection(Object.assign(plane(w, h, basic({ map: T.glassDoor }), x - 0.08, h / 2, z, ry), { name: 'parking-glass-door' }), w, h)
     // 빨간 천을 감은 세로 손잡이 (f9)
     const red = M(P.rope, { roughness: 0.85 })
     for (const sz of [-1, 1]) {

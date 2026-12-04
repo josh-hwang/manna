@@ -13,6 +13,7 @@ import {
 } from './layout'
 import { FLOOR_TILE_M, makeLobbyTextures } from './textures'
 import { buildPlazaTree, type PlazaTree } from '../outside/plazaTree'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface LobbyScene {
   root: THREE.Group
@@ -255,6 +256,14 @@ export function buildLobby(): LobbyScene {
     instanced(new THREE.BoxGeometry(0.16, WEST_H, 0.16), bronze, posts)
     instanced(new THREE.BoxGeometry(0.06, TRANSOM_Y, 0.08), bronze, mids)
     instanced(new THREE.BoxGeometry(0.06, 0.9, 0.06), M(P.rope, { roughness: 0.8 }), handles)
+    // 문 칸 유리에 로비 안이 비친다 (곡면이라 칸마다 평평한 거울 한 장, 로비 쪽(+x 반지름 방향)을 본다)
+    for (let i = 1; i < GLASS_BAYS; i += 2) {
+      const zm = z0 + ((z1 - z0) * (i + 0.5)) / GLASS_BAYS
+      const g = add(new THREE.Group())
+      g.position.set(facadeX(zm) + 0.1, TRANSOM_Y / 2, zm)
+      g.rotation.y = facadeRy(zm) + Math.PI / 2
+      addGlassReflection(g, ((z1 - z0) / GLASS_BAYS) * 0.96, TRANSOM_Y - 0.1, { opacity: 0.3 })
+    }
     // 바깥 청동 캐노피 (문 위, 광장 쪽으로 2.6m) + 앞면 띠
     const k = 1 - 2.6 / FACADE.r
     const can: number[] = [], ci: number[] = []

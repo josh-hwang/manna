@@ -16,6 +16,7 @@ import {
   BUNTING, CAFE_COUNTER_T, ENTRY_DOOR, LANDING, RAIL_Z, RISER, RUN, STANDING_1F, TURN, WELL_Z, WIDEN, WREATHS, STANDING_2F, TALL_SHELVES_Z, WIRE_RACKS, type ClothTable, type Seat,
 } from './layout'
 import { makeDurannoTextures, type DurannoTextures } from './textures'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface DurannoScene {
   root: THREE.Group
@@ -255,8 +256,15 @@ export function buildDuranno1F(): DurannoScene {
   // 출입문 칸(x -1.5..1)은 뚫린 자동 유리문: 유리 문짝 두 장이 양옆으로 열려 있다 + 위 문틀 상자·센서
   {
     const leaf = new THREE.MeshStandardMaterial({ color: hex(P.drGlass), transparent: true, opacity: 0.35, roughness: 0.05, depthWrite: false })
-    box(1.25, 2.6, 0.04, leaf, -2.0, 1.3, 15.95).name = 'auto-door'
-    box(1.25, 2.6, 0.04, leaf, 1.55, 1.3, 15.95)
+    // 자동 유리문 문짝: 매장 쪽(-z)을 보는 면에 매장 안이 비친다
+    for (const [x, nm] of [[-2.0, 'auto-door'], [1.55, '']] as const) {
+      const d = box(1.25, 2.6, 0.04, leaf, x, 1.3, 15.95)
+      if (nm) d.name = nm
+      const g = new THREE.Group()
+      g.rotation.y = Math.PI
+      d.add(g)
+      addGlassReflection(g, 1.25, 2.6, { front: 0.02, opacity: 0.3 })
+    }
     for (const x of [-2.6, -1.4, 0.95, 2.15]) box(0.04, 2.6, 0.05, black, x, 1.3, 15.95)
     box(2.6, 0.32, 0.3, black, -0.25, 2.76, 16.05) // 문 위 레일 상자
     box(0.28, 0.08, 0.08, M(P.drInk), -0.25, 2.56, 15.92) // 자동문 센서

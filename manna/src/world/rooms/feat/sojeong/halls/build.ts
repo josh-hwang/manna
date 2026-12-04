@@ -8,6 +8,7 @@ import {
   ONYU_DOOR, ONYU_TABLE, ONYU_TABLES, ONYU_XMAS, KUM_DOOR,
 } from './layout'
 import { isOnyuTurned } from '../qt/qtGroups'
+import { addGlassReflection } from '../glassReflect'
 
 export interface HallScene { root: THREE.Group; dispose(): void }
 type Item = { p: [number, number, number]; ry?: number; s?: [number, number, number] }
@@ -212,6 +213,11 @@ export function buildOnyu(): HallScene {
       const gx = s < 0 ? GLASS_DOOR.x0 : GLASS_DOOR.x1
       const g = k.plane(0.9, 2.35, glass, gx - s * 0.05, 1.2, vz + 0.45, Math.PI / 2)
       g.name = 'onyu-glass-door'
+      // 문 사이 통로 쪽을 보는 면에 앞이 비친다
+      const face = new THREE.Group()
+      if (s > 0) face.rotation.y = Math.PI
+      g.add(face)
+      addGlassReflection(face, 0.9, 2.35, { opacity: 0.3 })
     }
     // 성탄 장식 탁자: 빨간·흰 줄무늬 천 · 작은 은빛 트리 · 눈사람 · 작은 집 · 촛불
     const { x, z, w, d } = ONYU_XMAS

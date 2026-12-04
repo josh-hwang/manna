@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { CEIL, CORRIDOR, FLIGHT1, FLIGHT2, HALL, MID_Y, ROOF_Y, TOP_Y, TREAD, VENDING, flight1Treads, flight2Treads } from './layout'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface PassScene {
   root: THREE.Group
@@ -156,7 +157,9 @@ export function buildCafePass(): PassScene {
     const g = add(new THREE.Group())
     g.position.set(cx, y0, cz)
     g.rotation.y = ry
-    add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass), g).position.y = h / 2
+    const pane = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass), g)
+    pane.position.y = h / 2
+    addGlassReflection(pane, w, h, { opacity: 0.25 }) // 투명 유리 위로 앞 풍경이 옅게 비친다
     const bar = (bw: number, bh: number, x: number, y: number) => (add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.08), steel), g).position.set(x, y, 0))
     bar(w + 0.16, 0.1, 0, h + 0.05)
     bar(w + 0.16, 0.06, 0, 0.03)

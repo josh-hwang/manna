@@ -8,6 +8,7 @@ import {
   AREAS, B1_CEIL, B1_Y, CEIL, HALL_ROWS, HALL_SECTIONS, PASS_CEIL, PILLAR, PILLAR_R, QT_TABLE, QT_TABLES, STAIR, TREES, TURN, WALLS, WHITE_BOX, YELLOW_BOX,
   type WallKind,
 } from './layout'
+import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface SeongyoScene {
   root: THREE.Group
@@ -199,7 +200,13 @@ export function buildSeongyo(): SeongyoScene {
   box(0.3, 3.3, 0.3, M(P.dark), 4.2, 1.65, -1)
   const glassMat = new THREE.MeshStandardMaterial({ color: hex(P.glass), transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false })
   extra.push(glassMat)
-  for (const z of [2.2, 4.8]) box(0.06, 3.1, 1, glassMat, 9.15, 1.55, z)
+  for (const z of [2.2, 4.8]) {
+    // 입구 유리문: 안쪽(+x, 로비)을 보는 면에 앞 풍경이 비친다
+    const g = new THREE.Group()
+    g.rotation.y = Math.PI / 2
+    box(0.06, 3.1, 1, glassMat, 9.15, 1.55, z).add(g)
+    addGlassReflection(g, 1, 3.1, { front: 0.03, opacity: 0.3 })
+  }
   for (const z of [1.7, 2.7, 4.3, 5.3]) box(0.12, 3.2, 0.1, M(P.dark), 9.15, 1.6, z)
   box(1, 0.6, 0.6, M(P.goldLight), YELLOW_BOX[0], 0.3, YELLOW_BOX[1])
   sign('두란노홀 · 큐티나눔방', 3.4, 0.5, P.dark, P.white, 3.56, 3.5, 3.5, -Math.PI / 2, 44)
@@ -258,7 +265,13 @@ export function buildSeongyo(): SeongyoScene {
   box(0.42, 0.18, 3.2, M(P.steel), 41.15, B1_Y + 2.55, 8.5)
   const blue = new THREE.MeshStandardMaterial({ color: hex(P.carBaby), transparent: true, opacity: 0.45, roughness: 0.1, depthWrite: false })
   extra.push(blue)
-  box(0.05, 2.5, 3, blue, 41.15, B1_Y + 1.25, 8.5)
+  {
+    // 두란노홀 유리문: 계단 쪽(-x)을 보는 면에 앞 풍경이 비친다
+    const g = new THREE.Group()
+    g.rotation.y = -Math.PI / 2
+    box(0.05, 2.5, 3, blue, 41.15, B1_Y + 1.25, 8.5).add(g)
+    addGlassReflection(g, 3, 2.5, { front: 0.025, opacity: 0.35 })
+  }
   box(0.06, 0.05, 1, M(P.steel), 41, B1_Y + 1.05, 8.9)
   sign('두란노홀', 0.9, 0.4, P.snPurple, P.white, 40.96, B1_Y + 1.8, 6.2, -Math.PI / 2, 90)
   box(0.8, 0.6, 1.2, M(P.white), WHITE_BOX[0], B1_Y + 0.3, WHITE_BOX[1])

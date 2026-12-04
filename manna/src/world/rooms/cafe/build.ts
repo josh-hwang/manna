@@ -499,6 +499,15 @@ export function buildCafe(): CafeScene {
     const sb = 2.6
     arc(r0 + 0.25, b0 - 1, b1 + 1, sb, CEIL.out, soffit)
     sector(r0 + 0.25, FLOOR_R, b0 - 1, b1 + 1, sb, soffit, false)
+    // 양 끝 옆면도 앞면처럼 막는다 (사용자 요청: 옆이 비어 보이지 않게)
+    {
+      const sideM = M(P.soffit, { roughness: 0.6, side: THREE.DoubleSide })
+      const len = FLOOR_R - (r0 + 0.25)
+      for (const b of [b0 - 1, b1 + 1]) {
+        const [x, z] = polar(b, (r0 + 0.25 + FLOOR_R) / 2)
+        plane(len, CEIL.out - sb, sideM, x, (sb + CEIL.out) / 2, z, faceIn(b) + Math.PI / 2)
+      }
+    }
     // 카운터 상단 검은 띠 위에 붙인 메뉴판 (나무 테두리, 아래 판매 직원·카운터가 가리지 않게)
     {
       const bm = (b0 + bFridge) / 2

@@ -187,9 +187,23 @@ export function buildHwapyeong(): HwapyeongScene {
     box(0.04, 0.04, z1 - z0, M(P.gold, { metalness: 0.5, roughness: 0.4 }), x1, h, (z0 + z1) / 2)
     // 무대 뒤 벽: 짙은 나무 판 (천 판넬 앞)
     plane(z1 - z0 + 2, CEIL - h - 0.4, M(P.woodDeep, { roughness: 0.6 }), -HALF_W + 0.03, h + (CEIL - h - 0.4) / 2, (z0 + z1) / 2, Math.PI / 2)
+    // 스크린 글씨: '순모임 시간' (사용자 요청)
+    const s0 = SCREENS[0]
+    const screenTex = canvasTex(Math.round(512 * (s0.w / s0.h)), 512, (g, W, H) => {
+      g.fillStyle = P.screenWhite
+      g.fillRect(0, 0, W, H)
+      g.fillStyle = P.woodDeep
+      g.fillRect(W * 0.3, H * 0.66, W * 0.4, 4)
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.font = `700 ${Math.round(H * 0.2)}px "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`
+      g.fillText('순모임 시간', W / 2, H * 0.5)
+    })
+    screenTex.wrapS = screenTex.wrapT = THREE.ClampToEdgeWrapping
+    own.push(screenTex)
     for (const s of SCREENS) {
       box(0.08, s.h + 0.12, s.w + 0.12, dark, -HALF_W + 0.08, s.y + s.h / 2, s.z)
-      plane(s.w, s.h, basic({ color: hex(P.screenWhite) }), -HALF_W + 0.13, s.y + s.h / 2, s.z, Math.PI / 2)
+      plane(s.w, s.h, basic({ map: screenTex }), -HALF_W + 0.13, s.y + s.h / 2, s.z, Math.PI / 2)
     }
     const wb = WHITEBOARD
     box(0.05, wb.h + 0.06, wb.w + 0.06, M(P.woodLight), -HALF_W + 0.06, wb.y + wb.h / 2, wb.z)

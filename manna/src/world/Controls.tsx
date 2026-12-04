@@ -305,6 +305,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   const [walking, setWalking] = useState(false)
   const seated = usePlayer((s) => s.seated)
   const kneeling = usePlayer((s) => s.pose === 'kneel')
+  const sitting = usePlayer((s) => s.pose === 'sit')
   const drink = usePlayer((s) => s.drink)
   const emote = usePlayer((s) => s.emote)
   const viewMode = usePlayer((s) => s.viewMode)
@@ -603,6 +604,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           badges={badges}
           isMe
           kneeling={kneeling}
+          sitting={sitting}
           drink={drink}
           emote={emote}
           say={mySay}

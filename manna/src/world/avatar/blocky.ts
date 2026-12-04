@@ -183,7 +183,7 @@ let FOOT_MAT: THREE.MeshStandardMaterial | null = null
 // ---------- 단일 캐릭터 ----------
 type Limb = [THREE.Mesh, THREE.Mesh, number]
 export interface BlockyCharacter extends THREE.Group {
-  userData: { arms: Limb[]; legs: Limb[]; body: THREE.Group; headMat: THREE.MeshStandardMaterial; face: FaceKey; owned: THREE.Material[] }
+  userData: { arms: Limb[]; legs: Limb[]; shins: Limb[]; body: THREE.Group; headMat: THREE.MeshStandardMaterial; face: FaceKey; owned: THREE.Material[] }
 }
 
 /** 레퍼런스 blockyCharacter(p) — 의복 색만 DB outfits(body/accent)에서 온다 */
@@ -219,7 +219,13 @@ export function blockyCharacter(look: AvatarLook, outfit: { body: string; accent
   add(G.hairTop, hm, L.hairTop)
   add(G.hairBack, hm, hairBackLocal(look.long))
   if (look.fringe) add(G.fringe, hm, L.fringe)
-  root.userData = { arms, legs, body: g, headMat, face: look.face, owned: [sk, headMat, armM, legM, hm] }
+  // 앉을 때만 보이는 정강이 + 발 (무릎 아래로 내려온다)
+  const shins: Limb[] = [-1, 1].map((s) => {
+    const sh = add(G.leg, legM, L.legL), ft = add(G.foot, FOOT_MAT!, L.legL)
+    sh.visible = ft.visible = false
+    return [sh, ft, s]
+  })
+  root.userData = { arms, legs, shins, body: g, headMat, face: look.face, owned: [sk, headMat, armM, legM, hm] }
   return root
 }
 
@@ -284,7 +290,7 @@ const EMOTE_FACE: Record<Emote, FaceKey> = {
 }
 
 /** 아바타 모션 적용 (아멘·기도·찬양·샬롬). emote가 null이면 원래 얼굴로 복구 */
-export function emotePose(ch: BlockyCharacter, emote: Emote | null, t: number, kneeling = false) {
+export function emotePose(ch: BlockyCharacter, emote: Emote | null, t: number, kneeling = false, sitting = false) {
   const { arms, legs, body, headMat, face } = ch.userData
   const faceKey = kneeling ? 'pray' : emote ? EMOTE_FACE[emote] : face
   const want = faceTexture(faceKey)
@@ -293,7 +299,7 @@ export function emotePose(ch: BlockyCharacter, emote: Emote | null, t: number, k
     headMat.needsUpdate = true
   }
   if (!emote) return
-  body.position.y = (kneeling ? -0.32 : 0) + (emote === 'amen' ? Math.max(0, Math.sin(t * 7)) * 0.04 : emote === 'praise' ? Math.abs(Math.sin(t * 4.5)) * 0.025 : 0)
+  body.position.y = (kneeling ? -0.32 : sitting ? -0.17 + SIT_LIFT : 0) + (emote === 'amen' ? Math.max(0, Math.sin(t * 7)) * 0.04 : emote === 'praise' ? Math.abs(Math.sin(t * 4.5)) * 0.025 : 0)
   for (const [a, h, s] of arms) {
     const [ax, az] = emoteArms(emote, s, t)
     armLocal(s, ax, az, _m)
@@ -308,3 +314,32 @@ export function emotePose(ch: BlockyCharacter, emote: Emote | null, t: number, k
     }
   }
 }
+
+/**
+ * 의자에 앉기 (주변 앉은 사람들 buildCrowd 와 같은 모양): 몸을 0.17 낮추고, 넓적다리는 앞으로 · 정강이는 아래로 · 발은 바닥에,
+ * 두 손은 무릎 위. on=false 면 서 있는 모습으로 되돌린다.
+ */
+export function sitPose(ch: BlockyCharacter, on: boolean) {
+  const { arms, legs, shins, body } = ch.userData
+  for (const [sh, ft] of shins) sh.visible = ft.visible = on
+  for (const [, f] of legs) f.visible = !on
+  if (!on) {
+    body.position.y = 0
+    return walkPose(ch, 0, 0)
+  }
+  body.position.y = -0.17 + SIT_LIFT
+  for (const [a, h, s] of arms) {
+    armLocal(s, -0.64, 0.45, _m)
+    a.matrix.copy(_m)
+    h.matrix.copy(_m)
+  }
+  const kz = -0.08 + SIT_THIGH - 0.13
+  for (const [l, , s] of legs) l.matrix.copy(_m.makeTranslation(s * 0.13, 0.62, -0.08).multiply(_r.makeRotationX(-Math.PI / 2)).multiply(_s.makeScale(1, SIT_THIGH / 0.6, 1)))
+  for (const [sh, ft, s] of shins) {
+    sh.matrix.copy(_m.makeTranslation(s * 0.13, 0.62, kz).multiply(_r.makeScale(1, (0.35 + SIT_LIFT) / 0.6, 1)))
+    ft.matrix.copy(_m.makeTranslation(s * 0.13, 0.84 - SIT_LIFT, kz))
+  }
+}
+/** 내 캐릭터는 의자 가운데에 앉으니, 푹신한 소파 방석 위에 올라앉고(엉덩이 +0.08) 넓적다리를 길게(0.62) — 무릎이 방석 끝을 넘어 정강이가 앞으로 내려온다 */
+const SIT_LIFT = 0.08, SIT_THIGH = 0.62
+const _s = new THREE.Matrix4()

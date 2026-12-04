@@ -41,7 +41,7 @@ function Peer({ id }: { id: string }) {
   if (!head) return null
   return (
     <group ref={group} position={[head.pos[0], 0, head.pos[1]]} rotation-y={head.facing}>
-      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} drink={head.drink} emote={head.emote} say={head.say?.text} />
+      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} sitting={head.pose === 'sit'} drink={head.drink} emote={head.emote} say={head.say?.text} />
     </group>
   )
 }

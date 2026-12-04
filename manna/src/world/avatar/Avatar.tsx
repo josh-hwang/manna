@@ -5,7 +5,7 @@ import type { DrinkId } from '../../cafe/drinks'
 import { EMOTES, type Emote } from '../../state/player'
 import { SpeechBubble } from '../SpeechBubble'
 import { useProfile } from '../../state/profile'
-import { blockyCharacter, disposeCharacter, emotePose, kneelPose, walkPose, type AvatarLook } from './blocky'
+import { blockyCharacter, disposeCharacter, emotePose, kneelPose, sitPose, walkPose, type AvatarLook } from './blocky'
 import { holdArm, holdCup } from './cup'
 
 export type { AvatarLook } from './blocky'
@@ -35,6 +35,8 @@ export interface AvatarProps {
   isMe?: boolean
   /** 기도실 방석 위 무릎 꿇기 자세 */
   kneeling?: boolean
+  /** 의자·소파에 앉은 자세 (무릎 굽혀 앉기, 손은 무릎 위) */
+  sitting?: boolean
   /** 원형커피숍에서 받은 음료 → 오른손에 컵 */
   drink?: DrinkId | null
   /** 아바타 모션(아멘·기도·찬양·샬롬) */
@@ -46,7 +48,7 @@ export interface AvatarProps {
 }
 
 /** 블록 캐릭터 하나 (레퍼런스 player 그룹: 캐릭터 + 내 것은 발밑 금색 링) */
-export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, drink, emote, hideLabel, say }: AvatarProps) {
+export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, sitting, drink, emote, hideLabel, say }: AvatarProps) {
   const outfit = useProfile((s) => s.outfits.find((o) => o.id === outfitId))
   const body = outfit?.body_color ?? FALLBACK.body
   const accent = outfit?.accent_color ?? FALLBACK.accent
@@ -60,9 +62,10 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
   const anim = useRef({ walkT: 0, emoteT: 0, amt: 0 })
   useEffect(() => {
     kneelPose(ch, !!kneeling)
-    if (emote) emotePose(ch, emote, anim.current.emoteT, !!kneeling)
+    sitPose(ch, !!sitting && !kneeling)
+    if (emote) emotePose(ch, emote, anim.current.emoteT, !!kneeling, !!sitting)
     else if (drink && !kneeling) holdArm(ch)
-  }, [ch, kneeling, drink, emote])
+  }, [ch, kneeling, sitting, drink, emote])
   useEffect(() => {
     holdCup(ch, drink ?? null)
   }, [ch, drink])
@@ -72,10 +75,10 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
     const a = anim.current
     if (emote) {
       a.emoteT += dt
-      emotePose(ch, emote, a.emoteT, !!kneeling)
+      emotePose(ch, emote, a.emoteT, !!kneeling, !!sitting)
       return
     }
-    if (kneeling) return
+    if (kneeling || sitting) return
     if (walking) a.walkT += dt * 11
     a.amt = walking ? 1 : 0
     ch.userData.body.position.y = walking ? Math.abs(Math.sin(a.walkT)) * 0.03 : 0
@@ -94,7 +97,7 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
         </mesh>
       )}
       {(!hideLabel || say) && (
-        <Html position={[0, kneeling ? 1.85 : 2.2, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, kneeling ? 1.85 : sitting ? 2.0 : 2.2, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
             {say && <SpeechBubble text={say} />}
             {!hideLabel && emoteMeta && (

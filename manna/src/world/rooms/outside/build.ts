@@ -15,7 +15,7 @@ export interface OutsideScene {
   root: THREE.Group
   /** 광장 트리 반짝임 (Outside.tsx 가 사람이 다가가면 움직인다) */
   tree: { bulbs: THREE.InstancedMesh; star: THREE.Group; sparkles: THREE.Points; base: Float32Array }
-  /** 두란노홀 유리문 거울 (가까이 오면 Outside.tsx 가 켠다) */
+  /** 두란노홀 유리 줄 거울 (늘 비친다) */
   mirrors: THREE.Object3D[]
   dispose(): void
 }
@@ -502,8 +502,17 @@ export function buildOutside(): OutsideScene {
     plane(cw, ch - 3.2, new THREE.MeshStandardMaterial({ map: grid, metalness: 0.5, roughness: 0.15 }), fx - 0.04, CURTAIN.y0 + 3.2 + (ch - 3.2) / 2, (CURTAIN.z0 + CURTAIN.z1) / 2, -Math.PI / 2)
     // 아래층: 짙은 유리 출입문 줄 (커튼월보다 왼쪽으로 조금 더)
     const lowZ0 = CURTAIN.z0 - 3.5
-    const dark = new THREE.MeshStandardMaterial({ color: hex(P.curtainGlass), metalness: 0.5, roughness: 0.15 })
-    plane(CURTAIN.z1 - lowZ0, 3.4, dark, fx - 0.04, 1.7, (lowZ0 + CURTAIN.z1) / 2, -Math.PI / 2)
+    // 사용자 요청: 양옆 유리도 가운데 문처럼 짙은 반투명 유리 + 앞에 있는 것이 늘 비친다 —
+    // 유리 줄 전체(문 포함)를 거울 한 장(Reflector)으로, 그 앞에 짙은 유리 한 겹. 화면에 보일 때만 그려진다
+    {
+      const lowLen = CURTAIN.z1 - lowZ0, lowZc = (lowZ0 + CURTAIN.z1) / 2
+      const wallMirror = new Reflector(new THREE.PlaneGeometry(lowLen, 3.4), { textureWidth: 2048, textureHeight: 512, color: hex(P.curtainGlass), clipBias: 0.003 })
+      wallMirror.position.set(fx - 0.05, 1.7, lowZc)
+      wallMirror.rotation.y = -Math.PI / 2
+      add(wallMirror)
+      mirrors.push(wallMirror)
+      plane(lowLen, 3.4, new THREE.MeshBasicMaterial({ color: hex(P.bandBlack), transparent: true, opacity: 0.85, depthWrite: false }), fx - 0.056, 1.7, lowZc, -Math.PI / 2)
+    }
     const frame = M(P.steelDark, { roughness: 0.5 })
     for (let z = lowZ0; z <= CURTAIN.z1 + 1e-6; z += 1.6) box(0.08, 3.4, 0.08, frame, fx - 0.06, 1.7, z)
     box(0.1, 0.1, CURTAIN.z1 - lowZ0, frame, fx - 0.06, 3.4, (lowZ0 + CURTAIN.z1) / 2)
@@ -521,7 +530,7 @@ export function buildOutside(): OutsideScene {
         g.fillRect(0, 0, W, H * 0.25)
       })
       plane(ew + 0.3, TOP, new THREE.MeshStandardMaterial({ map: inner, roughness: 0.9 }), fx - 0.045, TOP / 2, ez, -Math.PI / 2)
-      const glassM = new THREE.MeshBasicMaterial({ color: hex(P.bandBlack), transparent: true, opacity: 0.85, depthWrite: false })
+      const glassM = new THREE.MeshBasicMaterial({ color: hex(P.bandBlack), transparent: true, opacity: 0.25, depthWrite: false }) // 뒤 유리 줄 거울 위에 살짝 더 짙게
       const frameD = M(P.steelDark, { metalness: 0.6, roughness: 0.3 })
       const steelM = M(P.steel, { metalness: 0.85, roughness: 0.2 })
       const x = fx - 0.12
@@ -539,12 +548,6 @@ export function buildOutside(): OutsideScene {
         box(0.05, DH, 0.025, frameD, x - 0.01, DH / 2, ez + s * 0.012) // 가운데 맞닿는 테
         box(0.05, 0.05, lw, frameD, x - 0.01, DH - 0.025, cz)
         box(0.05, 0.14, lw, steelM, x - 0.01, 0.07, cz) // 스테인리스 발판
-        const mirror = new Reflector(new THREE.PlaneGeometry(lw - 0.06, DH - 0.2), { textureWidth: 512, textureHeight: 1024, color: hex(P.curtainGlass), clipBias: 0.003 })
-        mirror.position.set(x - 0.015, DH / 2 + 0.05, cz)
-        mirror.rotation.y = -Math.PI / 2
-        mirror.visible = false // 가까이 올 때만 켠다 (Outside.tsx)
-        add(mirror)
-        mirrors.push(mirror)
         plane(lw - 0.06, DH - 0.2, glassM, x - 0.025, DH / 2 + 0.05, cz, -Math.PI / 2)
         // 긴 세로 손잡이 (문 가운데 쪽, 바깥으로 받침 두 개)
         const hz = ez + s * 0.16

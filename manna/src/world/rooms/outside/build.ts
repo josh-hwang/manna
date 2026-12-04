@@ -3,6 +3,7 @@
  * 배치는 layout.ts, 색은 palette.ts. 반복 물체는 InstancedMesh. 점광원 없음 (낮빛: 반구광 + 해).
  */
 import * as THREE from 'three'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { PALETTE as P, hex } from '../../palette'
 import { PLAZA_FACADE as FACADE, PLAZA_DOORS, plazaFacadeX as facadeX } from '../lobby/layout'
 import {
@@ -14,6 +15,8 @@ export interface OutsideScene {
   root: THREE.Group
   /** 광장 트리 반짝임 (Outside.tsx 가 사람이 다가가면 움직인다) */
   tree: { bulbs: THREE.InstancedMesh; star: THREE.Group; sparkles: THREE.Points; base: Float32Array }
+  /** 두란노홀 유리문 거울 (가까이 오면 Outside.tsx 가 켠다) */
+  mirrors: THREE.Object3D[]
   dispose(): void
 }
 
@@ -51,6 +54,7 @@ export function buildOutside(): OutsideScene {
   const basic = (o: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial(o)
   /** 지금 물체를 넣는 곳 (보통 S, ③ 별관처럼 돌려 놓는 덩어리는 그 그룹) */
   let target: THREE.Object3D = S
+  const mirrors: Reflector[] = []
   const add = <O extends THREE.Object3D>(o: O) => (target.add(o), o)
   let treeBulbs!: THREE.InstancedMesh, treeStar!: THREE.Group, treeSparkles!: THREE.Points, sparkleBase!: Float32Array
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, ry = 0) => {
@@ -510,22 +514,14 @@ export function buildOutside(): OutsideScene {
       // 유리 너머 로비 (사용자 요청: 빛이 어색하다 → 스스로 빛나지 않는 차분한 실내, 천장 쪽만 아주 옅게 따뜻한 기운)
       const inner = tex(128, 256, (g, W, H) => {
         const gr = g.createLinearGradient(0, 0, 0, H)
-        gr.addColorStop(0, P.steel); gr.addColorStop(0.35, P.steelDark); gr.addColorStop(1, P.curtainGlass)
+        gr.addColorStop(0, P.steelDark); gr.addColorStop(0.4, P.curtainGlass); gr.addColorStop(1, P.bandBlack)
         g.fillStyle = gr
         g.fillRect(0, 0, W, H)
         g.fillStyle = 'rgba(255,226,176,0.12)'
         g.fillRect(0, 0, W, H * 0.25)
       })
       plane(ew + 0.3, TOP, new THREE.MeshStandardMaterial({ map: inner, roughness: 0.9 }), fx - 0.045, TOP / 2, ez, -Math.PI / 2)
-      const sheen = tex(128, 256, (g, W, H) => { // 유리 위 비스듬한 반사 줄
-        g.clearRect(0, 0, W, H)
-        g.fillStyle = 'rgba(255,255,255,0.07)' // 반사 줄은 옅게 두 줄만
-        for (const [o, w] of [[0.2, 10], [0.55, 5]] as const) {
-          g.beginPath(); g.moveTo(W * o, H); g.lineTo(W * o + w, H); g.lineTo(W * o + w + W * 0.5, 0); g.lineTo(W * o + W * 0.5, 0); g.fill()
-        }
-      })
-      const glassM = new THREE.MeshStandardMaterial({ color: hex(P.glassBlue), transparent: true, opacity: 0.28, metalness: 0.6, roughness: 0.05 })
-      const sheenM = new THREE.MeshBasicMaterial({ map: sheen, transparent: true, depthWrite: false })
+      const glassM = new THREE.MeshBasicMaterial({ color: hex(P.bandBlack), transparent: true, opacity: 0.85, depthWrite: false })
       const frameD = M(P.steelDark, { metalness: 0.6, roughness: 0.3 })
       const steelM = M(P.steel, { metalness: 0.85, roughness: 0.2 })
       const x = fx - 0.12
@@ -543,8 +539,13 @@ export function buildOutside(): OutsideScene {
         box(0.05, DH, 0.025, frameD, x - 0.01, DH / 2, ez + s * 0.012) // 가운데 맞닿는 테
         box(0.05, 0.05, lw, frameD, x - 0.01, DH - 0.025, cz)
         box(0.05, 0.14, lw, steelM, x - 0.01, 0.07, cz) // 스테인리스 발판
-        plane(lw - 0.06, DH - 0.2, glassM, x - 0.02, DH / 2 + 0.05, cz, -Math.PI / 2)
-        plane(lw - 0.06, DH - 0.2, sheenM, x - 0.025, DH / 2 + 0.05, cz, -Math.PI / 2)
+        const mirror = new Reflector(new THREE.PlaneGeometry(lw - 0.06, DH - 0.2), { textureWidth: 512, textureHeight: 1024, color: hex(P.curtainGlass), clipBias: 0.003 })
+        mirror.position.set(x - 0.015, DH / 2 + 0.05, cz)
+        mirror.rotation.y = -Math.PI / 2
+        mirror.visible = false // 가까이 올 때만 켠다 (Outside.tsx)
+        add(mirror)
+        mirrors.push(mirror)
+        plane(lw - 0.06, DH - 0.2, glassM, x - 0.025, DH / 2 + 0.05, cz, -Math.PI / 2)
         // 긴 세로 손잡이 (문 가운데 쪽, 바깥으로 받침 두 개)
         const hz = ez + s * 0.16
         box(0.035, 1.25, 0.035, steelM, x - 0.11, 1.1, hz)
@@ -1209,7 +1210,9 @@ export function buildOutside(): OutsideScene {
   return {
     root: S,
     tree: { bulbs: treeBulbs, star: treeStar, sparkles: treeSparkles, base: sparkleBase },
+    mirrors,
     dispose() {
+      mirrors.forEach((m) => m.dispose())
       S.traverse((o) => {
         const m = o as THREE.Mesh
         if (m.geometry) m.geometry.dispose()

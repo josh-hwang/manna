@@ -13,6 +13,7 @@ import { sparkleLevel } from './layout'
 import ParkingCars from '../feat/sojeong/parking/ParkingCars'
 import StandingPeople from '../feat/sojeong/npc/StandingPeople'
 
+const _mp = new THREE.Vector3()
 const GOLD = new THREE.Color(hex(PALETTE.bigTreeGold))
 const WHITE = new THREE.Color(hex(PALETTE.white))
 const DIM = new THREE.Color(hex(PALETTE.bigTreeGold)).multiplyScalar(0.45)
@@ -37,6 +38,11 @@ export default function Outside() {
   useFrame(({ clock }, dt) => {
     const { bulbs, star, sparkles, base } = scene.tree
     const me = usePlayer.getState().pos
+    // 두란노홀 유리문 거울: 9m 안으로 다가오면 켜서 내 모습이 비친다 (멀면 꺼서 가볍게)
+    for (const m of scene.mirrors) {
+      m.getWorldPosition(_mp)
+      m.visible = Math.hypot(_mp.x - me[0], _mp.z - me[1]) < 9
+    }
     let want = sparkleLevel(me[0], me[1])
     for (const p of Object.values(usePeers.getState().peers)) want = Math.max(want, sparkleLevel(p.pos[0], p.pos[1]))
     level.current += (want - level.current) * Math.min(1, dt * 2.5)

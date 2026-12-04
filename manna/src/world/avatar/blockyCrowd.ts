@@ -21,6 +21,10 @@ export interface CrowdPerson {
   head?: { tilt?: number; roll?: number }
   /** (선택, 앉은 사람) 윗몸을 등받이 쪽으로 기대기(-) · 앞으로 숙이기(+) — 엉덩이를 축으로 */
   lean?: number
+  /** (선택, 앉은 사람) 엉덩이를 기본(0.45m)보다 더 높이 — 정강이가 그만큼 길어져 발은 바닥에 닿는다 (푹신한 소파 방석 위) */
+  sitLift?: number
+  /** (선택, 앉은 사람) 넓적다리 길이 (기본 0.5) — 깊은 소파에서 무릎이 방석 끝을 넘어 다리가 앞으로 내려오게 */
+  thigh?: number
   /** (선택) 손에 든 물건: 커피 컵 · 휴대폰(귀에 대거나 두 손으로 보기) · 펼친 책 · 조는 사람 머리 위 'Zz' */
   prop?: CrowdProp
 }
@@ -98,7 +102,8 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
 
   for (const p of people) {
     const look = defaultLook(p.seed)
-    const body = _b.copy(p.m).multiply(_m.makeTranslation(0, p.sit ? -0.17 : 0, 0)).clone()
+    const lift = p.sit ? p.sitLift ?? 0 : 0, thigh = p.thigh ?? 0.5
+    const body = _b.copy(p.m).multiply(_m.makeTranslation(0, p.sit ? -0.17 + lift : 0, 0)).clone()
     const lower = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(body, local)
     // 윗몸(몸통·팔·머리·든 물건): 엉덩이(0.62)를 축으로 기대거나 숙인다
     const upper = p.lean ? new THREE.Matrix4().multiplyMatrices(body, new THREE.Matrix4().makeTranslation(0, 0.62, 0)
@@ -122,9 +127,10 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
       put('hand', G.hand, plain, arm, look.skin)
       if (p.sit) {
         // 무릎을 굽혀 앉는다: 넓적다리는 앞으로(엉덩이 뒤 0.08 ~ 무릎 0.42), 정강이는 아래로, 발은 바닥에
-        put('leg', G.leg, plain, lower(_m.makeTranslation(s * 0.13, 0.62, -0.08).multiply(_r.makeRotationX(-Math.PI / 2)).multiply(new THREE.Matrix4().makeScale(1, 0.83, 1))), p.bottom)
-        put('leg', G.leg, plain, lower(_m.makeTranslation(s * 0.13, 0.62, 0.29).multiply(_r.makeScale(1, 0.35 / 0.6, 1))), p.bottom)
-        put('foot', G.foot, plain, lower(_m.makeTranslation(s * 0.13, 0.84, 0.29)), FOOT)
+        const kz = -0.08 + thigh - 0.13 // 정강이 자리 (무릎 앞끝에서 반 두께 안쪽)
+        put('leg', G.leg, plain, lower(_m.makeTranslation(s * 0.13, 0.62, -0.08).multiply(_r.makeRotationX(-Math.PI / 2)).multiply(new THREE.Matrix4().makeScale(1, thigh / 0.6, 1))), p.bottom)
+        put('leg', G.leg, plain, lower(_m.makeTranslation(s * 0.13, 0.62, kz).multiply(_r.makeScale(1, (0.35 + lift) / 0.6, 1))), p.bottom)
+        put('foot', G.foot, plain, lower(_m.makeTranslation(s * 0.13, 0.84 - lift, kz)), FOOT)
       } else {
         const leg = lower(_m.makeTranslation(s * 0.13, 0.62, 0))
         put('leg', G.leg, plain, leg, p.bottom)

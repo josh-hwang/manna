@@ -8,7 +8,7 @@ import { buildLobby } from '../lobby/build'
 import { buildLobby2F } from './build'
 import { Door } from '../Lobby'
 import { EAST_X } from '../lobby/layout'
-import RestingPeople from '../feat/sojeong/npc/RestingPeople'
+import RestingPeople, { ARMCHAIR_FIT } from '../feat/sojeong/npc/RestingPeople'
 import WorshipMirrors from '../feat/sojeong/worship/WorshipMirrors'
 import { LOBBY2F_SITTERS } from '../feat/sojeong/qt/qtGroups'
 import { GATHER_Z, LIGHTS_2F, LOWER, SARANG_SIDE_DOORS_2F, TV_2F } from './layout'
@@ -34,7 +34,7 @@ export default function Lobby2F() {
       </group>
       <primitive object={furniture.root} />
       {/* 모임 의자에 앉아 있는 사람들 (소정 작업, 사용자 요청) */}
-      <RestingPeople list={LOBBY2F_SITTERS} />
+      <RestingPeople list={LOBBY2F_SITTERS} fit={ARMCHAIR_FIT} />
       {/* 예배 참여 뒤 2F 로비 TV 둘에도 같은 영상 (음소거) */}
       <WorshipMirrors name="lobby2f-tv" screens={GATHER_Z.map((z) => ({ x: EAST_X - 0.085, y: TV_2F.y, z, w: TV_2F.w, h: TV_2F.h, ry: -Math.PI / 2 }))} />
       {/* 사랑홀 쪽 벽 남북 끝 입구 조금 안쪽 문 → 사랑홀 2층 가로 통로 옆벽 출입구 */}

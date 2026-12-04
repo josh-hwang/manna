@@ -8,7 +8,7 @@ import { buildFoyer } from './build'
 import { FOYER_LIGHTS } from './layout'
 import WelcomeDesk from '../feat/sojeong/WelcomeDesk'
 import StandingPeople from '../feat/sojeong/npc/StandingPeople'
-import RestingPeople from '../feat/sojeong/npc/RestingPeople'
+import RestingPeople, { SOFA_FIT } from '../feat/sojeong/npc/RestingPeople'
 import { FOYER_SOFA_SITTERS } from '../feat/sojeong/qt/qtGroups'
 import FoyerStairDoor from '../feat/sojeong/hpstair/FoyerStairDoor'
 
@@ -28,7 +28,7 @@ export default function FoyerHall() {
       <WelcomeDesk />
       <StandingPeople room="foyer" />
       {/* 복도 1인 소파에 앉은 사람들 (소정 작업, 사용자 요청) */}
-      <RestingPeople list={FOYER_SOFA_SITTERS} />
+      <RestingPeople list={FOYER_SOFA_SITTERS} fit={SOFA_FIT} />
       {/* 북벽 화평홀 옆 계단실 문 (→ 1F 사랑홀 로비, 소정 작업) */}
       <FoyerStairDoor />
     </group>

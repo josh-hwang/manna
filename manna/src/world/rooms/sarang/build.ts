@@ -206,9 +206,9 @@ export function buildSarangHall(): SarangHallScene {
   lid.scale.set(1, 1.6, 1)
   pia.add(lid)
   for (const [a, b] of [[-0.8, 0], [0.8, 0], [0, 1.3]]) box(0.12, 0.7, 0.12, M(0x0c0c0d), a, 0.35, b, { p: pia })
-  // 모니터 스피커 / 꽃
+  // 꽃
   // (드럼 부스·드럼·건반 받침·기타는 feat/sojeong/band.ts 찬양팀 밴드로 옮겼다 — 사용자 사진 IMG_7591)
-  for (let i = 0; i < 8; i++) box(0.7, 0.4, 0.5, dark, -6 + i * 1.8, 1.3 + UP, -2.4).rotation.x = -0.5
+  // (강단 앞 바닥 모니터 스피커 8개는 사용자 요청으로 없앴다)
   for (let i = 0; i < 14; i++) {
     const f = new THREE.Mesh(new THREE.SphereGeometry(rnd(0.18, 0.3), 10, 8), M(pick([0xf2a03d, 0xf7d156, 0xe8743b, 0xffffff, 0x9cc070])))
     f.position.set(12.5 + rnd(-0.6, 0.6), 1.4 + UP + rnd(0, 0.5), -2.6 + rnd(-0.4, 0.4))

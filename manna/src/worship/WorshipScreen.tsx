@@ -112,12 +112,17 @@ export function WorshipPanel() {
 }
 
 // 스크린마다 CSS px 폭을 그 스크린 폭(m)에 맞춘다: drei transform은 1px = distanceFactor/400 m
+/** 이 z 보다 강단 쪽이면 예배 화면을 숨긴다 (장의자 앞 두세 줄부터) */
+export const NEAR_STAGE_Z = 4.5
 const pxW = (w: number) => Math.max(320, Math.round(640 * Math.min(1, w / 7.2)))
 
 /** <Canvas> 안 (SarangHall). 참여 전엔 큰 왼쪽 스크린에 '참여' 버튼, 참여하면 모든 스크린에 같은 영상 (소리는 하나) + 예배 데이터 로드 */
 export default function WorshipScreen() {
   const seated = usePlayer((s) => s.pose === 'sit')
   const full = useWorshipView((s) => s.full)
+  // 예배 화면(웹 화면)은 3D 위에 겹쳐 그려져 앞에 선 성가대·목사님을 가린다 → 강단 가까이(또는 강단 위)에 오면 숨긴다.
+  // 숨겨도 영상·소리는 계속 (visibility), 그 자리엔 원래 3D 스크린이 보인다 (사용자 요청)
+  const nearStage = usePlayer((s) => s.room === 'sanctuary' && s.pos[1] < NEAR_STAGE_Z)
   const videoId = useWorship((s) => s.videoId)
   const started = useWorship((s) => s.started)
   const mode = useWorship((s) => s.mode)
@@ -147,7 +152,7 @@ export default function WorshipScreen() {
         const master = main && !seated && !full
         const W = pxW(w), H = Math.round((W * h) / w)
         return (
-          <Html key={i} transform position={[x, y, z + 0.03]} distanceFactor={(400 * w) / W} zIndexRange={[1, 0]} style={{ width: W, height: H }}>
+          <Html key={i} transform position={[x, y, z + 0.03]} distanceFactor={(400 * w) / W} zIndexRange={[1, 0]} style={{ width: W, height: H, visibility: nearStage ? 'hidden' : 'visible' }}>
             <ScreenView videoId={videoId} started={started} onStart={start} syncId={`screen-${i}`} master={master} joinable={main && !seated} />
           </Html>
         )

@@ -111,7 +111,7 @@ describe('사랑홀 배치', () => {
     expect(isWalkable(hall, -9, 20)).toBe(true) // 섹션 사이 통로
   })
   it('스크린 앵커는 강단 왼쪽 큰 LED 스크린', () => {
-    expect(SCREEN_ANCHOR).toEqual({ position: [-13.2, 6.8, -12.4], width: 7.2, height: 4.2 })
+    expect(SCREEN_ANCHOR).toEqual({ position: [-13.2, 7.4, -12.4], width: 7.2, height: 4.2 }) // 성가대 머리 위로 올렸다 (사용자 요청)
   })
   it('앉은 시점은 레퍼런스 seat 카메라', () => {
     expect(SEATED_CAMERA.position).toEqual([-0.4, 1.75, 10.6])

@@ -46,7 +46,7 @@ export const HWAPYEONG_QT_TABLES: QtTable[] = HP_PAIRS.flatMap((r) => HP_WINDOWS
   return { x: (CHAIR_ROW_X[r] + CHAIR_ROW_X[r + 1]) / 2, z0: Math.min(...zs) - 0.3, z1: Math.max(...zs) + 0.3 }
 }))
 /** 책상 폭 (의자 한 개 폭쯤) · 걸을 수 없는 자리 */
-export const QT_TABLE_D = 0.5
+export const QT_TABLE_D = 0.36 // 사용자 요청: 앉은 사람과 책상 사이를 조금 띄운다 (예전 0.5)
 export const HWAPYEONG_QT_TABLE_BOXES = HWAPYEONG_QT_TABLES.map((t) => ({ x0: t.x - QT_TABLE_D / 2, x1: t.x + QT_TABLE_D / 2, z0: t.z0, z1: t.z1 }))
 /** 기쁨홀: 무대가 동쪽 → ry +π/2 (줄은 무대에서 가까운 쪽부터) */
 const JOY_ROWS = [...SEAT_ROW_X].sort((a, b) => b - a)

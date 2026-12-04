@@ -74,10 +74,16 @@ export default function QtPeople({ list, books: withBooks = true, tables = [] }:
     }
     // 책상이 있으면 책은 책상 위 내 앞, 없으면 무릎 위
     const onTable = tables.length > 0
-    const bookY = onTable ? TH + 0.03 : 0.66, bookZ = onTable ? 0.38 : 0.3, tilt = onTable ? 0 : -0.5
-    if (withBooks) mk(new THREE.BoxGeometry(0.34, 0.02, 0.24), P.hallWood, (s, t) => { at(s, t, 0, bookY, bookZ); t.rotation.x = tilt }, [0])
+    const bookY = onTable ? TH + 0.03 : 0.66, tilt = onTable ? 0 : -0.5
+    // 책은 내 앞 책상 가장자리 쪽 (책상까지 거리에서 조금 안쪽), 책상이 없으면 무릎 위
+    const bookZ = (s: QtSitter) => {
+      if (!onTable) return 0.3
+      const t = tables.filter((tb) => s.z >= tb.z0 - 0.01 && s.z <= tb.z1 + 0.01).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0] ?? tables[0]
+      return Math.abs(t.x - s.x) - TD / 2 + 0.1
+    }
+    if (withBooks) mk(new THREE.BoxGeometry(0.34, 0.02, 0.24), P.hallWood, (s, t) => { at(s, t, 0, bookY, bookZ(s)); t.rotation.x = tilt }, [0])
     if (withBooks) mk(new THREE.BoxGeometry(0.155, 0.012, 0.22), P.white, (s, t, side) => {
-      at(s, t, side * 0.08, bookY + 0.02, bookZ)
+      at(s, t, side * 0.08, bookY + 0.02, bookZ(s))
       t.rotation.order = 'YXZ'
       t.rotation.x = tilt
       t.rotation.z = side * 0.12

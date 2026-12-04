@@ -21,8 +21,17 @@ describe('ScreenView', () => {
   it('started=true면 youtube-nocookie iframe', () => {
     const { container } = render(<ScreenView videoId="dQw4w9WgXcQ" started onStart={() => {}} />)
     const f = container.querySelector('iframe')!
-    expect(f.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?playsinline=1&autoplay=1')
+    // 다른 스크린과 시간을 맞추려고 enablejsapi 를 붙인다 (소리 나는 화면이라 mute 는 없다)
+    expect(f.getAttribute('src')).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?playsinline=1&autoplay=1&enablejsapi=1/)
+    expect(f.getAttribute('src')).not.toContain('mute=1')
     expect(screen.queryByText('▶ 눌러서 예배 참여')).toBeNull()
+  })
+
+  it('음소거 화면(다른 스크린)은 mute · 참여 버튼 없음', () => {
+    const { container } = render(<ScreenView videoId="dQw4w9WgXcQ" started onStart={() => {}} master={false} joinable={false} syncId="screen-1" />)
+    expect(container.querySelector('iframe')!.getAttribute('src')).toContain('mute=1')
+    render(<ScreenView videoId="dQw4w9WgXcQ" started={false} onStart={() => {}} master={false} joinable={false} />)
+    expect(screen.queryAllByText('▶ 눌러서 예배 참여')).toHaveLength(0)
   })
 
   it('오버레이를 누르면 onStart', () => {

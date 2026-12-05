@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
+import { toast } from './Toast'
 
 
 interface ChatMsg {
@@ -47,6 +48,44 @@ const nickStyle: React.CSSProperties = {
 const expandBtn: React.CSSProperties = {
   background: 'none', border: 'none', color: '#a09080', fontSize: 14,
   cursor: 'pointer', padding: '4px 6px', fontFamily: 'inherit', lineHeight: 1,
+}
+
+/** PC(마우스)에서만 보이스 버튼 표시 — iOS에서 마이크 권한 이슈 */
+function VoiceBtn() {
+  const [on, setOn] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const isPC = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches
+  if (!isPC) return null
+
+  const click = async () => {
+    const { useVoice } = await import('../voice/proximity')
+    if (!on) {
+      await useVoice.getState().toggle()
+      if (useVoice.getState().enabled) { setOn(true); toast('🎙️ 보이스 ON') }
+      else toast('마이크를 허용해 주세요')
+    } else {
+      useVoice.getState().toggleMute()
+      setMuted(useVoice.getState().muted)
+      toast(useVoice.getState().muted ? '🔇 음소거' : '🎙️ 말하는 중')
+    }
+  }
+  const off = async () => {
+    if (!on) return
+    const { useVoice } = await import('../voice/proximity')
+    useVoice.getState().toggle()
+    setOn(false)
+    toast('🎙️ 보이스 OFF')
+  }
+
+  return (
+    <button type="button" onClick={click} onDoubleClick={off} style={{
+      background: on ? (muted ? 'rgba(180,50,50,.8)' : 'rgba(42,140,42,.8)') : 'rgba(255,255,255,.15)',
+      border: 'none', fontSize: 16, cursor: 'pointer', padding: '4px 8px',
+      borderRadius: 8, lineHeight: 1, transition: 'background .2s',
+    }} title={on ? '클릭: 음소거 / 더블클릭: 끄기' : '보이스 켜기'}>
+      {on ? (muted ? '🔇' : '🎙️') : '🎙️'}
+    </button>
+  )
 }
 
 export default function GlobalChat() {
@@ -115,6 +154,7 @@ export default function GlobalChat() {
         <button type="button" style={expandBtn} onClick={() => { setExpanded(!expanded); setUnread(0) }}>
           {expanded ? '▼' : `▲${unread > 0 ? ` (${unread})` : ''}`}
         </button>
+        <VoiceBtn />
         <input
           style={inputStyle}
           value={text}

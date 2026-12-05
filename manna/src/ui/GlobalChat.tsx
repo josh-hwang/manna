@@ -54,15 +54,16 @@ const expandBtn: React.CSSProperties = {
 function VoiceBtn() {
   const [on, setOn] = useState(false)
   const [muted, setMuted] = useState(false)
-  const isPC = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches
-  if (!isPC) return null
 
   const click = async () => {
     const { useVoice } = await import('../voice/proximity')
     if (!on) {
       await useVoice.getState().toggle()
       if (useVoice.getState().enabled) { setOn(true); toast('🎙️ 보이스 ON') }
-      else toast('마이크를 허용해 주세요')
+      else {
+        const isIOS = /iPhone|iPad/.test(navigator.userAgent)
+        toast(isIOS ? '설정 → Chrome → 마이크 켜기 후 새로고침' : '마이크를 허용해 주세요')
+      }
     } else {
       useVoice.getState().toggleMute()
       setMuted(useVoice.getState().muted)

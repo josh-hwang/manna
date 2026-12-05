@@ -23,6 +23,37 @@ export interface DreamTextures {
   dispose(): void
 }
 
+/** 드림홀 원목 양문 ('미세요' 세로 스티커 + 양옆 세로 유리창) — 드림홀 내·외부 공용 */
+export function paintDreamDoor(g: CanvasRenderingContext2D, W: number, H: number) {
+  g.fillStyle = P.wood
+  g.fillRect(0, 0, W, H)
+  // 양옆 세로 긴 유리창
+  g.fillStyle = P.glass
+  g.fillRect(22, 24, 34, H - 58)
+  g.fillRect(W - 56, 24, 34, H - 58)
+  g.strokeStyle = P.woodDeep
+  g.lineWidth = 4
+  g.strokeRect(22, 24, 34, H - 58)
+  g.strokeRect(W - 56, 24, 34, H - 58)
+  // 가운데 이음선 + 세로 짙은 원목 손잡이
+  g.fillStyle = P.darkWoodGrain
+  g.fillRect(W / 2 - 2, 0, 4, H)
+  g.fillStyle = P.woodDeep
+  g.fillRect(W / 2 - 28, H * 0.36, 9, H * 0.34)
+  g.fillRect(W / 2 + 19, H * 0.36, 9, H * 0.34)
+  // 흰 '미세요' 스티커 2개
+  for (const sx of [W / 2 - 16, W / 2 + 6]) {
+    g.fillStyle = P.white
+    g.fillRect(sx, H * 0.45, 11, H * 0.16)
+    g.fillStyle = P.dark
+    g.font = `700 8px ${SANS}`
+    g.textAlign = 'center'
+    g.fillText('미', sx + 5.5, H * 0.485)
+    g.fillText('세', sx + 5.5, H * 0.525)
+    g.fillText('요', sx + 5.5, H * 0.565)
+  }
+}
+
 export function makeDreamTextures(): DreamTextures {
   const made: THREE.Texture[] = []
   const keep = <T extends THREE.Texture>(t: T) => (made.push(t), t)
@@ -94,35 +125,7 @@ export function makeDreamTextures(): DreamTextures {
   })))
 
   // 드림홀 원목 양문 ('미세요 PUSH' 세로 스티커 + 양옆 세로 유리창 — 드림홀.mp4 frame_03)
-  const glassDoor = keep(tex(256, 320, (g, W, H) => {
-    g.fillStyle = P.wood
-    g.fillRect(0, 0, W, H)
-    // 양옆 세로 긴 유리창
-    g.fillStyle = P.glass
-    g.fillRect(22, 24, 34, H - 58)
-    g.fillRect(W - 56, 24, 34, H - 58)
-    g.strokeStyle = P.woodDeep
-    g.lineWidth = 4
-    g.strokeRect(22, 24, 34, H - 58)
-    g.strokeRect(W - 56, 24, 34, H - 58)
-    // 가운데 이음선 + 세로 짙은 원목 손잡이
-    g.fillStyle = P.darkWoodGrain
-    g.fillRect(W / 2 - 2, 0, 4, H)
-    g.fillStyle = P.woodDeep
-    g.fillRect(W / 2 - 28, H * 0.36, 9, H * 0.34)
-    g.fillRect(W / 2 + 19, H * 0.36, 9, H * 0.34)
-    // 흰 '미세요 PUSH' 스티커 2개
-    for (const sx of [W / 2 - 16, W / 2 + 6]) {
-      g.fillStyle = P.white
-      g.fillRect(sx, H * 0.45, 11, H * 0.16)
-      g.fillStyle = P.dark
-      g.font = `700 8px ${SANS}`
-      g.textAlign = 'center'
-      g.fillText('미', sx + 5.5, H * 0.485)
-      g.fillText('세', sx + 5.5, H * 0.525)
-      g.fillText('요', sx + 5.5, H * 0.565)
-    }
-  }))
+  const glassDoor = keep(tex(256, 320, paintDreamDoor))
 
   // 천장 조명 미세 격자 무늬 (드림홀.mp4 frame_06 / frame_12)
   const skylightGrid = keep(rep(tex(256, 256, (g, W, H) => {

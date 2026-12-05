@@ -108,23 +108,69 @@ export function doorWalkTarget(room: Room, doorAt: Vec2): Vec2 {
   return nearestWalkable(room, doorAt[0], doorAt[1])
 }
 
+export interface FindPathOptions {
+  /** 막혀서 우회해야 할 좌표 목록 (1초 이상 정체 시 추가) */
+  blocked?: Vec2[]
+  /** 막힌 좌표를 피하는 반경 (m) */
+  avoidRadius?: number
+}
+
+function isBlockedPoint(pt: Vec2, start: Vec2, blocked: Vec2[] | undefined, avoidR: number): boolean {
+  if (!blocked || blocked.length === 0) return false
+  // 출발 바로 직후 반경(0.35m)은 빠져나올 수 있게 허용
+  if (Math.hypot(pt[0] - start[0], pt[1] - start[1]) <= 0.35) return false
+  return blocked.some((b) => Math.hypot(pt[0] - b[0], pt[1] - b[1]) < avoidR)
+}
+
+/** a → b 직선 구간이 장애물·벽·우회 지점을 건드리지 않고 통과 가능한지 확인 */
+export function hasLineOfSight(
+  room: Room,
+  a: Vec2,
+  b: Vec2,
+  opts?: { blocked?: Vec2[]; avoidRadius?: number; start?: Vec2 },
+): boolean {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+  if (len < 1e-4) return true
+  const steps = Math.max(2, Math.ceil(len / 0.25))
+  const avoidR = opts?.avoidRadius ?? 0.85
+  const start = opts?.start ?? a
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps
+    const px = a[0] + (b[0] - a[0]) * t
+    const pz = a[1] + (b[1] - a[1]) * t
+    if (!isWalkable(room, px, pz)) return false
+    if (isBlockedPoint([px, pz], start, opts?.blocked, avoidR)) return false
+  }
+  return true
+}
+
 /**
- * 한 방 안에서 from → goal 까지의 걷기 가능한 바닥 경로 (격자 BFS + 경로 단순화).
- * 0.9m 간격 격자 실패 시 0.5m 격자로 한 번 더 시도한다.
+ * 한 방 안에서 from → goal 까지의 걷기 가능한 바닥 경로 (격자 BFS + 시선 직선 단순화).
+ * 세밀한 격자([0.75m, 0.45m])를 우선 시도하고, 막힌 우회 지점(blocked)이 있으면 피해 간다.
  */
-export function findFloorPath(room: Room, from: Vec2, goal: Vec2): Vec2[] {
+export function findFloorPath(room: Room, from: Vec2, goal: Vec2, opts?: FindPathOptions): Vec2[] {
   const start = isWalkable(room, from[0], from[1]) ? from : nearestWalkable(room, from[0], from[1])
   const end = doorWalkTarget(room, goal)
-  if (Math.hypot(end[0] - start[0], end[1] - start[1]) < 0.8) return [start, end]
+  const avoidR = opts?.avoidRadius ?? 0.85
+  if (Math.hypot(end[0] - start[0], end[1] - start[1]) < 0.8 && hasLineOfSight(room, start, end, { ...opts, avoidRadius: avoidR, start })) {
+    return [start, end]
+  }
 
-  for (const stepSize of [1.0, 0.55]) {
-    const res = gridBfs(room, start, end, stepSize)
-    if (res) return simplifyPath([start, ...res, end], stepSize)
+  for (const stepSize of [0.75, 0.45]) {
+    const res = gridBfs(room, start, end, stepSize, opts?.blocked, avoidR)
+    if (res) return simplifyPath(room, [start, ...res, end], { blocked: opts?.blocked, avoidRadius: avoidR, start })
+  }
+  // 우회 반경 조건 때문에 실패했으면 반경을 줄여 재시도
+  if (opts?.blocked?.length) {
+    for (const stepSize of [0.75, 0.45]) {
+      const res = gridBfs(room, start, end, stepSize, opts.blocked, 0.45)
+      if (res) return simplifyPath(room, [start, ...res, end], { blocked: opts.blocked, avoidRadius: 0.45, start })
+    }
   }
   return [start, end]
 }
 
-function gridBfs(room: Room, start: Vec2, end: Vec2, cell: number): Vec2[] | null {
+function gridBfs(room: Room, start: Vec2, end: Vec2, cell: number, blocked?: Vec2[], avoidR = 0.85): Vec2[] | null {
   const si = Math.round((start[0] - room.floor.x) / cell)
   const sj = Math.round((start[1] - room.floor.z) / cell)
   const ei = Math.round((end[0] - room.floor.x) / cell)
@@ -141,12 +187,13 @@ function gridBfs(room: Room, start: Vec2, end: Vec2, cell: number): Vec2[] | nul
   ]
 
   let found: [number, number] | null = null
-  const maxIter = 9000
+  const maxIter = 16000
   let iter = 0
 
   while (q.length > 0 && iter++ < maxIter) {
     const [i, j] = q.shift()!
-    if (Math.abs(i - ei) <= 1 && Math.abs(j - ej) <= 1) {
+    const wcur = toWorld(i, j)
+    if (Math.abs(i - ei) <= 1 && Math.abs(j - ej) <= 1 && hasLineOfSight(room, wcur, end, { blocked, avoidRadius: avoidR, start })) {
       found = [i, j]
       break
     }
@@ -156,10 +203,12 @@ function gridBfs(room: Room, start: Vec2, end: Vec2, cell: number): Vec2[] | nul
       if (seen.has(nk)) continue
       const [wx, wz] = toWorld(ni, nj)
       if (!isWalkable(room, wx, wz)) continue
+      if (isBlockedPoint([wx, wz], start, blocked, avoidR)) continue
       if (di !== 0 && dj !== 0) {
         const [ax, az] = toWorld(i + di, j)
         const [bx, bz] = toWorld(i, j + dj)
         if (!isWalkable(room, ax, az) || !isWalkable(room, bx, bz)) continue
+        if (isBlockedPoint([ax, az], start, blocked, avoidR) || isBlockedPoint([bx, bz], start, blocked, avoidR)) continue
       }
       seen.add(nk)
       parent.set(nk, [i, j])
@@ -177,14 +226,21 @@ function gridBfs(room: Room, start: Vec2, end: Vec2, cell: number): Vec2[] | nul
   return path
 }
 
-/** 연속된 같은 방향/너무 가까운 점을 줄여 부드러운 꺾은선 경로로 만든다 */
-function simplifyPath(pts: Vec2[], minDist: number): Vec2[] {
+/** 연속 점 중 벽·장애물에 걸리지 않는 선에서만 직선으로 단순화한다 */
+function simplifyPath(room: Room, pts: Vec2[], opts?: { blocked?: Vec2[]; avoidRadius?: number; start?: Vec2 }): Vec2[] {
+  if (pts.length <= 2) return pts
   const out: Vec2[] = [pts[0]]
-  for (let i = 1; i < pts.length; i++) {
-    const prev = out[out.length - 1]
-    const p = pts[i]
-    if (i < pts.length - 1 && Math.hypot(p[0] - prev[0], p[1] - prev[1]) < minDist * 0.75) continue
-    out.push(p)
+  let anchor = 0
+  while (anchor < pts.length - 1) {
+    let next = anchor + 1
+    for (let j = pts.length - 1; j > anchor + 1; j--) {
+      if (hasLineOfSight(room, pts[anchor], pts[j], opts)) {
+        next = j
+        break
+      }
+    }
+    out.push(pts[next])
+    anchor = next
   }
   return out
 }
@@ -214,8 +270,11 @@ interface GuideState {
   targetRoom: RoomId | null
   targetLabel: string | null
   autoWalk: boolean
+  blockedSpots: Vec2[]
   startGuide(room: RoomId, label: string, autoWalk?: boolean): void
   setAutoWalk(on: boolean): void
+  addBlocked(pt: Vec2): void
+  clearBlocked(): void
   stopGuide(): void
 }
 
@@ -223,13 +282,23 @@ export const useGuide = create<GuideState>((set) => ({
   targetRoom: null,
   targetLabel: null,
   autoWalk: false,
+  blockedSpots: [],
   startGuide(room, label, autoWalk = true) {
-    set({ targetRoom: room, targetLabel: label, autoWalk })
+    set({ targetRoom: room, targetLabel: label, autoWalk, blockedSpots: [] })
   },
   setAutoWalk(on) {
     set({ autoWalk: on })
   },
+  addBlocked(pt) {
+    set((s) => {
+      if (s.blockedSpots.some((b) => Math.hypot(b[0] - pt[0], b[1] - pt[1]) < 0.35)) return s
+      return { blockedSpots: [...s.blockedSpots.slice(-11), pt] }
+    })
+  },
+  clearBlocked() {
+    set({ blockedSpots: [] })
+  },
   stopGuide() {
-    set({ targetRoom: null, targetLabel: null, autoWalk: false })
+    set({ targetRoom: null, targetLabel: null, autoWalk: false, blockedSpots: [] })
   },
 }))

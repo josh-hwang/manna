@@ -3,6 +3,7 @@
  * 점광원 5개 (<= 6), 그림자 없음.
  */
 import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { PALETTE, hex } from '../../palette'
 import { buildDream } from './build'
 import { DREAM_LIGHTS } from './layout'
@@ -10,6 +11,9 @@ import { DREAM_LIGHTS } from './layout'
 export default function DreamHall() {
   const dream = useMemo(buildDream, [])
   useEffect(() => () => dream.dispose(), [dream])
+  useFrame(({ clock }) => {
+    dream.update(clock.elapsedTime)
+  })
   const lamp = hex(PALETTE.lamp)
   return (
     <group>

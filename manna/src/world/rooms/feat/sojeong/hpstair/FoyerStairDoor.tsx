@@ -30,11 +30,15 @@ function signPlate() {
       g.fillStyle = P.white
       g.font = '700 54px sans-serif'
       g.fillText(arrow, 22, y + 66)
-      g.font = '700 40px sans-serif'
-      g.fillText(ko, 22, y + 140)
+      let ks = 40
+      g.font = `700 ${ks}px sans-serif`
+      while (g.measureText(ko).width > 356 && ks > 16) g.font = `700 ${(ks -= 2)}px sans-serif`
+      g.fillText(ko, 22, y + 140, 356)
       g.fillStyle = P.posterPurple
-      g.font = 'italic 500 28px serif'
-      g.fillText(en, 22, y + 218)
+      let es = 28
+      g.font = `italic 500 ${es}px serif`
+      while (g.measureText(en).width > 356 && es > 14) g.font = `italic 500 ${(es -= 2)}px serif`
+      g.fillText(en, 22, y + 218, 356)
     }
   })
 }

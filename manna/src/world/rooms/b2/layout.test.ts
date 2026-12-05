@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable, type Room } from '../../../config/church'
+import { B2_DINERS } from './b2People'
 import {
   B2_CLOSED_DOORS, B2_LIGHTS, B2_OBSTACLES, B2_ROOM_DOORS, B2_STAIRS, DINING_TABLES, DINING_WING,
   DREAM_CORE_R, HALF_DOWN_STAIRS, HALF_DROP_Y, NORTH_CORR, b2Area, b2FloorY, constrainB2Camera,
@@ -120,5 +121,19 @@ describe('B2 식당 · 로비 복도 (지하2층 도면도)', () => {
     expect(B2_ROOM_DOORS.visionB.at[1]).toBeLessThan(NORTH_CORR.z1)
     expect(B2_ROOM_DOORS.sharon.at[1]).toBeLessThan(NORTH_CORR.z1)
     expect(B2_ROOM_DOORS.visionA.at[1]).toBeLessThan(NORTH_CORR.z1)
+  })
+
+  it('북쪽 화장실 앞 반계단을 걸어 올라갈 수 있고, 식당 · 엘리베이터 앞 로비 테이블(연달아 붙인 테이블 포함)과 식사하는 8명이 모두 걸을 수 있는 의자 자리에 배치되며 드림홀 외벽 통로가 열려 있다', () => {
+    expect(b2FloorY(-13.25, -53.8)).toBe(0)
+    expect(b2FloorY(-13.25, -54.5)).toBeCloseTo(0.36)
+    expect(b2FloorY(-13.25, -56.1)).toBeCloseTo(1.08)
+    expect(DINING_TABLES.length).toBeGreaterThanOrEqual(22)
+    expect(DINING_TABLES.some((t) => t.z > -12)).toBe(true)
+    expect(isWalkable(b2, -16.2, -5.6)).toBe(true)
+    expect(isWalkable(b2, -15.5, -9.2)).toBe(true)
+    expect(isWalkable(b2, -11.5, -12.8)).toBe(true)
+    expect(B2_DINERS).toHaveLength(8)
+    expect(new Set(B2_DINERS.map((d) => d.meal))).toEqual(new Set(['salad', 'bento', 'tray', 'chat']))
+    for (const d of B2_DINERS) expect(isWalkable(b2, d.x, d.z)).toBe(true)
   })
 })

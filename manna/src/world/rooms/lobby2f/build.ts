@@ -8,9 +8,9 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import { canvasTex } from '../tex'
-import { EAST_X, END_Z } from '../lobby/layout'
+import { EAST_X } from '../lobby/layout'
 import {
-  CHAIR_COL_DZ, CHAIR_ROWS_X, COLUMNS_2F, COLUMN_2F_R, GATHER_Z, H, HIGH_TABLES_2F, HIGH_TABLE_R, LECTERNS_2F, PARTITION_H, PARTITION_X,
+  CHAIR_COL_DZ, CHAIR_ROWS_X, COLUMNS_2F, COLUMN_2F_R, GATHER_Z, H, HIGH_TABLES_2F, HIGH_TABLE_R, LECTERNS_2F, PARTITION_H, PARTITION_Z,
   STATUE_2F, TV_2F, TV_CABINET_2F,
 } from './layout'
 
@@ -160,18 +160,16 @@ export function buildLobby2F(): Lobby2FScene {
     instanced(cyl(COLUMN_2F_R + 0.05, 0.06, 0, H - 0.03, 0, 32), gold, items)
   }
 
-  // ===== 남북 끝 벽: 흰 접이식 칸막이 (1.2m 판, 위에 레일) =====
+  // ===== 사랑홀 쪽 중앙(동상 뒤) 벽: 흰 접이식 칸막이 (1.2m 판, 위에 레일) =====
   {
-    const [x0, x1] = PARTITION_X
-    const n = Math.round((x1 - x0) / 1.2), pw = (x1 - x0) / n
+    const [z0, z1] = PARTITION_Z
+    const n = Math.round((z1 - z0) / 1.2), pw = (z1 - z0) / n
     const panels: THREE.BufferGeometry[] = []
     const seams: THREE.BufferGeometry[] = []
-    for (const s of [-1, 1]) {
-      const z = s * (END_Z - 0.1)
-      for (let i = 0; i < n; i++) panels.push(bx(pw - 0.03, PARTITION_H, 0.07, x0 + pw * (i + 0.5), PARTITION_H / 2, z))
-      seams.push(bx(x1 - x0, PARTITION_H, 0.02, (x0 + x1) / 2, PARTITION_H / 2, s * (END_Z - 0.05)))
-      seams.push(bx(x1 - x0 + 0.1, 0.1, 0.12, (x0 + x1) / 2, PARTITION_H + 0.05, z))
-    }
+    const x = EAST_X - 0.095
+    for (let i = 0; i < n; i++) panels.push(bx(0.06, PARTITION_H, pw - 0.03, x, PARTITION_H / 2, z0 + pw * (i + 0.5)))
+    seams.push(bx(0.02, PARTITION_H, z1 - z0, EAST_X - 0.09, PARTITION_H / 2, (z0 + z1) / 2))
+    seams.push(bx(0.09, 0.1, z1 - z0 + 0.1, x, PARTITION_H + 0.05, (z0 + z1) / 2))
     add(merge(panels), M(P.partition, { roughness: 0.85 }))
     add(merge(seams), M(P.partitionSeam, { roughness: 0.85 }))
   }

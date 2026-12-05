@@ -335,6 +335,10 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     yawT: 0,
     guidePath: [] as [number, number][],
     guideKey: null as string | null,
+    guideBlockedLen: 0,
+    stuckTime: 0,
+    stuckOrigin: null as [number, number] | null,
+    detourTries: 0,
   })
   const roomRef = useRef<() => RoomId>(() => usePlayer.getState().room)
   usePointerControls(roomRef.current)
@@ -364,6 +368,13 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       if (roomChanged) {
         c.room = s.room
         c.armed = false
+        c.guidePath = []
+        c.guideKey = null
+        c.guideBlockedLen = 0
+        c.stuckTime = 0
+        c.stuckOrigin = null
+        c.detourTries = 0
+        if (useGuide.getState().blockedSpots.length) useGuide.getState().clearBlocked()
         input.yaw = arrivalYaw(s.facing) // 들어올 때 내 등 뒤에서 (방마다 arriveFacing)
         input.pitch = s.viewMode === 'first' ? 0.05 : 0.25
         c.syncedYaw = input.yaw
@@ -404,6 +415,9 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         guide.setAutoWalk(false)
         c.guidePath = []
         c.guideKey = null
+        c.stuckTime = 0
+        c.stuckOrigin = null
+        c.detourTries = 0
       }
       if (manual && target) {
         s.setTarget(null)
@@ -413,17 +427,19 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         s.setTarget(null) // 이미 그 자리
         target = null
       }
+      const autoGuiding = !manual && !target && guide.autoWalk && !!guide.targetRoom && guide.targetRoom !== s.room
       if (!manual && target) {
         const n = step([c.x, c.z], target, WALK_SPEED, dt)
         dx = n[0] - c.x
         dz = n[1] - c.z
-      } else if (!manual && !target && guide.autoWalk && guide.targetRoom && guide.targetRoom !== s.room) {
+      } else if (autoGuiding && guide.targetRoom) {
         const gKey = `${s.room}->${guide.targetRoom}`
-        if (c.guideKey !== gKey || c.guidePath.length === 0) {
+        if (c.guideKey !== gKey || c.guidePath.length === 0 || c.guideBlockedLen !== guide.blockedSpots.length) {
           c.guideKey = gKey
+          c.guideBlockedLen = guide.blockedSpots.length
           const route = findRoomRoute(s.room, guide.targetRoom, [c.x, c.z])
           if (route.length > 0) {
-            const path = findFloorPath(room, [c.x, c.z], route[0].doorAt)
+            const path = findFloorPath(room, [c.x, c.z], route[0].doorAt, { blocked: guide.blockedSpots })
             c.guidePath = path.slice(1)
           } else {
             c.guidePath = []
@@ -437,6 +453,10 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           dx = n[0] - c.x
           dz = n[1] - c.z
         }
+      } else {
+        c.stuckTime = 0
+        c.stuckOrigin = null
+        c.detourTries = 0
       }
       if (dx !== 0 || dz !== 0) {
         const [nx, nz] = slide(room, [c.x, c.z], dx, dz, jumpState.y)
@@ -454,10 +474,46 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         }
         // 도착했거나 벽·장애물에 완전히 막히면 목적지 취소
         if (target && (!moved || Math.hypot(target[0] - nx, target[1] - nz) < 1e-3)) s.setTarget(null)
-        // 자동 길 따라 걷기 중 막히면 수동 전환 (화살표는 유지)
-        if (!manual && !target && guide.autoWalk && !moved) guide.setAutoWalk(false)
+        // 길잡이 자동 이동 중 장애물에 걸려 1초 이상 제자리에 머물면 우회 경로로 다시 안내
+        if (autoGuiding && guide.targetRoom) {
+          if (!c.stuckOrigin) {
+            c.stuckOrigin = [nx, nz]
+            c.stuckTime = 0
+          } else if (Math.hypot(nx - c.stuckOrigin[0], nz - c.stuckOrigin[1]) >= 0.45) {
+            c.stuckOrigin = [nx, nz]
+            c.stuckTime = 0
+            c.detourTries = 0
+          } else {
+            c.stuckTime += dt
+            if (c.stuckTime >= 1.0) {
+              const wp = c.guidePath[0]
+              const vx = wp ? wp[0] - nx : Math.sin(c.face)
+              const vz = wp ? wp[1] - nz : Math.cos(c.face)
+              const vlen = Math.hypot(vx, vz) || 1
+              guide.addBlocked([nx + (vx / vlen) * 0.65, nz + (vz / vlen) * 0.65])
+              const blocked = useGuide.getState().blockedSpots
+              const route = findRoomRoute(s.room, guide.targetRoom, [nx, nz])
+              if (route.length > 0 && c.detourTries < 6) {
+                const detour = findFloorPath(room, [nx, nz], route[0].doorAt, {
+                  blocked,
+                  avoidRadius: 0.9 + c.detourTries * 0.2,
+                })
+                c.guidePath = detour.slice(1)
+                c.guideBlockedLen = blocked.length
+                c.stuckOrigin = [nx, nz]
+                c.stuckTime = 0
+                c.detourTries += 1
+              } else {
+                guide.setAutoWalk(false)
+                c.stuckTime = 0
+                c.stuckOrigin = null
+                c.detourTries = 0
+              }
+            }
+          }
+        }
         // 3인칭 앞으로 걷거나 자동 이동할 때 카메라가 천천히 등 뒤로
-        if (!isFirst && ((manual && moved && performance.now() - input.lastDrag > 1200 && iz < -0.3) || (!manual && !target && guide.autoWalk && moved && performance.now() - input.lastDrag > 1200)))
+        if (!isFirst && ((manual && moved && performance.now() - input.lastDrag > 1200 && iz < -0.3) || (autoGuiding && moved && performance.now() - input.lastDrag > 1200)))
           input.yaw = turnToward(input.yaw, c.face + Math.PI, Math.min(1, dt * 2.0))
       }
     }

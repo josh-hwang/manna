@@ -7,6 +7,7 @@ import { PALETTE as P } from '../../palette'
 import { fitText, rng, speckle } from '../lobby/textures'
 import { SANS } from '../sarang/textures'
 import { canvasTex as tex } from '../tex'
+import { paintDreamDoor } from '../dream/textures'
 
 export const TILE_M = 1.6
 
@@ -18,6 +19,7 @@ export interface B2Textures {
   corrTileWall: THREE.CanvasTexture
   woodWall: THREE.CanvasTexture
   woodDoor: THREE.CanvasTexture
+  dreamDoor: THREE.CanvasTexture
   restroomDoorM: THREE.CanvasTexture
   restroomDoorF: THREE.CanvasTexture
   toiletSign: THREE.CanvasTexture
@@ -145,6 +147,8 @@ export function makeB2Textures(): B2Textures {
     g.fillRect(W / 2 - 14, H * 0.45, 5, H * 0.14)
     g.fillRect(W / 2 + 9, H * 0.45, 5, H * 0.14)
   }))
+
+  const dreamDoor = keep(tex(256, 320, paintDreamDoor))
 
   // 화장실 남/여 심볼 도형 그리기 (남자 파란색 · 여자 빨간색)
   const drawPersonIcon = (g: CanvasRenderingContext2D, cx: number, topY: number, scale: number, gender: 'M' | 'F', color: string) => {
@@ -421,7 +425,7 @@ export function makeB2Textures(): B2Textures {
 
   return {
     cafeFloor, woodCorrFloor, corridorFloor, beigeWall, corrTileWall, woodWall,
-    woodDoor, restroomDoorM, restroomDoorF, toiletSign,
+    woodDoor, dreamDoor, restroomDoorM, restroomDoorF, toiletSign,
     glassDoor, peekGlassDoor, glassPartition, frostedWindow, welcomeBanner, kidsPoster, noticeBoard,
     elevator, dirSign, trinitySign, plaque, banner,
     dispose: () => made.forEach((t) => t.dispose()),

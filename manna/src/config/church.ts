@@ -14,7 +14,7 @@ import {
   KUM_DOOR, KUM_FLOOR, KUM_LANDING, KUM_OBSTACLES, MIDEUM_DOOR, MIDEUM_FLOOR, MIDEUM_LANDING, MIDEUM_OBSTACLES, ONYU_DOOR, ONYU_FLOOR, ONYU_LANDING, ONYU_OBSTACLES,
   kumWalkable, mideumWalkable, onyuWalkable,
 } from '../world/rooms/feat/sojeong/halls/layout'
-import { B2_OBSTACLES, B2_ROOM_DOORS, B2_STAIRS, FLOOR as B2_FLOOR, b2FloorY, b2Walkable } from '../world/rooms/b2/layout'
+import { B2_OBSTACLES, B2_ROOM_DOORS, B2_STAIRS, FLOOR as B2_FLOOR, CAFETERIA_SPAWN, b2FloorY, b2Walkable } from '../world/rooms/b2/layout'
 import { DOORS as DREAM_DOORS, DREAM_OBSTACLES, FLOOR as DREAM_FLOOR } from '../world/rooms/dream/layout'
 import { DOOR as VISION_A_DOOR, FLOOR as VISION_A_FLOOR, VISION_A_OBSTACLES } from '../world/rooms/visionA/layout'
 import { DOOR as VISION_B_DOOR, FLOOR as VISION_B_FLOOR, VISION_B_OBSTACLES } from '../world/rooms/visionB/layout'
@@ -515,8 +515,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       walkable: b2Walkable,
       floorY: b2FloorY,
       cameraFollowsFloor: true,
-      spawn: B2_STAIRS[0].landAt,
-      arriveFacing: 0,
+      spawn: CAFETERIA_SPAWN,
+      arriveFacing: Math.PI,
       doors: [
         ...B2_STAIRS.map((s) => ({ to: s.to, at: s.doorAt, pair: s.pair })),
         ...Object.values(B2_ROOM_DOORS).map((d) => ({ to: d.to, at: d.at, pair: d.pair })),

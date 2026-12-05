@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
-import { toast } from './Toast'
+
 
 interface ChatMsg {
   id: string

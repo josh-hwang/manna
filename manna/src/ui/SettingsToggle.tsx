@@ -5,14 +5,14 @@ import { useDailyVerse } from './DailyVerse'
 import { toast } from './Toast'
 
 const toggleBtn: React.CSSProperties = {
-  position: 'fixed', left: 10, top: 56, zIndex: 91,
+  position: 'fixed', left: 10, top: 100, zIndex: 91,
   background: 'rgba(42,31,26,.85)', color: '#fff', border: 'none',
   borderRadius: 10, padding: '6px 10px', fontSize: 13, fontWeight: 700,
   cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif",
   backdropFilter: 'blur(6px)',
 }
 const panel: React.CSSProperties = {
-  position: 'fixed', left: 10, top: 90, zIndex: 91, width: 200,
+  position: 'fixed', left: 10, top: 134, zIndex: 91, width: 200,
   background: 'rgba(42,31,26,.95)', borderRadius: 14, padding: '8px 0',
   backdropFilter: 'blur(12px)', boxShadow: '0 8px 30px rgba(0,0,0,.4)',
   fontFamily: "'Noto Sans KR', sans-serif",

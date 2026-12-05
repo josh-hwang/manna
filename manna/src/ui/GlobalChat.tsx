@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
-import { useVoice } from '../voice/proximity'
 import { toast } from './Toast'
 
 interface ChatMsg {
@@ -48,75 +47,6 @@ const nickStyle: React.CSSProperties = {
 const expandBtn: React.CSSProperties = {
   background: 'none', border: 'none', color: '#a09080', fontSize: 14,
   cursor: 'pointer', padding: '4px 6px', fontFamily: 'inherit', lineHeight: 1,
-}
-
-function VoiceMicBtn() {
-  const enabled = useVoice((s) => s.enabled)
-  const muted = useVoice((s) => s.muted)
-  const [pressing, setPressing] = useState(false)
-
-  const handleClick = async () => {
-    if (!enabled) {
-      await useVoice.getState().toggle()
-      const s = useVoice.getState()
-      if (s.enabled) {
-        toast('🎙️ 보이스 ON — 가까이 가면 대화할 수 있어요')
-      } else {
-        // 마이크 안 되면 iOS 설정 가이드 팝업
-        const go = confirm('마이크 권한이 필요합니다.\n\niPhone 설정 → Chrome → 마이크 켜기\n\n설정으로 이동할까요?')
-        if (go) window.open('app-settings:', '_self')
-      }
-    } else {
-      useVoice.getState().toggleMute()
-      toast(useVoice.getState().muted ? '🔇 음소거' : '🎙️ 말하는 중')
-    }
-  }
-
-  const handleLongPress = () => {
-    if (enabled) {
-      useVoice.getState().toggle()
-      toast('🎙️ 보이스 OFF')
-    }
-  }
-
-  // 꾹 누르기 감지
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const startPress = () => {
-    setPressing(true)
-    timerRef.current = setTimeout(() => { handleLongPress(); setPressing(false) }, 800)
-  }
-  const endPress = () => {
-    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null }
-    if (pressing) { setPressing(false) }
-  }
-
-  const bg = enabled
-    ? (muted ? 'rgba(180,50,50,.8)' : 'rgba(42,140,42,.8)')
-    : 'rgba(255,255,255,.15)'
-  const label = enabled ? (muted ? '🔇' : '🎙️') : '🎙️'
-  const dot = enabled && !muted
-
-  return (
-    <button
-      type="button"
-      style={{
-        background: bg, border: 'none', fontSize: 16, cursor: 'pointer',
-        padding: '4px 8px', borderRadius: 8, lineHeight: 1, position: 'relative',
-        transition: 'background .2s',
-      }}
-      onClick={handleClick}
-      onPointerDown={startPress}
-      onPointerUp={endPress}
-      onPointerCancel={endPress}
-    >
-      {label}
-      {dot && <span style={{
-        position: 'absolute', top: 2, right: 2, width: 6, height: 6,
-        borderRadius: '50%', background: '#5cd85c',
-        animation: 'pulse 1.5s ease-in-out infinite',
-      }} />}
-    </button>
-  )
 }
 
 export default function GlobalChat() {

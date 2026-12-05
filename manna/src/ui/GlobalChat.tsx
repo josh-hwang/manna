@@ -15,9 +15,9 @@ const MAX_MSGS = 50
 
 const bar: React.CSSProperties = {
   position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 90,
-  background: 'rgba(42,31,26,.92)', backdropFilter: 'blur(10px)',
-  padding: '6px 10px', paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
-  fontFamily: "'Noto Sans KR', sans-serif',",
+  background: 'rgba(42,31,26,.88)', backdropFilter: 'blur(10px)',
+  padding: '4px 8px', paddingBottom: 'max(4px, env(safe-area-inset-bottom))',
+  fontFamily: "'Noto Sans KR', sans-serif",
 }
 const inputRow: React.CSSProperties = {
   display: 'flex', gap: 6, alignItems: 'center',

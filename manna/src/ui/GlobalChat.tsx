@@ -55,13 +55,15 @@ function VoiceBtn() {
   const [muted, setMuted] = useState(false)
   const [speaking, setSpeaking] = useState(false)
 
-  // speaking 상태 구독
+  const [level, setLevel] = useState(0)
+
   useEffect(() => {
     if (!on) return
     const interval = setInterval(async () => {
       const { useVoice } = await import('../voice/proximity')
       setSpeaking(useVoice.getState().speaking)
-    }, 150)
+      setLevel(useVoice.getState().level)
+    }, 100)
     return () => clearInterval(interval)
   }, [on])
 
@@ -99,8 +101,21 @@ function VoiceBtn() {
       fontSize: 16, cursor: 'pointer', padding: '4px 8px',
       borderRadius: 8, lineHeight: 1, transition: 'all .15s',
       boxShadow: speaking ? '0 0 8px rgba(92,216,92,.6)' : 'none',
+      display: 'flex', alignItems: 'center', gap: 4,
     }} title={on ? '클릭: 음소거 / 더블클릭: 끄기' : '보이스 켜기'}>
       {on ? (muted ? '🔇' : speaking ? '🗣️' : '🎙️') : '🎙️'}
+      {on && !muted && (
+        <span style={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 14 }}>
+          {[20, 40, 60, 80].map((t, i) => (
+            <span key={i} style={{
+              width: 3, borderRadius: 1,
+              height: level > t ? Math.min(14, 4 + (level - t) * 0.12) : 3,
+              background: level > t ? '#5cd85c' : 'rgba(255,255,255,.3)',
+              transition: 'height .1s, background .1s',
+            }} />
+          ))}
+        </span>
+      )}
     </button>
   )
 }

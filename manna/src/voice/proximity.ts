@@ -21,6 +21,8 @@ interface VoiceState {
   enabled: boolean
   muted: boolean
   speaking: boolean
+  /** 마이크 입력 레벨 0~100 */
+  level: number
   _error: 'denied' | 'no-mic' | 'no-support' | 'unknown' | null
   peers: Map<string, PeerVoice>
   audioCtx: AudioContext | null
@@ -35,6 +37,7 @@ export const useVoice = create<VoiceState>((set, get) => ({
   enabled: false,
   muted: false,
   speaking: false,
+  level: 0,
   _error: null,
   peers: new Map(),
   audioCtx: null,
@@ -120,10 +123,9 @@ function startSpeakingDetection(stream: MediaStream, audioCtx: AudioContext) {
     let sum = 0
     for (let i = 0; i < data.length; i++) sum += data[i]
     const avg = sum / data.length
+    const level = Math.min(100, Math.round(avg * 100 / 80))
     const speaking = avg > 15 && !useVoice.getState().muted
-    if (speaking !== useVoice.getState().speaking) {
-      useVoice.setState({ speaking })
-    }
+    useVoice.setState({ speaking, level })
   }, 100)
 }
 

@@ -6,6 +6,8 @@
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
+import { usePlayer } from '../state/player'
+import { usePeers } from '../net/presence'
 import { isPreview } from '../state/previewData'
 
 const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }]
@@ -58,12 +60,20 @@ export const useVoice = create<VoiceState>((set, get) => ({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+        video: false,
+      })
       const audioCtx = new AudioContext()
       if (audioCtx.state === 'suspended') await audioCtx.resume()
       set({ enabled: true, localStream: stream, audioCtx, _error: null })
       // 마이크 입력 레벨 감지 (말하는 중 표시)
       startSpeakingDetection(stream, audioCtx)
+      startProximityLoop()
       if (!isPreview(import.meta.env)) startSignaling(stream, audioCtx)
     } catch (e: any) {
       const name = e?.name ?? ''
@@ -103,9 +113,39 @@ export const useVoice = create<VoiceState>((set, get) => ({
     s.peers.forEach((p) => p.pc.close())
     s.audioCtx?.close()
     cleanupSignaling()
-    set({ localStream: null, audioCtx: null, peers: new Map(), muted: false })
+    stopProximityLoop()
+    stopSpeakingDetection()
+    set({ localStream: null, audioCtx: null, peers: new Map(), muted: false, speaking: false, level: 0 })
   },
 }))
+
+// ===== 근접 볼륨 업데이트 루프 =====
+let proximityInterval: ReturnType<typeof setInterval> | null = null
+
+function startProximityLoop() {
+  proximityInterval = setInterval(() => {
+    const state = useVoice.getState()
+    if (!state.enabled || state.peers.size === 0) return
+
+    const myPos = usePlayer.getState().pos
+    if (!myPos) return
+
+    const peers = usePeers.getState().peers
+
+    state.peers.forEach((_pv, peerId) => {
+      const peerData = Object.values(peers).find((p: any) => p.id === peerId) as { pos: [number, number] } | undefined
+      if (!peerData) return
+      const dx = myPos[0] - peerData.pos[0]
+      const dz = myPos[1] - peerData.pos[1]
+      const distance = Math.sqrt(dx * dx + dz * dz)
+      state.updateVolume(peerId, distance)
+    })
+  }, 200)
+}
+
+function stopProximityLoop() {
+  if (proximityInterval) { clearInterval(proximityInterval); proximityInterval = null }
+}
 
 // ===== 마이크 입력 레벨 감지 =====
 let speakingInterval: ReturnType<typeof setInterval> | null = null

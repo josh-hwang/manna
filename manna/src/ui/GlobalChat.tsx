@@ -62,7 +62,7 @@ function VoiceMicBtn() {
       if (s.enabled) {
         toast('🎙️ 보이스 ON — 가까이 가면 대화할 수 있어요')
       } else if (s._error === 'denied') {
-        toast('마이크 권한이 거부됐어요. 브라우저 설정에서 마이크를 허용해 주세요')
+        toast('마이크 권한 거부됨. iOS: 설정→Safari→마이크→허용 / Android: 주소창 자물쇠→마이크→허용 후 새로고침')
       } else if (s._error === 'no-mic') {
         toast('마이크를 찾을 수 없어요')
       } else if (s._error === 'no-support') {

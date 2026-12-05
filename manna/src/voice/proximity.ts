@@ -11,12 +11,12 @@ import { usePeers } from '../net/presence'
 import { isPreview } from '../state/previewData'
 
 const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }]
-const MAX_VOICE_DISTANCE = 15 // 미터
+const MAX_VOICE_DISTANCE = 3 // 미터 (두 걸음 거리)
 const CHANNEL_NAME = 'voice-signal'
 
 interface PeerVoice {
   pc: RTCPeerConnection
-  gainNode: GainNode
+  audio: HTMLAudioElement
 }
 
 interface VoiceState {
@@ -102,15 +102,15 @@ export const useVoice = create<VoiceState>((set, get) => ({
     let vol = 1.0
     if (distance > 0.5) {
       vol = Math.max(0, 1 - distance / MAX_VOICE_DISTANCE)
-      vol = vol * vol // 거리 감쇠 곡선
+      vol = vol * vol
     }
-    peer.gainNode.gain.setTargetAtTime(vol, peer.gainNode.context.currentTime, 0.1)
+    peer.audio.volume = vol
   },
 
   cleanup() {
     const s = get()
     s.localStream?.getTracks().forEach((t) => t.stop())
-    s.peers.forEach((p) => p.pc.close())
+    s.peers.forEach((p) => { p.pc.close(); p.audio.srcObject = null })
     s.audioCtx?.close()
     cleanupSignaling()
     stopProximityLoop()
@@ -271,24 +271,31 @@ async function createPeer(
   peerId: string,
   initiator: boolean,
   localStream: MediaStream,
-  audioCtx: AudioContext,
+  _audioCtx: AudioContext,
 ) {
   const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
-  const gainNode = audioCtx.createGain()
-  gainNode.gain.value = 1 // 기본 볼륨 (근접 거리 계산은 추후)
-  gainNode.connect(audioCtx.destination)
+  const audio = new Audio()
+  audio.autoplay = true
+  ;(audio as any).playsInline = true
 
   localStream.getTracks().forEach((t) => pc.addTrack(t, localStream))
 
   pc.ontrack = (e) => {
     console.log('[voice] received audio track from peer:', peerId)
-    // 상대방 소리를 직접 재생 (Audio 엘리먼트) + GainNode 볼륨 조절
-    const audio = new Audio()
     audio.srcObject = e.streams[0]
-    audio.play().catch((err) => console.warn('[voice] audio play failed:', err))
-    // GainNode로도 연결 (볼륨 조절용)
-    const source = audioCtx.createMediaStreamSource(e.streams[0])
-    source.connect(gainNode)
+    audio.play().then(() => {
+      console.log('[voice] audio playing for peer:', peerId)
+    }).catch((err) => {
+      console.warn('[voice] audio play blocked, retrying on next gesture:', err)
+      // 모바일 자동재생 차단 시 → 화면 터치하면 재생
+      const resume = () => {
+        audio.play().catch(() => {})
+        document.removeEventListener('touchstart', resume)
+        document.removeEventListener('click', resume)
+      }
+      document.addEventListener('touchstart', resume, { once: true })
+      document.addEventListener('click', resume, { once: true })
+    })
   }
 
   pc.onicecandidate = (e) => {
@@ -309,7 +316,7 @@ async function createPeer(
   }
 
   const peers = new Map(useVoice.getState().peers)
-  peers.set(peerId, { pc, gainNode })
+  peers.set(peerId, { pc, audio })
   useVoice.setState({ peers })
 
   if (initiator) {

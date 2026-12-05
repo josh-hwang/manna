@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { L, POSES, armLocal, blockGeos, defaultLook, faceTexture, hairBackLocal, pixTex } from './blocky'
+import { BROWSE_STANCES, pickStance, seedUnit, stanceLocals, type StanceKey } from '../rooms/feat/sojeong/stance'
 
 export interface CrowdPerson {
   /** 서 있는 자리·방향 (발 밑 기준 행렬) */
@@ -14,6 +15,8 @@ export interface CrowdPerson {
   long: boolean
   /** 생김새(피부·머리색·앞머리) 고르기용 */
   seed: string
+  /** 서 있을 때 자세 (없으면 seed 로 서점 손님 자세 중 하나) */
+  stance?: StanceKey
 }
 
 const FOOT = '#2a211c'
@@ -58,20 +61,40 @@ export function buildCrowd(people: CrowdPerson[]): { group: THREE.Group; dispose
     const look = defaultLook(p.seed)
     const body = _b.copy(p.m).multiply(_m.makeTranslation(0, p.sit ? -0.17 : 0, 0)).clone()
     const at = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(body, local)
-    put('head', G.head, [plain, plain, plain, plain, face, plain], at(L.head), look.skin)
+    if (p.sit) {
+      put('head', G.head, [plain, plain, plain, plain, face, plain], at(L.head), look.skin)
+      put('torso', G.torso, [plain, plain, plain, plain, shirt, plain], at(L.torso), p.top)
+      const [ax, az] = POSES.book
+      for (const s of [-1, 1]) {
+        const arm = at(armLocal(s, ax, az, new THREE.Matrix4()))
+        put('arm', G.arm, plain, arm, p.top)
+        put('hand', G.hand, plain, arm, look.skin)
+        const leg = at(_m.makeTranslation(s * 0.13, 0.62, 0).multiply(_r.makeRotationX(-Math.PI / 2)))
+        put('leg', G.leg, plain, leg, p.bottom)
+        put('foot', G.foot, plain, leg, FOOT)
+      }
+      put('hairTop', G.hairTop, plain, at(L.hairTop), look.hair)
+      put('hairBack', G.hairBack, plain, at(hairBackLocal(p.long ? 1.15 : 0.35)), look.hair)
+      if (look.fringe) put('fringe', G.fringe, plain, at(L.fringe), look.hair)
+      continue
+    }
+    // 서 있는 사람: 차렷 대신 자연스러운 자세 (뒷짐·책 읽기·휴대폰·짝다리 …)
+    const u = seedUnit(p.seed)
+    const pk = p.stance ? { key: p.stance, mirror: u >= 0.5 } : pickStance(BROWSE_STANCES, u)
+    const st = stanceLocals(pk.key, pk.mirror)
+    put('head', G.head, [plain, plain, plain, plain, face, plain], at(st.head), look.skin)
     put('torso', G.torso, [plain, plain, plain, plain, shirt, plain], at(L.torso), p.top)
-    const [ax, az] = p.sit ? POSES.book : POSES.down
     for (const s of [-1, 1]) {
-      const arm = at(armLocal(s, ax, az, new THREE.Matrix4()))
+      const arm = at(st.arm(s))
       put('arm', G.arm, plain, arm, p.top)
       put('hand', G.hand, plain, arm, look.skin)
-      const leg = at(_m.makeTranslation(s * 0.13, 0.62, 0).multiply(_r.makeRotationX(p.sit ? -Math.PI / 2 : 0)))
+      const leg = at(st.leg(s))
       put('leg', G.leg, plain, leg, p.bottom)
       put('foot', G.foot, plain, leg, FOOT)
     }
-    put('hairTop', G.hairTop, plain, at(L.hairTop), look.hair)
-    put('hairBack', G.hairBack, plain, at(hairBackLocal(p.long ? 1.15 : 0.35)), look.hair)
-    if (look.fringe) put('fringe', G.fringe, plain, at(L.fringe), look.hair)
+    put('hairTop', G.hairTop, plain, at(st.onHead(L.hairTop)), look.hair)
+    put('hairBack', G.hairBack, plain, at(st.onHead(hairBackLocal(p.long ? 1.15 : 0.35))), look.hair)
+    if (look.fringe) put('fringe', G.fringe, plain, at(st.onHead(L.fringe)), look.hair)
   }
 
   const meshes: THREE.InstancedMesh[] = []

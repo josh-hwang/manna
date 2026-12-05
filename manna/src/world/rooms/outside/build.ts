@@ -11,6 +11,7 @@ import {
   ANNEX_T, BUILDING_JOIN, BARRIERS, BINS, BOOTH, BUSHES, MURAL_IMAGE, P_SIGN, ROAD, BUS, CAR, CAR_ROWS, CURTAIN, DURANNO_HALL, ENTRY, FRONT_CARS, LANDING_Y, ROPE_LINE, TENT, CONE_LINES, PLAZA_PASS_ANGLE, SUNKEN, SUNKEN_BAND, SUNKEN_WALL_T, MURAL, MURAL_BUILDING, PARKING, PLAZA, PLAZA_Y, STAIRS, STONE_BUILDING, PASSAGE, passagePoint,
 } from './layout'
 import { buildPlazaTree } from './plazaTree'
+import { fillTextFit } from '../tex'
 
 export interface OutsideScene {
   root: THREE.Group
@@ -700,7 +701,7 @@ export function buildOutside(): OutsideScene {
       g.font = `700 ${H * 0.44}px sans-serif`
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      g.fillText(text, W / 2, H / 2 + 2)
+      fillTextFit(g, text, W / 2, H / 2 + 2, W * 0.92)
     })
     /** 유리 양문 (그룹 +z 가 바깥을 본다): 짙은 유리 · 스테인리스 틀 · 가운데 세로살 · 손잡이 */
     const doors = (gp: THREE.Group, w: number, h: number) => {

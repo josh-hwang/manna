@@ -12,6 +12,8 @@ export interface Npc { id: string; name: string; room: RoomId; x: number; z: num
 /** 사랑홀 강단 가운데 목사님 (사용자 요청) — 회중석(+z)을 본다 */
 export const PASTOR_ID = 'npc:pastor'
 export const PASTOR = { x: 0, z: -1.4, name: '최성민 목사님' } // 넓힌 강단 앞쪽 — 성가대 앞줄과 2m 넘게 떨어진다
+/** 목사님 앞 강대상 (사용자 요청: 성가대 사이에 묻히지 않고 강단 위 목사님이 눈에 띄게) — 가운데 x, z, 폭 w, 깊이 d, 높이 h */
+export const PULPIT = { x: PASTOR.x, z: -0.75, w: 1.1, d: 0.5, h: 1.12 }
 
 const E = Math.PI / 2, W = -Math.PI / 2, S = 0, N = Math.PI
 const TOPS = [P.carNavy, P.carBeige, P.carGreen, P.carBurgundy, P.carMint, P.posterPurple, P.carSky, P.woodLight, P.white]
@@ -48,7 +50,11 @@ export const NPCS: Npc[] = [
 ]
 export const npcsIn = (room: RoomId) => NPCS.filter((n) => n.room === room)
 /** 서 있는 사람 자리는 걸을 수 없다 (몸 폭 0.6) */
-export const npcBoxes = (room: RoomId): Box[] => npcsIn(room).map((n) => ({ x0: n.x - 0.3, x1: n.x + 0.3, z0: n.z - 0.3, z1: n.z + 0.3 }))
+export const npcBoxes = (room: RoomId): Box[] => [
+  ...npcsIn(room).map((n) => ({ x0: n.x - 0.3, x1: n.x + 0.3, z0: n.z - 0.3, z1: n.z + 0.3 })),
+  // 강대상도 걸어 지나갈 수 없다 (몸 폭만큼 여유)
+  ...(room === 'sanctuary' ? [{ x0: PULPIT.x - PULPIT.w / 2 - 0.3, x1: PULPIT.x + PULPIT.w / 2 + 0.3, z0: PULPIT.z - PULPIT.d / 2 - 0.3, z1: PULPIT.z + PULPIT.d / 2 + 0.3 }] : []),
+]
 
 /** '님' 이 이미 붙은 이름(OO 목사님)에는 또 붙이지 않는다 */
 export const honorific = (name: string) => (name.endsWith('님') ? name : `${name}님`)

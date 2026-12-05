@@ -308,7 +308,6 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   const sitting = usePlayer((s) => s.pose === 'sit')
   const drink = usePlayer((s) => s.drink)
   const emote = usePlayer((s) => s.emote)
-  const viewMode = usePlayer((s) => s.viewMode)
   const camera = useThree((s) => s.camera)
   const spotsRef = useRef(spots)
   spotsRef.current = spots
@@ -335,6 +334,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     yawT: 0,
     guidePath: [] as [number, number][],
     guideKey: null as string | null,
+    /** 자동 길 따라 걷기 중 막혀서 길을 다시 찾은 횟수 (움직이면 0) */
+    guideStuck: 0,
   })
   const roomRef = useRef<() => RoomId>(() => usePlayer.getState().room)
   usePointerControls(roomRef.current)
@@ -454,8 +455,14 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         }
         // 도착했거나 벽·장애물에 완전히 막히면 목적지 취소
         if (target && (!moved || Math.hypot(target[0] - nx, target[1] - nz) < 1e-3)) s.setTarget(null)
-        // 자동 길 따라 걷기 중 막히면 수동 전환 (화살표는 유지)
-        if (!manual && !target && guide.autoWalk && !moved) guide.setAutoWalk(false)
+        // 자동 길 따라 걷기 중 막히면 지금 자리에서 돌아가는 길을 다시 찾는다. 몇 번 해도 못 가면 수동 전환 (화살표는 유지)
+        if (!manual && !target && guide.autoWalk) {
+          if (moved) c.guideStuck = 0
+          else if (++c.guideStuck > 3) {
+            guide.setAutoWalk(false)
+            c.guideStuck = 0
+          } else c.guidePath = []
+        }
         // 3인칭 앞으로 걷거나 자동 이동할 때 카메라가 천천히 등 뒤로
         if (!isFirst && ((manual && moved && performance.now() - input.lastDrag > 1200 && iz < -0.3) || (!manual && !target && guide.autoWalk && moved && performance.now() - input.lastDrag > 1200)))
           input.yaw = turnToward(input.yaw, c.face + Math.PI, Math.min(1, dt * 2.0))
@@ -608,8 +615,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           drink={drink}
           emote={emote}
           say={mySay}
-          hideLabel={viewMode === 'first'}
         />}
+        {/* 1인칭에서도 내 머리 위 닉네임을 보여 준다 (사용자 요청 — 예전에는 1인칭이면 숨겼다) */}
       </group>
       <mesh ref={marker} rotation-x={-Math.PI / 2} visible={false}>
         <ringGeometry args={[0.18, 0.26, 24]} />

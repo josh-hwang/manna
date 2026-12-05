@@ -306,7 +306,8 @@ export function emotePose(ch: BlockyCharacter, emote: Emote | null, t: number, k
     a.matrix.copy(_m)
     h.matrix.copy(_m)
   }
-  if (!kneeling) {
+  // 앉아 있으면 다리는 앉은 모양 그대로 둔다 (펴면 의자 앞에 서 있는 것처럼 보인다)
+  if (!kneeling && !sitting) {
     for (const [l, f, s] of legs) {
       _m.makeTranslation(s * 0.13, 0.62, 0)
       l.matrix.copy(_m)

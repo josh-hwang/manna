@@ -30,6 +30,7 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .joy { position: fixed; left: 26px; bottom: 74px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.55); z-index: 2; touch-action: none; }
 .world .jump { position: fixed; left: 160px; bottom: 88px; width: 62px; height: 62px; border-radius: 50%; background: rgba(42,31,26,.82); color: #fff; border: 2px solid rgba(255,255,255,.7); font-size: 26px; font-weight: 900; line-height: 1; font-family: inherit; cursor: pointer; z-index: 2; touch-action: none; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .world .jump:active { transform: scale(.93); }
+@media (pointer: fine) { .world .joy, .world .jump { display: none; } }
 .world .knob { position: absolute; left: 39px; top: 39px; width: 40px; height: 40px; border-radius: 50%; background: rgba(42,31,26,.85); pointer-events: none; }
 .world .hint { position: fixed; right: 14px; bottom: 78px; font-size: 10px; color: rgba(255,255,255,.5); text-shadow: 0 1px 3px rgba(0,0,0,.7); text-align: right; line-height: 1.4; pointer-events: none; max-width: 180px; }
 @media (pointer: coarse) { .world .hint { display: none; } }

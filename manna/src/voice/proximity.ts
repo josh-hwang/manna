@@ -1,0 +1,217 @@
+/**
+ * 근접 보이스챗 — WebRTC P2P + Supabase Realtime 시그널링.
+ * 가까이 가면 소리가 커지고, 멀어지면 작아진다 (로블록스 스타일).
+ * 별도 서버 불필요 — Supabase Broadcast로 offer/answer/ICE를 교환한다.
+ */
+import { create } from 'zustand'
+import { supabase } from '../lib/supabase'
+import { useProfile } from '../state/profile'
+import { isPreview } from '../state/previewData'
+
+const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }]
+const MAX_VOICE_DISTANCE = 15 // 미터
+const CHANNEL_NAME = 'voice-signal'
+
+interface PeerVoice {
+  pc: RTCPeerConnection
+  gainNode: GainNode
+}
+
+interface VoiceState {
+  enabled: boolean
+  muted: boolean
+  peers: Map<string, PeerVoice>
+  audioCtx: AudioContext | null
+  localStream: MediaStream | null
+  toggle(): Promise<void>
+  toggleMute(): void
+  updateVolume(peerId: string, distance: number): void
+  cleanup(): void
+}
+
+export const useVoice = create<VoiceState>((set, get) => ({
+  enabled: false,
+  muted: false,
+  peers: new Map(),
+  audioCtx: null,
+  localStream: null,
+
+  async toggle() {
+    const s = get()
+    if (s.enabled) {
+      get().cleanup()
+      set({ enabled: false })
+      return
+    }
+
+    if (isPreview(import.meta.env)) return
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      const audioCtx = new AudioContext()
+      set({ enabled: true, localStream: stream, audioCtx })
+      startSignaling(stream, audioCtx)
+    } catch (e) {
+      console.warn('[voice] mic access denied:', e)
+    }
+  },
+
+  toggleMute() {
+    const s = get()
+    if (!s.localStream) return
+    const muted = !s.muted
+    s.localStream.getAudioTracks().forEach((t) => { t.enabled = !muted })
+    set({ muted })
+  },
+
+  updateVolume(peerId: string, distance: number) {
+    const peer = get().peers.get(peerId)
+    if (!peer) return
+    let vol = 1.0
+    if (distance > 0.5) {
+      vol = Math.max(0, 1 - distance / MAX_VOICE_DISTANCE)
+      vol = vol * vol // 거리 감쇠 곡선
+    }
+    peer.gainNode.gain.setTargetAtTime(vol, peer.gainNode.context.currentTime, 0.1)
+  },
+
+  cleanup() {
+    const s = get()
+    s.localStream?.getTracks().forEach((t) => t.stop())
+    s.peers.forEach((p) => p.pc.close())
+    s.audioCtx?.close()
+    cleanupSignaling()
+    set({ localStream: null, audioCtx: null, peers: new Map(), muted: false })
+  },
+}))
+
+// ===== Supabase Realtime 시그널링 =====
+let signalChannel: ReturnType<typeof supabase.channel> | null = null
+
+function myId() {
+  return useProfile.getState().profile?.id ?? ''
+}
+
+function startSignaling(stream: MediaStream, audioCtx: AudioContext) {
+  const ch = supabase.channel(CHANNEL_NAME)
+  signalChannel = ch
+
+  ch.on('broadcast', { event: 'voice-signal' }, ({ payload }) => {
+    if (!payload || payload.to !== myId()) return
+    handleSignal(payload, stream, audioCtx)
+  })
+
+  ch.subscribe((status: string) => {
+    if (status === 'SUBSCRIBED') {
+      // 접속 중인 다른 사람들에게 보이스 준비됐다고 알림
+      ch.send({
+        type: 'broadcast',
+        event: 'voice-signal',
+        payload: { from: myId(), type: 'voice-ready', to: '__all__' },
+      })
+    }
+  })
+}
+
+function cleanupSignaling() {
+  if (signalChannel) {
+    void signalChannel.unsubscribe()
+    void supabase.removeChannel(signalChannel)
+    signalChannel = null
+  }
+}
+
+function sendSignal(to: string, data: any) {
+  signalChannel?.send({
+    type: 'broadcast',
+    event: 'voice-signal',
+    payload: { ...data, from: myId(), to },
+  })
+}
+
+async function handleSignal(
+  payload: any,
+  localStream: MediaStream,
+  audioCtx: AudioContext,
+) {
+  const { from, type } = payload
+  if (from === myId()) return
+
+  const state = useVoice.getState()
+
+  if (type === 'voice-ready') {
+    // 상대가 보이스 준비됨 → offer 보냄
+    if (!state.peers.has(from)) {
+      await createPeer(from, true, localStream, audioCtx)
+    }
+    return
+  }
+
+  if (type === 'offer') {
+    if (!state.peers.has(from)) {
+      await createPeer(from, false, localStream, audioCtx)
+    }
+    const peer = useVoice.getState().peers.get(from)
+    if (!peer) return
+    await peer.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp))
+    const answer = await peer.pc.createAnswer()
+    await peer.pc.setLocalDescription(answer)
+    sendSignal(from, { type: 'answer', sdp: answer })
+    return
+  }
+
+  if (type === 'answer') {
+    const peer = state.peers.get(from)
+    if (peer) await peer.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp))
+    return
+  }
+
+  if (type === 'ice') {
+    const peer = state.peers.get(from)
+    if (peer && payload.candidate) {
+      await peer.pc.addIceCandidate(new RTCIceCandidate(payload.candidate))
+    }
+  }
+}
+
+async function createPeer(
+  peerId: string,
+  initiator: boolean,
+  localStream: MediaStream,
+  audioCtx: AudioContext,
+) {
+  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+  const gainNode = audioCtx.createGain()
+  gainNode.gain.value = 0 // 처음엔 음소거 (거리 계산 후 올림)
+  gainNode.connect(audioCtx.destination)
+
+  localStream.getTracks().forEach((t) => pc.addTrack(t, localStream))
+
+  pc.ontrack = (e) => {
+    const source = audioCtx.createMediaStreamSource(e.streams[0])
+    source.connect(gainNode)
+  }
+
+  pc.onicecandidate = (e) => {
+    if (e.candidate) {
+      sendSignal(peerId, { type: 'ice', candidate: e.candidate })
+    }
+  }
+
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      useVoice.getState().peers.delete(peerId)
+      useVoice.setState({ peers: new Map(useVoice.getState().peers) })
+    }
+  }
+
+  const peers = new Map(useVoice.getState().peers)
+  peers.set(peerId, { pc, gainNode })
+  useVoice.setState({ peers })
+
+  if (initiator) {
+    const offer = await pc.createOffer()
+    await pc.setLocalDescription(offer)
+    sendSignal(peerId, { type: 'offer', sdp: offer })
+  }
+}

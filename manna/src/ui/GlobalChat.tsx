@@ -58,8 +58,18 @@ function VoiceMicBtn() {
   const handleClick = async () => {
     if (!enabled) {
       await useVoice.getState().toggle()
-      if (useVoice.getState().enabled) toast('🎙️ 보이스 ON — 가까이 가면 대화할 수 있어요')
-      else toast('마이크 접근이 거부됐어요')
+      const s = useVoice.getState()
+      if (s.enabled) {
+        toast('🎙️ 보이스 ON — 가까이 가면 대화할 수 있어요')
+      } else if (s._error === 'denied') {
+        toast('마이크 권한이 거부됐어요. 브라우저 설정에서 마이크를 허용해 주세요')
+      } else if (s._error === 'no-mic') {
+        toast('마이크를 찾을 수 없어요')
+      } else if (s._error === 'no-support') {
+        toast('이 브라우저에서는 마이크를 쓸 수 없어요')
+      } else {
+        toast('마이크 연결에 실패했어요')
+      }
     } else {
       useVoice.getState().toggleMute()
       toast(useVoice.getState().muted ? '🔇 음소거' : '🎙️ 말하는 중')

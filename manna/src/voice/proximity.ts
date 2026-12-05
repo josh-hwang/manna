@@ -20,6 +20,7 @@ interface PeerVoice {
 interface VoiceState {
   enabled: boolean
   muted: boolean
+  _error: 'denied' | 'no-mic' | 'no-support' | 'unknown' | null
   peers: Map<string, PeerVoice>
   audioCtx: AudioContext | null
   localStream: MediaStream | null
@@ -32,6 +33,7 @@ interface VoiceState {
 export const useVoice = create<VoiceState>((set, get) => ({
   enabled: false,
   muted: false,
+  _error: null,
   peers: new Map(),
   audioCtx: null,
   localStream: null,
@@ -44,15 +46,29 @@ export const useVoice = create<VoiceState>((set, get) => ({
       return
     }
 
-    if (isPreview(import.meta.env)) return
+    // 마이크 지원 확인
+    if (!navigator.mediaDevices?.getUserMedia) {
+      set({ _error: 'no-support' })
+      return
+    }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
       const audioCtx = new AudioContext()
-      set({ enabled: true, localStream: stream, audioCtx })
-      startSignaling(stream, audioCtx)
-    } catch (e) {
-      console.warn('[voice] mic access denied:', e)
+      // iOS Safari는 사용자 제스처 후 resume 필요
+      if (audioCtx.state === 'suspended') await audioCtx.resume()
+      set({ enabled: true, localStream: stream, audioCtx, _error: null })
+      if (!isPreview(import.meta.env)) startSignaling(stream, audioCtx)
+    } catch (e: any) {
+      const name = e?.name ?? ''
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        set({ _error: 'denied' })
+      } else if (name === 'NotFoundError') {
+        set({ _error: 'no-mic' })
+      } else {
+        set({ _error: 'unknown' })
+      }
+      console.warn('[voice] mic error:', name, e)
     }
   },
 

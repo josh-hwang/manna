@@ -968,7 +968,7 @@ export function buildOutside(): OutsideScene {
         const at = (off: number, side: number): [number, number] => [fx + nx * off + tx * side, d.z + nz * off + tz * side]
         for (const side of [-0.56, 0.56]) {
           const [x, z] = at(0.2, side)
-          addGlassReflection(plane(1.0, 2.55, leafGlass, x, PLAZA_Y + 1.3, z, ry), 1.0, 2.55) // 사랑홀 문 유리에 광장이 비친다
+          plane(1.0, 2.55, leafGlass, x, PLAZA_Y + 1.3, z, ry) // 사용자 요청: 사랑홀 문은 비치지 않는 투명 유리
           // 문짝 틀 (위·아래·바깥 세로)
           box(1.08, 0.08, 0.06, bronze, x, PLAZA_Y + 2.6, z, ry)
           box(1.08, 0.1, 0.06, bronze, x, PLAZA_Y + 0.07, z, ry)

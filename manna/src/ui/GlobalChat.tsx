@@ -61,14 +61,10 @@ function VoiceMicBtn() {
       const s = useVoice.getState()
       if (s.enabled) {
         toast('🎙️ 보이스 ON — 가까이 가면 대화할 수 있어요')
-      } else if (s._error === 'denied') {
-        toast('마이크 권한 거부됨. iOS: 설정→Safari→마이크→허용 / Android: 주소창 자물쇠→마이크→허용 후 새로고침')
-      } else if (s._error === 'no-mic') {
-        toast('마이크를 찾을 수 없어요')
-      } else if (s._error === 'no-support') {
-        toast('이 브라우저에서는 마이크를 쓸 수 없어요')
       } else {
-        toast('마이크 연결에 실패했어요')
+        // 마이크 안 되면 iOS 설정 가이드 팝업
+        const go = confirm('마이크 권한이 필요합니다.\n\niPhone 설정 → Chrome → 마이크 켜기\n\n설정으로 이동할까요?')
+        if (go) window.open('app-settings:', '_self')
       }
     } else {
       useVoice.getState().toggleMute()

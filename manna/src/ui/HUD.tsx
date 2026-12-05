@@ -3,6 +3,7 @@ import { useState } from 'react'
 import JoinCode from '../mentoring/JoinCode'
 import MentorRegister from '../mentoring/MentorRegister'
 import { LOGIN_FIRST } from '../mentoring/spots'
+import { usePrayerBoard } from './PrayerBoard'
 import { usePlayer } from '../state/player'
 import { isPreview } from '../state/previewData'
 import { useProfile } from '../state/profile'
@@ -54,6 +55,7 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
           <div style={menuStyle} role="menu">
             <button style={menuItem} role="menuitem" onClick={() => pick('treasure')}>🏛 보물창고</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('shop')}>👕 의복 상점</button>
+            <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePrayerBoard.getState().show() }}>🙏 기도제목</button>
             <div style={sep} />
             <button style={menuItem} role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>

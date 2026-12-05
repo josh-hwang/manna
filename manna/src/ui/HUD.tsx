@@ -13,6 +13,8 @@ import { toast } from './Toast'
 import TreasurePanel from './TreasurePanel'
 import NoticeBoard from './NoticeBoard'
 import PersonalRoom from './PersonalRoom'
+import FriendList, { useFriendList } from './FriendList'
+import AdminDashboard, { useAdminDashboard } from './AdminDashboard'
 
 type Panel = 'treasure' | 'shop' | 'join' | 'register' | 'notice' | 'personal'
 
@@ -63,7 +65,9 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
             <button style={menuItem} role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>
             <div style={sep} />
+            <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); useFriendList.show() }}>👥 친구 목록</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('personal')}>🏠 개인 방</button>
+            <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); useAdminDashboard.show() }}>📊 대시보드</button>
             {!inLobby && (
               <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
             )}
@@ -77,6 +81,8 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
       {panel === 'register' && <MentorRegister onClose={close} />}
       {panel === 'notice' && <NoticeBoard />}
       {panel === 'personal' && <PersonalRoom />}
+      <FriendList />
+      <AdminDashboard />
     </>
   )
 }

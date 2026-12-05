@@ -106,6 +106,7 @@ import GuideArrows from './GuideArrows'
 import VoiceButton from '../ui/VoiceButton'
 import DailyVersePanel from '../ui/DailyVerse'
 import ScreenshotButton from '../ui/ScreenshotButton'
+import AmbientSound from '../ui/AmbientSound'
 import HUD from '../ui/HUD'
 import OnlinePanel from '../ui/OnlinePanel'
 import GlobalChat from '../ui/GlobalChat'
@@ -336,6 +337,7 @@ export default function World() {
       <VoiceButton />
       <DailyVersePanel />
       <ScreenshotButton />
+      <AmbientSound />
       <GlobalChat />
       <Toaster />
       <AttendanceButton />

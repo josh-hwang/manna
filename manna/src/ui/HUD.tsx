@@ -11,8 +11,10 @@ import ViewerBadge from '../worship/ViewerBadge'
 import OutfitShop from './OutfitShop'
 import { toast } from './Toast'
 import TreasurePanel from './TreasurePanel'
+import NoticeBoard from './NoticeBoard'
+import PersonalRoom from './PersonalRoom'
 
-type Panel = 'treasure' | 'shop' | 'join' | 'register'
+type Panel = 'treasure' | 'shop' | 'join' | 'register' | 'notice' | 'personal'
 
 const menuStyle: React.CSSProperties = {
   position: 'fixed', right: 8, top: 44, zIndex: 300,
@@ -56,14 +58,14 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
             <button style={menuItem} role="menuitem" onClick={() => pick('treasure')}>🏛 보물창고</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('shop')}>👕 의복 상점</button>
             <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePrayerBoard.getState().show() }}>🙏 기도제목</button>
+            <button style={menuItem} role="menuitem" onClick={() => pick('notice')}>📢 공지사항</button>
             <div style={sep} />
             <button style={menuItem} role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>
+            <div style={sep} />
+            <button style={menuItem} role="menuitem" onClick={() => pick('personal')}>🏠 개인 방</button>
             {!inLobby && (
-              <>
-                <div style={sep} />
-                <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
-              </>
+              <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
             )}
           </div>
         </>
@@ -73,6 +75,8 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
       {panel === 'shop' && <OutfitShop onClose={close} />}
       {panel === 'join' && <JoinCode onClose={close} />}
       {panel === 'register' && <MentorRegister onClose={close} />}
+      {panel === 'notice' && <NoticeBoard />}
+      {panel === 'personal' && <PersonalRoom />}
     </>
   )
 }

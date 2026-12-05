@@ -104,6 +104,8 @@ import { npcChatSpots } from './rooms/feat/sojeong/npc/npcSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
 import VoiceButton from '../ui/VoiceButton'
+import DailyVersePanel from '../ui/DailyVerse'
+import ScreenshotButton from '../ui/ScreenshotButton'
 import HUD from '../ui/HUD'
 import OnlinePanel from '../ui/OnlinePanel'
 import GlobalChat from '../ui/GlobalChat'
@@ -332,6 +334,8 @@ export default function World() {
       <HUD />
       <OnlinePanel />
       <VoiceButton />
+      <DailyVersePanel />
+      <ScreenshotButton />
       <GlobalChat />
       <Toaster />
       <AttendanceButton />

@@ -118,8 +118,8 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
       {panel === 'shop' && <OutfitShop onClose={close} />}
       {panel === 'join' && <JoinCode onClose={close} />}
       {panel === 'register' && <MentorRegister onClose={close} />}
-      {panel === 'notice' && <NoticeBoard />}
-      {panel === 'personal' && <PersonalRoom />}
+      {panel === 'notice' && <NoticeBoard onClose={close} />}
+      {panel === 'personal' && <PersonalRoom onClose={close} />}
       {panel === 'verse' && (
         <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && close()}>
           <div className="card">

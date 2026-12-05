@@ -185,7 +185,6 @@ export default function GlobalChat() {
         <button type="button" style={expandBtn} onClick={() => { setExpanded(!expanded); setUnread(0) }}>
           {expanded ? '▼' : `▲${unread > 0 ? ` (${unread})` : ''}`}
         </button>
-        <VoiceMicBtn />
         <input
           style={inputStyle}
           value={text}

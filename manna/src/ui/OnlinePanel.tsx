@@ -7,14 +7,14 @@ import { isPreview } from '../state/previewData'
 interface OnlineUser { id: string; nickname: string }
 
 const toggle: React.CSSProperties = {
-  position: 'fixed', right: 10, top: 50, zIndex: 90,
+  position: 'fixed', right: 10, top: 56, zIndex: 90,
   background: 'rgba(42,31,26,.85)', color: '#fff', border: 'none',
-  borderRadius: 10, padding: '6px 10px', fontSize: 13, fontWeight: 700,
+  borderRadius: 10, padding: '5px 10px', fontSize: 12, fontWeight: 700,
   cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif",
   backdropFilter: 'blur(6px)',
 }
 const panel: React.CSSProperties = {
-  position: 'fixed', right: 10, top: 90, zIndex: 90, width: 180,
+  position: 'fixed', right: 10, top: 88, zIndex: 90, width: 170,
   background: 'rgba(42,31,26,.9)', borderRadius: 14, padding: '12px 14px',
   color: '#fff', fontSize: 13, fontFamily: "'Noto Sans KR', sans-serif",
   backdropFilter: 'blur(10px)', maxHeight: '50vh', overflowY: 'auto',

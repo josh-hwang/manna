@@ -70,7 +70,8 @@ import JdsHall, { JDS_SPOTS } from './rooms/jds/JdsHall'
 import { CEIL as JDS_CEIL, constrainJdsCamera } from './rooms/jds/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import TreePanel from '../tree/TreePanel'
-import SpeechBar from '../ui/SpeechBar'
+import PrayerBoard from '../ui/PrayerBoard'
+import SpeechBar from '../ui/SpeechBar' // 🙌 표현하기 (말하기 + 아멘·기도·찬양·샬롬) — 전체 채팅바와 함께 쓴다
 import { NpcBubbles } from './SpeechBubble'
 import MiniMap from '../ui/MiniMap'
 import SeongyoHall from './rooms/seongyo/SeongyoHall'
@@ -102,6 +103,8 @@ import { peerChatSpots } from './rooms/feat/sojeong/chat/peerSpots'
 import { npcChatSpots } from './rooms/feat/sojeong/npc/npcSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
+// SettingsToggle removed — all in ☰ menu
+// AmbientSound integrated into SettingsToggle
 import HUD from '../ui/HUD'
 import OnlinePanel from '../ui/OnlinePanel'
 import GlobalChat from '../ui/GlobalChat'
@@ -343,6 +346,7 @@ export default function World() {
       {room === 'lobby' && (
         <>
           <TreePanel />
+          <PrayerBoard />
           <BulletinPanel />
         </>
       )}
@@ -360,7 +364,7 @@ export default function World() {
           <ActionButton />
           <Joystick />
           <JumpButton />
-          {/* 아멘·기도·찬양·샬롬 몸짓은 🙌 표현하기 안으로 합쳤다 (소정 작업, 사용자 요청) */}
+          {/* 아멘·기도·찬양·샬롬 몸짓은 🙌 표현하기 안으로 합쳤다 (소정 작업, 사용자 요청 — main 의 세로 버튼 대신 이것을 쓴다) */}
           <SpeechBar />
           <div className="hint">
             드래그: 시점 회전 · 탭: 그 자리로 이동

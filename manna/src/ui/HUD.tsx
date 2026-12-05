@@ -3,6 +3,7 @@ import { useState } from 'react'
 import JoinCode from '../mentoring/JoinCode'
 import MentorRegister from '../mentoring/MentorRegister'
 import { LOGIN_FIRST } from '../mentoring/spots'
+import { usePrayerBoard } from './PrayerBoard'
 import { usePlayer } from '../state/player'
 import { isPreview } from '../state/previewData'
 import { useProfile } from '../state/profile'
@@ -10,8 +11,11 @@ import ViewerBadge from '../worship/ViewerBadge'
 import OutfitShop from './OutfitShop'
 import { toast } from './Toast'
 import TreasurePanel from './TreasurePanel'
+import NoticeBoard from './NoticeBoard'
+import FriendList, { useFriendList } from './FriendList'
+import { useDailyVerse } from './DailyVerse'
 
-type Panel = 'treasure' | 'shop' | 'join' | 'register'
+type Panel = 'treasure' | 'shop' | 'join' | 'register' | 'notice' | 'verse'
 
 const menuStyle: React.CSSProperties = {
   position: 'fixed', right: 8, top: 44, zIndex: 300,
@@ -54,15 +58,19 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
           <div style={menuStyle} role="menu">
             <button style={menuItem} role="menuitem" onClick={() => pick('treasure')}>🏛 보물창고</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('shop')}>👕 의복 상점</button>
+            <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePrayerBoard.getState().show() }}>🙏 기도제목</button>
+            <button style={menuItem} role="menuitem" onClick={() => pick('notice')}>📢 공지사항</button>
+            <button style={menuItem} role="menuitem" onClick={() => pick('verse')}>📖 오늘의 말씀</button>
             <div style={sep} />
             <button style={menuItem} role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>
-            {!inLobby && (
-              <>
-                <div style={sep} />
-                <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
-              </>
-            )}
+            <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); useFriendList.show() }}>👥 친구 목록</button>
+            {!inLobby && <>
+              <div style={sep} />
+              <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
+            </>}
+            <div style={sep} />
+            <button style={{ ...menuItem, color: '#e06060' }} role="menuitem" onClick={() => { setMenu(false); localStorage.clear(); location.reload() }}>🔓 로그아웃</button>
           </div>
         </>
       )}
@@ -71,6 +79,18 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
       {panel === 'shop' && <OutfitShop onClose={close} />}
       {panel === 'join' && <JoinCode onClose={close} />}
       {panel === 'register' && <MentorRegister onClose={close} />}
+      {panel === 'notice' && <NoticeBoard onClose={close} />}
+      {panel === 'verse' && (
+        <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+          <div className="card">
+            <h2 style={{ fontFamily: "'Gowun Batang', serif" }}>📖 오늘의 말씀</h2>
+            <div className="verse">{useDailyVerse().text}</div>
+            <div className="ref">— {useDailyVerse().ref}</div>
+            <div className="row"><button className="btn s" onClick={close}>닫기</button></div>
+          </div>
+        </div>
+      )}
+      <FriendList />
     </>
   )
 }

@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 import { L, POSES, armLocal, blockGeos, defaultLook, faceTexture, hairBackLocal, pixTex, type FaceKey } from './blocky'
 import { PALETTE } from '../palette'
+import { BROWSE_STANCES, pickStance, seedUnit, stanceLocals, type StanceKey } from '../rooms/feat/sojeong/stance'
 
 export interface CrowdPerson {
   /** 서 있는 자리·방향 (발 밑 기준 행렬) */
@@ -27,6 +28,8 @@ export interface CrowdPerson {
   thigh?: number
   /** (선택) 손에 든 물건: 커피 컵 · 휴대폰(귀에 대거나 두 손으로 보기) · 펼친 책 · 조는 사람 머리 위 'Zz' */
   prop?: CrowdProp
+  /** 서 있을 때 자세 (없으면 seed 로 서점 손님 자세 중 하나) */
+  stance?: StanceKey
 }
 export type CrowdProp =
   | { kind: 'cup'; hand: 'L' | 'R' | 'both' }
@@ -116,6 +119,31 @@ export function buildCrowd(people: CrowdPerson[]): CrowdScene {
     const lift = p.sit ? p.sitLift ?? 0 : 0, thigh = p.thigh ?? 0.5
     const body = _b.copy(p.m).multiply(_m.makeTranslation(0, p.sit ? -0.17 + lift : 0, 0)).clone()
     const lower = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(body, local)
+    // 따로 자세를 주지 않은 서 있는 사람: 차렷 대신 자연스러운 자세 (뒷짐·책 읽기·휴대폰·짝다리 …) — main 의 stance
+    if (!p.sit && !p.arms && !p.head && !p.prop && !p.lean) {
+      const u = seedUnit(p.seed)
+      const pk = p.stance ? { key: p.stance, mirror: u >= 0.5 } : pickStance(BROWSE_STANCES, u)
+      const st = stanceLocals(pk.key, pk.mirror)
+      const hd = { upper: body.clone(), heads: [] as (Ref & { local: THREE.Matrix4 })[], arms: [] as (Ref & { s: number })[] }
+      handles.push(hd)
+      const faceMat = p.face && p.face !== 'smile' ? faceOf(p.face) : face
+      const headKey = p.face && p.face !== 'smile' ? `head-${p.face}` : 'head'
+      const putHead = (key: string, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], local: THREE.Matrix4, col: string) =>
+        hd.heads.push({ ...put(key, geo, mat, lower(local), col), local: local.clone() })
+      putHead(headKey, G.head, [plain, plain, plain, plain, faceMat, plain], st.head, look.skin)
+      put('torso', G.torso, [plain, plain, plain, plain, shirt, plain], lower(L.torso), p.top)
+      for (const s of [-1, 1]) {
+        const arm = lower(st.arm(s))
+        hd.arms.push({ ...put('arm', G.arm, plain, arm, p.top), s }, { ...put('hand', G.hand, plain, arm, look.skin), s })
+        const leg = lower(st.leg(s))
+        put('leg', G.leg, plain, leg, p.bottom)
+        put('foot', G.foot, plain, leg, FOOT)
+      }
+      putHead('hairTop', G.hairTop, plain, st.onHead(L.hairTop), look.hair)
+      putHead('hairBack', G.hairBack, plain, st.onHead(hairBackLocal(p.long ? 1.15 : 0.35)), look.hair)
+      if (look.fringe) putHead('fringe', G.fringe, plain, st.onHead(L.fringe), look.hair)
+      continue
+    }
     // 윗몸(몸통·팔·머리·든 물건): 엉덩이(0.62)를 축으로 기대거나 숙인다
     const upper = p.lean ? new THREE.Matrix4().multiplyMatrices(body, new THREE.Matrix4().makeTranslation(0, 0.62, 0)
       .multiply(new THREE.Matrix4().makeRotationX(p.lean)).multiply(new THREE.Matrix4().makeTranslation(0, -0.62, 0))) : body

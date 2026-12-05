@@ -50,10 +50,20 @@ const expandBtn: React.CSSProperties = {
   cursor: 'pointer', padding: '4px 6px', fontFamily: 'inherit', lineHeight: 1,
 }
 
-/** PC(마우스)에서만 보이스 버튼 표시 — iOS에서 마이크 권한 이슈 */
 function VoiceBtn() {
   const [on, setOn] = useState(false)
   const [muted, setMuted] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
+
+  // speaking 상태 구독
+  useEffect(() => {
+    if (!on) return
+    const interval = setInterval(async () => {
+      const { useVoice } = await import('../voice/proximity')
+      setSpeaking(useVoice.getState().speaking)
+    }, 150)
+    return () => clearInterval(interval)
+  }, [on])
 
   const click = async () => {
     const { useVoice } = await import('../voice/proximity')
@@ -75,16 +85,22 @@ function VoiceBtn() {
     const { useVoice } = await import('../voice/proximity')
     useVoice.getState().toggle()
     setOn(false)
+    setSpeaking(false)
     toast('🎙️ 보이스 OFF')
   }
 
+  const bg = on
+    ? speaking ? 'rgba(42,180,42,.9)' : muted ? 'rgba(180,50,50,.8)' : 'rgba(42,140,42,.8)'
+    : 'rgba(255,255,255,.15)'
+
   return (
     <button type="button" onClick={click} onDoubleClick={off} style={{
-      background: on ? (muted ? 'rgba(180,50,50,.8)' : 'rgba(42,140,42,.8)') : 'rgba(255,255,255,.15)',
-      border: 'none', fontSize: 16, cursor: 'pointer', padding: '4px 8px',
-      borderRadius: 8, lineHeight: 1, transition: 'background .2s',
+      background: bg, border: speaking ? '2px solid #5cd85c' : 'none',
+      fontSize: 16, cursor: 'pointer', padding: '4px 8px',
+      borderRadius: 8, lineHeight: 1, transition: 'all .15s',
+      boxShadow: speaking ? '0 0 8px rgba(92,216,92,.6)' : 'none',
     }} title={on ? '클릭: 음소거 / 더블클릭: 끄기' : '보이스 켜기'}>
-      {on ? (muted ? '🔇' : '🎙️') : '🎙️'}
+      {on ? (muted ? '🔇' : speaking ? '🗣️' : '🎙️') : '🎙️'}
     </button>
   )
 }

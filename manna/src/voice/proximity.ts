@@ -20,6 +20,7 @@ interface PeerVoice {
 interface VoiceState {
   enabled: boolean
   muted: boolean
+  speaking: boolean
   _error: 'denied' | 'no-mic' | 'no-support' | 'unknown' | null
   peers: Map<string, PeerVoice>
   audioCtx: AudioContext | null
@@ -33,6 +34,7 @@ interface VoiceState {
 export const useVoice = create<VoiceState>((set, get) => ({
   enabled: false,
   muted: false,
+  speaking: false,
   _error: null,
   peers: new Map(),
   audioCtx: null,
@@ -55,9 +57,10 @@ export const useVoice = create<VoiceState>((set, get) => ({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
       const audioCtx = new AudioContext()
-      // iOS Safari는 사용자 제스처 후 resume 필요
       if (audioCtx.state === 'suspended') await audioCtx.resume()
       set({ enabled: true, localStream: stream, audioCtx, _error: null })
+      // 마이크 입력 레벨 감지 (말하는 중 표시)
+      startSpeakingDetection(stream, audioCtx)
       if (!isPreview(import.meta.env)) startSignaling(stream, audioCtx)
     } catch (e: any) {
       const name = e?.name ?? ''
@@ -101,6 +104,34 @@ export const useVoice = create<VoiceState>((set, get) => ({
   },
 }))
 
+// ===== 마이크 입력 레벨 감지 =====
+let speakingInterval: ReturnType<typeof setInterval> | null = null
+
+function startSpeakingDetection(stream: MediaStream, audioCtx: AudioContext) {
+  const analyser = audioCtx.createAnalyser()
+  analyser.fftSize = 256
+  const source = audioCtx.createMediaStreamSource(stream)
+  source.connect(analyser)
+  const data = new Uint8Array(analyser.frequencyBinCount)
+
+  speakingInterval = setInterval(() => {
+    if (!useVoice.getState().enabled) { stopSpeakingDetection(); return }
+    analyser.getByteFrequencyData(data)
+    let sum = 0
+    for (let i = 0; i < data.length; i++) sum += data[i]
+    const avg = sum / data.length
+    const speaking = avg > 15 && !useVoice.getState().muted
+    if (speaking !== useVoice.getState().speaking) {
+      useVoice.setState({ speaking })
+    }
+  }, 100)
+}
+
+function stopSpeakingDetection() {
+  if (speakingInterval) { clearInterval(speakingInterval); speakingInterval = null }
+  useVoice.setState({ speaking: false })
+}
+
 // ===== Supabase Realtime 시그널링 =====
 let signalChannel: ReturnType<typeof supabase.channel> | null = null
 
@@ -113,7 +144,10 @@ function startSignaling(stream: MediaStream, audioCtx: AudioContext) {
   signalChannel = ch
 
   ch.on('broadcast', { event: 'voice-signal' }, ({ payload }) => {
-    if (!payload || payload.to !== myId()) return
+    if (!payload) return
+    // __all__은 모두에게, 아니면 나에게 온 것만
+    if (payload.to !== '__all__' && payload.to !== myId()) return
+    if (payload.from === myId()) return
     handleSignal(payload, stream, audioCtx)
   })
 
@@ -198,7 +232,7 @@ async function createPeer(
 ) {
   const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
   const gainNode = audioCtx.createGain()
-  gainNode.gain.value = 0 // 처음엔 음소거 (거리 계산 후 올림)
+  gainNode.gain.value = 1 // 기본 볼륨 (근접 거리 계산은 추후)
   gainNode.connect(audioCtx.destination)
 
   localStream.getTracks().forEach((t) => pc.addTrack(t, localStream))

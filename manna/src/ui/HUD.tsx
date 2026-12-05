@@ -71,6 +71,8 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
               <div style={sep} />
               <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
             </>}
+            <div style={sep} />
+            <button style={{ ...menuItem, color: '#e06060' }} role="menuitem" onClick={() => { setMenu(false); localStorage.clear(); location.reload() }}>🔓 로그아웃</button>
           </div>
         </>
       )}

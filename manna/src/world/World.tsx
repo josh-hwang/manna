@@ -103,7 +103,7 @@ import { peerChatSpots } from './rooms/feat/sojeong/chat/peerSpots'
 import { npcChatSpots } from './rooms/feat/sojeong/npc/npcSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
-import SettingsToggle from '../ui/SettingsToggle'
+// SettingsToggle removed — all in ☰ menu
 // AmbientSound integrated into SettingsToggle
 import HUD from '../ui/HUD'
 import OnlinePanel from '../ui/OnlinePanel'
@@ -332,7 +332,6 @@ export default function World() {
       <JuboPanel />
       <HUD />
       <OnlinePanel />
-      <SettingsToggle />
       <GlobalChat />
       <Toaster />
       <AttendanceButton />

@@ -192,7 +192,7 @@ async function handleSignal(
   const state = useVoice.getState()
 
   if (type === 'voice-ready') {
-    // 상대가 보이스 준비됨 → offer 보냄
+    console.log('[voice] peer ready:', from)
     if (!state.peers.has(from)) {
       await createPeer(from, true, localStream, audioCtx)
     }
@@ -200,6 +200,7 @@ async function handleSignal(
   }
 
   if (type === 'offer') {
+    console.log('[voice] got offer from:', from)
     if (!state.peers.has(from)) {
       await createPeer(from, false, localStream, audioCtx)
     }
@@ -240,6 +241,12 @@ async function createPeer(
   localStream.getTracks().forEach((t) => pc.addTrack(t, localStream))
 
   pc.ontrack = (e) => {
+    console.log('[voice] received audio track from peer:', peerId)
+    // 상대방 소리를 직접 재생 (Audio 엘리먼트) + GainNode 볼륨 조절
+    const audio = new Audio()
+    audio.srcObject = e.streams[0]
+    audio.play().catch((err) => console.warn('[voice] audio play failed:', err))
+    // GainNode로도 연결 (볼륨 조절용)
     const source = audioCtx.createMediaStreamSource(e.streams[0])
     source.connect(gainNode)
   }
@@ -251,6 +258,10 @@ async function createPeer(
   }
 
   pc.onconnectionstatechange = () => {
+    console.log('[voice] peer', peerId, 'connection:', pc.connectionState)
+    if (pc.connectionState === 'connected') {
+      console.log('[voice] CONNECTED to peer:', peerId)
+    }
     if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
       useVoice.getState().peers.delete(peerId)
       useVoice.setState({ peers: new Map(useVoice.getState().peers) })

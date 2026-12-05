@@ -32,6 +32,8 @@ export default function Onboarding() {
     if (msg) return setError(msg)
     setBusy(true)
     try {
+      // 입장 시 마이크 권한 미리 요청 (거부해도 입장 가능)
+      try { const s = await navigator.mediaDevices?.getUserMedia({ audio: true }); s?.getTracks().forEach(t => t.stop()) } catch {}
       await setNickname(name)
     } catch (err) {
       setError((err as Error).message)

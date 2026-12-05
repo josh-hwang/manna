@@ -69,7 +69,7 @@ import JdsHall, { JDS_SPOTS } from './rooms/jds/JdsHall'
 import { CEIL as JDS_CEIL, constrainJdsCamera } from './rooms/jds/layout'
 import CoffeeMenu from '../cafe/CoffeeMenu'
 import TreePanel from '../tree/TreePanel'
-import SpeechBar from '../ui/SpeechBar'
+// SpeechBar removed — 전체 채팅바로 대체
 import { NpcBubbles } from './SpeechBubble'
 import MiniMap from '../ui/MiniMap'
 import SeongyoHall from './rooms/seongyo/SeongyoHall'
@@ -359,7 +359,6 @@ export default function World() {
           <Joystick />
           <JumpButton />
           <EmoteBar />
-          <SpeechBar />
           <div className="hint">
             드래그: 시점 회전 · 탭: 그 자리로 이동
             <br />

@@ -1,8 +1,9 @@
-/** 전체 채팅 — 하단 고정 바. 메시지 목록은 위로 펼침 */
+/** 전체 채팅 — 하단 고정 바. 메시지 목록은 위로 펼침 + 보이스 버튼 */
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
+import { useVoice } from '../voice/proximity'
 
 interface ChatMsg {
   id: string
@@ -45,6 +46,38 @@ const nickStyle: React.CSSProperties = {
 const expandBtn: React.CSSProperties = {
   background: 'none', border: 'none', color: '#a09080', fontSize: 12,
   cursor: 'pointer', padding: '2px 6px', fontFamily: 'inherit',
+}
+
+const micBtn: React.CSSProperties = {
+  background: 'transparent', border: 'none', fontSize: 18,
+  cursor: 'pointer', padding: '4px 6px', borderRadius: 8, lineHeight: 1,
+}
+
+function VoiceMicBtn() {
+  const enabled = useVoice((s) => s.enabled)
+  const muted = useVoice((s) => s.muted)
+
+  const handleClick = () => {
+    if (!enabled) useVoice.getState().toggle()
+    else if (muted) useVoice.getState().toggleMute()
+    else useVoice.getState().toggleMute()
+  }
+
+  const longPress = () => {
+    if (enabled) useVoice.getState().toggle()
+  }
+
+  return (
+    <button
+      type="button"
+      style={{ ...micBtn, background: enabled ? (muted ? 'rgba(180,50,50,.7)' : 'rgba(42,120,42,.7)') : 'transparent' }}
+      onClick={handleClick}
+      onDoubleClick={longPress}
+      title={enabled ? (muted ? '음소거 해제 (더블클릭: 끄기)' : '음소거 (더블클릭: 끄기)') : '보이스 켜기'}
+    >
+      {enabled ? (muted ? '🔇' : '🎙️') : '🎙️'}
+    </button>
+  )
 }
 
 export default function GlobalChat() {
@@ -113,6 +146,7 @@ export default function GlobalChat() {
         <button type="button" style={expandBtn} onClick={() => { setExpanded(!expanded); setUnread(0) }}>
           {expanded ? '▼' : `▲${unread > 0 ? ` (${unread})` : ''}`}
         </button>
+        <VoiceMicBtn />
         <input
           style={inputStyle}
           value={text}

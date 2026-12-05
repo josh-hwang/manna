@@ -99,7 +99,7 @@ export default function Effects({ quality, room }: { quality: Quality; room: Roo
           ) : (
             <></>
           )}
-          {q.bloom ? <Bloom mipmapBlur luminanceThreshold={1.04} luminanceSmoothing={0.08} intensity={0.38} radius={0.55} /> : <></>}
+          {q.bloom ? <Bloom mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.12} intensity={0.5} radius={0.65} /> : <></>}
           {q.smaa ? <SMAA /> : <></>}
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>

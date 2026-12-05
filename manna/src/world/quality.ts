@@ -37,8 +37,8 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<Quality, QualitySettings> = {
-  high: { dpr: [1, 2], ao: { halfRes: false, samples: 16, radius: 2, intensity: 2.2 }, bloom: true, smaa: true, reflections: true },
-  mid: { dpr: [1, 1.5], ao: { halfRes: true, samples: 8, radius: 1.8, intensity: 2 }, bloom: true, smaa: true, reflections: true },
+  high: { dpr: [1, 2], ao: { halfRes: false, samples: 24, radius: 2.5, intensity: 2.8 }, bloom: true, smaa: true, reflections: true },
+  mid: { dpr: [1, 1.5], ao: { halfRes: true, samples: 12, radius: 2, intensity: 2.4 }, bloom: true, smaa: true, reflections: true },
   low: { dpr: [1, 1.25], ao: false, bloom: false, smaa: false, reflections: true },
 }
 
@@ -59,9 +59,9 @@ export function detectQuality(): Quality {
  * 방마다 맞춰 둔 밝기를 거의 바꾸지 않고 금속·유리만 살아나게.
  */
 export function envIntensityFor(m: { metalness: number; roughness: number; transparent: boolean; opacity: number }): number {
-  if (m.metalness >= 0.4) return 0.9
-  // 유리 (거의 투명한 것만 — 바닥 무늬처럼 투명 그림을 얹은 판은 아니다)
-  if (m.transparent && m.opacity < 0.6) return 0.7
-  if (m.roughness <= 0.4) return 0.12
-  return 0.06
+  if (m.metalness >= 0.4) return 1.2
+  if (m.transparent && m.opacity < 0.6) return 0.9
+  if (m.roughness <= 0.3) return 0.25
+  if (m.roughness <= 0.5) return 0.15
+  return 0.08
 }

@@ -1,9 +1,12 @@
+import * as THREE from 'three'
 import type { RootState } from '@react-three/fiber'
 
-/** 모든 Canvas 공통 렌더러 설정 — 레퍼런스(three r128)와 같은 밝기: 레거시 조명 단위 + 노출 1.05 */
-export function setupRenderer({ gl }: Pick<RootState, 'gl'>) {
+/** 모든 Canvas 공통 렌더러 설정 — 따뜻하고 사실적인 화면 */
+export function setupRenderer({ gl, scene }: Pick<RootState, 'gl' | 'scene'>) {
   gl.useLegacyLights = true
-  gl.toneMappingExposure = 1.05
-  // 재질별 잘라 그리기 (두란노 서점 유리 너머 풍경을 유리 바깥만 그릴 때)
+  gl.toneMappingExposure = 1.12
   gl.localClippingEnabled = true
+  gl.shadowMap.enabled = false
+  // 부드러운 거리 안개 — 먼 곳이 자연스럽게 사라짐
+  scene.fog = new THREE.FogExp2(0x1a1714, 0.012)
 }

@@ -167,3 +167,5 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .mt-note .qt-done:disabled { opacity: .5; }
 .world .mt-notice { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.5; }
 .world .card.mentoring .row { margin-top: 10px; }
+
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }

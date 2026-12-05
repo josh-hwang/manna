@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
 import { useVoice } from '../voice/proximity'
+import { toast } from './Toast'
 
 interface ChatMsg {
   id: string
@@ -16,22 +17,23 @@ const MAX_MSGS = 50
 
 const bar: React.CSSProperties = {
   position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 90,
-  background: 'rgba(42,31,26,.88)', backdropFilter: 'blur(10px)',
-  padding: '4px 8px', paddingBottom: 'max(4px, env(safe-area-inset-bottom))',
+  background: 'rgba(42,31,26,.92)', backdropFilter: 'blur(10px)',
+  padding: '6px 8px', paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
   fontFamily: "'Noto Sans KR', sans-serif",
 }
 const inputRow: React.CSSProperties = {
-  display: 'flex', gap: 6, alignItems: 'center',
+  display: 'flex', gap: 4, alignItems: 'center', height: 36,
 }
 const inputStyle: React.CSSProperties = {
-  flex: 1, background: 'rgba(255,255,255,.12)', border: 'none',
-  borderRadius: 20, padding: '8px 14px', fontSize: 14, color: '#fff',
-  fontFamily: 'inherit', outline: 'none',
+  flex: 1, minWidth: 0, background: 'rgba(255,255,255,.12)', border: 'none',
+  borderRadius: 18, padding: '7px 12px', fontSize: 14, color: '#fff',
+  fontFamily: 'inherit', outline: 'none', height: 34, boxSizing: 'border-box',
 }
 const sendBtn: React.CSSProperties = {
-  background: '#c8a96e', border: 'none', borderRadius: 20,
-  padding: '8px 14px', fontSize: 13, fontWeight: 700, color: '#2a1f1a',
+  background: '#c8a96e', border: 'none', borderRadius: 18,
+  padding: '7px 12px', fontSize: 13, fontWeight: 700, color: '#2a1f1a',
   cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+  height: 34, boxSizing: 'border-box',
 }
 const msgPanel: React.CSSProperties = {
   maxHeight: 180, overflowY: 'auto', marginBottom: 6,
@@ -44,38 +46,69 @@ const nickStyle: React.CSSProperties = {
   color: '#c8a96e', fontWeight: 700, marginRight: 6,
 }
 const expandBtn: React.CSSProperties = {
-  background: 'none', border: 'none', color: '#a09080', fontSize: 12,
-  cursor: 'pointer', padding: '2px 6px', fontFamily: 'inherit',
-}
-
-const micBtn: React.CSSProperties = {
-  background: 'transparent', border: 'none', fontSize: 18,
-  cursor: 'pointer', padding: '4px 6px', borderRadius: 8, lineHeight: 1,
+  background: 'none', border: 'none', color: '#a09080', fontSize: 14,
+  cursor: 'pointer', padding: '4px 6px', fontFamily: 'inherit', lineHeight: 1,
 }
 
 function VoiceMicBtn() {
   const enabled = useVoice((s) => s.enabled)
   const muted = useVoice((s) => s.muted)
+  const [pressing, setPressing] = useState(false)
 
-  const handleClick = () => {
-    if (!enabled) useVoice.getState().toggle()
-    else if (muted) useVoice.getState().toggleMute()
-    else useVoice.getState().toggleMute()
+  const handleClick = async () => {
+    if (!enabled) {
+      await useVoice.getState().toggle()
+      if (useVoice.getState().enabled) toast('🎙️ 보이스 ON — 가까이 가면 대화할 수 있어요')
+      else toast('마이크 접근이 거부됐어요')
+    } else {
+      useVoice.getState().toggleMute()
+      toast(useVoice.getState().muted ? '🔇 음소거' : '🎙️ 말하는 중')
+    }
   }
 
-  const longPress = () => {
-    if (enabled) useVoice.getState().toggle()
+  const handleLongPress = () => {
+    if (enabled) {
+      useVoice.getState().toggle()
+      toast('🎙️ 보이스 OFF')
+    }
   }
+
+  // 꾹 누르기 감지
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const startPress = () => {
+    setPressing(true)
+    timerRef.current = setTimeout(() => { handleLongPress(); setPressing(false) }, 800)
+  }
+  const endPress = () => {
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null }
+    if (pressing) { setPressing(false) }
+  }
+
+  const bg = enabled
+    ? (muted ? 'rgba(180,50,50,.8)' : 'rgba(42,140,42,.8)')
+    : 'rgba(255,255,255,.15)'
+  const label = enabled ? (muted ? '🔇' : '🎙️') : '🎙️'
+  const dot = enabled && !muted
 
   return (
     <button
       type="button"
-      style={{ ...micBtn, background: enabled ? (muted ? 'rgba(180,50,50,.7)' : 'rgba(42,120,42,.7)') : 'transparent' }}
+      style={{
+        background: bg, border: 'none', fontSize: 16, cursor: 'pointer',
+        padding: '4px 8px', borderRadius: 8, lineHeight: 1, position: 'relative',
+        transition: 'background .2s',
+      }}
       onClick={handleClick}
-      onDoubleClick={longPress}
-      title={enabled ? (muted ? '음소거 해제 (더블클릭: 끄기)' : '음소거 (더블클릭: 끄기)') : '보이스 켜기'}
+      onPointerDown={startPress}
+      onPointerUp={endPress}
+      onPointerCancel={endPress}
     >
-      {enabled ? (muted ? '🔇' : '🎙️') : '🎙️'}
+      {label}
+      {dot && <span style={{
+        position: 'absolute', top: 2, right: 2, width: 6, height: 6,
+        borderRadius: '50%', background: '#5cd85c',
+        animation: 'pulse 1.5s ease-in-out infinite',
+      }} />}
     </button>
   )
 }

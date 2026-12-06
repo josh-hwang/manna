@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH, STEP_UP, isWalkable, platformTop } from '../config/church'
 import { STAGE as JOY_STAGE } from './rooms/joy/layout'
+import { STAGE_STAIR } from './rooms/sarang/layout'
 import { slide } from './movement'
 import { JUMP_SPEED, GRAVITY } from './jump'
 
@@ -31,15 +32,11 @@ describe('점프해서 무대 위로', () => {
     expect(x0).toBe(edge[0])
   })
 
-  it('사랑홀 강단 가운데 계단은 한 단씩 걸어 올라간다', () => {
-    let foot = 0
-    for (const z of [0.1, -0.4, -0.9, -1.4]) {
-      expect(isWalkable(sarang, 0, z, foot)).toBe(true)
-      foot = platformTop(sarang, 0, z, foot)
-    }
-    expect(foot).toBeCloseTo(1.1)
-    // 강단 위 (계단 없이 바닥에서 바로는 못 올라간다)
-    expect(isWalkable(sarang, 10, -5, 0)).toBe(false)
-    expect(isWalkable(sarang, 10, -5, foot)).toBe(true)
+  it('사랑홀 강단 앞 가장자리는 걸어서 넘을 수 없다', () => {
+    // 강단 앞 가장자리 (장애물)
+    expect(isWalkable(sarang, 0, -0.5, 0)).toBe(false)
+    // 강단 양쪽 끝 계단 위치는 걸을 수 있다
+    const stairX = (STAGE_STAIR.x0 + STAGE_STAIR.x1) / 2
+    expect(isWalkable(sarang, stairX, 0.5)).toBe(true)
   })
 })

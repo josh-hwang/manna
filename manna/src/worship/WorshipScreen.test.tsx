@@ -43,17 +43,19 @@ describe('ScreenView', () => {
 })
 
 describe('WorshipPanel (앉았을 때 2D 화면)', () => {
-  it('서 있으면 없음', () => {
+  it('서 있으면 iframe 없이 전체화면 버튼만', () => {
     useWorship.setState({ videoId: 'dQw4w9WgXcQ', started: true })
     const { container } = render(<WorshipPanel />)
-    expect(container.innerHTML).toBe('')
+    expect(container.querySelector('iframe')).toBeNull()
+    expect(container.textContent).toContain('크게 보기')
   })
 
-  it('강단 앞에서 무릎 꿇으면 예배 패널 없음', () => {
+  it('강단 앞에서 무릎 꿇으면 iframe 없이 전체화면 버튼만', () => {
     useWorship.setState({ videoId: 'dQw4w9WgXcQ', started: true })
     usePlayer.setState({ seated: true, pose: 'kneel' })
     const { container } = render(<WorshipPanel />)
-    expect(container.innerHTML).toBe('')
+    expect(container.querySelector('iframe')).toBeNull()
+    expect(container.textContent).toContain('크게 보기')
   })
 
   it('앉으면 상단 패널에 iframe', () => {

@@ -149,7 +149,7 @@ export function buildSarangHall(): SarangHallScene {
   }
   const pg = new THREE.CylinderGeometry(1, 1, 1, 12)
   pg.translate(0, 0.5, 0)
-  const pipeM = M(0xd6dadc, { metalness: 0.75, roughness: 0.28, emissive: 0x2a2a2a })
+  const pipeM = M(0xc4c9cc, { metalness: 0.65, roughness: 0.35 })
   const pim = inst(pg, pipeM, pipes.length)
   pipes.forEach((p, i) => { o3.position.set(p[0], p[1], p[2]); o3.scale.set(p[3], p[4], p[3]); o3.updateMatrix(); pim.setMatrixAt(i, o3.matrix) })
   S.add(pim)
@@ -180,8 +180,8 @@ export function buildSarangHall(): SarangHallScene {
     }
   }
   // 배너
-  box(9.6, 1.6, 0.06, M(0xffffff), 1.6, 11.1, -12.0)
-  plane(9.6, 1.56, T.banner, 1.6, 11.1, -11.96, 0, { emissive: 0xffffff, emissiveIntensity: 0.25 })
+  box(9.6, 1.6, 0.06, M(0xe6dfd6, { roughness: 0.85 }), 1.6, 11.1, -12.0)
+  plane(9.6, 1.56, T.banner, 1.6, 11.1, -11.96, 0, { roughness: 0.92 })
   // LED 스크린 (레퍼런스 makeScreen)
   const screens: Screen[] = SCREENS.map(([w, h, x, y, z]) => {
     const s = screenCanvas(w, h)

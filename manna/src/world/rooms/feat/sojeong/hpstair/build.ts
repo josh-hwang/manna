@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
 import { fillTextFit } from '../../../tex'
 import { CARPET_M, CONCRETE_M, SLAT_M, makeFoyerTextures } from '../../../foyer/textures'
-import { FLIGHT_Z0, FLIGHT_Z1, FLOORS, FOYER_OFFSET, HALVES, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
+import { FLIGHT_Z0, FLIGHT_Z1, FLOORS, FOYER_OFFSET, HALVES, KIDS_ROOM, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
 
 export interface HpScene { root: THREE.Group; dispose(): void }
 
@@ -280,8 +280,14 @@ export function buildHpStair(): HpScene {
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, D).rotateX(-Math.PI / 2), lit(tile(FT.carpet, X1 - X0, D, CARPET_M, CARPET_M), 0.12))
     fl.position.set((X0 + X1) / 2, o.y + 0.005, z + D / 2)
     S.add(fl)
-    // 천장 (5m) + 매입등
-    box(X1 - X0, 0.05, D, M(P.cream, { roughness: 0.95, emissive: hex(P.cream), emissiveIntensity: 0.25 }), (X0 + X1) / 2, o.y + H, z + D / 2)
+    // 천장 (5m) + 매입등 — 바로 위층 유치부 교실 자리(계단실 폭 · 남쪽 벽에서 KIDS_ROOM.d)만 교실 바닥 밑면으로 조금 낮다
+    const ceilM = M(P.cream, { roughness: 0.95, emissive: hex(P.cream), emissiveIntensity: 0.25 })
+    const kz1 = z + KIDS_ROOM.d
+    box(X1 - X0, 0.05, ZB - kz1, ceilM, (X0 + X1) / 2, o.y + H, (kz1 + ZB) / 2)
+    for (const [a, b] of [[X0, KIDS_ROOM.x0], [KIDS_ROOM.x1, X1]]) box(b - a, 0.05, kz1 - z, ceilM, (a + b) / 2, o.y + H, (z + kz1) / 2)
+    box(KIDS_ROOM.x1 - KIDS_ROOM.x0, 0.05, kz1 - z, ceilM, 0, LEVEL.M - 0.32, (z + kz1) / 2)
+    for (const x of [KIDS_ROOM.x0, KIDS_ROOM.x1]) box(0.05, o.y + H - (LEVEL.M - 0.32), kz1 - z, ceilM, x, (o.y + H + LEVEL.M - 0.32) / 2, (z + kz1) / 2)
+    box(KIDS_ROOM.x1 - KIDS_ROOM.x0, o.y + H - (LEVEL.M - 0.32), 0.05, ceilM, 0, (o.y + H + LEVEL.M - 0.32) / 2, kz1)
     const lamp = new THREE.MeshBasicMaterial({ color: hex(P.light) })
     mats.push(lamp)
     for (let x = X0 + 1.2; x < X1; x += 2.4) for (const zz of [z + 1.2, z + 3.6, z + 6]) {
@@ -343,7 +349,76 @@ export function buildHpStair(): HpScene {
     const yellow = M(P.lockerYellow, { roughness: 0.5 })
     for (let i = 0; i < 3; i++) box(0.6, 1.8, 0.45, yellow, -2.4 + i * 0.62, y + 0.9, SHAFT.z1 - 0.25)
     box(1.0, 0.9, 0.4, M(P.white, { roughness: 0.6 }), -0.2, y + 0.45, SHAFT.z1 - 0.22)
-    door(1.6, y, SHAFT.z1 - 0.05, Math.PI, ['유치부'])
+    // '유치부' 문 자리는 뚫려 있고 (사용자 요청) 너머로 유치부 교실이 보인다
+    {
+      const o = OPENINGS.KIDS, ocx = (o.x0 + o.x1) / 2, ow = o.x1 - o.x0, wz = SHAFT.z1
+      for (const x of [o.x0, o.x1]) box(0.1, o.h, 0.2, frameM, x, y + o.h / 2, wz)
+      box(ow + 0.2, 0.1, 0.2, frameM, ocx, y + o.h + 0.05, wz)
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.42), basic(sign(['유치부'], P.posterPurple, P.white, 640, 150)))
+      s.position.set(ocx, y + o.h + 0.42, wz - 0.06)
+      s.rotation.y = Math.PI
+      S.add(s)
+      const K = KIDS_ROOM, kz0 = wz, kz1 = wz + K.d, kcx = (K.x0 + K.x1) / 2, kw = K.x1 - K.x0
+      const glow = (c: string, k = 0.3) => M(c, { roughness: 0.85, emissive: hex(c), emissiveIntensity: k })
+      // 바닥: 알록달록 퍼즐 매트
+      const mat = tex(256, 256, (g) => {
+        const cols = [P.kidsYellow, P.kidsSky, P.kidsGreen, P.kidsCoral, P.kidsOrange, P.kidsBlue]
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+          g.fillStyle = cols[(i * 3 + j * 5) % cols.length]
+          g.fillRect(i * 64, j * 64, 64, 64)
+          g.fillStyle = 'rgba(255,255,255,.35)'
+          g.beginPath(); g.arc(i * 64 + 32, j * 64, 9, 0, Math.PI); g.fill()
+        }
+      })
+      mat.wrapS = mat.wrapT = THREE.RepeatWrapping
+      mat.repeat.set(kw / 1.6, K.d / 1.6)
+      const matM = new THREE.MeshStandardMaterial({ map: mat, roughness: 0.9, emissive: hex(P.white), emissiveMap: mat, emissiveIntensity: 0.15 })
+      mats.push(matM)
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(kw, K.d).rotateX(-Math.PI / 2), matM)
+      fl.position.set(kcx, y + 0.01, (kz0 + kz1) / 2)
+      S.add(fl)
+      box(kw, 0.3, K.d, M(P.hpWall), kcx, y - 0.15, (kz0 + kz1) / 2) // 바닥 판
+      // 벽: 하늘색 · 노란 띠 · 천장
+      plane(kw, K.h, glow(P.kidsBlue), kcx, y + K.h / 2, kz1, Math.PI)
+      plane(K.d, K.h, glow(P.kidsBlue), K.x0, y + K.h / 2, (kz0 + kz1) / 2, Math.PI / 2)
+      plane(K.d, K.h, glow(P.kidsBlue), K.x1, y + K.h / 2, (kz0 + kz1) / 2, -Math.PI / 2)
+      box(kw, 0.18, 0.02, glow(P.kidsYellow, 0.4), kcx, y + 1.0, kz1 - 0.02)
+      box(kw, 0.05, K.d, glow(P.white, 0.4), kcx, y + K.h, (kz0 + kz1) / 2)
+      // 뒷벽 무지개 그림 + 십자가
+      const rb = tex(512, 256, (g, W, H) => {
+        g.clearRect(0, 0, W, H)
+        ;[P.kidsCoral, P.kidsOrange, P.kidsYellow, P.kidsGreen, P.kidsSky].forEach((c, i) => {
+          g.strokeStyle = c
+          g.lineWidth = 22
+          g.beginPath(); g.arc(W / 2, H, H * 0.9 - i * 22, Math.PI, 0); g.stroke()
+        })
+        g.fillStyle = P.white
+        for (const [cx, r] of [[W * 0.18, 34], [W * 0.82, 34]] as const) { g.beginPath(); g.arc(cx, H - 20, r, 0, Math.PI * 2); g.fill() }
+      })
+      const rbM = new THREE.MeshBasicMaterial({ map: rb, transparent: true })
+      mats.push(rbM)
+      plane(2.4, 1.2, rbM, ocx - 1.4, y + 1.9, kz1 - 0.03, Math.PI)
+      box(0.08, 0.5, 0.03, glow(P.woodLight, 0.3), ocx + 1.0, y + 2.1, kz1 - 0.03)
+      box(0.3, 0.08, 0.03, glow(P.woodLight, 0.3), ocx + 1.0, y + 2.2, kz1 - 0.03)
+      // 낮은 둥근 탁자 + 작은 의자들
+      const tx = ocx - 0.2, tz = kz0 + 1.9
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.04, 24), glow(P.white, 0.2))
+      top.position.set(tx, y + 0.5, tz)
+      S.add(top)
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.48, 10), glow(P.kidsOrange, 0.3))
+      leg.position.set(tx, y + 0.24, tz)
+      S.add(leg)
+      ;[P.kidsCoral, P.kidsGreen, P.kidsYellow, P.kidsSky].forEach((c, i) => {
+        const a = (i * Math.PI) / 2 + 0.4
+        const cx = tx + Math.cos(a) * 0.85, cz = tz + Math.sin(a) * 0.85
+        box(0.3, 0.04, 0.3, glow(c, 0.3), cx, y + 0.3, cz)
+        for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) box(0.03, 0.3, 0.03, glow(c, 0.3), cx + dx, y + 0.15, cz + dz)
+      })
+      // 장난감 선반 (옆벽) + 알록달록 상자
+      box(0.35, 0.9, 1.6, glow(P.woodLight, 0.2), K.x1 - 0.2, y + 0.45, kz0 + 2.2)
+      ;[P.kidsCoral, P.kidsYellow, P.kidsGreen, P.kidsSky, P.kidsOrange, P.kidsBlue].forEach((c, i) =>
+        box(0.28, 0.22, 0.3, glow(c, 0.35), K.x1 - 0.22, y + 0.25 + Math.floor(i / 3) * 0.42, kz0 + 1.65 + (i % 3) * 0.5))
+    }
     const kids = ['유치1부', '유치2부', '유치3부']
     kids.forEach((k, i) => plane(0.7, 0.24, basic(sign([k], P.lockerYellow, P.dark, 280, 96)), SHAFT.x1 - 0.02, y + 1.9 - i * 0.3, 7.6, -Math.PI / 2))
   }

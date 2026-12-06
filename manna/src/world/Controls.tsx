@@ -85,6 +85,8 @@ export interface ActionSpot {
   run(): void
   /** 버튼이 뜨는 거리 (기본 2.2m, 레퍼런스 SPOTS) */
   radius?: number
+  /** 층이 겹친 계단실: 이 지점이 있는 층 바닥 높이 — 있으면 그 높이 근처(±1.2m)에서만 뜬다 */
+  y?: number
 }
 
 export const useNear = create<{ spot: ActionSpot | null }>(() => ({ spot: null }))
@@ -556,6 +558,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     if (!s.seated) {
       let bd = Infinity
       for (const sp of spotsRef.current) {
+        if (sp.y !== undefined && Math.abs(sp.y - c.y) > 1.2) continue
         const d = Math.hypot(sp.x - c.x, sp.z - c.z)
         if (d < (sp.radius ?? 2.2) && d < bd) {
           bd = d

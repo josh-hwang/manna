@@ -113,7 +113,11 @@ export const LOBBY_LANDING: [number, number] = [0, LAND_Z]
 export const OPENINGS = {
   B1: { x0: -2.5, x1: 2.5, y: LEVEL.E, h: 2.7 },
   B2: { x0: -2.5, x1: 2.5, y: LEVEL.D, h: 2.7 },
+  /** 유치부 층 '유치부' 문 자리를 뚫어 교실 안이 보이게 (사용자 요청) */
+  KIDS: { x0: 0.9, x1: 2.3, y: LEVEL.M, h: 2.3 },
 }
+/** 유치부 교실 (남쪽 벽 너머, 보이기만): x 범위 · 깊이 */
+export const KIDS_ROOM = { x0: -2.8, x1: 2.8, d: 3.6, h: 2.9 }
 /** 들어오면 계단 쪽(북)을 본다 */
 export const LANDING_FACE = Math.PI
 

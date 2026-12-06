@@ -44,6 +44,7 @@ import HpStair from './rooms/feat/sojeong/hpstair/HpStair'
 import { KumnuriHall, MideumHall, OnyuHall } from './rooms/feat/sojeong/halls/Halls'
 import { KUM, MIDEUM, ONYU, constrainKumCamera, constrainMideumCamera, constrainOnyuCamera } from './rooms/feat/sojeong/halls/layout'
 import { constrainHpCamera } from './rooms/feat/sojeong/hpstair/layout'
+import { HP_SPOTS } from './rooms/feat/sojeong/hpstair/spots'
 import { constrainPassCamera } from './rooms/cafepass/layout'
 import B2Concourse from './rooms/b2/B2Concourse'
 import { CEIL as B2_CEIL, constrainB2Camera } from './rooms/b2/layout'
@@ -236,7 +237,7 @@ const ROOMS: Record<RoomId, RoomView> = {
   // 커피숍 앞 통로: 카메라 높이는 constrainPassCamera 가 복도(낮은 천장)/계단실(유리 지붕)로 나눠 제한한다. ceiling 은 기본 클램프 전용
   cafepass: { ceiling: 9, Scene: CafePass, spots: [], constrainCamera: constrainPassCamera },
   // 화평홀 옆 계단실 (B1 ↔ 1F): 카메라는 constrainHpCamera 가 계단실 벽 안·내 발 위로 제한한다
-  hpstair: { ceiling: 14, Scene: HpStair, spots: [], constrainCamera: constrainHpCamera },
+  hpstair: { ceiling: 14, Scene: HpStair, spots: HP_SPOTS, constrainCamera: constrainHpCamera },
   // B1 온유홀 · 믿음홀 · 꿈누리홀 (사용자 영상)
   onyu: { ceiling: ONYU.CEIL - 0.2, Scene: OnyuHall, spots: [], constrainCamera: constrainOnyuCamera },
   mideum: { ceiling: MIDEUM.SPRING + 0.8, Scene: MideumHall, spots: [], constrainCamera: constrainMideumCamera },

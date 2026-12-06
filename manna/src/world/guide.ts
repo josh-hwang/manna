@@ -145,7 +145,7 @@ export function hasLineOfSight(
 ): boolean {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1])
   if (len < 1e-4) return true
-  const steps = Math.max(2, Math.ceil(len / 0.25))
+  const steps = Math.max(2, Math.ceil(len / 0.15))
   const avoidR = opts?.avoidRadius ?? 0.85
   const start = opts?.start ?? a
   for (let i = 1; i < steps; i++) {

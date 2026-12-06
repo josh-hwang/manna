@@ -32,6 +32,18 @@ it('moveBy slides against the floor edge and updates facing', () => {
   expect(s.facing).toBeCloseTo(Math.atan2(0.5, 0.5))
 })
 
+it('앉거나 무릎 꿇으면 하던 몸짓(아멘 등)은 멈춘다 — 앉았는데 서 있는 것처럼 보이지 않게', () => {
+  usePlayer.getState().stand()
+  usePlayer.getState().triggerEmote('amen')
+  usePlayer.getState().sit()
+  expect(usePlayer.getState().emote).toBeNull()
+  usePlayer.getState().stand()
+  usePlayer.getState().triggerEmote('praise')
+  usePlayer.getState().kneel()
+  expect(usePlayer.getState().emote).toBeNull()
+  usePlayer.getState().stand()
+})
+
 it('sit and stand toggle seated', () => {
   usePlayer.getState().sit()
   expect(usePlayer.getState().seated).toBe(true)

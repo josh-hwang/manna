@@ -146,40 +146,41 @@ export function buildHpStair(): HpScene {
   slab('C', LEVEL.C)
   slab('Z', LEVEL.D)
 
-  // ===== 계단 4개: 디딤판(베이지) · 초록 단 끝 · 밑은 흰 덩어리 =====
-  const flight = (key: 'F1' | 'F2' | 'F3' | 'F4', y0: number, north: boolean) => {
-    const r = REGIONS[key]
-    const x0 = r.x0 - 0.05, x1 = key === 'F4' ? SHAFT.x1 : r.x1 + 0.05
+  // ===== 계단 (사용자 그림: U자로 꺾이는 계단) — 디딤판(베이지) · 초록 단 끝 · 톱니 모양 단 밑으로 비스듬한 계단 판 (아래는 트여 있다) =====
+  /** yDir +1 오름 / -1 내림, north: 남→북으로 진행 */
+  const slabFlight = (x0: number, x1: number, y0: number, yDir: number, north: boolean) => {
     const w = x1 - x0, cx = (x0 + x1) / 2
     for (let i = 0; i < STEPS; i++) {
-      const top = y0 + (i + 1) * RISE
-      // north: 남(z 큰 쪽)에서 북으로 오른다 → i 번째 단은 FLIGHT_Z1 - RUN*(i+0.5)
+      const top = y0 + yDir * (i + 1) * RISE
       const zc = north ? FLIGHT_Z1 - RUN * (i + 0.5) : FLIGHT_Z0 + RUN * (i + 0.5)
-      const h = Math.min(top - y0 + 0.35, top + 0.0001)
+      const h = RISE + 0.16 // 단 하나만큼 (아래는 계단 판)
       box(w, h, RUN + 0.01, under, cx, top - h / 2, zc)
       box(w, 0.02, RUN, tread, cx, top + 0.01, zc)
       const edge = north ? zc + RUN / 2 - 0.03 : zc - RUN / 2 + 0.03
       box(w, 0.025, 0.06, nose, cx, top + 0.015, edge)
     }
+    // 비스듬한 계단 판 (단들 밑을 잇는다)
+    const zs = north ? FLIGHT_Z1 : FLIGHT_Z0, ze = north ? FLIGHT_Z0 : FLIGHT_Z1
+    const ys = y0, ye = y0 + yDir * STEPS * RISE
+    const v = new THREE.Vector3(0, ye - ys, ze - zs)
+    const L = v.length()
+    const sl = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, L), under)
+    sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.normalize())
+    sl.position.set(cx, (ys + ye) / 2 - 0.2, (zs + ze) / 2)
+    S.add(sl)
+  }
+  const flight = (key: 'F1' | 'F2' | 'F3' | 'F4', y0: number, north: boolean) => {
+    const r = REGIONS[key]
+    slabFlight(r.x0 - 0.05, key === 'F4' ? SHAFT.x1 : r.x1 + 0.05, y0, 1, north)
   }
   flight('F1', LEVEL.E, true)
   flight('F2', LEVEL.A, false)
   flight('F3', LEVEL.M, true)
   flight('F4', LEVEL.B, false)
-  // 내려가는 계단 2개: 디딤판 밑은 B2 바닥까지 흰 덩어리
+  // 내려가는 계단 2개
   const downFlight = (key: 'D1' | 'D2', y0: number, north: boolean) => {
     const r = REGIONS[key]
-    const x0 = key === 'D2' ? SHAFT.x0 : r.x0 - 0.05, x1 = r.x1 + 0.05
-    const w = x1 - x0, cx = (x0 + x1) / 2
-    for (let i = 0; i < STEPS; i++) {
-      const top = y0 - (i + 1) * RISE
-      const zc = north ? FLIGHT_Z1 - RUN * (i + 0.5) : FLIGHT_Z0 + RUN * (i + 0.5)
-      const h = top - LEVEL.D + 0.01
-      box(w, h, RUN + 0.01, under, cx, top - h / 2, zc)
-      box(w, 0.02, RUN, tread, cx, top + 0.01, zc)
-      const edge = north ? zc + RUN / 2 - 0.03 : zc - RUN / 2 + 0.03
-      box(w, 0.025, 0.06, nose, cx, top + 0.015, edge)
-    }
+    slabFlight(key === 'D2' ? SHAFT.x0 : r.x0 - 0.05, r.x1 + 0.05, y0, -1, north)
   }
   downFlight('D1', LEVEL.E, true)
   downFlight('D2', LEVEL.C, false)

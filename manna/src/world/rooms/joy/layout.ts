@@ -70,8 +70,8 @@ export const LIGHTS: [number, number, number, number, number][] = [
 const box = (x0: number, x1: number, z0: number, z1: number): Box => ({ x0, x1, z0, z1 })
 
 export const JOY_OBSTACLES: Box[] = [
-  box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1),
-  box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1),
+  { ...box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1), top: STAGE.h },
+  { ...box(STAGE_STEP.x0, STAGE_STEP.x1, STAGE_STEP.z0, STAGE_STEP.z1), top: STAGE_STEP.h },
   // 의자 줄마다 (줄 사이는 걸을 수 있다)
   ...SEAT_SECTIONS.flatMap(([z0, z1]) => SEAT_ROW_X.map((x) => box(x - 0.32, x + 0.3, z0 - 0.3, z1 + 0.3))),
   box(CONTROL_DESK.x0, CONTROL_DESK.x1, CONTROL_DESK.z0, CONTROL_DESK.z1),

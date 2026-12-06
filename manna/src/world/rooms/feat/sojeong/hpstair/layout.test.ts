@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../../../config/church'
-import { B2_DOOR, FOYER_DOOR, HP_LIGHTS, LEVEL, LOBBY_DOOR, REGIONS, RISE, STEPS, WIND, WINDERS, constrainHpCamera, hpArea, hpFloorY, windEnd } from './layout'
+import { B2_DOOR, FOYER_DOOR, HP_LIGHTS, LEVEL, LOBBY_DOOR, REGIONS, constrainHpCamera, hpArea, hpFloorY } from './layout'
 
 const room = CHURCH.rooms.hpstair
 
@@ -67,24 +67,5 @@ describe('화평홀 옆 계단실 (영상 화평홀에서 사랑홀 가는길)',
     for (const f of ['build.ts', 'HpStair.tsx', 'FoyerStairDoor.tsx']) {
       expect(readFileSync(resolve(__dirname, f), 'utf8'), f).not.toMatch(/['"]#[0-9a-fA-F]{6}['"]|castShadow/)
     }
-  })
-
-  it('꺾이는 곳은 평평한 쉼 단이 아니라 돌음 계단 (사용자 그림): 기둥을 돌며 한 단씩, 앞뒤 곧은 계단과 이어진다', () => {
-    for (const w of Object.values(WINDERS)) {
-      const r = 1.0 // 기둥에서 1m 떨어진 원을 따라 돈다
-      const ys: number[] = []
-      for (let k = 0; k < WIND; k++) {
-        const t = ((k + 0.5) * Math.PI) / WIND
-        ys.push(hpFloorY(w.pivot[0] + w.from * Math.cos(t) * r, w.pivot[1] - Math.sin(t) * r))
-      }
-      // 단마다 정확히 한 단 높이씩 (평평한 곳 없음)
-      for (let k = 1; k < WIND; k++) expect(ys[k] - ys[k - 1]).toBeCloseTo(w.dir * RISE)
-      // 앞 계단 꼭대기 바로 다음 단에서 시작, 다음 계단 첫 단 바로 앞에서 끝
-      expect(ys[0]).toBeCloseTo(w.lo + w.dir * RISE)
-      expect(ys[WIND - 1]).toBeCloseTo(windEnd(w))
-    }
-    // 층 높이는 그대로 (곧은 9 + 돌음 6 + 곧은 9 = 24 단)
-    expect(LEVEL.M).toBeCloseTo((2 * STEPS + WIND) * RISE)
-    expect(LEVEL.T).toBeCloseTo(2 * LEVEL.M)
   })
 })

@@ -308,7 +308,6 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   const sitting = usePlayer((s) => s.pose === 'sit')
   const drink = usePlayer((s) => s.drink)
   const emote = usePlayer((s) => s.emote)
-  const viewMode = usePlayer((s) => s.viewMode)
   const camera = useThree((s) => s.camera)
   const spotsRef = useRef(spots)
   spotsRef.current = spots
@@ -664,8 +663,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           drink={drink}
           emote={emote}
           say={mySay}
-          hideLabel={viewMode === 'first'}
         />}
+        {/* 1인칭에서도 내 머리 위 닉네임을 보여 준다 (사용자 요청 — 예전에는 1인칭이면 숨겼다) */}
       </group>
       <mesh ref={marker} rotation-x={-Math.PI / 2} visible={false}>
         <ringGeometry args={[0.18, 0.26, 24]} />

@@ -120,12 +120,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     })
   },
 
+  // 앉거나 무릎 꿇으면 하던 몸짓(아멘·찬양 등)은 멈춘다 — 몸짓이 남아 있으면 다리를 펴서 서 있는 것처럼 보였다
   sit(opts) {
-    set({ pose: 'sit', seated: true, target: null, qt: !!opts?.qt })
+    set({ pose: 'sit', seated: true, target: null, qt: !!opts?.qt, emote: null })
   },
 
   kneel() {
-    set({ pose: 'kneel', seated: true, target: null, qt: false })
+    set({ pose: 'kneel', seated: true, target: null, qt: false, emote: null })
   },
 
   stand() {

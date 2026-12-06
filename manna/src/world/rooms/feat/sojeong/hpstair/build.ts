@@ -60,8 +60,6 @@ export function buildHpStair(): HpScene {
     g.fillStyle = fg
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    const baseSize = Math.floor((H / (lines.length + 0.6)) * 0.62)
-    const padW = W * 0.88
     lines.forEach((l, i) => {
       if (!l) return
       g.font = `700 ${(H / (lines.length + 0.6)) * 0.62}px sans-serif`

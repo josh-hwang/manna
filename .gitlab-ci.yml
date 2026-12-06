@@ -182,6 +182,21 @@ production:
     name: production
     url: https://$TEAM_SLUG.$APP_DOMAIN
 
+# 만나(manna/) Vercel 배포. VERCEL_TOKEN·VERCEL_ORG_ID·VERCEL_PROJECT_ID CI 변수 필요.
+# self-hosted GitLab이라 Vercel 기본 연동이 안 되므로 CLI로 배포한다.
+vercel-manna:
+  stage: deploy
+  image: node:22-alpine
+  rules:
+    - if: $VERCEL_TOKEN && $CI_COMMIT_BRANCH == "main"
+  needs: [check]
+  script:
+    - cd manna
+    - npm ci --prefer-offline
+    - npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+    - npx vercel build --prod --token="$VERCEL_TOKEN"
+    - npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
 # 가짜 데이터 넣기(조장이 손으로 누른다). 서비스 키는 CI 변수에만 있고 수강생 PC에는 없다
 seed:
   stage: deploy

@@ -27,6 +27,7 @@ export default function GuideArrows() {
   const pos = usePlayer((s) => s.pos)
   const targetRoom = useGuide((s) => s.targetRoom)
   const targetLabel = useGuide((s) => s.targetLabel)
+  const blockedSpots = useGuide((s) => s.blockedSpots)
 
   // 도착하면 안내 종료 및 알림
   useEffect(() => {
@@ -45,9 +46,9 @@ export default function GuideArrows() {
     const route = findRoomRoute(room, targetRoom, [qx, qz])
     if (route.length === 0) return { arrows: [], doorAt: null }
     const nextDoor = route[0].doorAt
-    const path = findFloorPath(CHURCH.rooms[room], [qx, qz], nextDoor)
+    const path = findFloorPath(CHURCH.rooms[room], [qx, qz], nextDoor, { blocked: blockedSpots })
     return { arrows: sampleArrows(path, 1.5), doorAt: nextDoor }
-  }, [room, targetRoom, qx, qz])
+  }, [room, targetRoom, qx, qz, blockedSpots])
 
   const geo = useMemo(makeChevronGeo, [])
   useEffect(() => () => geo.dispose(), [geo])

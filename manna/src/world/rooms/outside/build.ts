@@ -556,7 +556,7 @@ export function buildOutside(): OutsideScene {
         box(0.035, 1.25, 0.035, steelM, x - 0.11, 1.1, hz)
         for (const hy of [0.6, 1.6]) box(0.09, 0.025, 0.025, steelM, x - 0.065, hy, hz)
       }
-      // 얇은 짙은 금속 차양 (문틀 바로 위, 벽에서 튀어나온 판) + 아래 빛 줄 — 위 '두란노홀' 간판을 가리지 않게 낮게
+      // 얇은 짙은 금속 차양 (문틀 바로 위, 벽에서 튀어나온 판) + 아래 빛 줄 — 위 '두란노 서점' 간판을 가리지 않게 낮게
       box(1.1, 0.06, ew + 1.2, frameD, fx - 0.55, TOP + 0.05, ez)
       box(0.04, 0.015, ew + 0.9, basic({ color: hex(P.glowSoft) }), fx - 1.0, TOP + 0.015, ez)
     }
@@ -567,7 +567,7 @@ export function buildOutside(): OutsideScene {
       g.font = `600 ${H * 0.55}px sans-serif`
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      g.fillText('두란노홀', W / 2, H / 2)
+      g.fillText('두란노 서점', W / 2, H / 2)
     })
     plane(3.2, 0.55, basic({ map: blueSign }), fx - 0.08, 3.65, ENTRY.z + 2.4, -Math.PI / 2)
     // 둥근 안내판 (기둥 위 동그라미)

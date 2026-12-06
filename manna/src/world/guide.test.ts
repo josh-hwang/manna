@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH } from '../config/church'
-import { GUIDE_DESTINATIONS, clearLine, findFloorPath, findRoomRoute, sampleArrows } from './guide'
+import { GUIDE_DESTINATIONS, clearLine, findFloorPath, findRoomRoute, hasLineOfSight, sampleArrows, useGuide } from './guide'
 
 describe('길잡이 동선 탐색 (guide)', () => {
   it('길잡이 목록의 모든 홀은 CHURCH.rooms에 등록되어 있다', () => {
@@ -32,6 +32,26 @@ describe('길잡이 동선 탐색 (guide)', () => {
       expect(Number.isFinite(a.z)).toBe(true)
       expect(Number.isFinite(a.yaw)).toBe(true)
     }
+  })
+
+  it('경로 단순화가 장애물 모서리를 통과하지 않고, blocked 지점이 추가되면 우회 경로를 찾는다', () => {
+    const lobby = CHURCH.rooms.lobby
+    const route = findRoomRoute('lobby', 'cafe', lobby.spawn)
+    const path = findFloorPath(lobby, lobby.spawn, route[0].doorAt)
+    for (let i = 0; i < path.length - 1; i++) {
+      expect(hasLineOfSight(lobby, path[i], path[i + 1])).toBe(true)
+    }
+    const mid: [number, number] = [(path[0][0] + path[1][0]) / 2, (path[0][1] + path[1][1]) / 2]
+    const detour = findFloorPath(lobby, lobby.spawn, route[0].doorAt, { blocked: [mid], avoidRadius: 1.0 })
+    expect(detour.length).toBeGreaterThanOrEqual(2)
+    for (let i = 0; i < detour.length - 1; i++) {
+      expect(hasLineOfSight(lobby, detour[i], detour[i + 1])).toBe(true)
+    }
+    useGuide.getState().startGuide('cafe', '원형커피숍')
+    useGuide.getState().addBlocked(mid)
+    expect(useGuide.getState().blockedSpots).toHaveLength(1)
+    useGuide.getState().stopGuide()
+    expect(useGuide.getState().blockedSpots).toHaveLength(0)
   })
 
   it('막힌 곳은 돌아간다: 장의자·기둥·장애물을 가로지르지 않는 경로 (사랑홀·로비·커피숍·B2·두란노)', () => {

@@ -188,7 +188,7 @@ export function buildB2(): B2Scene {
     ] as const) {
       const wx = d.at[0] - ox * 3.5, wz = d.at[1] - oz * 3.5
       plane(2.5, 2.52, M(P.woodDeep, { roughness: 0.5 }), wx + ox * 0.5, 1.26, wz + oz * 0.5, ry)
-      addGlassReflection(Object.assign(plane(2.3, 2.38, new THREE.MeshBasicMaterial({ map: T.glassDoor }), wx + ox, 1.2, wz + oz, ry), { name: `door-${d.pair}` }), 2.3, 2.38)
+      plane(2.3, 2.38, new THREE.MeshBasicMaterial({ map: T.dreamDoor }), wx + ox, 1.2, wz + oz, ry).name = `door-${d.pair}`
       plane(0.55, 0.2, new THREE.MeshBasicMaterial({ map: T.plaque('드림홀') }), wx + ox + (ry === 0 || ry === Math.PI ? 1.55 : 0), 1.65, wz + oz + (ry !== 0 && ry !== Math.PI ? 1.55 : 0), ry)
     }
   }
@@ -296,22 +296,25 @@ export function buildB2(): B2Scene {
     box(0.42, 0.78, 0.42, M(P.steel, { metalness: 0.6, roughness: 0.35 }), NORTH_CORR.x0 + 0.3, 0.39, -46.9)
     box(0.16, 0.52, 0.16, M(P.drExtinguisher, { roughness: 0.4 }), NORTH_CORR.x0 + 0.22, 0.26, -47.5)
 
-    // 복도 정면 반계단 위 화장실(남/여) · 숙소동
+    // 복도 정면 반계단 위 화장실(남/여) · 숙소동 (복도 양쪽 벽·화장실 벽까지 빈 공간 없이 마감)
     const stairSteps: Item[] = []
     const noseItems: Item[] = []
     for (let i = 0; i < 6; i++) {
       const h = (i + 1) * 0.18
       const z = -54.2 - i * 0.32
-      stairSteps.push({ p: [cx, h / 2, z], s: [w - 0.6, h, 0.32] })
+      stairSteps.push({ p: [cx, h / 2, z], s: [w, h, 0.32] })
       noseItems.push({ p: [cx, h + 0.012, z + 0.15] })
     }
-    instanced(new THREE.BoxGeometry(1, 1, 1), M(P.graniteLight, { roughness: 0.55 }), stairSteps).name = 'restroom-half-stairs'
-    instanced(new THREE.BoxGeometry(w - 0.6, 0.025, 0.04), M(P.tvBezel, { roughness: 0.7 }), noseItems)
+    const topH = 6 * 0.18
+    stairSteps.push({ p: [cx, topH / 2, -56.14], s: [w, topH, 0.72] })
+    const stairMat = M(P.graniteLight, { roughness: 0.55 })
+    instanced(new THREE.BoxGeometry(1, 1, 1), stairMat, stairSteps).name = 'restroom-half-stairs'
+    instanced(new THREE.BoxGeometry(w, 0.025, 0.04), M(P.tvBezel, { roughness: 0.7 }), noseItems)
     const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 8), steel)
     rail.position.set(cx, 1.45, -55.0)
     rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1.1, -2.0).normalize())
     add(rail)
-    restroomPair(cx - 1.3, cx + 1.3, 1.08, NORTH_CORR.z0 + 0.06, 0, 1.3, 2.1, false)
+    restroomPair(cx - 1.3, cx + 1.3, topH, NORTH_CORR.z0 + 0.06, 0, 1.3, 2.1, false)
   }
 
   // ===== 동쪽 반층 아래 복도 · 시온·충성홀 전실 · B2주차장 유리 시야 · JDS홀 로비 =====

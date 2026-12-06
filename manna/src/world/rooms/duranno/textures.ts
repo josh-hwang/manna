@@ -225,17 +225,24 @@ export function makeDurannoTextures() {
   })))
 
   // ---------- 글씨 ----------
-  /** 시안 label(): 바탕색 판에 가운데 글씨 (1m = 80px) */
+  /** 시안 label(): 바탕색 판에 가운데 글씨 (고해상도 + 박스 안에 맞게 크기 자동 축소) */
   const label = (txt: string, w: number, h: number, bg: string, fg: string, px: number, weight = 700, font = SANS) =>
-    textTex(Math.round(w * 80), Math.round(h * 80), (g, W, H) => {
+    textTex(Math.round(w * 240), Math.round(h * 240), (g, W, H) => {
       g.fillStyle = bg
       g.fillRect(0, 0, W, H)
       g.fillStyle = fg
-      g.font = `${weight} ${px}px ${font}`
+      let size = Math.round(Math.min(px * 3, H * 0.72))
+      g.font = `${weight} ${size}px ${font}`
+      if (txt) {
+        while (size > 16 && g.measureText(txt).width > W * 0.88) {
+          size -= 2
+          g.font = `${weight} ${size}px ${font}`
+        }
+      }
       g.textAlign = 'center'
       g.textBaseline = 'middle'
       fillTextFit(g, txt, W / 2, H / 2 + 2, W * 0.9)
-    }, [`${weight} ${px}px ${font}`])
+    }, [`${weight} ${px * 3}px ${font}`])
   const fascia = once(() => textTex(1024, 140, (g, w, h) => {
     g.fillStyle = P.drFascia
     g.fillRect(0, 0, w, h)

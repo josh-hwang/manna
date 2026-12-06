@@ -37,7 +37,7 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<Quality, QualitySettings> = {
-  high: { dpr: [1, 2], ao: { halfRes: false, samples: 24, radius: 2.5, intensity: 2.8 }, bloom: true, smaa: true, reflections: true },
+  high: { dpr: [1, 2], ao: { halfRes: false, samples: 24, radius: 2.5, intensity: 2.5 }, bloom: true, smaa: true, reflections: true },
   mid: { dpr: [1, 1.5], ao: { halfRes: true, samples: 12, radius: 2, intensity: 2.4 }, bloom: true, smaa: true, reflections: true },
   low: { dpr: [1, 1.25], ao: false, bloom: false, smaa: false, reflections: true },
 }

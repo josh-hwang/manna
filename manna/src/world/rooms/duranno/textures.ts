@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { PALETTE as P } from '../../palette'
 import { rng } from '../lobby/textures'
 import { SANS, SERIF } from '../sarang/textures'
-import { canvasTex as tex } from '../tex'
+import { fillTextFit, canvasTex as tex } from '../tex'
 
 type Draw = (g: CanvasRenderingContext2D, W: number, H: number) => void
 
@@ -241,7 +241,7 @@ export function makeDurannoTextures() {
       }
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      g.fillText(txt, W / 2, H / 2 + 2)
+      fillTextFit(g, txt, W / 2, H / 2 + 2, W * 0.9)
     }, [`${weight} ${px * 3}px ${font}`])
   const fascia = once(() => textTex(1024, 140, (g, w, h) => {
     g.fillStyle = P.drFascia
@@ -390,9 +390,9 @@ export function makeDurannoTextures() {
         g.fillRect(0, 0, W, 22)
         g.fillStyle = P.drFan
         g.font = `700 13px ${SANS}`
-        g.fillText('세미나실 이용안내', 8, 40)
+        fillTextFit(g, '세미나실 이용안내', 8, 40, W - 16)
         g.font = `400 8px ${SANS}`
-        for (let i = 0; i < 4; i++) g.fillText('· 이용 시 안내데스크에 문의해 주세요', 8, 58 + i * 12)
+        for (let i = 0; i < 4; i++) fillTextFit(g, '· 이용 시 안내데스크에 문의해 주세요', 8, 58 + i * 12, W - 16)
       }, [`700 13px ${SANS}`]),
       near: poster(0.36, 0.5, (g, W, H) => {
         g.fillStyle = P.bookWhite
@@ -408,10 +408,10 @@ export function makeDurannoTextures() {
         g.fillRect(0, 0, W, H)
         g.fillStyle = P.drFan
         g.font = `400 8px ${SANS}`
-        g.fillText('결제되지 않은 책은', 8, 18)
-        g.fillText('2층에서 읽으실 수 없습니다.', 8, 30)
+        fillTextFit(g, '결제되지 않은 책은', 8, 18, W - 16)
+        fillTextFit(g, '2층에서 읽으실 수 없습니다.', 8, 30, W - 16)
         g.font = `700 8px ${SANS}`
-        g.fillText('결제 후 이용해 주시기 바랍니다.', 8, 42)
+        fillTextFit(g, '결제 후 이용해 주시기 바랍니다.', 8, 42, W - 16)
         g.fillStyle = P.drPinkDeep
         g.fillRect(50, 52, 40, 26)
       }, [`700 8px ${SANS}`]),
@@ -422,7 +422,7 @@ export function makeDurannoTextures() {
         g.fillRect(6, 6, W - 12, 24)
         g.fillStyle = P.bookWhite
         g.font = `900 13px ${SANS}`
-        g.fillText('전도왕 도전하기!', 10, 23)
+        fillTextFit(g, '전도왕 도전하기!', 10, 23, W - 20) // 파란 띠(6..W-6) 안
         g.fillStyle = P.drInk
         g.font = `700 11px ${SANS}`
         g.fillText('부모 전도 101', 16, 46)

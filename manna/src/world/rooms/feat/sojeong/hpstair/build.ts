@@ -4,8 +4,7 @@
  */
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
-import { fitText } from '../../../lobby/textures'
-import { SANS } from '../../../sarang/textures'
+import { fillTextFit } from '../../../tex'
 import { FLIGHT_Z0, FLIGHT_Z1, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
 
 export interface HpScene { root: THREE.Group; dispose(): void }
@@ -61,12 +60,11 @@ export function buildHpStair(): HpScene {
     g.fillStyle = fg
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    const baseSize = Math.floor((H / (lines.length + 0.6)) * 0.62)
-    const padW = W * 0.88
     lines.forEach((l, i) => {
       if (!l) return
-      fitText(g, l, padW, 700, baseSize, SANS)
-      g.fillText(l, W / 2, (H * (i + 0.8)) / (lines.length + 0.6), padW)
+      g.font = `700 ${(H / (lines.length + 0.6)) * 0.62}px sans-serif`
+      // 긴 안내(↘ B2 JDS홀 · 충성홀 · 시온홀)는 판 폭에 맞춰 글자를 줄인다
+      fillTextFit(g, l, W / 2, (H * (i + 0.8)) / (lines.length + 0.6), W * 0.9)
     })
   })
   const poster = (seed: number) => tex(512, 320, (g, W, H) => {

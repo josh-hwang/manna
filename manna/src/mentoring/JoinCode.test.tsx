@@ -111,19 +111,19 @@ describe('mentor table spots', () => {
 describe('HUD 양육 menu', () => {
   it('opens 양육 코드 입력 / 양육자 등록 sheets', () => {
     render(<HUD preview={false} />)
-    fireEvent.click(screen.getByRole('button', { name: '양육' }))
+    fireEvent.click(screen.getByRole('button', { name: '메뉴' }))
     fireEvent.click(screen.getByRole('menuitem', { name: /양육 코드 입력/ }))
     expect(screen.getByLabelText('양육 코드 4자리')).toBeTruthy()
     expect(screen.queryByRole('menu')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '닫기' }))
-    fireEvent.click(screen.getByRole('button', { name: '양육' }))
+    fireEvent.click(screen.getByRole('button', { name: '메뉴' }))
     fireEvent.click(screen.getByRole('menuitem', { name: /양육자 등록/ }))
     expect(screen.getByLabelText('양육자 등록 코드')).toBeTruthy()
   })
 
   it('preview: menu items only toast', () => {
     render(<HUD preview />)
-    fireEvent.click(screen.getByRole('button', { name: '양육' }))
+    fireEvent.click(screen.getByRole('button', { name: '메뉴' }))
     fireEvent.click(screen.getByRole('menuitem', { name: /양육 코드 입력/ }))
     expect(toast).toHaveBeenCalledWith(LOGIN_FIRST)
     expect(screen.queryByLabelText('양육 코드 4자리')).toBeNull()

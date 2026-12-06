@@ -103,6 +103,7 @@ import { peerChatSpots } from './rooms/feat/sojeong/chat/peerSpots'
 import { npcChatSpots } from './rooms/feat/sojeong/npc/npcSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
+import RoomWarmup from './RoomWarmup'
 // SettingsToggle removed — all in ☰ menu
 // AmbientSound integrated into SettingsToggle
 import HUD from '../ui/HUD'
@@ -268,6 +269,10 @@ export default function World() {
   const look = useMemo(() => defaultLook(profile.id), [profile.id])
   const view = ROOMS[room]
   const [quality] = useState(detectQuality)
+  // 방을 옮기면 새 방 셰이더를 다 준비할 때까지 3D 그리기를 잠깐 멈춘다 (RoomWarmup)
+  const [readyRoom, setReadyRoom] = useState(room)
+  const warming = readyRoom !== room
+  const viewMode = usePlayer((s) => s.viewMode)
   // 같은 방 사람들 (id 목록이 바뀔 때만 다시) — 가까이 가면 '💬 대화하기' (소정 작업)
   const peerIds = usePeers((s) => Object.keys(s.peers).sort().join(','))
   const spots = useMemo(
@@ -279,9 +284,10 @@ export default function World() {
     [room, view, isMentor, peerIds],
   )
   const seatCam = useMemo(
-    // 고정 시점은 사랑홀에 앉았을 때만 (무릎 꿇고 기도할 때는 3인칭으로 내 모습을 본다). 실제로 앉은 자리(어느 줄이든)에서 본다
-    () => (view.seatedCamera && pose === 'sit' ? view.seatedCamera(usePlayer.getState().pos) : undefined),
-    [view, profile.id, pose],
+    // 고정 시점은 사랑홀에 앉았을 때 1인칭일 때만 (무릎 꿇고 기도할 때·3인칭일 때는 앉은 내 모습을 본다 — 사용자 요청 '앉았는데 서 있는 것 같다').
+    // 실제로 앉은 자리(어느 줄이든)에서 본다
+    () => (view.seatedCamera && pose === 'sit' && viewMode === 'first' ? view.seatedCamera(usePlayer.getState().pos) : undefined),
+    [view, profile.id, pose, viewMode],
   )
   // 방 안 영역(2F 41 세미나실)은 문자열로 골라 걸을 때마다 다시 그리지 않는다
   const area = usePlayer((s) => areaOf(s.room, s.pos))
@@ -298,7 +304,7 @@ export default function World() {
         gl={{ antialias: !QUALITY[quality].ao, powerPreference: 'high-performance', stencil: false }}
         onCreated={setupRenderer}
         // 모달(상점·보물창고·설교 선택·말씀)이 열려 있으면 3D를 멈춘다
-        frameloop={paused ? 'never' : 'always'}
+        frameloop={paused || warming ? 'never' : 'always'}
       >
         <color attach="background" args={['#15120f']} />
         <view.Scene key={`scene-${room}`} />
@@ -320,7 +326,9 @@ export default function World() {
           constrainCamera={view.constrainCamera}
           lookAhead={view.lookAhead}
         />
+        <RoomWarmup room={room} composer={!!(QUALITY[quality].ao || QUALITY[quality].bloom)} onReady={setReadyRoom} />
       </Canvas>
+      <div className={`room-fade${warming ? ' on' : ''}`} />
       <div className="top">
         <div className="pill place">
           <b>{place.tag}</b>

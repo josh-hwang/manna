@@ -545,9 +545,9 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
 
     // ----- 문 -----
     if (!c.armed) {
-      if (!doorAt(room, c.x, c.z, 1.5)) c.armed = true
+      if (!doorAt(room, c.x, c.z, 1.5, c.y)) c.armed = true
     } else if (moved) {
-      const d = doorHit(room, c.x, c.z)
+      const d = doorHit(room, c.x, c.z, 1, c.y)
       if (d) s.changeRoom(d.to, d.pair)
     }
 
@@ -566,7 +566,8 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     if (best !== useNear.getState().spot) useNear.setState({ spot: best })
 
     // ----- 내 캐릭터 -----
-    const fy = room.floorY?.(c.x, c.z) ?? 0
+    // 층이 겹친 계단실: 방을 막 옮겼으면 도착한 층 높이, 아니면 지금 높이에 가장 가까운 바닥
+    const fy = room.floorY?.(c.x, c.z, roomChanged ? s.arrivalY ?? undefined : c.y) ?? 0
     c.y = roomChanged || s.seated ? fy : c.y + (fy - c.y) * Math.min(1, dt * 14)
     // 점프: 앉았거나 방을 옮기면 땅으로, 아니면 Space·점프 버튼을 누르고 있는 동안 연속으로
     // 무대·강단(높이가 있는 장애물) 위면 그 높이에 착지, 걸어 나가면 떨어진다

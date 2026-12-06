@@ -2,66 +2,81 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../../../config/church'
-import { B2_DOOR, FOYER_DOOR, HP_LIGHTS, LEVEL, LOBBY_DOOR, REGIONS, constrainHpCamera, hpArea, hpFloorY } from './layout'
+import { doorHit } from '../../../../movement'
+import { B2_DOOR, FLOORS, FOYER_DOOR, HALVES, HP_LIGHTS, LEVEL, LOBBY_DOOR, RISE, constrainHpCamera, hpArea, hpFloorY, hpLevelsAt } from './layout'
 
 const room = CHURCH.rooms.hpstair
 
-/** 0.2m 격자로 from 에서 걸어갈 수 있는 곳 (한 걸음 높이 차 0.3 이하) */
-function reach(from: [number, number], to: [number, number]) {
+/** 0.2m 격자로 (from, y) 에서 걸어서 to 문(그 층 높이 toY)까지 — 한 걸음 높이 차 0.3 이하, 층이 겹치므로 높이도 따라간다 */
+function reach(from: [number, number], fromY: number, to: [number, number], toY: number) {
   const st = 0.2
-  const key = (x: number, z: number) => `${Math.round(x / st)},${Math.round(z / st)}`
-  const seen = new Set([key(...from)])
-  const q: [number, number][] = [from]
+  const key = (x: number, z: number, y: number) => `${Math.round(x / st)},${Math.round(z / st)},${Math.round(y / RISE)}`
+  const seen = new Set([key(...from, fromY)])
+  const q: [number, number, number][] = [[...from, fromY]]
   while (q.length) {
-    const [x, z] = q.pop()!
-    if (Math.hypot(x - to[0], z - to[1]) < 0.9) return true
+    const [x, z, y] = q.pop()!
+    if (Math.hypot(x - to[0], z - to[1]) < 0.9 && Math.abs(y - toY) < 0.01) return true
     for (const [dx, dz] of [[st, 0], [-st, 0], [0, st], [0, -st]]) {
-      const n: [number, number] = [x + dx, z + dz]
-      if (seen.has(key(...n)) || !isWalkable(room, ...n) || Math.abs(hpFloorY(...n) - hpFloorY(x, z)) > 0.3) continue
-      seen.add(key(...n))
-      q.push(n)
+      const nx = x + dx, nz = z + dz
+      if (!isWalkable(room, nx, nz)) continue
+      const ny = hpFloorY(nx, nz, y)
+      if (Math.abs(ny - y) > 0.3 || seen.has(key(nx, nz, ny))) continue
+      seen.add(key(nx, nz, ny))
+      q.push([nx, nz, ny])
     }
   }
   return false
 }
 
-describe('화평홀 옆 계단실 (영상 화평홀에서 사랑홀 가는길)', () => {
-  it('B1 로비 ↔ 계단실 ↔ 1F 사랑홀 로비 문 짝', () => {
+describe('화평홀 옆 계단실 (사용자 그림: 두 줄 U자 계단이 층마다 위로 겹친다)', () => {
+  it('B1 로비 ↔ 계단실 ↔ 1F 사랑홀 로비 · B2 로비 문 짝 (문마다 그 층 높이)', () => {
     expect(room.floorLabel).toBe('B1')
-    expect(room.doors.map((d) => [d.to, d.pair])).toEqual([['foyer', 'foyer-hpstair'], ['foyer', 'foyer-hpstair-down'], ['b2', 'hpstair-b2'], ['lobby', 'lobby-hpstair']])
+    expect(room.doors.map((d) => [d.to, d.pair, d.y])).toEqual([
+      ['foyer', 'foyer-hpstair', LEVEL.E], ['foyer', 'foyer-hpstair-down', LEVEL.E], ['b2', 'hpstair-b2', LEVEL.D], ['lobby', 'lobby-hpstair', LEVEL.T],
+    ])
     expect(CHURCH.rooms.b2.doors.some((d) => d.to === 'hpstair' && d.pair === 'hpstair-b2')).toBe(true)
     expect(CHURCH.rooms.foyer.doors.some((d) => d.to === 'hpstair' && d.pair === 'foyer-hpstair')).toBe(true)
     expect(CHURCH.rooms.lobby.doors.some((d) => d.to === 'hpstair' && d.pair === 'lobby-hpstair')).toBe(true)
   })
 
-  it('B1 문에서 계단 4개(유치부 층 지나)를 걸어 1F 문까지 — 한 단씩만 오른다', () => {
-    expect(reach(room.landings!['foyer-hpstair'].at, LOBBY_DOOR)).toBe(true)
-    expect(reach(room.landings!['lobby-hpstair'].at, FOYER_DOOR)).toBe(true)
-    // 입구 왼쪽: 계단 2개를 한 단씩 걸어 B2 쉼 단 문까지 (점프 없이)
-    expect(reach(room.landings!['foyer-hpstair-down'].at, B2_DOOR)).toBe(true)
-    expect(reach(room.landings!['hpstair-b2'].at, FOYER_DOOR)).toBe(true)
-    expect(hpFloorY((REGIONS.Z.x0 + REGIONS.Z.x1) / 2, 7)).toBe(LEVEL.D)
-    expect(hpFloorY(...FOYER_DOOR.map((v, i) => (i ? v - 0.6 : v)) as [number, number])).toBe(LEVEL.E)
-    expect(hpFloorY((REGIONS.T.x0 + REGIONS.T.x1) / 2, 7)).toBe(LEVEL.T)
-    expect(hpFloorY((REGIONS.M.x0 + REGIONS.M.x1) / 2, 7)).toBe(LEVEL.M)
+  it('B1 에서 유치부 층을 지나 1F 문까지, B2 문까지 — 한 단씩 걸어서 (점프 없이)', () => {
+    const L = room.landings!
+    expect(reach(L['foyer-hpstair'].at, L['foyer-hpstair'].y!, LOBBY_DOOR, LEVEL.T)).toBe(true)
+    expect(reach(L['lobby-hpstair'].at, L['lobby-hpstair'].y!, FOYER_DOOR, LEVEL.E)).toBe(true)
+    expect(reach(L['foyer-hpstair-down'].at, L['foyer-hpstair-down'].y!, B2_DOOR, LEVEL.D)).toBe(true)
+    expect(reach(L['hpstair-b2'].at, L['hpstair-b2'].y!, FOYER_DOOR, LEVEL.E)).toBe(true)
+    // 층 바닥은 그 층 높이 근처에서 그 층으로
+    for (const f of FLOORS) expect(hpFloorY(0, 7, f + 0.3)).toBe(f)
+    for (const h of HALVES) expect(hpFloorY(0, 0.9, h - 0.3)).toBe(h)
   })
 
-  it('어느 두 구역도 위아래로 겹치지 않는다 (2D 이동)', () => {
-    const rs = Object.values(REGIONS)
-    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
-      const a = rs[i], b = rs[j]
-      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0)
-      expect(ox > 0.01 && oz > 0.01, `${a.name} / ${b.name}`).toBe(false)
+  it('문은 자기 층에서만 열린다 (같은 자리 위아래 층에서는 안 열림)', () => {
+    expect(doorHit(room, ...LOBBY_DOOR, 1, LEVEL.T)?.pair).toBe('lobby-hpstair')
+    expect(doorHit(room, ...LOBBY_DOOR, 1, LEVEL.E)?.pair).not.toBe('lobby-hpstair')
+    expect(doorHit(room, ...B2_DOOR, 1, LEVEL.D)?.pair).toBe('hpstair-b2')
+    expect(doorHit(room, ...FOYER_DOOR, 1, LEVEL.M)).toBeNull() // 유치부 층에는 열리는 문이 없다
+  })
+
+  it('겹친 층끼리는 반 층 이상 떨어져 있어 헷갈리지 않는다', () => {
+    for (let x = -2.6; x <= 2.6; x += 0.4) for (let z = 0.4; z <= 8.4; z += 0.4) {
+      const ys = hpLevelsAt(x, z)
+      for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(LEVEL.A - 0.01)
     }
   })
 
   it('HUD 이름 · 카메라는 계단실 안 · 점광원 6개 이하 · 색은 PALETTE 만', () => {
-    expect(hpArea(-1.4, 6.5)).toBe('B1 화평홀 옆 계단')
-    expect(hpArea(3, 7)).toBe('유치부 층 계단')
-    expect(hpArea(7.4, 7)).toBe('1F 사랑홀 가는 계단')
+    hpFloorY(0, 7, LEVEL.E)
+    expect(hpArea(0, 7)).toBe('B1 화평홀 옆 계단')
+    hpFloorY(0, 7, LEVEL.M)
+    expect(hpArea(0, 7)).toBe('유치부 층 계단')
+    hpFloorY(0, 7, LEVEL.T)
+    expect(hpArea(0, 7)).toBe('1F 사랑홀 가는 계단')
+    hpFloorY(0, 7, LEVEL.D)
+    expect(hpArea(0, 7)).toBe('B2 시온홀 · 충성홀 내려가는 계단')
     const c = { x: 30, y: 40, z: -9 }
-    constrainHpCamera(c, 7.4, 7)
-    expect(c.x).toBeLessThan(9)
+    hpFloorY(0, 7, LEVEL.T)
+    constrainHpCamera(c, 0, 7)
+    expect(c.x).toBeLessThan(3)
     expect(c.y).toBeLessThanOrEqual(LEVEL.T + 3.6)
     expect(HP_LIGHTS.length).toBeLessThanOrEqual(6)
     for (const f of ['build.ts', 'HpStair.tsx', 'FoyerStairDoor.tsx']) {

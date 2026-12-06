@@ -5,7 +5,7 @@ import {
 } from '../world/rooms/foyer/layout'
 import {
   FLOOR as HP_FLOOR, B2_DOOR as HP_B2_DOOR, B2_LANDING as HP_B2_LANDING, FOYER_DOWN_DOOR as HP_FOYER_DOWN_DOOR, FOYER_DOWN_LANDING as HP_FOYER_DOWN_LANDING, FOYER_DOOR as HP_FOYER_DOOR, FOYER_LANDING as HP_FOYER_LANDING, HP_OBSTACLES, LANDING_FACE as HP_LANDING_FACE,
-  LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
+  LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, LEVEL as HP_LEVEL, hpFloorY, hpSetLevel, hpWalkable,
 } from '../world/rooms/feat/sojeong/hpstair/layout'
 import { PARKED_OBSTACLES } from '../world/rooms/feat/sojeong/parking/layout'
 import { npcBoxes } from '../world/rooms/feat/sojeong/npc/npcs'
@@ -81,9 +81,10 @@ export interface Room {
   floorLabel: '1F' | 'B1' | '2F' | 'B2'
   spawn: [number, number]
   /** pair: 서로 이어진 두 문이 같은 이름을 쓴다 → 건너편 방의 landings[pair] 에 도착 */
-  doors: { to: RoomId; at: [number, number]; pair?: string }[]
+  /** y: 위아래로 겹친 층(계단실)에서 이 문이 있는 층 바닥 높이 — 있으면 그 높이 근처(±1.2m)에서만 열린다 */
+  doors: { to: RoomId; at: [number, number]; pair?: string; y?: number }[]
   /** 이 방에 있는 pair 문의 이 방 쪽 도착 지점·방향 */
-  landings?: Record<string, { at: [number, number]; facing: number }>
+  landings?: Record<string, { at: [number, number]; facing: number; y?: number }>
   /** 다른 방에서 넘어올 때 도착 지점 (없으면 spawn) */
   arrivals?: Partial<Record<RoomId, [number, number]>>
   /** 들어왔을 때(spawn·arrivals) 보는 방향 (y축 라디안, 없으면 π = 북쪽). 3인칭 카메라도 그 등 뒤에서 시작 */
@@ -95,8 +96,11 @@ export interface Room {
   walkable?: (x: number, z: number) => boolean
   /** 카메라도 바닥 높이(floorY)를 따라 올라간다 (계단·광장처럼 높이 차이가 큰 바깥) */
   cameraFollowsFloor?: boolean
-  /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳 */
-  floorY?: (x: number, z: number) => number
+  /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳.
+   *  nearY: 같은 자리에 층이 위아래로 겹친 곳(계단실)에서 지금 높이 — 그에 가장 가까운 바닥을 고른다 */
+  floorY?: (x: number, z: number, nearY?: number) => number
+  /** 층이 겹친 방에 문으로 들어올 때 도착한 층 높이를 알려 준다 (그 방 표시·카메라가 바로 그 층 기준으로) */
+  onArrive?: (y: number) => void
 }
 
 /** 원형커피숍 둘레 계단을 짝 이름으로 (계단을 지우거나 더해도 번호가 밀리지 않게) */
@@ -462,23 +466,25 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'hpstair',
       name: '화평홀 옆 계단',
       floorLabel: 'B1',
-      // 사용자 영상 '화평홀에서 사랑홀 가는길': B1 화평홀·기쁨홀 로비 북벽 문 ↔ 계단 4개(유치부 층을 지나) ↔ 1F 사랑홀 로비 북쪽 끝 문 — feat/sojeong/hpstair/layout.ts
+      // 사용자 영상 '화평홀에서 사랑홀 가는길' · 그림 '계단 구조': 두 줄 U자 계단이 층마다 위로 겹친다 (B2 ↔ B1 ↔ 유치부 ↔ 1F) — feat/sojeong/hpstair/layout.ts
       floor: HP_FLOOR,
       walkable: hpWalkable,
       floorY: hpFloorY,
+      onArrive: hpSetLevel,
       cameraFollowsFloor: true,
       spawn: HP_FOYER_LANDING,
       doors: [
-        { to: 'foyer', at: HP_FOYER_DOOR, pair: 'foyer-hpstair' },
-        { to: 'foyer', at: HP_FOYER_DOWN_DOOR, pair: 'foyer-hpstair-down' },
-        { to: 'b2', at: HP_B2_DOOR, pair: 'hpstair-b2' },
-        { to: 'lobby', at: HP_LOBBY_DOOR, pair: 'lobby-hpstair' },
+        // 층이 위로 겹친 계단실: 문마다 그 층 높이(y)에서만 열린다
+        { to: 'foyer', at: HP_FOYER_DOOR, pair: 'foyer-hpstair', y: HP_LEVEL.E },
+        { to: 'foyer', at: HP_FOYER_DOWN_DOOR, pair: 'foyer-hpstair-down', y: HP_LEVEL.E },
+        { to: 'b2', at: HP_B2_DOOR, pair: 'hpstair-b2', y: HP_LEVEL.D },
+        { to: 'lobby', at: HP_LOBBY_DOOR, pair: 'lobby-hpstair', y: HP_LEVEL.T },
       ],
       landings: {
-        'foyer-hpstair': { at: HP_FOYER_LANDING, facing: HP_LANDING_FACE },
-        'foyer-hpstair-down': { at: HP_FOYER_DOWN_LANDING, facing: HP_LANDING_FACE },
-        'hpstair-b2': { at: HP_B2_LANDING, facing: HP_LANDING_FACE },
-        'lobby-hpstair': { at: HP_LOBBY_LANDING, facing: HP_LANDING_FACE },
+        'foyer-hpstair': { at: HP_FOYER_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.E },
+        'foyer-hpstair-down': { at: HP_FOYER_DOWN_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.E },
+        'hpstair-b2': { at: HP_B2_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.D },
+        'lobby-hpstair': { at: HP_LOBBY_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.T },
       },
       arriveFacing: HP_LANDING_FACE,
       obstacles: HP_OBSTACLES,

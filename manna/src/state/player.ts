@@ -33,6 +33,8 @@ interface PlayerState {
   drink: DrinkId | null
   /** 원형커피숍 QT 테이블에 앉아 QT 중 (장소 라벨 'QT 중'). 일어나거나 방을 옮기면 false */
   qt: boolean
+  /** 층이 겹친 계단실에 들어올 때 도착한 층 바닥 높이 (landing.y, 없으면 null) */
+  arrivalY: number | null
   setDrink(d: DrinkId | null): void
   setTarget(p: [number, number] | null): void
   setViewMode(m: ViewMode): void
@@ -59,6 +61,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   // 앱을 열면 교회 바깥 지상주차장에서 시작해 계단·광장을 지나 사랑홀 로비로 들어간다
   room: 'outside',
   pos: [...CHURCH.rooms.outside.spawn],
+  arrivalY: null,
   facing: initialFacing,
   gazeYaw: initialFacing - Math.PI,
   viewMode: 'first',
@@ -105,10 +108,12 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   changeRoom(to, pair) {
-    const { at, facing } = pickArrival(CHURCH.rooms[to], get().room, pair)
+    const { at, facing, y } = pickArrival(CHURCH.rooms[to], get().room, pair)
+    if (y !== undefined) CHURCH.rooms[to].onArrive?.(y)
     set({
       room: to,
       pos: at,
+      arrivalY: y ?? null,
       facing,
       gazeYaw: facing - Math.PI,
       target: null,

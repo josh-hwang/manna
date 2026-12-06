@@ -1,6 +1,13 @@
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { CHURCH, isWalkable } from '../config/church'
 import { TREE, TREE_SPOT, treeRadiusAt, treeSlot } from '../world/rooms/lobby/layout'
+
+// Supabase 없는 미리보기 모드로 테스트 (로컬 저장소만 사용)
+vi.mock('../state/previewData', async () => {
+  const actual = await vi.importActual<typeof import('../state/previewData')>('../state/previewData')
+  return { ...actual, isPreview: () => true }
+})
+
 import { DAILY_LETTERS, LETTER_MAX, useTreeLetters } from './letters'
 
 beforeEach(() => {

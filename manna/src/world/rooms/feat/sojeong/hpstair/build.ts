@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
 import { fillTextFit } from '../../../tex'
-import { FLIGHT_Z0, FLIGHT_Z1, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
+import { FLIGHT_Z0, FLIGHT_Z1, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS, WIND, WINDERS, windEnd } from './layout'
 
 export interface HpScene { root: THREE.Group; dispose(): void }
 
@@ -121,7 +121,7 @@ export function buildHpStair(): HpScene {
     // 오르는 쪽(동) 밑은 B1 바닥 높이에서 막는다 + 내려가는 쪽과 사이 벽 (아래가 휑하게 보이지 않게)
     box(x1 + 2.9, 0.1, d, floorM, (x1 - 2.9) / 2, -0.05, cz)
     box(0.12, -y0, d, wall, -2.9, y0 / 2, cz)
-    box(0.12, LEVEL.A - 0.25, FLIGHT_Z0, wall, -2.9, (LEVEL.A - 0.25) / 2, FLIGHT_Z0 / 2)
+    box(0.12, WINDERS.A.lo - 0.1, FLIGHT_Z0, wall, -2.9, (WINDERS.A.lo - 0.1) / 2, FLIGHT_Z0 / 2)
     box(0.12, -y0, z1 - FLIGHT_Z1, wall, -5.9, y0 / 2, (FLIGHT_Z1 + z1) / 2) // B1 입구 바닥 밑 (B2 쉼 단 쪽)
   }
 
@@ -139,12 +139,59 @@ export function buildHpStair(): HpScene {
     if (z1 >= SHAFT.z1 - 0.01) box(x1 - x0, 0.12, 0.03, base, (x0 + x1) / 2, y + 0.06, SHAFT.z1 - 0.015)
   }
   slab('E', LEVEL.E)
-  slab('A', LEVEL.A)
   slab('M', LEVEL.M)
-  slab('B', LEVEL.B)
   slab('T', LEVEL.T)
-  slab('C', LEVEL.C)
   slab('Z', LEVEL.D)
+
+  // ===== 돌음 계단 (사용자 그림): 꺾이는 곳의 평평한 쉼 단 대신, 가운데 기둥을 중심으로 부채꼴 단 WIND 개가 반 바퀴 돈다 =====
+  const winder = (w: (typeof WINDERS)[keyof typeof WINDERS], bottom: number) => {
+    const r = REGIONS[w.region]
+    const [px, pz] = w.pivot
+    // 부채꼴이 닿는 바깥 사각형 (쉼 단 자리, 바깥 벽까지)
+    const X0 = Math.max(SHAFT.x0, r.x0 - 0.3), X1 = Math.min(SHAFT.x1, r.x1 + 0.3), Z0 = SHAFT.z0
+    // 각도 θ 의 방향 (들어오는 쪽 0 → 북 π/2 → 나가는 쪽 π)
+    const dir = (t: number): [number, number] => [w.from * Math.cos(t), -Math.sin(t)]
+    // 기둥에서 θ 방향으로 사각형 둘레(서·북·동 변)에 닿는 점
+    const hit = (t: number): [number, number] => {
+      const [dx, dz] = dir(t)
+      let k = Infinity
+      if (dx < -1e-6) k = Math.min(k, (X0 - px) / dx)
+      if (dx > 1e-6) k = Math.min(k, (X1 - px) / dx)
+      if (dz < -1e-6) k = Math.min(k, (Z0 - pz) / dz)
+      return [px + dx * k, pz + dz * k]
+    }
+    // 사각형 북쪽 두 모서리의 각도 (부채꼴이 모서리를 지나면 그 점을 넣는다)
+    const cornerAt = (cx: number): number => Math.atan2(pz - Z0, (cx - px) * w.from)
+    const corners: [number, [number, number]][] = [[cornerAt(X0), [X0, Z0]], [cornerAt(X1), [X1, Z0]]]
+    for (let k = 0; k < WIND; k++) {
+      const t0 = (k * Math.PI) / WIND, t1 = ((k + 1) * Math.PI) / WIND
+      const pts: [number, number][] = [[px, pz], hit(t0)]
+      for (const [ct, cp] of corners.sort((a, b) => a[0] - b[0])) if (ct > t0 && ct < t1) pts.push(cp)
+      pts.push(hit(t1))
+      const top = w.lo + w.dir * (k + 1) * RISE
+      const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)))
+      const g = new THREE.ExtrudeGeometry(sh, { depth: top - bottom, bevelEnabled: false })
+      g.rotateX(-Math.PI / 2).translate(0, bottom, 0)
+      const m = new THREE.Mesh(g, [tread, under])
+      m.name = `winder-${w.region}-${k}`
+      S.add(m)
+      // 단 끝 (오를 때 앞에 오는 변 = 올라가면 θ 가 작은 쪽, 내려가면 큰 쪽): 기둥에서 바깥으로 초록 띠
+      const [ex, ez] = hit(w.dir > 0 ? t0 : t1)
+      const len = Math.hypot(ex - px, ez - pz)
+      const nb = new THREE.Mesh(new THREE.BoxGeometry(len, 0.025, 0.06), nose)
+      nb.position.set((px + ex) / 2, top + 0.013, (pz + ez) / 2)
+      nb.rotation.y = -Math.atan2(ez - pz, ex - px)
+      S.add(nb)
+    }
+    // 가운데 기둥 (스테인리스 둥근 기둥, 돌음 계단 꼭대기 위로 손잡이 높이까지)
+    const hi = Math.max(w.lo, windEnd(w)) + 1.0, lo = Math.min(w.lo, windEnd(w)) - 0.3
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, hi - lo, 16), steel)
+    post.position.set(px, (hi + lo) / 2, pz)
+    S.add(post)
+  }
+  winder(WINDERS.A, LEVEL.E - 0.05)
+  winder(WINDERS.B, LEVEL.M - 0.3)
+  winder(WINDERS.C, LEVEL.D)
 
   // ===== 계단 4개: 디딤판(베이지) · 초록 단 끝 · 밑은 흰 덩어리 =====
   const flight = (key: 'F1' | 'F2' | 'F3' | 'F4', y0: number, north: boolean) => {
@@ -163,9 +210,9 @@ export function buildHpStair(): HpScene {
     }
   }
   flight('F1', LEVEL.E, true)
-  flight('F2', LEVEL.A, false)
+  flight('F2', windEnd(WINDERS.A), false)
   flight('F3', LEVEL.M, true)
-  flight('F4', LEVEL.B, false)
+  flight('F4', windEnd(WINDERS.B), false)
   // 내려가는 계단 2개: 디딤판 밑은 B2 바닥까지 흰 덩어리
   const downFlight = (key: 'D1' | 'D2', y0: number, north: boolean) => {
     const r = REGIONS[key]
@@ -182,7 +229,7 @@ export function buildHpStair(): HpScene {
     }
   }
   downFlight('D1', LEVEL.E, true)
-  downFlight('D2', LEVEL.C, false)
+  downFlight('D2', windEnd(WINDERS.C), false)
 
   // ===== 스테인리스 난간: 구역 사이 틈(x -0, 3, 6)을 따라 계단 기울기대로 + 세로살 =====
   const rail = (x: number, za: number, ya: number, zb: number, yb: number) => {
@@ -195,23 +242,23 @@ export function buildHpStair(): HpScene {
       rod(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y + 0.95, z), 0.012, steel)
     }
   }
-  rail(0, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, LEVEL.A) // 계단 1 ↔ 2 사이
-  rail(-2.9, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, LEVEL.A) // 올라가는 계단 1 ↔ 내려가는 계단 1 사이 (사진: 가운데 스테인리스 난간)
-  rail(-5.9, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, LEVEL.C) // 내려가는 계단 1 ↔ 2 사이
-  rail(-5.9, FLIGHT_Z0, LEVEL.C, FLIGHT_Z1, LEVEL.D)
+  rail(0, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, WINDERS.A.lo) // 계단 1 ↔ 2 사이
+  rail(-2.9, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, WINDERS.A.lo) // 올라가는 계단 1 ↔ 내려가는 계단 1 사이 (사진: 가운데 스테인리스 난간)
+  rail(-5.9, FLIGHT_Z1, LEVEL.E, FLIGHT_Z0, WINDERS.C.lo) // 내려가는 계단 1 ↔ 2 사이
+  rail(-5.9, FLIGHT_Z0, windEnd(WINDERS.C), FLIGHT_Z1, LEVEL.D)
   rail(-5.9, FLIGHT_Z1, LEVEL.E, SHAFT.z1, LEVEL.E) // B1 입구 끝 (아래 B2 쉼 단)
-  rail(0, FLIGHT_Z0, LEVEL.A, FLIGHT_Z1, LEVEL.M)
-  rail(3, FLIGHT_Z0, LEVEL.A, FLIGHT_Z1, LEVEL.M) // 계단 2 ↔ 3 사이
-  rail(3, FLIGHT_Z1, LEVEL.M, FLIGHT_Z0, LEVEL.B)
-  rail(6, FLIGHT_Z1, LEVEL.M, FLIGHT_Z0, LEVEL.B) // 계단 3 ↔ 4 사이
-  rail(6, FLIGHT_Z0, LEVEL.B, FLIGHT_Z1, LEVEL.T)
+  rail(0, FLIGHT_Z0, windEnd(WINDERS.A), FLIGHT_Z1, LEVEL.M)
+  rail(3, FLIGHT_Z0, windEnd(WINDERS.A), FLIGHT_Z1, LEVEL.M) // 계단 2 ↔ 3 사이
+  rail(3, FLIGHT_Z1, LEVEL.M, FLIGHT_Z0, WINDERS.B.lo)
+  rail(6, FLIGHT_Z1, LEVEL.M, FLIGHT_Z0, WINDERS.B.lo) // 계단 3 ↔ 4 사이
+  rail(6, FLIGHT_Z0, windEnd(WINDERS.B), FLIGHT_Z1, LEVEL.T)
   // 층 가장자리 난간 (유치부 층 · 1F 쉼 단이 아래로 트인 쪽)
   rail(0, FLIGHT_Z1, LEVEL.M, SHAFT.z1, LEVEL.M)
   rail(6, FLIGHT_Z1, LEVEL.T, SHAFT.z1, LEVEL.T)
-  rail(3, 0.05, LEVEL.B, FLIGHT_Z0, LEVEL.B)
+  rail(3, 0.05, WINDERS.B.lo + RISE, FLIGHT_Z0, WINDERS.B.lo + RISE) // 돌음 계단 2 첫 단 가장자리 (아래 돌음 계단 1 쪽으로 트임)
   // 벽 손잡이 (바깥 벽 따라)
-  rod(new THREE.Vector3(SHAFT.x0 + 0.06, LEVEL.C + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x0 + 0.06, LEVEL.D + 0.9, FLIGHT_Z1), 0.025, steel) // 내려가는 계단 2 벽 손잡이
-  rod(new THREE.Vector3(SHAFT.x1 - 0.06, LEVEL.B + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x1 - 0.06, LEVEL.T + 0.9, FLIGHT_Z1), 0.025, steel)
+  rod(new THREE.Vector3(SHAFT.x0 + 0.06, windEnd(WINDERS.C) + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x0 + 0.06, LEVEL.D + 0.9, FLIGHT_Z1), 0.025, steel) // 내려가는 계단 2 벽 손잡이
+  rod(new THREE.Vector3(SHAFT.x1 - 0.06, windEnd(WINDERS.B) + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x1 - 0.06, LEVEL.T + 0.9, FLIGHT_Z1), 0.025, steel)
 
   // ===== 문 · 표지 · 게시판 =====
   const doorM = M(P.hpWall, { roughness: 0.6 })

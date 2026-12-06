@@ -7,16 +7,16 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
-import { placePeople, type RoomPerson } from '../b2/roomKit'
+import { placeCrowd, type RoomPerson } from '../b2/roomKit'
 import {
   BUFFET_TABLE, CEIL, DOORS, DREAM_TABLES, FLOOR_R, PIANO, PILLARS, PILLAR_R, PILLAR_RING, PODIUMS, PROJECTOR,
   SPEAKERS, STAGE, STAGE_STEP, TABLE_H, TABLE_R, TVS, polar,
 } from './layout'
 import { PLANK_M, SLAT_M, makeDreamTextures } from './textures'
-import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export interface DreamScene {
   root: THREE.Group
+  update(t: number): void
   dispose(): void
 }
 
@@ -137,13 +137,13 @@ export function buildDream(): DreamScene {
     }
   }
 
-  // ===== 출입문 3곳 (미세요 목문 + 초록 유도등 + 파란 명패) =====
+  // ===== 출입문 3곳 (미세요 목문 + 초록 유도등 + 파란 명패, 반사 없음) =====
   for (const d of DOORS) {
     const b = d.wallBearing
     const [dx, dz] = polar(b, FLOOR_R - 0.14)
     const ry = faceIn(b)
     box(2.5, 2.55, 0.16, M(P.woodDeep, { roughness: 0.55 }), dx, 1.28, dz, ry)
-    addGlassReflection(Object.assign(plane(2.3, 2.4, new THREE.MeshBasicMaterial({ map: T.glassDoor }), dx - Math.sin(rad(b)) * 0.09, 1.2, dz + Math.cos(rad(b)) * 0.09, ry), { name: `door-${d.pair}` }), 2.3, 2.4)
+    plane(2.3, 2.4, new THREE.MeshBasicMaterial({ map: T.glassDoor }), dx - Math.sin(rad(b)) * 0.09, 1.2, dz + Math.cos(rad(b)) * 0.09, ry).name = `door-${d.pair}`
     plane(0.45, 0.2, M(P.exitGreen, { emissive: hex(P.exitGreen), emissiveIntensity: 0.6 }), dx - Math.sin(rad(b)) * 0.1, 2.74, dz + Math.cos(rad(b)) * 0.1, ry)
     const [px, pz] = polar(b + 8, FLOOR_R - 0.16)
     plane(0.5, 0.2, new THREE.MeshBasicMaterial({ map: T.plaque }), px, 1.65, pz, faceIn(b + 8))
@@ -294,7 +294,16 @@ export function buildDream(): DreamScene {
     instanced(chairBase, M(P.foldSteel, { metalness: 0.7, roughness: 0.3 }), chairs)
   }
 
-  // ===== 드림홀 내 8명 (강단 무대 앞 1 · 원탁 7곳 자유 착석 7) =====
+  // ===== 드림홀 내 8명 (강단 무대 앞 1 · 원탁 7곳 자유 착석 7 — 자리마다 팔·몸짓·시선을 달리해 자연스럽게) =====
+  const dreamSeatPoses: { arms: [[number, number], [number, number]]; head: { tilt: number; roll: number }; lean: number }[] = [
+    { arms: [[-0.86, 0.28], [-0.46, 0.16]], head: { tilt: 0.04, roll: -0.06 }, lean: 0.06 },
+    { arms: [[-0.42, 0.18], [-0.88, 0.34]], head: { tilt: -0.02, roll: 0.07 }, lean: -0.04 },
+    { arms: [[-0.78, 0.16], [-0.74, 0.24]], head: { tilt: 0.06, roll: 0.04 }, lean: 0.08 },
+    { arms: [[-0.32, 0.12], [-0.84, 0.26]], head: { tilt: 0.0, roll: -0.08 }, lean: 0.02 },
+    { arms: [[-0.88, 0.32], [-0.52, 0.18]], head: { tilt: -0.03, roll: 0.05 }, lean: 0.05 },
+    { arms: [[-0.58, 0.2], [-0.35, 0.12]], head: { tilt: 0.03, roll: -0.05 }, lean: -0.06 },
+    { arms: [[-0.82, 0.26], [-0.8, 0.22]], head: { tilt: 0.05, roll: 0.06 }, lean: 0.07 },
+  ]
   const dreamPeople: RoomPerson[] = [
     { x: 9.1, z: 0.2, ry: -Math.PI / 2, sit: false, long: false, top: P.wearIndigo, bottom: P.wearCharcoal },
     ...(
@@ -307,16 +316,65 @@ export function buildDream(): DreamScene {
         [7, 0, P.wearNavy, false],
         [8, 2, P.wearMocha, true],
       ] as const
-    ).map(([ti, si, top, long]): RoomPerson => {
+    ).map(([ti, si, top, long], idx): RoomPerson => {
       const t = DREAM_TABLES[ti]
       const [sx, sz] = t.seats[si]
-      return { x: sx, z: sz, ry: Math.atan2(t.x - sx, t.z - sz), sit: true, long, top }
+      const sp = dreamSeatPoses[idx]
+      return { x: sx, z: sz, ry: Math.atan2(t.x - sx, t.z - sz), sit: true, long, top, ...sp }
     }),
   ]
-  const disposePeople = placePeople(S, dreamPeople, 'dream')
+  const { crowd, dispose: disposePeople } = placeCrowd(S, dreamPeople, 'dream')
 
   return {
     root: S,
+    update(t: number) {
+      // 무대 앞 진행자 (0번): 손짓·시선 교류
+      crowd.pose(
+        0,
+        { tilt: Math.sin(t * 1.4) * 0.05, roll: Math.sin(t * 0.85) * 0.08 },
+        [[-0.32 + Math.sin(t * 1.6) * 0.14, 0.18], [-0.72 + Math.cos(t * 2.1) * 0.24, 0.24 + Math.sin(t * 1.5) * 0.08]],
+      )
+      // 원탁 착석자 (1~7번): 고개 끄덕임·시선 돌리기·팔 살짝 움직임
+      for (let idx = 0; idx < dreamSeatPoses.length; idx++) {
+        const i = idx + 1
+        const ph = i * 1.65
+        const base = dreamSeatPoses[idx]
+        const mode = idx % 3
+        if (mode === 0) {
+          // 대화하며 한 손 살짝 제스처
+          crowd.pose(
+            i,
+            { tilt: base.head.tilt + Math.sin(t * 1.6 + ph) * 0.07, roll: base.head.roll + Math.sin(t * 0.95 + ph) * 0.1 },
+            [
+              [base.arms[0][0] + Math.sin(t * 2.1 + ph) * 0.22, base.arms[0][1] + Math.cos(t * 1.7 + ph) * 0.08],
+              [base.arms[1][0] + Math.sin(t * 0.9 + ph) * 0.05, base.arms[1][1]],
+            ],
+          )
+        } else if (mode === 1) {
+          // 경청·가끔 끄덕이며 양손 편히 움직임
+          const nod = Math.max(0, Math.sin(t * 0.85 + ph)) * Math.abs(Math.sin(t * 4.2 + ph)) * 0.11
+          crowd.pose(
+            i,
+            { tilt: base.head.tilt + nod, roll: base.head.roll + Math.sin(t * 0.7 + ph) * 0.08 },
+            [
+              [base.arms[0][0] + Math.sin(t * 1.0 + ph) * 0.06, base.arms[0][1]],
+              [base.arms[1][0] + Math.cos(t * 1.3 + ph) * 0.14, base.arms[1][1] + Math.sin(t * 1.1 + ph) * 0.05],
+            ],
+          )
+        } else {
+          // 여유롭게 둘러보며 테이블 위 손 움직임
+          crowd.pose(
+            i,
+            { tilt: base.head.tilt + Math.sin(t * 1.1 + ph) * 0.06, roll: base.head.roll + Math.sin(t * 0.65 + ph) * 0.1 },
+            [
+              [base.arms[0][0] + Math.sin(t * 1.2 + ph) * 0.1, base.arms[0][1]],
+              [base.arms[1][0] + Math.cos(t * 1.4 + ph) * 0.12, base.arms[1][1]],
+            ],
+          )
+        }
+      }
+      crowd.commit()
+    },
     dispose() {
       disposePeople()
       S.traverse((o) => {

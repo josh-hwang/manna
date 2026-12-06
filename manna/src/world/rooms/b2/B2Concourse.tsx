@@ -3,20 +3,26 @@
  * 점광원 6개 이하, 그림자 없음.
  */
 import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { PALETTE, hex } from '../../palette'
 import { buildB2 } from './build'
+import { buildB2People } from './b2People'
 import { B2_LIGHTS, B2_STAIRS } from './layout'
 import { buildCafePeek } from '../feat/sojeong/b2CafePeek'
 
 export default function B2Concourse() {
   const b2 = useMemo(buildB2, [])
-  useEffect(() => () => b2.dispose(), [b2])
+  const people = useMemo(buildB2People, [])
+  useEffect(() => () => { b2.dispose(); people.dispose() }, [b2, people])
   // 커피숍 계단 꼭대기 개구부 너머 원형커피숍 한 귀퉁이 (소정 작업, 사용자 요청)
   const peek = useMemo(() => {
     const s = B2_STAIRS.find((t) => t.id === 'cafe')!
     return buildCafePeek({ x: s.x, z: s.zEnd - 0.13, y: s.baseY + s.steps * s.rise })
   }, [])
   useEffect(() => () => peek.dispose(), [peek])
+  useFrame(({ clock }) => {
+    people.update(clock.elapsedTime)
+  })
   const lamp = hex(PALETTE.lamp)
   return (
     <group>
@@ -27,6 +33,7 @@ export default function B2Concourse() {
       ))}
       <primitive object={b2.root} />
       <primitive object={peek.root} />
+      <primitive object={people.group} />
     </group>
   )
 }

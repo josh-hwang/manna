@@ -144,6 +144,8 @@ export const MAP_PLACES: MapPlace[] = [
   {
     label: '식당',
     room: 'b2',
+    at: CHURCH.rooms.b2.spawn,
+    facing: CHURCH.rooms.b2.arriveFacing,
     emoji: '🍽️',
     open: true,
     floor: 'B2',
@@ -223,8 +225,18 @@ const clampV = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export function jumpTo(p: MapPlace) {
   const st = usePlayer.getState()
   if (p.at) {
+    const facing = p.facing ?? st.facing
     usePlayer.setState({
-      room: p.room, pos: [...p.at], facing: p.facing ?? st.facing, target: null, pose: 'stand', seated: false, qt: false,
+      room: p.room,
+      pos: [...p.at],
+      facing,
+      gazeYaw: facing - Math.PI,
+      target: null,
+      pose: 'stand',
+      emote: null,
+      seated: false,
+      drink: null,
+      qt: false,
     })
   } else st.changeRoom(p.room, p.pair)
   toast(`${p.label}(으)로 이동했어요`)

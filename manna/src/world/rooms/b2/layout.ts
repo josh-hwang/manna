@@ -12,6 +12,8 @@
 import type { Box } from '../../../config/church'
 
 export const FLOOR = { x: 11, z: -15, w: 74, d: 86 }
+/** 약도 '식당' 기본 도착 위치 — B1 계단이 아닌 메인 식당 중앙 통로 */
+export const CAFETERIA_SPAWN: [number, number] = [-12.5, -18.5]
 export const CEIL = 4.0
 export const HALF_DROP_Y = -1.2
 export const DREAM_CORE_R = 15.4
@@ -148,6 +150,12 @@ export function b2FloorY(x: number, z: number): number {
   }
   if (x > HALF_DOWN_STAIRS[0].x1 && z >= -24.6 && z <= -12.8) return HALF_DROP_Y
   if (x > HALF_DOWN_STAIRS[1].x1 && z >= 18.4 && z <= 22.4) return HALF_DROP_Y
+  // 비전홀 · 샤론홀 복도 북쪽 끝 반계단 (화장실 · 숙소동 앞, y 0 → +1.08)
+  if (x >= NORTH_CORR.x0 && x <= NORTH_CORR.x1 && z <= -54.04) {
+    if (z <= -55.96) return 6 * 0.18
+    const i = Math.min(6, Math.floor((-54.04 - z) / 0.32) + 1)
+    return i * 0.18
+  }
   return 0
 }
 
@@ -274,15 +282,36 @@ const dining = (x: number, z: number): DiningTable => ({
   ],
 })
 export const DINING_TABLES: DiningTable[] = [
+  // 서쪽 열
+  dining(-20.4, -16.5),
   dining(-20.4, -20.0),
-  dining(-20.4, -23.2),
+  dining(-20.4, -23.4),
+  // 중서 열
+  dining(-14.6, -16.5),
   dining(-14.6, -20.0),
   dining(-14.6, -23.6),
-  dining(-6.6, -20.0),
-  dining(-2.2, -22.5),
+  // 중앙-서 열
+  dining(-10.4, -16.5),
+  dining(-10.4, -23.6),
+  // 중앙-동 열 (기둥 [-8.6, -21.8] 과 여유 간격 확보)
+  dining(-6.0, -20.0),
+  dining(-6.0, -23.4),
+  // 동쪽 열
+  dining(-2.2, -23.4),
+  dining(1.6, -20.2),
+  dining(1.6, -23.5),
   // 식당 안쪽 통로 좌측(서쪽) 테이블 — 우측 엘리베이터 2·학생식당 입구 통로는 비움
-  dining(-14.6, -29.2),
-  dining(-14.6, -33.2),
+  dining(-14.6, -27.0),
+  dining(-14.6, -30.4),
+  dining(-14.6, -33.8),
+  // 추가 동쪽 테이블 + 서쪽 엘리베이터 앞·식당 초입 빈 공간 테이블 (2인용 테이블 2개씩 연달아 배치 + 드림홀 외벽 통로 확보)
+  dining(-2.2, -20.0),
+  dining(-20.4, -5.6),
+  dining(-20.4, -9.2),
+  dining(-18.0, -9.2),
+  dining(-20.4, -12.8),
+  dining(-18.0, -12.8),
+  dining(-14.2, -12.8),
 ]
 
 /** 동쪽 복도 · JDS홀 로비 원목 벤치 */

@@ -60,7 +60,10 @@ export function buildHpStair(): HpScene {
     g.fillStyle = fg
     g.textAlign = 'center'
     g.textBaseline = 'middle'
+    const baseSize = Math.floor((H / (lines.length + 0.6)) * 0.62)
+    const padW = W * 0.88
     lines.forEach((l, i) => {
+      if (!l) return
       g.font = `700 ${(H / (lines.length + 0.6)) * 0.62}px sans-serif`
       // 긴 안내(↘ B2 JDS홀 · 충성홀 · 시온홀)는 판 폭에 맞춰 글자를 줄인다
       fillTextFit(g, l, W / 2, (H * (i + 0.8)) / (lines.length + 0.6), W * 0.9)

@@ -599,7 +599,7 @@ export function buildDuranno2F(): DurannoScene {
   plane(0.6, 0.5, T.label('', 0.6, 0.5, P.drReturnBrown, P.bookWhite, 10), 10.46, 0.6, -0.9, -Math.PI / 2)
   plane(0.6, 0.5, T.label('', 0.6, 0.5, P.drReturnBlue, P.bookWhite, 10), 10.46, 0.6, -0.28, -Math.PI / 2)
   box(0.06, 0.32, 1.2, M(P.drReturnSign), 10.9, 1.5, -0.6)
-  plane(1.15, 0.3, T.label('반납하는 곳 ⬇', 1.15, 0.3, P.drReturnSign, P.bookWhite, 18), 10.86, 1.5, -0.6, -Math.PI / 2).name = 'sign-return'
+  plane(1.15, 0.3, T.label('반납하는 곳', 1.15, 0.3, P.drReturnSign, P.bookWhite, 18), 10.86, 1.5, -0.6, -Math.PI / 2).name = 'sign-return'
   {
     const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.5, 12), M(P.drExtinguisher))
     ext.position.set(10.8, 0.25, 0.4)

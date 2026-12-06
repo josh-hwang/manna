@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../config/church'
 import { usePlayer } from '../state/player'
+import { B2_STAIRS, CAFETERIA_SPAWN, b2Area } from '../world/rooms/b2/layout'
 import { MAP_PLACES, jumpTo } from './MiniMap'
 
 beforeEach(() => usePlayer.setState(usePlayer.getInitialState()))
@@ -20,6 +21,12 @@ it('어느 장소를 눌러도 그 방, 걸을 수 있는 자리로 바로 간�
     expect(s.seated).toBe(false)
     expect(isWalkable(CHURCH.rooms[p.room], ...s.pos), `${p.label} ${s.pos}`).toBe(true)
   }
+  const b2Cafeteria = MAP_PLACES.find((p) => p.label === '식당')!
+  usePlayer.setState({ room: 'cafe' })
+  jumpTo(b2Cafeteria)
+  expect(usePlayer.getState().pos).toEqual(CAFETERIA_SPAWN)
+  expect(usePlayer.getState().pos).not.toEqual(B2_STAIRS[0].landAt)
+  expect(b2Area(...usePlayer.getState().pos)).toBe('식당')
 })
 
 import { UNMAPPED_ROOMS, toMap } from './MiniMap'

@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import * as THREE from 'three'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { buildB2 } from './build'
+import { buildB2People } from './b2People'
 import { buildDream } from '../dream/build'
 import { buildVisionA } from '../visionA/VisionAHall'
 import { buildVisionB } from '../visionB/VisionBHall'
@@ -90,4 +91,41 @@ it('B2 새 방 소스에는 #rrggbb 색 리터럴이 없다 (PALETTE 만 사용)
     const src = readFileSync(resolve(__dirname, f), 'utf8')
     expect(src.match(/#[0-9a-fA-F]{3,8}\b/g), f).toBeNull()
   }
+})
+
+it('B2 식당 사람(8명)과 드림홀 사람(8명)이 시간에 따라 팔·고개 움직임을 갱신한다', () => {
+  const mA = new THREE.Matrix4(), mB = new THREE.Matrix4()
+  const b2p = buildB2People()
+  const b2Arm = b2p.group.getObjectByName('person-arm') as THREE.InstancedMesh
+  b2p.update(0)
+  b2Arm.getMatrixAt(1, mA)
+  b2p.update(1.4)
+  b2Arm.getMatrixAt(1, mB)
+  expect(mA.equals(mB)).toBe(false)
+  b2p.dispose()
+
+  const dr = buildDream()
+  const drArm = dr.root.getObjectByName('person-arm') as THREE.InstancedMesh
+  const drHead = dr.root.getObjectByName('person-head') as THREE.InstancedMesh
+  dr.update(0)
+  drArm.getMatrixAt(2, mA)
+  dr.update(1.5)
+  drArm.getMatrixAt(2, mB)
+  expect(mA.equals(mB)).toBe(false)
+  drHead.getMatrixAt(1, mA)
+  dr.update(2.7)
+  drHead.getMatrixAt(1, mB)
+  expect(mA.equals(mB)).toBe(false)
+  dr.dispose()
+})
+
+it('드림홀 출입문 3개는 내·외부 모두 유리 반사 효과 없이 목문으로 통일된다', () => {
+  const b2 = buildB2()
+  const dr = buildDream()
+  for (const pair of ['dream-w', 'dream-n', 'dream-s']) {
+    expect(b2.root.getObjectByName(`door-${pair}`)?.children.length).toBe(0)
+    expect(dr.root.getObjectByName(`door-${pair}`)?.children.length).toBe(0)
+  }
+  b2.dispose()
+  dr.dispose()
 })

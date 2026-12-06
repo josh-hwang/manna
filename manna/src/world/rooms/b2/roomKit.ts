@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
-import { buildCrowd } from '../../avatar/blockyCrowd'
+import { buildCrowd, type CrowdScene } from '../../avatar/blockyCrowd'
 import { fitText } from '../lobby/textures'
 import { SANS } from '../sarang/textures'
 import { canvasTex } from '../tex'
@@ -18,10 +18,13 @@ export interface RoomPerson {
   long?: boolean
   top: string
   bottom?: string
+  arms?: [[number, number], [number, number]]
+  head?: { tilt?: number; roll?: number }
+  lean?: number
 }
 
 const _pm = new THREE.Matrix4(), _pr = new THREE.Matrix4()
-export function placePeople(parent: THREE.Object3D, list: RoomPerson[], seed: string): () => void {
+export function placeCrowd(parent: THREE.Object3D, list: RoomPerson[], seed: string): { crowd: CrowdScene; dispose(): void } {
   const crowd = buildCrowd(
     list.map((p, i) => ({
       m: _pm.makeTranslation(p.x, p.y ?? 0, p.z).multiply(_pr.makeRotationY(p.ry)).clone(),
@@ -29,11 +32,18 @@ export function placePeople(parent: THREE.Object3D, list: RoomPerson[], seed: st
       bottom: p.bottom ?? P.drPants,
       sit: !!p.sit,
       long: !!p.long,
+      arms: p.arms,
+      head: p.head,
+      lean: p.lean,
       seed: `${seed}-${i}`,
     })),
   )
   parent.add(crowd.group)
-  return () => crowd.dispose()
+  return { crowd, dispose: () => crowd.dispose() }
+}
+
+export function placePeople(parent: THREE.Object3D, list: RoomPerson[], seed: string): () => void {
+  return placeCrowd(parent, list, seed).dispose
 }
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))

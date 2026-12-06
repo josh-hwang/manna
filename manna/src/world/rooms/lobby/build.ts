@@ -347,7 +347,7 @@ export function buildLobby(): LobbyScene {
   for (const z of HALL_DOOR_Z) hallDoor(z, 0, MAIN_DOOR_Z.includes(z))
   // 두 정문 사이 위 '사랑홀' (발코니 밑) / 2F 가운데 '사랑홀 2층'
   plane(2.4, 0.6, basic({ map: T.sign('사랑홀', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.1, 4.9, 0, -Math.PI / 2)
-  plane(2.4, 0.6, basic({ map: T.sign('사랑홀 2층', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.1, BALCONY_TOP + 2.7, 0, -Math.PI / 2)
+  plane(2.4, 0.6, basic({ map: T.sign('사랑홀 2층', { bg: P.dark, fg: P.goldLight, w: 512, h: 128 }) }), EAST_X - 0.14, BALCONY_TOP + 2.7, 0, -Math.PI / 2)
 
   // ===== 문 사이 나무 장 + TV + 차단봉 =====
   {

@@ -75,9 +75,9 @@ export const CHAIR_BLOCKS: Box[] = GATHER_Z.map((z) => ({
 /** 세로 홈 나무 원기둥 (2F 에만, 계단 구멍 동쪽) */
 export const COLUMNS_2F: [number, number][] = [[0.6, -14.6], [0.6, 14.6]]
 export const COLUMN_2F_R = 0.55
-/** 남북 끝 벽 흰 접이식 칸막이 (x0..x1) */
-export const PARTITION_X: [number, number] = [-1.6, 6.2]
-export const PARTITION_H = 3.1
+/** 사랑홀 쪽 중앙(동상 뒤) 벽 흰 접이식 칸막이 (z0..z1) */
+export const PARTITION_Z: [number, number] = [-5.4, 5.4]
+export const PARTITION_H = 3.6
 /** 세족 청동 조각상 받침: 사랑홀 쪽 벽 가운데 '사랑홀 2층' 간판 밑 (사용자 요청으로 북쪽 끝에서 옮김). 폭 w(x)·길이 d(z), 벽을 따라 옆모습이 보이게 ry */
 export const STATUE_2F = { x: EAST_X - 0.75, z: 0, w: 0.9, d: 2.0, ry: Math.PI / 2 }
 /** 검은 스탠딩 테이블 (둥근 상판) */

@@ -5,7 +5,8 @@
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
 import { fillTextFit } from '../../../tex'
-import { FLIGHT_Z0, FLIGHT_Z1, FLOORS, HALVES, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
+import { CARPET_M, CONCRETE_M, SLAT_M, makeFoyerTextures } from '../../../foyer/textures'
+import { FLIGHT_Z0, FLIGHT_Z1, FLOORS, FOYER_OFFSET, HALVES, LEVEL, LOBBY_DOOR, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS } from './layout'
 
 export interface HpScene { root: THREE.Group; dispose(): void }
 
@@ -13,6 +14,7 @@ export function buildHpStair(): HpScene {
   const S = new THREE.Group()
   S.name = 'hpstair'
   const own: THREE.Texture[] = []
+  const FT = makeFoyerTextures() // 로비와 같은 재질 (B1 입구 너머)
   const mats: THREE.Material[] = []
   const M = (c: string, o?: THREE.MeshStandardMaterialParameters) => {
     const m = new THREE.MeshStandardMaterial({ color: hex(c), roughness: 0.7, ...o })
@@ -154,9 +156,9 @@ export function buildHpStair(): HpScene {
     S.add(sl)
   }
   const W = REGIONS.W, E = REGIONS.E
-  // 서 줄: 층 바닥(B2 · B1 · 유치부)에서 북쪽으로 반층 쉼 단까지 / 동 줄: 반층 쉼 단에서 남쪽으로 위층 바닥까지
-  for (const f of [LEVEL.D, LEVEL.E, LEVEL.M]) slabFlight(SHAFT.x0, W.x1 + 0.05, f, true)
-  for (const hh of HALVES) slabFlight(E.x0 - 0.05, SHAFT.x1, hh, false)
+  // 동 줄(층에서 보면 오른편): 층 바닥(B2 · B1 · 유치부)에서 북쪽으로 반층 쉼 단까지 / 서 줄: 반층 쉼 단에서 남쪽으로 위층 바닥까지
+  for (const f of [LEVEL.D, LEVEL.E, LEVEL.M]) slabFlight(E.x0 - 0.05, SHAFT.x1, f, true)
+  for (const hh of HALVES) slabFlight(SHAFT.x0, W.x1 + 0.05, hh, false)
 
   // ===== 스테인리스 난간: 두 줄 사이 틈(x 0)을 따라 계단 기울기대로 + 세로살 · 벽 손잡이 =====
   const rail = (x: number, za: number, ya: number, zb: number, yb: number) => {
@@ -170,18 +172,17 @@ export function buildHpStair(): HpScene {
     }
   }
   for (const f of [LEVEL.D, LEVEL.E, LEVEL.M]) {
-    rail(-0.12, FLIGHT_Z1, f, FLIGHT_Z0, f + STEPS * RISE)
-    rod(new THREE.Vector3(SHAFT.x0 + 0.06, f + 0.9, FLIGHT_Z1), new THREE.Vector3(SHAFT.x0 + 0.06, f + STEPS * RISE + 0.9, FLIGHT_Z0), 0.025, steel)
+    rail(0.12, FLIGHT_Z1, f, FLIGHT_Z0, f + STEPS * RISE)
+    rod(new THREE.Vector3(SHAFT.x1 - 0.06, f + 0.9, FLIGHT_Z1), new THREE.Vector3(SHAFT.x1 - 0.06, f + STEPS * RISE + 0.9, FLIGHT_Z0), 0.025, steel)
   }
   for (const hh of HALVES) {
-    rail(0.12, FLIGHT_Z0, hh, FLIGHT_Z1, hh + STEPS * RISE)
-    rod(new THREE.Vector3(SHAFT.x1 - 0.06, hh + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x1 - 0.06, hh + STEPS * RISE + 0.9, FLIGHT_Z1), 0.025, steel)
+    rail(-0.12, FLIGHT_Z0, hh, FLIGHT_Z1, hh + STEPS * RISE)
+    rod(new THREE.Vector3(SHAFT.x0 + 0.06, hh + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x0 + 0.06, hh + STEPS * RISE + 0.9, FLIGHT_Z1), 0.025, steel)
   }
   // 맨 위(1F) 바닥 가장자리: 아래로 트인 계단 쪽 난간
-  rail(-0.12, FLIGHT_Z1, LEVEL.T, FLIGHT_Z1 - 0.01, LEVEL.T)
   { const y = LEVEL.T, z = FLIGHT_Z1 - 0.05
-    rod(new THREE.Vector3(SHAFT.x0 + 0.1, y + 0.95, z), new THREE.Vector3(-0.12, y + 0.95, z), 0.03, steel)
-    for (let x = SHAFT.x0 + 0.1; x < 0; x += 0.35) rod(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y + 0.95, z), 0.012, steel) }
+    rod(new THREE.Vector3(0.12, y + 0.95, z), new THREE.Vector3(SHAFT.x1 - 0.1, y + 0.95, z), 0.03, steel)
+    for (let x = 0.12; x < SHAFT.x1; x += 0.35) rod(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y + 0.95, z), 0.012, steel) }
 
   // ===== 문 · 표지 · 게시판 =====
   const doorM = M(P.hpWall, { roughness: 0.6 })
@@ -255,15 +256,83 @@ export function buildHpStair(): HpScene {
     const s = plane(Math.min(ow, 3.2), 0.42, basic(sign([label], P.posterPurple, P.white, 640, 150)), ocx, o.y + o.h + 0.45, z - 0.03, Math.PI)
     s.name = `opening-${label}`
   }
-  opening(OPENINGS.B1, 'B1 화평홀 · 기쁨홀 로비', { floor: P.graniteLight, wall: P.graniteLight, back: P.woodLight, slats: true, double: true, doors: [[0.8, '화평홀 / Hwapyeong Hall']] })
+  // B1 입구 너머 = 진짜 로비 북쪽 복도를 같은 치수 · 같은 재질로 (사용자 요청: 로비에서 보이는 화평홀처럼, 문을 지날 때 끊기지 않게)
+  // 로비 좌표 = 계단실 좌표 + FOYER_OFFSET: 북쪽 벽(z 8.8) → 화평홀 북쪽 면(로비 z -13 → 여기 z 17.8), 천장 5m, 화평홀 나무 양문(로비 x -10.9 → 여기 3.6)
+  {
+    const o = OPENINGS.B1, ocx = (o.x0 + o.x1) / 2, ow = o.x1 - o.x0, z = SHAFT.z1
+    const toHere = (fx: number, fz: number): [number, number] => [fx - FOYER_OFFSET.x, fz - FOYER_OFFSET.z]
+    const [X0] = toHere(-24, 0), [X1] = toHere(-4, 0), [, ZB] = toHere(0, -13) // 로비 서쪽 벽 · 화평홀 덩어리 동쪽 끝 · 화평홀 북쪽 면
+    const H = 5, D = ZB - z
+    const tile = (t: THREE.Texture, w: number, h: number, mw: number, mh: number) => {
+      const c = t.clone()
+      c.wrapS = c.wrapT = THREE.RepeatWrapping
+      c.repeat.set(w / mw, h / mh)
+      c.needsUpdate = true
+      own.push(c)
+      return c
+    }
+    const lit = (map: THREE.Texture, k = 0.18) => {
+      const m = new THREE.MeshStandardMaterial({ map, roughness: 0.7, emissive: hex(P.white), emissiveMap: map, emissiveIntensity: k })
+      mats.push(m)
+      return m
+    }
+    // 바닥: 로비 회색 카펫
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, D).rotateX(-Math.PI / 2), lit(tile(FT.carpet, X1 - X0, D, CARPET_M, CARPET_M), 0.12))
+    fl.position.set((X0 + X1) / 2, o.y + 0.005, z + D / 2)
+    S.add(fl)
+    // 천장 (5m) + 매입등
+    box(X1 - X0, 0.05, D, M(P.cream, { roughness: 0.95, emissive: hex(P.cream), emissiveIntensity: 0.25 }), (X0 + X1) / 2, o.y + H, z + D / 2)
+    const lamp = new THREE.MeshBasicMaterial({ color: hex(P.light) })
+    mats.push(lamp)
+    for (let x = X0 + 1.2; x < X1; x += 2.4) for (const zz of [z + 1.2, z + 3.6, z + 6]) {
+      const c = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16).rotateX(Math.PI / 2), lamp)
+      c.position.set(x, o.y + H - 0.03, zz)
+      S.add(c)
+    }
+    // 뒷벽: 화평홀 북쪽 면 — 가로 나무 살 (로비와 같은 무늬 · 1.2m 마다)
+    plane(X1 - X0, H, lit(tile(FT.slat, X1 - X0, H, SLAT_M, SLAT_M), 0.12), (X0 + X1) / 2, o.y + H / 2, ZB, Math.PI)
+    box(X1 - X0, 0.1, 0.03, M(P.hpBase), (X0 + X1) / 2, o.y + 0.05, ZB - 0.015)
+    // 화평홀 북쪽 나무 양문 (로비와 같은 문 · 틀 · 금속 글자)
+    {
+      const [dx] = toHere(-10.9, 0), dw = 2.3, dh = 2.6
+      box(dw + 0.24, dh + 0.12, 0.1, M(P.woodDeep, { roughness: 0.6 }), dx, o.y + (dh + 0.12) / 2, ZB - 0.05)
+      plane(dw, dh, lit(FT.hallDoor, 0.12), dx, o.y + dh / 2, ZB - 0.11, Math.PI)
+      // 문 위 금속 글자 (로비와 같은 색 · 굵기 · 살짝 뜬 그림자)
+      const lt = tex(768, 96, (g, W, Hh) => {
+        g.clearRect(0, 0, W, Hh)
+        g.fillStyle = P.letterMetal
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.font = `600 ${Math.floor(Hh * 0.7)}px sans-serif`
+        g.shadowColor = 'rgba(0,0,0,.25)'
+        g.shadowOffsetX = 2
+        g.shadowOffsetY = 3
+        g.shadowBlur = 3
+        fillTextFit(g, '화평홀 / Hwapyeong Hall', W / 2, Hh / 2 + 2, W * 0.9)
+      })
+      const lm = new THREE.MeshBasicMaterial({ map: lt, transparent: true, depthWrite: false })
+      mats.push(lm)
+      plane(2.2, 0.28, lm, dx, o.y + dh + 0.42, ZB - 0.04, Math.PI)
+    }
+    // 옆벽 · 계단실 쪽 앞벽(로비 북쪽 벽, 입구 양옆): 로비 노출 콘크리트
+    const conc = (w: number) => lit(tile(FT.concrete, w, H, CONCRETE_M.w, CONCRETE_M.h), 0.12)
+    plane(D, H, conc(D), X0, o.y + H / 2, z + D / 2, Math.PI / 2)
+    plane(D, H, conc(D), X1, o.y + H / 2, z + D / 2, -Math.PI / 2)
+    for (const [a, b] of [[X0, o.x0], [o.x1, X1]]) plane(b - a, H, conc(b - a), (a + b) / 2, o.y + H / 2, z + 0.01)
+    plane(ow, H - o.h, conc(ow), ocx, o.y + (o.h + H) / 2, z + 0.01)
+    // 입구 나무 틀 + 위 보라색 안내판 (계단실 쪽)
+    for (const x of [o.x0, o.x1]) box(0.12, o.h, 0.18, frameM, x, o.y + o.h / 2, z)
+    box(ow + 0.24, 0.14, 0.18, frameM, ocx, o.y + o.h + 0.07, z)
+    plane(3.2, 0.42, basic(sign(['B1 화평홀 · 기쁨홀 로비'], P.posterPurple, P.white, 640, 150)), ocx, o.y + o.h + 0.45, z - 0.03, Math.PI).name = 'opening-B1 화평홀 · 기쁨홀 로비'
+  }
   opening(OPENINGS.B2, 'B2 시온홀 · 충성홀 · JDS홀', { floor: P.graniteLight, wall: P.hpWall, back: P.hpWall, doors: [[-3.6, '시온홀'], [0, '충성홀'], [3.6, 'JDS홀']] })
   // 반층 쉼 단 북쪽 벽 게시판 (포스터 액자) + 층 표지
   HALVES.forEach((hh, i) => plane(2.4, 1.5, basic(poster(i)), 0, hh + 1.7, SHAFT.z0 + 0.02))
-  plane(0.5, 0.6, basic(sign(['B2', '↓'], P.hpWall, P.dark, 200, 240)), -2.4, LEVEL.C + 2.2, SHAFT.z0 + 0.03)
-  plane(0.5, 0.6, basic(sign(['1', 'B1 ↑'], P.hpWall, P.dark, 200, 240)), 2.4, LEVEL.B + 2.2, SHAFT.z0 + 0.03)
-  // B1 바닥: 오르는 길(서 줄) · 내려가는 길(동 줄) 안내 (보라색 안내판), 각 계단 첫 단 위에 매달림
-  plane(2.2, 0.5, basic(sign(['↗ 1F 꿈아이홀 · 사랑홀'], P.posterPurple, P.white, 640, 180)), (W.x0 + W.x1) / 2, LEVEL.E + 2.6, FLIGHT_Z1 + 0.1)
-  plane(2.2, 0.5, basic(sign(['↘ B2 JDS홀 · 충성홀 · 시온홀'], P.posterPurple, P.white, 640, 180)), (E.x0 + E.x1) / 2, LEVEL.E + 2.6, FLIGHT_Z1 + 0.1)
+  plane(0.5, 0.6, basic(sign(['B2', '↓'], P.hpWall, P.dark, 200, 240)), 2.4, LEVEL.C + 2.2, SHAFT.z0 + 0.03)
+  plane(0.5, 0.6, basic(sign(['1', 'B1 ↑'], P.hpWall, P.dark, 200, 240)), -2.4, LEVEL.B + 2.2, SHAFT.z0 + 0.03)
+  // B1 바닥: 오르는 길(오른편 동 줄) · 내려가는 길(왼편 서 줄) 안내 (보라색 안내판), 각 계단 첫 단 위에 매달림
+  plane(2.2, 0.5, basic(sign(['↗ 1F 꿈아이홀 · 사랑홀'], P.posterPurple, P.white, 640, 180)), (E.x0 + E.x1) / 2, LEVEL.E + 2.6, FLIGHT_Z1 + 0.1)
+  plane(2.2, 0.5, basic(sign(['↙ B2 JDS홀 · 충성홀 · 시온홀'], P.posterPurple, P.white, 640, 180)), (W.x0 + W.x1) / 2, LEVEL.E + 2.6, FLIGHT_Z1 + 0.1)
   // 1F 쉼 단: '1F 사랑홀 안내' 약도 + 초록 안내판
   plane(1.2, 1.5, basic(sign(['1F 사랑홀 안내', '', '꿈아이홀 ↗', '사랑홀 로비 →'], P.hpWall, P.posterPurple, 320, 400)), SHAFT.x1 - 0.02, LEVEL.T + 1.6, 7.0, -Math.PI / 2)
   plane(1.0, 1.6, basic(sign(['교회 소식', '', '· 예배 안내', '· 새가족 환영'], P.posterGreen, P.white, 260, 420)), SHAFT.x0 + 0.02, LEVEL.T + 1.6, 7.0, Math.PI / 2)
@@ -285,6 +354,7 @@ export function buildHpStair(): HpScene {
       S.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose() })
       mats.forEach((m) => m.dispose())
       own.forEach((t) => t.dispose())
+      FT.dispose()
     },
   }
 }

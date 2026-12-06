@@ -62,7 +62,7 @@ export const STAIRWELL = { x: -14.5, w: 5.0, h: 2.7 } // 사용자 요청: 계�
 /** B2(시온홀·충성홀·JDS홀 앞 복도)로 내려가는 계단: 계단실 입구 왼쪽 반 */
 export const B2_STAIR = { x: STAIRWELL.x - STAIRWELL.w / 4, w: STAIRWELL.w / 2 - 0.1, steps: 14, run: 0.32, rise: 0.19, openH: STAIRWELL.h }
 export const B2_STAIR_DOOR: [number, number] = [B2_STAIR.x, -HALF_D + 1.0]
-export const B2_STAIR_ARRIVAL: [number, number] = [B2_STAIR.x, -HALF_D + 3.2]
+export const B2_STAIR_ARRIVAL: [number, number] = [B2_STAIR.x, -HALF_D + 2.5] // 계단실 B1 통로에서 넘어오는 그 자리 (끊기지 않게)
 /** 지상주차장(→ 두란노 서점 앞 지붕길)으로 나가는 유리 양문 (남동, 자모실과 같은 동쪽 벽 · 자모실 남쪽 옆, 빨간 천 감은 손잡이) — 사용자 표시 */
 export const GLASS_DOOR_Z = 18.2
 export const GLASS_DOOR: [number, number] = [HALF_W - 1.2, GLASS_DOOR_Z]
@@ -78,7 +78,7 @@ export const HPSTAIR_X = STAIRWELL.x + STAIRWELL.w / 4 // 계단실 입구 오�
 /** 북벽을 뚫은 계단실 입구 (문 없이 계단이 바로 보인다): 폭 · 높이 */
 export const HPSTAIR_OPEN = { w: STAIRWELL.w, h: STAIRWELL.h }
 export const HPSTAIR_DOOR: [number, number] = [HPSTAIR_X, -HALF_D + 1.0]
-export const HPSTAIR_ARRIVAL: [number, number] = [HPSTAIR_X, -HALF_D + 3.2]
+export const HPSTAIR_ARRIVAL: [number, number] = [HPSTAIR_X, -HALF_D + 2.5] // 계단실 B1 통로에서 넘어오는 그 자리 (끊기지 않게)
 /** 나무 문 (장식): 북쪽 복도 서쪽 끝 화장실 */
 export const WOOD_DOORS: { x: number; z: number; ry: number }[] = [
   // (믿음홀 옆 화장실 문은 사용자 요청으로 없앴다)

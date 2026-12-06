@@ -26,7 +26,8 @@ describe('화평홀 옆 계단 안내판 텍스트 영역 검증', () => {
           },
         } as Record<string, unknown>,
         {
-          get: (t, k) => (k in t ? Reflect.get(t, k) : () => {}),
+          // 그 밖의 그리기 함수는 아무것도 안 한다 (그라디언트 · 패턴은 빈 물건을 돌려준다 — 로비 재질 텍스처가 쓴다)
+          get: (t, k) => (k in t ? Reflect.get(t, k) : () => ({ addColorStop: () => {} })),
           set: (t, k, v) => Reflect.set(t, k, v),
         },
       ) as never

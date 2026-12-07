@@ -73,4 +73,82 @@ describe('길잡이 동선 탐색 (guide)', () => {
     expect(path.length).toBeGreaterThan(2)
     for (let i = 1; i < path.length; i++) expect(clearLine(room, path[i - 1], path[i])).toBe(true)
   })
+
+  it('사랑홀 계단실(sarangstair): 1층 도착(LEVEL.T)에서 화평홀 로비 문(LEVEL.E)까지 양쪽 계단을 타고 내려가고, 반대로 올라간다', () => {
+    const room = CHURCH.rooms.sarangstair
+    const foyerDoor = room.doors.find((d) => d.to === 'foyer')!
+    const lobbyDoor = room.doors.find((d) => d.to === 'lobby')!
+    const downStart = room.landings!['b1-stair-s']!
+    const upStart = room.landings!['foyer-sarangstair']!
+
+    const downPath = findFloorPath(room, downStart.at, foyerDoor.at, {
+      startY: downStart.y,
+      goalY: foyerDoor.y,
+    })
+    expect(downPath.length).toBeGreaterThanOrEqual(6)
+    expect(downPath.some((p) => p[0] > 0.5 && p[1] <= 1.5)).toBe(true) // E 계단으로 올라/내려 북참 도달
+    expect(downPath.some((p) => p[0] < -0.5 && p[1] >= 5.0)).toBe(true) // W 계단으로 아래층 복귀
+    expect(downPath[downPath.length - 1]).toEqual(foyerDoor.at)
+
+    const upPath = findFloorPath(room, upStart.at, lobbyDoor.at, {
+      startY: upStart.y,
+      goalY: lobbyDoor.y,
+    })
+    expect(upPath.length).toBeGreaterThanOrEqual(6)
+    expect(upPath.some((p) => p[0] < -0.5 && p[1] <= 1.5)).toBe(true) // W 계단으로 오름
+    expect(upPath.some((p) => p[0] > 0.5 && p[1] >= 5.0)).toBe(true) // E 계단으로 위층 도달
+    expect(upPath[upPath.length - 1]).toEqual(lobbyDoor.at)
+  })
+
+  it('화평홀 계단실(hpstair): B1↔1F↔B2 계단 경로가 층 높이를 반영해 직진 벽 충돌 없이 계단을 경유한다', () => {
+    const room = CHURCH.rooms.hpstair
+    const lobbyDoor = room.doors.find((d) => d.to === 'lobby')!
+    const foyerDoor = room.doors.find((d) => d.to === 'foyer')!
+    const b2Door = room.doors.find((d) => d.to === 'b2')!
+    const foyerLanding = room.landings!['foyer-hpstair']!
+
+    const upToLobby = findFloorPath(room, foyerLanding.at, lobbyDoor.at, {
+      startY: foyerLanding.y,
+      goalY: lobbyDoor.y,
+    })
+    expect(upToLobby.length).toBeGreaterThanOrEqual(6)
+    expect(upToLobby.some((p) => p[1] <= 1.5)).toBe(true)
+    expect(upToLobby[upToLobby.length - 1]).toEqual(lobbyDoor.at)
+
+    const downToB2 = findFloorPath(room, foyerLanding.at, b2Door.at, {
+      startY: foyerLanding.y,
+      goalY: b2Door.y,
+    })
+    expect(downToB2.length).toBeGreaterThanOrEqual(6)
+    expect(downToB2.some((p) => p[1] <= 1.5)).toBe(true)
+    expect(downToB2[downToB2.length - 1]).toEqual(b2Door.at)
+
+    const route = findRoomRoute('hpstair', 'foyer', foyerLanding.at, lobbyDoor.y)
+    expect(route[0].to).toBe('foyer')
+    expect(route[0].doorY).toBe(foyerDoor.y)
+  })
+
+  it('계단실 참·로비에서 1초 이상 장애물 정체 시 blocked 지점과 avoidRadius 를 피해 우회 경로를 찾는다', () => {
+    const stair = CHURCH.rooms.hpstair
+    const foyerDoor = stair.doors.find((d) => d.to === 'foyer')!
+    const startY = foyerDoor.y!
+    const detourStair = findFloorPath(stair, [0, 6.2], foyerDoor.at, {
+      startY,
+      goalY: startY,
+      blocked: [[0, 7.2]],
+      avoidRadius: 0.85,
+    })
+    expect(detourStair.length).toBeGreaterThan(2)
+    expect(detourStair.some((p) => Math.abs(p[0]) >= 0.7)).toBe(true)
+
+    useGuide.getState().startGuide('foyer', '화평·기쁨홀 로비')
+    useGuide.getState().addBlocked([0, 7.2], 1.1)
+    expect(useGuide.getState().blockedSpots).toHaveLength(1)
+    expect(useGuide.getState().avoidRadius).toBe(1.1)
+    useGuide.getState().addBlocked([0.1, 7.2], 1.35)
+    expect(useGuide.getState().blockedSpots).toHaveLength(1)
+    expect(useGuide.getState().avoidRadius).toBe(1.35)
+    useGuide.getState().stopGuide()
+    expect(useGuide.getState().avoidRadius).toBe(0.85)
+  })
 })

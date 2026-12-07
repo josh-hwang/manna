@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { usePrayerBoard } from './PrayerBoard'
 import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
-import ViewerBadge from '../worship/ViewerBadge'
 import OutfitShop from './OutfitShop'
 import TreasurePanel from './TreasurePanel'
 import NoticeBoard from './NoticeBoard'
@@ -72,7 +71,7 @@ export default function HUD(_props?: { preview?: boolean }) {
           </div>
         </>
       )}
-      <div className="hud2"><ViewerBadge /></div>
+      <div className="hud2" />
       {panel === 'treasure' && <TreasurePanel onClose={close} />}
       {panel === 'shop' && <OutfitShop onClose={close} />}
       {panel === 'notice' && <NoticeBoard onClose={close} />}

@@ -156,9 +156,6 @@ export const SCREENS: [number, number, number, number, number][] = [
   // 큰 스크린 둘은 성가대 맨 윗줄 머리 위로 (사용자 요청: 예배 화면이 성가대·목사님 앞을 가리지 않게)
   [7.2, 4.2, -13.2, 7.4, -12.4],
   [6.4, 3.6, 13.4, 7.2, -12.4],
-  // 작은 화면 둘: 공중에 떠 보이지 않게 옆 통로 끝 벽(흰 계단실 끝 벽, z ≈ 12.65)에 붙였다 — 회중석(+z)을 본다 (사용자 요청)
-  [2.4, 1.4, -21.45, 2.7, SIDE_STAIR_WALL_Z + 0.27],
-  [2.4, 1.4, 21.45, 2.7, SIDE_STAIR_WALL_Z + 0.27],
 ]
 export const SCREEN_ANCHOR: { position: [number, number, number]; width: number; height: number } = {
   position: [SCREENS[0][2], SCREENS[0][3], SCREENS[0][4]],

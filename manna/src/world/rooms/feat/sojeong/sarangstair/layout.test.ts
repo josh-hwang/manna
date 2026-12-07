@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHURCH } from '../../../../../config/church'
-import { FOYER_DOOR, FOYER_LANDING, FOYER_SIDE_DOOR, FOYER_SIDE_LANDING, LEVEL, LOBBY_DOOR, LOBBY_LANDING, ssFloorY, ssLevelsAt, ssSetLevel, ssWalkable, toFoyer } from './layout'
+import { FOYER_DOOR, FOYER_LANDING, LEVEL, LOBBY_DOOR, LOBBY_LANDING, PASSAGE, SHAFT, ssFloorY, ssLevelsAt, ssSetLevel, ssWalkable } from './layout'
 
 describe('사랑홀 가는 계단 (남, 영상 IMG_7888)', () => {
   const room = CHURCH.rooms.sarangstair
@@ -35,20 +35,15 @@ describe('사랑홀 가는 계단 (남, 영상 IMG_7888)', () => {
     expect(ssFloorY(...LOBBY_LANDING, y)).toBeCloseTo(LEVEL.T)
   })
 
-  it('문은 그 층 높이에서만 열린다 · 도착은 문에서 1.5m 이상', () => {
+  it('문은 그 층 높이에서만 열린다 · 도착은 문에서 1.5m 이상 · 계단이 끝나 화평홀이 보이는 입구에서 B1 로비로 바로 이동한다', () => {
     const lobbyDoor = room.doors.find((d) => d.to === 'lobby')!
+    const foyerDoor = room.doors.find((d) => d.to === 'foyer')!
     expect(lobbyDoor.y).toBe(LEVEL.T)
-    expect(room.doors.find((d) => d.to === 'foyer')!.y).toBe(LEVEL.E)
+    expect(foyerDoor.y).toBe(LEVEL.E)
     expect(Math.hypot(LOBBY_DOOR[0] - LOBBY_LANDING[0], LOBBY_DOOR[1] - LOBBY_LANDING[1])).toBeGreaterThanOrEqual(1.5)
+    expect(Math.hypot(FOYER_DOOR[0] - FOYER_LANDING[0], FOYER_DOOR[1] - FOYER_LANDING[1])).toBeGreaterThanOrEqual(1.5)
     expect(ssLevelsAt(...LOBBY_LANDING)).toContain(LEVEL.T)
-  })
-
-  it('B1 로비 쪽과 끊기지 않는다: 문을 밟는 자리 = 건너편 도착 자리', () => {
-    // 이 방 문(반경 1m 앞) → 로비 도착
-    expect(toFoyer(FOYER_DOOR[0], FOYER_DOOR[1] - 1)).toEqual(FOYER_SIDE_LANDING)
-    // 로비 문(반경 1m 앞) → 이 방 도착
-    const [fx, fz] = toFoyer(...FOYER_LANDING)
-    expect(fx).toBeCloseTo(FOYER_SIDE_DOOR[0])
-    expect(fz).toBeCloseTo(FOYER_SIDE_DOOR[1] - 1)
+    expect(FOYER_DOOR[1]).toBeLessThanOrEqual(SHAFT.z1)
+    expect(PASSAGE.z1).toBeLessThanOrEqual(9.5)
   })
 })

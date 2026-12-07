@@ -36,6 +36,8 @@ interface PlayerState {
   qt: boolean
   /** 층이 겹친 계단실에 들어올 때 도착한 층 바닥 높이 (landing.y, 없으면 null) */
   arrivalY: number | null
+  /** 현재 서 있는 층 높이 (Controls 에서 갱신, 길잡이 화살표·층간 탐색용) */
+  posY: number
   setDrink(d: DrinkId | null): void
   setTarget(p: [number, number] | null): void
   setViewMode(m: ViewMode): void
@@ -77,6 +79,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   room: START.room,
   pos: START.pos,
   arrivalY: null,
+  posY: 0,
   facing: START.facing,
   gazeYaw: START.facing - Math.PI,
   viewMode: initialViewMode(),
@@ -125,12 +128,14 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   changeRoom(to, pair) {
     const { at, facing, y } = pickArrival(CHURCH.rooms[to], get().room, pair)
     if (y !== undefined) CHURCH.rooms[to].onArrive?.(y)
-    set({ room: to, pos: at, arrivalY: y ?? null, facing, gazeYaw: facing - Math.PI, ...ROOM_RESET })
+    const startY = y ?? CHURCH.rooms[to].floorY?.(at[0], at[1]) ?? 0
+    set({ room: to, pos: at, arrivalY: y ?? null, posY: startY, facing, gazeYaw: facing - Math.PI, ...ROOM_RESET })
   },
 
   startAt(room) {
     const { pos, facing } = spawnOf(room)
-    set({ room, pos, arrivalY: null, facing, gazeYaw: facing - Math.PI, ...ROOM_RESET })
+    const startY = CHURCH.rooms[room].floorY?.(pos[0], pos[1]) ?? 0
+    set({ room, pos, arrivalY: null, posY: startY, facing, gazeYaw: facing - Math.PI, ...ROOM_RESET })
   },
 
   // 앉거나 무릎 꿇으면 하던 몸짓(아멘·찬양 등)은 멈춘다 — 몸짓이 남아 있으면 다리를 펴서 서 있는 것처럼 보였다

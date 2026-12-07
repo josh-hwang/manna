@@ -15,12 +15,15 @@ export interface RoomPerson {
   ry: number
   y?: number
   sit?: boolean
+  floorSit?: boolean
   long?: boolean
   top: string
   bottom?: string
   arms?: [[number, number], [number, number]]
   head?: { tilt?: number; roll?: number }
   lean?: number
+  /** 대화 애니메이션 역할 ('chat': 서서 손짓·고개 움직이며 대화, 'listen': 끄덕임·시선) */
+  role?: 'chat' | 'listen'
 }
 
 const _pm = new THREE.Matrix4(), _pr = new THREE.Matrix4()
@@ -31,6 +34,7 @@ export function placeCrowd(parent: THREE.Object3D, list: RoomPerson[], seed: str
       top: p.top,
       bottom: p.bottom ?? P.drPants,
       sit: !!p.sit,
+      floorSit: !!p.floorSit,
       long: !!p.long,
       arms: p.arms,
       head: p.head,
@@ -44,6 +48,47 @@ export function placeCrowd(parent: THREE.Object3D, list: RoomPerson[], seed: str
 
 export function placePeople(parent: THREE.Object3D, list: RoomPerson[], seed: string): () => void {
   return placeCrowd(parent, list, seed).dispose
+}
+
+/** 서서 이야기하거나 반응하는 사람들을 매 프레임 자연스럽게 움직인다 */
+export function animateRoomPeople(crowd: CrowdScene, list: RoomPerson[], t: number) {
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i]
+    const ph = i * 1.7
+    if (p.role === 'chat' && !p.sit) {
+      // 짝을 지어 번갈아 말하며 손짓·고개 끄덕임·시선 움직임
+      const talk = Math.sin(t * 0.95 + (i % 2 === 0 ? 0 : Math.PI) + i * 0.35)
+      if (talk > -0.1) {
+        const g = Math.sin(t * 3.1 + ph)
+        crowd.pose(
+          i,
+          { tilt: 0.04 + Math.sin(t * 2.2 + ph) * 0.08, roll: Math.sin(t * 1.15 + ph) * 0.11 },
+          [
+            [-0.42 + g * 0.24, 0.14 + Math.abs(Math.cos(t * 2.0 + ph)) * 0.1],
+            [-0.88 - Math.abs(g) * 0.38, 0.22 + Math.sin(t * 2.4 + ph) * 0.1],
+          ],
+        )
+      } else {
+        const nod = Math.max(0, Math.sin(t * 4.0 + ph)) * 0.09
+        crowd.pose(
+          i,
+          { tilt: 0.03 + nod, roll: Math.sin(t * 0.8 + ph) * 0.07 },
+          [[-0.2 + Math.sin(t * 1.1 + ph) * 0.06, 0.08], [-0.3 + Math.cos(t * 1.3 + ph) * 0.08, 0.1]],
+        )
+      }
+    } else if (p.sit) {
+      const nod = Math.max(0, Math.sin(t * 0.8 + ph)) * Math.abs(Math.sin(t * 3.8 + ph)) * 0.09
+      crowd.pose(
+        i,
+        { tilt: 0.04 + nod, roll: Math.sin(t * 0.65 + ph) * 0.07 },
+        [
+          [-0.64 + Math.sin(t * 1.0 + ph) * 0.07, 0.45],
+          [-0.64 + Math.cos(t * 1.2 + ph) * 0.11, 0.45 + Math.sin(t * 0.9 + ph) * 0.04],
+        ],
+      )
+    }
+  }
+  crowd.commit()
 }
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
@@ -230,6 +275,13 @@ export function createRoomKit(name: string) {
     cleanups.push(placePeople(S, list, seed))
   }
 
+  const animatedPeople = (list: RoomPerson[], seed = name) => {
+    const { crowd, dispose } = placeCrowd(S, list, seed)
+    cleanups.push(dispose)
+    animateRoomPeople(crowd, list, 0)
+    return (t: number) => animateRoomPeople(crowd, list, t)
+  }
+
   /** 신발을 벗고 들어가는 홀용 칸막이 신발장 (나무 틀 + 어두운 칸 속 + 상단 안내판) */
   const shoeRack = (
     w: number, h: number, d: number, x: number, z: number, ry: number,
@@ -279,5 +331,5 @@ export function createRoomKit(name: string) {
     textures.forEach((t) => t.dispose())
   }
 
-  return { S, M, add, mesh, box, plane, floorPlane, instanced, signTex, doorTex, door, shoeRack, foldingChairGeos, shell, people, dispose }
+  return { S, M, add, mesh, box, plane, floorPlane, instanced, signTex, doorTex, door, shoeRack, foldingChairGeos, shell, people, animatedPeople, dispose }
 }

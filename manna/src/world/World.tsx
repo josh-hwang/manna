@@ -338,7 +338,8 @@ export default function World() {
       </Canvas>
       <div className={`room-fade${warming ? ' on' : ''}`} />
       <div className="top">
-        <div className="pill place">
+        {/* 장소가 바뀔 때마다 갈색 이름표가 또렷이 떴다가 서서히 사라진다 (사용자 요청) — key 가 바뀌면 애니메이션이 처음부터 */}
+        <div key={`${place.tag}|${place.name}`} className="pill place" role="status" aria-live="polite">
           <b>{place.tag}</b>
           {place.name}
         </div>

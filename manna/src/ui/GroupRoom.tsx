@@ -22,7 +22,7 @@ interface GroupRoomState {
 }
 
 function genCode() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase()
+  return Math.random().toString(36).substring(2, 6).toUpperCase()
 }
 
 let roomChannel: ReturnType<typeof supabase.channel> | null = null
@@ -142,7 +142,7 @@ export default function GroupRoom() {
           <input
             style={{ flex: 1, border: '1px solid var(--wood-light)', borderRadius: 10, padding: '10px 14px', fontSize: 16, fontFamily: 'inherit', letterSpacing: 4, textAlign: 'center', textTransform: 'uppercase' }}
             value={inputCode}
-            maxLength={6}
+            maxLength={4}
             placeholder="코드 입력"
             onChange={(e) => setInputCode(e.target.value.toUpperCase())}
           />

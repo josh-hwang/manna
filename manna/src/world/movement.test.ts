@@ -92,6 +92,6 @@ describe('doorAt', () => {
   })
   it('real rooms: a door resolves at its own coordinate', () => {
     for (const r of Object.values(CHURCH.rooms))
-      for (const d of r.doors) expect(doorAt(r, ...d.at)).toBe(d.to)
+      for (const d of r.doors) expect(doorAt(r, ...d.at, 1, d.y)).toBe(d.to) // 층이 겹친 계단실은 그 문 층 높이에서
   })
 })

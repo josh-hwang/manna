@@ -59,7 +59,8 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .speechpanel input { flex: 1; min-width: 0; border: 1px solid var(--sand); border-radius: 12px; padding: 9px 11px; font-size: 16px; font-family: inherit; }
 .world .speechpanel form button { background: var(--ink); color: #fff; }
 /* 말씀 카드 (레퍼런스 #modal/#card/.verse/.ref/.row/.btn) */
-.world .modal { position: fixed; inset: 0; background: rgba(20,16,12,.5); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 10; }
+/* 창(모달)은 떠 있는 버튼·하단 전체 채팅 바(z 90~91)보다 위에 — 아래에서 올라오는 창의 버튼이 채팅 바에 가려지지 않게. 메뉴(300)·예배 전체화면(999)보다는 아래 */
+.world .modal { position: fixed; inset: 0; background: rgba(20,16,12,.5); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 120; }
 .world .card { background: var(--paper); border-radius: 18px; max-width: 420px; width: 100%; padding: 24px 22px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.35); max-height: 86vh; max-height: 86dvh; overflow: auto; user-select: text; -webkit-user-select: text; }
 .world .card h2 { font-family: 'Gowun Batang', serif; margin: 0 0 6px; font-size: 21px; }
 .world .card .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
@@ -76,13 +77,23 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .screenview .join { position: absolute; inset: 0; width: 100%; border: 0; background: rgba(5,6,8,.78); color: #fff; font-family: inherit; font-size: 56px; font-weight: 700; cursor: pointer; }
 .world .wpanel { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; aspect-ratio: 16 / 9; z-index: 2; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .world .wpanel .join { font-size: 18px; }
-.world .sermons { display: flex; flex-direction: column; gap: 8px; }
-.world .sermon { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: 0; border-radius: 11px; padding: 12px 14px; background: var(--cream); color: var(--ink); font-family: inherit; cursor: pointer; }
-.world .sermon b { font-size: 15px; }
-.world .sermon span { font-size: 12px; color: var(--muted); }
+/* 설교 선택: 유튜브 목록처럼 16:9 썸네일 + 제목 2줄 + 설교자·날짜. 폭이 되면 2열, 길면 목록만 스크롤 */
+.world .sermons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 10px; max-height: min(62vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 4px; margin: 0 -2px; }
+.world .sermon { display: flex; flex-direction: column; align-items: stretch; gap: 7px; text-align: left; border: 0; border-radius: 12px; padding: 0; background: transparent; color: var(--ink); font-family: inherit; cursor: pointer; min-width: 0; }
+.world .sermon.live { grid-column: 1 / -1; }
+.world .sermon .thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--cream); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.world .sermon .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+.world .sermon:hover .thumb img { transform: scale(1.04); }
+.world .sermon .badge { position: absolute; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; border-radius: 4px; padding: 2px 6px; line-height: 1.4; }
+.world .sermon .badge.live { left: 6px; top: 6px; background: #cc0000; }
+.world .sermon .badge.playing { right: 6px; bottom: 6px; background: rgba(0,0,0,.78); }
+.world .sermon .meta { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; min-width: 0; }
+.world .sermon b { font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.world .sermon .meta span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .world .sermon.live b { color: #c4476e; }
-.world .sermon.on { outline: 2px solid #c4476e; }
-.world .toast { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); z-index: 20; max-width: calc(100vw - 32px); text-align: center; pointer-events: none; font-weight: 700; }
+.world .sermon.on .thumb { outline: 3px solid #c4476e; outline-offset: 2px; }
+.world .sermon:focus-visible { outline: 2px solid #c4476e; outline-offset: 3px; }
+.world .toast { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); z-index: 130; max-width: calc(100vw - 32px); text-align: center; pointer-events: none; font-weight: 700; }
 .world .attend { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 3; border: 0; font-family: inherit; color: var(--ink); }
 .world button.attend { cursor: pointer; background: var(--ink); color: #fff; font-weight: 700; }
 .world button.attend:disabled { opacity: .6; }

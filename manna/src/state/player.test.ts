@@ -2,10 +2,19 @@ import { beforeEach, expect, it } from 'vitest'
 import { CHURCH } from '../config/church'
 import { usePlayer } from './player'
 
-it('앱을 열면 교회 바깥 지상주차장 spawn 에서 시작한다', () => {
+it('처음 앱을 열면 사랑홀 로비 spawn 에서 시작한다 (지난 위치가 없을 때)', () => {
   const s = usePlayer.getInitialState()
+  expect(s.room).toBe('lobby')
+  expect(s.pos).toEqual(CHURCH.rooms.lobby.spawn)
+})
+
+it('startAt 은 문을 거치지 않고 그 방 spawn 으로 (바깥부터 둘러보기)', () => {
+  usePlayer.getState().sit()
+  usePlayer.getState().startAt('outside')
+  const s = usePlayer.getState()
   expect(s.room).toBe('outside')
   expect(s.pos).toEqual(CHURCH.rooms.outside.spawn)
+  expect(s.seated).toBe(false)
 })
 
 beforeEach(() => usePlayer.getState().changeRoom('lobby'))
@@ -81,10 +90,8 @@ it('커피숍에 들어오면 원 가운데를 보고, 음료는 방을 옮기�
   const [x, z] = s.pos
   expect(Math.hypot(x + Math.sin(s.facing), z + Math.cos(s.facing))).toBeLessThan(Math.hypot(x, z) - 0.9)
   usePlayer.getState().setDrink('latte')
-  usePlayer.getState().changeRoom('lobby')
+  usePlayer.getState().changeRoom('foyer')
   expect(usePlayer.getState().drink).toBeNull()
-  // pair 없이 커피숍에서 올라오면 로비 arrivals.cafe 자리에서 홀 가운데를 본다
-  expect(usePlayer.getState().facing).toBeCloseTo(CHURCH.rooms.lobby.arriveFacings!.cafe!)
 })
 
 it('QT 모드: sit({qt:true})만 qt=true, 일어나기·무릎·방 이동·보통 앉기는 qt=false', () => {

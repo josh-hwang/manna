@@ -11,6 +11,7 @@ import StandingPeople from '../feat/sojeong/npc/StandingPeople'
 import RestingPeople, { SOFA_FIT } from '../feat/sojeong/npc/RestingPeople'
 import { FOYER_SOFA_SITTERS } from '../feat/sojeong/qt/qtGroups'
 import FoyerStairDoor from '../feat/sojeong/hpstair/FoyerStairDoor'
+import FoyerSarangPeek from '../feat/sojeong/sarangstair/FoyerSarangPeek'
 
 export default function FoyerHall() {
   const foyer = useMemo(buildFoyer, [])
@@ -31,6 +32,7 @@ export default function FoyerHall() {
       <RestingPeople list={FOYER_SOFA_SITTERS} fit={SOFA_FIT} />
       {/* 북벽 화평홀 옆 계단실 문 (→ 1F 사랑홀 로비, 소정 작업) */}
       <FoyerStairDoor />
+      <FoyerSarangPeek />
     </group>
   )
 }

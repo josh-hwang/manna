@@ -5,6 +5,7 @@ import { outsideArea } from './rooms/outside/layout'
 import { sarang2FArea } from './rooms/sarang2f/layout'
 import { passArea } from './rooms/cafepass/layout'
 import { hpArea } from './rooms/feat/sojeong/hpstair/layout'
+import { ssArea } from './rooms/feat/sojeong/sarangstair/layout'
 import { b2Area } from './rooms/b2/layout'
 import { seongyoArea } from './rooms/seongyo/layout'
 
@@ -18,6 +19,7 @@ export function areaOf(room: RoomId, pos: [number, number]): string | undefined 
   if (room === 'sanctuary2f') return sarang2FArea(pos[0], pos[1])
   if (room === 'cafepass') return passArea(pos[0], pos[1])
   if (room === 'hpstair') return hpArea(pos[0], pos[1])
+  if (room === 'sarangstair') return ssArea(pos[0], pos[1])
   if (room === 'b2') return b2Area(pos[0], pos[1])
   if (room === 'seongyo') return seongyoArea(pos[0], pos[1])
   return undefined

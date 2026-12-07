@@ -12,6 +12,7 @@ import {
 } from './layout'
 import { BLOCK_M, CARPET_M, CONCRETE_M, PLANK_M, SLAT_M, TILE_M, makeFoyerTextures } from './textures'
 import { addGlassReflection } from '../feat/sojeong/glassReflect'
+import { SOUTH as SARANG_SOUTH } from '../feat/sojeong/sarangstair/layout'
 
 export interface FoyerScene {
   root: THREE.Group
@@ -139,8 +140,13 @@ export function buildFoyer(): FoyerScene {
   }
   // 남: 노출콘크리트, 커피숍 계단 자리만 뚫는다 (위는 낮은 턱)
   {
-    // 남쪽 1F 계단은 없앴다 (사용자 요청: 그냥 벽)
-    plane(W2, CEIL, concrete, 0, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
+    // 소파 줄 서쪽에 사랑홀 계단(남) 입구를 뚫는다 (영상 IMG_7888, 계단은 feat/sojeong/sarangstair 가 벽 뒤에 그린다) — 위는 같은 콘크리트 벽
+    const g0 = SARANG_SOUTH.x - SARANG_SOUTH.w / 2, g1 = SARANG_SOUTH.x + SARANG_SOUTH.w / 2
+    plane(g0 + HALF_W, CEIL, concrete, (g0 - HALF_W) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
+    plane(HALF_W - g1, CEIL, concrete, (g1 + HALF_W) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
+    plane(SARANG_SOUTH.w, CEIL - SARANG_SOUTH.h, concrete, SARANG_SOUTH.x, (CEIL + SARANG_SOUTH.h) / 2, HALF_D, Math.PI, CONCRETE_M)
+    // 입구 위 바깥 벽 안내판: 원형커피숍 계단 사인과 같은 갈색 판 · 같은 크기 · 같은 높이 (사용자 요청)
+    plane(2.6, 0.38, basic({ map: T.sign('↖ 1층 사랑홀 로비', { bg: P.dark, fg: P.light, w: 560, h: 80 }) }), SARANG_SOUTH.x, (CEIL + CAFE_STAIR.openH) / 2, HALF_D - 0.02, Math.PI)
   }
   // 서: 노출콘크리트 (커피숍 계단 2곳만 뚫고 위는 낮은 턱; 가운데는 화평홀 덩어리가 막는다)
   {

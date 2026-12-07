@@ -492,7 +492,7 @@ export function buildLobby(): LobbyScene {
   }
   SPIRALS.forEach(spiral)
 
-  // ===== 남북 끝 계단실 (아래로) — 북: B1 원형커피숍, 남: B1 화평홀·기쁨홀 =====
+  // ===== 남쪽 끝 계단실 (아래로) → 사랑홀 계단(남) → B1 화평홀·기쁨홀 로비 =====
   const pit = (p: Pit, label: string) => {
     const s = Math.sign(p.z1)
     const { x, w, z0, z1, steps, rise } = p
@@ -522,7 +522,7 @@ export function buildLobby(): LobbyScene {
     box(0.05, 0.8, 0.05, gold, x - 1.2, 3.95, z0 - s * 0.1)
     box(0.05, 0.8, 0.05, gold, x + 1.2, 3.95, z0 - s * 0.1)
   }
-  for (const p of PITS) pit(p, '↓ B1 원형커피숍') // (북쪽 계단실은 사용자 요청으로 지웠다)
+  for (const p of PITS) pit(p, '↓ B1 화평홀 가는 길') // (북쪽 계단실은 사용자 요청으로 지웠다)
 
   // ===== 좌·우측 계단 옆 안내 게시판 보드 =====
   {

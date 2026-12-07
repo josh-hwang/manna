@@ -5,8 +5,12 @@ import {
 } from '../world/rooms/foyer/layout'
 import {
   FLOOR as HP_FLOOR, B2_DOOR as HP_B2_DOOR, B2_LANDING as HP_B2_LANDING, FOYER_DOWN_DOOR as HP_FOYER_DOWN_DOOR, FOYER_DOWN_LANDING as HP_FOYER_DOWN_LANDING, FOYER_DOOR as HP_FOYER_DOOR, FOYER_LANDING as HP_FOYER_LANDING, HP_OBSTACLES, LANDING_FACE as HP_LANDING_FACE,
-  LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, hpFloorY, hpWalkable,
+  LOBBY_DOOR as HP_LOBBY_DOOR, LOBBY_LANDING as HP_LOBBY_LANDING, LEVEL as HP_LEVEL, hpFloorY, hpSetLevel, hpWalkable,
 } from '../world/rooms/feat/sojeong/hpstair/layout'
+import {
+  FLOOR as SS_FLOOR, FOYER_DOOR as SS_FOYER_DOOR, FOYER_LANDING as SS_FOYER_LANDING, FOYER_SIDE_DOOR as SS_FOYER_SIDE_DOOR, FOYER_SIDE_LANDING as SS_FOYER_SIDE_LANDING,
+  LANDING_FACE as SS_LANDING_FACE, LEVEL as SS_LEVEL, LOBBY_DOOR as SS_LOBBY_DOOR, LOBBY_LANDING as SS_LOBBY_LANDING, SS_OBSTACLES, ssFloorY, ssSetLevel, ssWalkable,
+} from '../world/rooms/feat/sojeong/sarangstair/layout'
 import { PARKED_OBSTACLES } from '../world/rooms/feat/sojeong/parking/layout'
 import { npcBoxes } from '../world/rooms/feat/sojeong/npc/npcs'
 import { HWAPYEONG_QT_TABLE_BOXES } from '../world/rooms/feat/sojeong/qt/qtGroups'
@@ -61,7 +65,7 @@ import {
 } from '../world/rooms/cafepass/layout'
 
 export type RoomId = 'lobby' | 'lobby2f' | 'sanctuary' | 'sanctuary2f' | 'hwapyeong' | 'joy' | 'outside' | 'cafe' | 'foyer' | 'plaza' | 'duranno' | 'duranno2f' | 'cafepass'
-  | 'hpstair' | 'onyu' | 'mideum' | 'kumnuri' | 'b2' | 'dream' | 'visionA' | 'visionB' | 'sharon' | 'b2parking' | 'trinity' | 'zion' | 'chungseong' | 'jds' | 'seongyo'
+  | 'hpstair' | 'sarangstair' | 'onyu' | 'mideum' | 'kumnuri' | 'b2' | 'dream' | 'visionA' | 'visionB' | 'sharon' | 'b2parking' | 'trinity' | 'zion' | 'chungseong' | 'jds' | 'seongyo'
 
 /** 중심 x,z / 폭 w / 깊이 d (미터) */
 export interface Rect { x: number; z: number; w: number; d: number }
@@ -81,9 +85,10 @@ export interface Room {
   floorLabel: '1F' | 'B1' | '2F' | 'B2'
   spawn: [number, number]
   /** pair: 서로 이어진 두 문이 같은 이름을 쓴다 → 건너편 방의 landings[pair] 에 도착 */
-  doors: { to: RoomId; at: [number, number]; pair?: string }[]
+  /** y: 위아래로 겹친 층(계단실)에서 이 문이 있는 층 바닥 높이 — 있으면 그 높이 근처(±1.2m)에서만 열린다 */
+  doors: { to: RoomId; at: [number, number]; pair?: string; y?: number }[]
   /** 이 방에 있는 pair 문의 이 방 쪽 도착 지점·방향 */
-  landings?: Record<string, { at: [number, number]; facing: number }>
+  landings?: Record<string, { at: [number, number]; facing: number; y?: number }>
   /** 다른 방에서 넘어올 때 도착 지점 (없으면 spawn) */
   arrivals?: Partial<Record<RoomId, [number, number]>>
   /** 들어왔을 때(spawn·arrivals) 보는 방향 (y축 라디안, 없으면 π = 북쪽). 3인칭 카메라도 그 등 뒤에서 시작 */
@@ -95,8 +100,11 @@ export interface Room {
   walkable?: (x: number, z: number) => boolean
   /** 카메라도 바닥 높이(floorY)를 따라 올라간다 (계단·광장처럼 높이 차이가 큰 바깥) */
   cameraFollowsFloor?: boolean
-  /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳 */
-  floorY?: (x: number, z: number) => number
+  /** 서 있는 곳의 바닥 높이 (없으면 0). 커피숍 가운데 단처럼 한 칸 높은 곳.
+   *  nearY: 같은 자리에 층이 위아래로 겹친 곳(계단실)에서 지금 높이 — 그에 가장 가까운 바닥을 고른다 */
+  floorY?: (x: number, z: number, nearY?: number) => number
+  /** 층이 겹친 방에 문으로 들어올 때 도착한 층 높이를 알려 준다 (그 방 표시·카메라가 바로 그 층 기준으로) */
+  onArrive?: (y: number) => void
 }
 
 /** 원형커피숍 둘레 계단을 짝 이름으로 (계단을 지우거나 더해도 번호가 밀리지 않게) */
@@ -123,9 +131,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 남북 끝 대칭 곡선 계단을 걸어 올라 꼭대기 → 2F 로비 (같은 계단 위로 이어진다)
         { to: 'lobby2f', at: UP_N, pair: 'lobby-up-n' },
         { to: 'lobby2f', at: UP_S, pair: 'lobby-up-s' },
-        // 남북 끝 계단실 → B1 원형커피숍 (북서·남서 계단)
-        // (북쪽 계단실 → 원형커피숍 북서 계단은 사용자 요청으로 지웠다)
-        { to: 'cafe', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
+        // 남쪽 끝 계단실 → 사랑홀 계단(남) → B1 화평홀·기쁨홀 로비 (사용자 영상 IMG_7888, 원형커피숍 갈래 없음)
+        { to: 'sarangstair', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
         // 북쪽 끝 벽 '꿈아이홀 · B1 화평홀 계단' 문 → 화평홀 옆 계단실 (영상 '화평홀에서 사랑홀 가는길')
         { to: 'hpstair', at: HPSTAIR_LOBBY_DOOR, pair: 'lobby-hpstair' },
         // 청동틀 유리문 5곳 → 바깥 광장
@@ -142,8 +149,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) + 2.8, d.z] as [number, number], facing: Math.PI / 2 }])),
       },
       // pair 없이 들어올 때 (사랑홀 문, HUD 🚪)
-      arrivals: { sanctuary: SANCTUARY_ARRIVAL, cafe: B1_S, lobby2f: FOOT_N },
-      arriveFacings: { sanctuary: -Math.PI / 2, cafe: faceTo(B1_S, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
+      arrivals: { sanctuary: SANCTUARY_ARRIVAL, sarangstair: B1_S, lobby2f: FOOT_N },
+      arriveFacings: { sanctuary: -Math.PI / 2, sarangstair: faceTo(B1_S, SANCTUARY_ARRIVAL), lobby2f: Math.PI / 2 },
       obstacles: [...LOBBY_OBSTACLES, ...npcBoxes('lobby')], // + 주보 테이블 안내위원 (feat/sojeong)
     },
     lobby2f: {
@@ -255,7 +262,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'cafe-pass': { at: CAFE_PASS_LANDING, facing: Math.atan2(-CAFE_PASS_LANDING[0], -CAFE_PASS_LANDING[1]) },
       },
       spawn: cafeLanding(CAFE_STAIRS[0]),
-      arrivals: { lobby: cafeLanding(CAFE_STAIRS[0]), foyer: cafeLanding(cafeStair('cafe-foyer-n')), b2: cafeLanding(cafeStair('b1-b2-cafe')) },
+      arrivals: { foyer: cafeLanding(cafeStair('cafe-foyer-n')), b2: cafeLanding(cafeStair('b1-b2-cafe')) },
       arriveFacing: Math.atan2(-cafeLanding(CAFE_STAIRS[0])[0], -cafeLanding(CAFE_STAIRS[0])[1]),
       arriveFacings: {
         foyer: Math.atan2(-cafeLanding(cafeStair('cafe-foyer-n'))[0], -cafeLanding(cafeStair('cafe-foyer-n'))[1]),
@@ -279,6 +286,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         { to: 'hpstair', at: B2_STAIR_DOOR, pair: 'foyer-hpstair-down' }, // 입구 왼쪽 반: 계단실 안 내려가는 계단 (점프 없이 걸어 내려간다)
         // 북벽 믿음홀과 B2 계단 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (영상 '화평홀에서 사랑홀 가는길')
         { to: 'hpstair', at: FOYER_HPSTAIR_DOOR, pair: 'foyer-hpstair' },
+        // 남벽(소파 줄 서쪽) 뚫린 입구 → 사랑홀 계단(남) → 1F 사랑홀 로비 남쪽 계단실 (영상 IMG_7888)
+        { to: 'sarangstair', at: SS_FOYER_SIDE_DOOR, pair: 'foyer-sarangstair' },
         // 북벽 꿈누리홀(노란 문) · 믿음홀 · 온유홀 → 각 홀 안 (사용자 영상)
         ...HALL_ENTRANCES.map((e): Room['doors'][number] => ({ to: e.room, at: hallEntranceDoor(e), pair: e.pair })),
         // 남동 유리 양문 → 지상주차장 · 두란노 서점 앞 지붕길
@@ -293,6 +302,8 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'foyer-hpstair-down': { at: B2_STAIR_ARRIVAL, facing: 0 },
         // 계단실에서 내려오면 문 앞, 복도(남)를 본다
         'foyer-hpstair': { at: FOYER_HPSTAIR_ARRIVAL, facing: 0 },
+        // 사랑홀 계단에서 내려오면 입구 앞, 복도(북)를 본다 (끊기지 않게 같은 자리)
+        'foyer-sarangstair': { at: SS_FOYER_SIDE_LANDING, facing: Math.PI },
         // 홀에서 나오면 그 문 앞, 복도(남)를 본다
         ...Object.fromEntries(HALL_ENTRANCES.map((e) => [e.pair, { at: hallEntranceArrival(e), facing: hallEntranceFace(e) }])),
         // 화평홀에서 나오면 그 문 앞, 복도 쪽을 본다
@@ -462,26 +473,50 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'hpstair',
       name: '화평홀 옆 계단',
       floorLabel: 'B1',
-      // 사용자 영상 '화평홀에서 사랑홀 가는길': B1 화평홀·기쁨홀 로비 북벽 문 ↔ 계단 4개(유치부 층을 지나) ↔ 1F 사랑홀 로비 북쪽 끝 문 — feat/sojeong/hpstair/layout.ts
+      // 사용자 영상 '화평홀에서 사랑홀 가는길' · 그림 '계단 구조': 두 줄 U자 계단이 층마다 위로 겹친다 (B2 ↔ B1 ↔ 유치부 ↔ 1F) — feat/sojeong/hpstair/layout.ts
       floor: HP_FLOOR,
       walkable: hpWalkable,
       floorY: hpFloorY,
+      onArrive: hpSetLevel,
       cameraFollowsFloor: true,
       spawn: HP_FOYER_LANDING,
       doors: [
-        { to: 'foyer', at: HP_FOYER_DOOR, pair: 'foyer-hpstair' },
-        { to: 'foyer', at: HP_FOYER_DOWN_DOOR, pair: 'foyer-hpstair-down' },
-        { to: 'b2', at: HP_B2_DOOR, pair: 'hpstair-b2' },
-        { to: 'lobby', at: HP_LOBBY_DOOR, pair: 'lobby-hpstair' },
+        // 층이 위로 겹친 계단실: 문마다 그 층 높이(y)에서만 열린다
+        { to: 'foyer', at: HP_FOYER_DOOR, pair: 'foyer-hpstair', y: HP_LEVEL.E },
+        { to: 'foyer', at: HP_FOYER_DOWN_DOOR, pair: 'foyer-hpstair-down', y: HP_LEVEL.E },
+        { to: 'b2', at: HP_B2_DOOR, pair: 'hpstair-b2', y: HP_LEVEL.D },
+        { to: 'lobby', at: HP_LOBBY_DOOR, pair: 'lobby-hpstair', y: HP_LEVEL.T },
       ],
       landings: {
-        'foyer-hpstair': { at: HP_FOYER_LANDING, facing: HP_LANDING_FACE },
-        'foyer-hpstair-down': { at: HP_FOYER_DOWN_LANDING, facing: HP_LANDING_FACE },
-        'hpstair-b2': { at: HP_B2_LANDING, facing: HP_LANDING_FACE },
-        'lobby-hpstair': { at: HP_LOBBY_LANDING, facing: HP_LANDING_FACE },
+        'foyer-hpstair': { at: HP_FOYER_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.E },
+        'foyer-hpstair-down': { at: HP_FOYER_DOWN_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.E },
+        'hpstair-b2': { at: HP_B2_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.D },
+        'lobby-hpstair': { at: HP_LOBBY_LANDING, facing: HP_LANDING_FACE, y: HP_LEVEL.T },
       },
       arriveFacing: HP_LANDING_FACE,
       obstacles: HP_OBSTACLES,
+    },
+    sarangstair: {
+      id: 'sarangstair',
+      name: '사랑홀 가는 계단',
+      floorLabel: 'B1',
+      // 사용자 영상 IMG_7888: B1 화평홀·기쁨홀 로비 남벽 → 두 줄 U자 계단 → 1F 사랑홀 로비 남쪽 계단실 (원형커피숍 갈래 없음) — feat/sojeong/sarangstair/layout.ts
+      floor: SS_FLOOR,
+      walkable: ssWalkable,
+      floorY: ssFloorY,
+      onArrive: ssSetLevel,
+      cameraFollowsFloor: true,
+      spawn: SS_FOYER_LANDING,
+      doors: [
+        { to: 'foyer', at: SS_FOYER_DOOR, pair: 'foyer-sarangstair', y: SS_LEVEL.E },
+        { to: 'lobby', at: SS_LOBBY_DOOR, pair: 'b1-stair-s', y: SS_LEVEL.T },
+      ],
+      landings: {
+        'foyer-sarangstair': { at: SS_FOYER_LANDING, facing: SS_LANDING_FACE, y: SS_LEVEL.E },
+        'b1-stair-s': { at: SS_LOBBY_LANDING, facing: SS_LANDING_FACE, y: SS_LEVEL.T },
+      },
+      arriveFacing: SS_LANDING_FACE,
+      obstacles: SS_OBSTACLES,
     },
     cafepass: {
       id: 'cafepass',

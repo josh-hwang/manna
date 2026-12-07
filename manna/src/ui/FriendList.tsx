@@ -73,14 +73,14 @@ export default function FriendList() {
         <h2>👥 친구 목록</h2>
         <div className="sub">친구의 접속 상태와 위치를 확인하세요</div>
 
-        <form style={{ display: 'flex', gap: 6, marginBottom: 12 }} onSubmit={(e) => { e.preventDefault(); addFriend() }}>
+        <form style={{ display: 'flex', gap: 6, marginBottom: 12, width: '100%' }} onSubmit={(e) => { e.preventDefault(); addFriend() }}>
           <input
-            style={{ flex: 1, minWidth: 0, border: '1px solid var(--wood-light)', borderRadius: 10, padding: '8px 12px', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box' }}
+            style={{ flex: '1 1 auto', minWidth: 0, width: '70%', border: '1px solid var(--wood-light)', borderRadius: 10, padding: '8px 12px', fontSize: 14, fontFamily: 'inherit', boxSizing: 'border-box' }}
             value={addName}
             placeholder="닉네임으로 친구 추가"
             onChange={(e) => setAddName(e.target.value)}
           />
-          <button className="btn p" type="submit" style={{ flexShrink: 0, padding: '8px 20px', whiteSpace: 'nowrap' }}>추가</button>
+          <button className="btn p" type="submit" style={{ flex: '0 0 auto', padding: '8px 20px', whiteSpace: 'nowrap' }}>추가</button>
         </form>
 
         {friends.length === 0 && <div className="sub">아직 친구가 없어요. 닉네임을 입력해서 추가해 보세요!</div>}

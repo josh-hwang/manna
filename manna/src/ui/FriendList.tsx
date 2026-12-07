@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react'
 import { useProfile } from '../state/profile'
 import { usePeers, type PeerState } from '../net/presence'
 import { usePlayer } from '../state/player'
+import { CHURCH, type RoomId } from '../config/church'
 import { useModalClose } from './useModalClose'
 import { toast } from './Toast'
-import { sendDm } from '../world/rooms/feat/sojeong/chat/dm'
+import { sendDm, useDm } from '../world/rooms/feat/sojeong/chat/dm'
 import { isPreview } from '../state/previewData'
 
 const KEY = 'manna.friends'
@@ -102,15 +103,28 @@ export default function FriendList() {
                   }} />
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{name}</span>
                   {online && (
-                    <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 8 }}>
+                    <span style={{ fontSize: 12, color: '#5cd85c', marginLeft: 8 }}>
                       접속 중
                     </span>
                   )}
+                  {!online && (
+                    <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 8 }}>
+                      오프라인
+                    </span>
+                  )}
                 </div>
-                <button
-                  onClick={() => removeFriend(name)}
-                  style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 16, cursor: 'pointer' }}
-                >✕</button>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {online && peer && (
+                    <button
+                      onClick={() => { setOpen(false); useDm.getState().open({ id: peer.id, nickname: name }) }}
+                      style={{ background: 'rgba(200,169,110,.2)', border: 'none', borderRadius: 6, padding: '3px 8px', fontSize: 11, color: 'var(--ink)', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700 }}
+                    >💬</button>
+                  )}
+                  <button
+                    onClick={() => removeFriend(name)}
+                    style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 14, cursor: 'pointer' }}
+                  >✕</button>
+                </div>
               </div>
             )
           })}

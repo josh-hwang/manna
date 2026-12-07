@@ -9,6 +9,7 @@
  */
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
+import { startMentoringVoice, stopMentoringVoice } from './voiceCall'
 import { NICK_MAX } from '../net/presence'
 import { usePlayer } from '../state/player'
 import { ERRORS, toMessage, useProfile } from '../state/profile'
@@ -144,6 +145,7 @@ interface Live {
 let live: Live | null = null
 
 function stopLive(sayBye: boolean) {
+  stopMentoringVoice()
   const l = live
   live = null
   if (!l) return
@@ -197,6 +199,8 @@ async function heartbeat(l: Live) {
 
 function startLive(s: MentoringSession) {
   stopLive(false)
+  // 양육 세션 보이스 통화 자동 연결
+  void startMentoringVoice(s.id, s.role === 'mentor')
   const l: Live = {
     sessionId: s.id, channel: null, ready: false, stopped: false, attempt: 0, timers: [],
     // 동반자는 양육자가 이미 있다고 보고 시작한다 (15초 안에 신호가 없으면 떠난 것)

@@ -114,12 +114,14 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
   }
 
   // ===== 층 바닥(남) · 반층 쉼 단(북) + 걸레받이 =====
-  const slab = (z0: number, z1: number, y: number, bottom: boolean) => {
+  const slab = (z0: number, zEnd: number, y: number, bottom: boolean) => {
     const { x0, x1 } = SHAFT
+    // 남쪽 끝은 벽(로비 콘크리트 벽과 같은 면)에서 살짝 띄운다 — 로비에서 입구 위 벽에 판 모서리가 비쳐 보이지 않게
+    const z1 = Math.min(zEnd, SHAFT.z1 - 0.06)
     if (!bottom) box(x1 - x0, 0.25, z1 - z0, floorM, (x0 + x1) / 2, y - 0.125, (z0 + z1) / 2)
     box(0.03, 0.12, z1 - z0, base, x0 + 0.015, y + 0.06, (z0 + z1) / 2)
     box(0.03, 0.12, z1 - z0, base, x1 - 0.015, y + 0.06, (z0 + z1) / 2)
-    const zw = z0 <= SHAFT.z0 + 0.01 ? SHAFT.z0 + 0.015 : SHAFT.z1 - 0.015
+    const zw = z0 <= SHAFT.z0 + 0.01 ? SHAFT.z0 + 0.015 : SHAFT.z1 - 0.065
     box(x1 - x0, 0.12, 0.03, base, (x0 + x1) / 2, y + 0.06, zw)
   }
   FLOORS.forEach((y, i) => slab(FLIGHT_Z1, SHAFT.z1, y, i === 0))

@@ -47,6 +47,8 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .speech { position: relative; width: max-content; max-width: 200px; margin-bottom: 6px; padding: 8px 12px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; text-align: center; word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
 .world .speech::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
 .world .speechbar { position: fixed; right: 14px; bottom: 120px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+/* 휴대폰: 🙌 표현하기는 오른쪽 맨 아래 (하단 채팅 바 바로 위, 사용자 요청) */
+@media (pointer: coarse) { .world .speechbar { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); } }
 .world .speechbar button { border: 0; border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 700; font-family: inherit; background: rgba(255,250,242,.94); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .world .speechtoggle, .world .speechpanel { box-shadow: 0 3px 10px rgba(0,0,0,.25); }
 .world .speechpanel { width: min(320px, calc(100vw - 28px)); box-sizing: border-box; padding: 10px; border-radius: 16px; background: rgba(255,250,242,.97); }

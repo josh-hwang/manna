@@ -115,7 +115,7 @@ import OnlinePanel from '../ui/OnlinePanel'
 import GlobalChat from '../ui/GlobalChat'
 import GroupRoom from '../ui/GroupRoom'
 import { badgesFor } from '../ui/badges'
-import { WorshipPanel } from '../worship/WorshipScreen'
+import { WORSHIP_ROOMS, WorshipPanel } from '../worship/WorshipScreen'
 import { useWorship } from '../worship/worship'
 
 interface RoomView {
@@ -354,7 +354,7 @@ export default function World() {
       <GroupRoom />
       <Toaster />
       <AttendanceButton />
-      {(room === 'sanctuary' || room === 'sanctuary2f') && (
+      {(WORSHIP_ROOMS as readonly string[]).includes(room) && (
         <>
           <WorshipPanel />
           <SermonPicker />

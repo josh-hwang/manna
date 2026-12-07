@@ -82,8 +82,11 @@ function FullscreenVideo({ videoId, onClose }: { videoId: string; onClose(): voi
 }
 
 /** 앉았을 때 또는 전체화면 — 화면 상단 고정 16:9 패널 */
+/** 예배 영상이 나오는 방: 사랑홀(1·2층) + 같은 영상을 트는 기쁨홀·화평홀·드림홀 (HallWorship) */
+export const WORSHIP_ROOMS = ['sanctuary', 'sanctuary2f', 'joy', 'hwapyeong', 'dream'] as const
+
 export function WorshipPanel() {
-  const inSarang = usePlayer((s) => s.room === 'sanctuary' || s.room === 'sanctuary2f')
+  const inSarang = usePlayer((s) => (WORSHIP_ROOMS as readonly string[]).includes(s.room))
   const seated = usePlayer((s) => s.pose === 'sit')
   const videoId = useWorship((s) => s.videoId)
   const started = useWorship((s) => s.started)

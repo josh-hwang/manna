@@ -1,11 +1,13 @@
-/** 순모임 방 — 코드로 만나는 비공개 보이스 채팅 방 */
+/** 순모임 방 — 코드로 만나는 비공개 보이스 채팅 방 + 순간이동 */
 import { useState } from 'react'
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
+import { usePlayer } from '../state/player'
 import { useModalClose } from './useModalClose'
 import { toast } from './Toast'
 import { startMentoringVoice, stopMentoringVoice } from '../mentoring/voiceCall'
+import type { RoomId } from '../config/church'
 
 let voiceOn = false
 
@@ -16,6 +18,7 @@ interface GroupRoomState {
   inRoom: boolean
   code: string | null
   members: Member[]
+  prevRoom: RoomId | null
   show(): void
   hide(): void
   create(): void
@@ -29,18 +32,25 @@ function genCode() {
 
 let roomChannel: ReturnType<typeof supabase.channel> | null = null
 
+/** 순모임 전용 방 — 화평홀을 순모임 공간으로 사용 */
+const GROUP_ROOM: RoomId = 'hwapyeong'
+
 export const useGroupRoom = create<GroupRoomState>((set, _get) => ({
   open: false,
   inRoom: false,
   code: null,
   members: [],
+  prevRoom: null,
   show() { set({ open: true }) },
   hide() { set({ open: false }) },
 
   create() {
     const code = genCode()
     const me = useProfile.getState().profile
-    set({ inRoom: true, code, members: [{ id: me?.id ?? '', nickname: me?.nickname ?? '나' }] })
+    const prevRoom = usePlayer.getState().room
+    // 순모임 방으로 순간이동
+    usePlayer.getState().startAt(GROUP_ROOM)
+    set({ inRoom: true, code, members: [{ id: me?.id ?? '', nickname: me?.nickname ?? '나' }], prevRoom, open: false })
     joinChannel(code, true)
     toast(`순모임 코드: ${code}`)
   },
@@ -49,7 +59,10 @@ export const useGroupRoom = create<GroupRoomState>((set, _get) => ({
     const c = code.trim().toUpperCase()
     if (c.length < 4) return toast('코드를 입력해 주세요')
     const me = useProfile.getState().profile
-    set({ inRoom: true, code: c, members: [{ id: me?.id ?? '', nickname: me?.nickname ?? '나' }], open: false })
+    const prevRoom = usePlayer.getState().room
+    // 순모임 방으로 순간이동
+    usePlayer.getState().startAt(GROUP_ROOM)
+    set({ inRoom: true, code: c, members: [{ id: me?.id ?? '', nickname: me?.nickname ?? '나' }], open: false, prevRoom })
     joinChannel(c, false)
     toast(`순모임 "${c}" 입장`)
   },
@@ -61,7 +74,10 @@ export const useGroupRoom = create<GroupRoomState>((set, _get) => ({
       roomChannel = null
     }
     stopMentoringVoice()
-    set({ inRoom: false, code: null, members: [] })
+    // 원래 방으로 돌아가기
+    const prev = useGroupRoom.getState().prevRoom
+    if (prev) usePlayer.getState().startAt(prev)
+    set({ inRoom: false, code: null, members: [], prevRoom: null })
     toast('순모임에서 나왔어요')
   },
 }))

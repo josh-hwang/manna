@@ -1,8 +1,8 @@
 /** 👥 친구 목록 — 친구 추가 + 접속 중인 친구 위치 보기 */
 import { useEffect, useState } from 'react'
 import { useProfile } from '../state/profile'
-import { usePeers, type PeerState } from '../net/presence'
 import { usePlayer } from '../state/player'
+import { getGlobalOnlineUsers } from './OnlinePanel'
 import { useModalClose } from './useModalClose'
 import { toast } from './Toast'
 import { sendDm, useDm } from '../world/rooms/feat/sojeong/chat/dm'
@@ -27,14 +27,20 @@ export default function FriendList() {
   const [open, setOpen] = useState(false)
   const [friends, setFriends] = useState<string[]>(readFriends)
   const [addName, setAddName] = useState('')
-  const peers = usePeers((s) => s.peers)
   const myNick = useProfile((s) => s.profile?.nickname ?? '')
   usePlayer((s) => s.room) // re-render on room change
+  const [, setTick] = useState(0)
 
   useEffect(() => { _setOpen = setOpen; return () => { _setOpen = null } }, [])
+  // 접속자 목록 주기적 갱신
+  useEffect(() => {
+    if (!open) return
+    const id = setInterval(() => setTick((t) => t + 1), 2000)
+    return () => clearInterval(id)
+  }, [open])
   useModalClose(() => setOpen(false), open)
 
-  const allPeers = Object.values(peers) as PeerState[]
+  const allPeers = getGlobalOnlineUsers()
 
   const myId = useProfile((s) => s.profile?.id ?? '')
 

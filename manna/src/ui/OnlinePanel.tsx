@@ -5,7 +5,11 @@ import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
 import { useDm } from '../world/rooms/feat/sojeong/chat/dm'
 
-interface OnlineUser { id: string; nickname: string }
+export interface OnlineUser { id: string; nickname: string }
+
+/** 전체 접속자 목록 — 다른 컴포넌트에서도 사용 */
+let _globalUsers: OnlineUser[] = []
+export function getGlobalOnlineUsers(): OnlineUser[] { return _globalUsers }
 
 const toggle: React.CSSProperties = {
   position: 'fixed', right: 10, top: 56, zIndex: 90,
@@ -52,6 +56,7 @@ export default function OnlinePanel() {
           if (e.nickname) users.push({ id: key, nickname: e.nickname })
         }
       }
+      _globalUsers = users
       setOthers(users)
     })
 

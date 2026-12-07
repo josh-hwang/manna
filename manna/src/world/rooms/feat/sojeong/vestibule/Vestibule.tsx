@@ -131,18 +131,21 @@ export default function Vestibule() {
     const ink = M(P.carGrey, { roughness: 0.9 })
     const sign = new THREE.MeshBasicMaterial({ map: signTexture(['주보 · 주일신문', '비치대']) })
     for (const n of NEWS_STANDS) {
-      const x = newsStandX(n.z), ry = -yaw(n.z)
+      // 유리문 줄과 나란히 (예전엔 기울기를 거꾸로 돌려 한쪽 끝이 유리를 뚫고 나왔다 — 사용자 요청으로 고침): 긴 쪽(z)이 유리 줄 방향을 따른다
+      const x = newsStandX(n.z), ry = yaw(n.z)
+      /** 비치대 긴 축을 따라 u 만큼 간 자리 (x, z) */
+      const along = (u: number): [number, number] => [x + Math.sin(ry) * u, n.z + Math.cos(ry) * u]
       at(new THREE.Mesh(new THREE.BoxGeometry(NEWS_STAND.d, NEWS_STAND.h, n.len), wood), x, NEWS_STAND.h / 2, n.z, ry)
       at(new THREE.Mesh(new THREE.BoxGeometry(NEWS_STAND.d + 0.04, 0.04, n.len + 0.04), top), x, NEWS_STAND.h + 0.02, n.z, ry)
       const piles = Math.max(2, Math.round(n.len / 0.6))
       for (let i = 0; i < piles; i++) {
-        const pz = n.z - n.len / 2 + (n.len / piles) * (i + 0.5), big = i === piles - 1
+        const [px, pz] = along(-n.len / 2 + (n.len / piles) * (i + 0.5)), big = i === piles - 1
         const h = big ? 0.09 : 0.04
-        at(new THREE.Mesh(new THREE.BoxGeometry(big ? 0.42 : 0.3, h, big ? 0.55 : 0.4), paper), x, NEWS_STAND.h + 0.04 + h / 2, pz, ry + 0.08 * (i % 2 ? 1 : -1))
-        at(new THREE.Mesh(new THREE.BoxGeometry(big ? 0.3 : 0.2, 0.003, big ? 0.36 : 0.22), ink), x, NEWS_STAND.h + 0.04 + h + 0.002, pz, ry + 0.08 * (i % 2 ? 1 : -1))
+        at(new THREE.Mesh(new THREE.BoxGeometry(big ? 0.42 : 0.3, h, big ? 0.55 : 0.4), paper), px, NEWS_STAND.h + 0.04 + h / 2, pz, ry + 0.08 * (i % 2 ? 1 : -1))
+        at(new THREE.Mesh(new THREE.BoxGeometry(big ? 0.3 : 0.2, 0.003, big ? 0.36 : 0.22), ink), px, NEWS_STAND.h + 0.04 + h + 0.002, pz, ry + 0.08 * (i % 2 ? 1 : -1))
       }
-      // 파란 안내판 (세워 둔 아크릴)
-      at(new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.18), sign), x - 0.05, NEWS_STAND.h + 0.14, n.z, -Math.PI / 2 - yaw(n.z) + Math.PI)
+      // 파란 안내판 (세워 둔 아크릴 — 예전처럼 로비 쪽(동)을 보고, 기울기만 유리 줄에 맞춘다)
+      at(new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.18), sign), x - 0.05 * Math.cos(ry), NEWS_STAND.h + 0.14, n.z + 0.05 * Math.sin(ry), Math.PI / 2 + ry)
     }
     return S
   }, [])

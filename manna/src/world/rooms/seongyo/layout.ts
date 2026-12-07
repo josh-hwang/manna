@@ -104,6 +104,39 @@ export const WALLS: Wall[] = [
   b1('white', 27.7, 41.5, 24, 24.3),
 ]
 
+/**
+ * 베이지 건물 창문: 벽 무늬에 그리면 모서리·입구에서 잘리므로 벽면마다 폭에 맞춰 따로 놓는다 (사용자 요청).
+ * 벽면 = 고정 좌표 at (axis 'x' 면은 u=z, 'z' 면은 u=x), 바깥 방향 out, 보이는 범위 u0..u1, 높이 h, 비울 곳 holes(문·통로·차양).
+ */
+export const WINDOW = 1.5
+export const WINDOW_ROWS = [1.75, 5.5, 8.7, 11.9]
+export interface Facade { axis: 'x' | 'z'; at: number; out: 1 | -1; u0: number; u1: number; h: number; pitch?: number; holes?: { u0: number; u1: number; y1: number }[] }
+export const FACADES: Facade[] = [
+  // 안뜰: 남쪽(연결 통로) · 왼쪽 건물 · 오른쪽 4층 건물(입구와 차양) · 북쪽 · 왼쪽 건물 옆면
+  { axis: 'z', at: 28, out: -1, u0: -9, u1: 9, h: 10, holes: [{ u0: -3.6, u1: 3.8, y1: PASS_CEIL }] },
+  { axis: 'x', at: -9, out: 1, u0: 6, u1: 28, h: 10 },
+  { axis: 'x', at: 9, out: -1, u0: -14, u1: 28, h: 14, holes: [{ u0: -1.5, u1: 7.5, y1: 3.75 }] },
+  { axis: 'z', at: -14, out: 1, u0: -16, u1: 9, h: 13 },
+  { axis: 'z', at: 6, out: -1, u0: -20, u1: -9, h: 10 },
+  // 선교동 로비 안쪽: 입구 문 양옆
+  { axis: 'x', at: 9.3, out: 1, u0: -5, u1: 1.7, h: CEIL, pitch: 3 },
+  { axis: 'x', at: 9.3, out: 1, u0: 5.3, u1: 9, h: CEIL, pitch: 3 },
+]
+/** 창문 가운데들: 벽 폭을 고르게 나눠 놓고, 비울 곳에 걸치는 자리는 건너뛴다 */
+export function facadeWindows(f: Facade): { u: number; y: number }[] {
+  const len = f.u1 - f.u0, n = Math.max(1, Math.floor(len / (f.pitch ?? 3.4))), half = WINDOW / 2
+  const out: { u: number; y: number }[] = []
+  for (const y of WINDOW_ROWS) {
+    if (y + half > f.h - 0.2) continue
+    for (let i = 0; i < n; i++) {
+      const u = f.u0 + ((i + 0.5) * len) / n
+      if (f.holes?.some((o) => u + half > o.u0 - 0.2 && u - half < o.u1 + 0.2 && y - half < o.y1 + 0.2)) continue
+      out.push({ u, y })
+    }
+  }
+  return out
+}
+
 /** 로비 나무 살 기둥 (들어서면 왼쪽) */
 export const PILLAR: [number, number] = [14.5, -0.6]
 export const PILLAR_R = 1.3

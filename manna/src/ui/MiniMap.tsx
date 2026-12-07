@@ -322,7 +322,7 @@ export default function MiniMap() {
   const coneDeg = headingUp && meOnFloor ? 0 : gazeHeadingDeg(gazeYaw)
 
   return (
-    <div style={{ position: 'fixed', top: 62, left: 12, zIndex: 3, fontFamily: 'inherit' }}>
+    <div style={{ position: 'fixed', top: 12, left: 12, zIndex: 3, fontFamily: 'inherit' }}>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <button
           onClick={toggle}

@@ -59,8 +59,8 @@ describe.each([
 })
 
 it.each([
-  ['비전홀A', buildVisionA, 2],
-  ['비전홀B', buildVisionB, 3],
+  ['비전홀A', buildVisionA, 8],
+  ['비전홀B', buildVisionB, 8],
   ['트리니티 학생식당', buildTrinity, 4],
   ['드림홀', buildDream, 8],
   ['샤론홀', buildSharon, 1],
@@ -128,4 +128,41 @@ it('드림홀 출입문 3개는 내·외부 모두 유리 반사 효과 없이 �
   }
   b2.dispose()
   dr.dispose()
+})
+
+it('시온홀·충성홀은 테이블 없이 바닥 방석에 둥글게 둘러앉는 배치로 구성된다', () => {
+  const zion = buildZion()
+  expect(zion.root.getObjectByName('zion-table')).toBeUndefined()
+  expect(zion.root.getObjectByName('zion-floor-cushions')).toBeDefined()
+  zion.dispose()
+
+  const cs = buildChungseong()
+  expect(cs.root.getObjectByName('chungseong-cushion-0')).toBeDefined()
+  expect(cs.root.getObjectByName('chungseong-cushion-5')).toBeDefined()
+  cs.dispose()
+})
+
+it('비전홀A에는 테이블 다리(6테이블 × 4개 = 24개)와 앞 칠판이 배치되고 사람들이 움직이며 대화한다', () => {
+  const va = buildVisionA()
+  const legs = va.root.getObjectByName('visionA-table-legs') as THREE.InstancedMesh | undefined
+  expect(legs?.count).toBe(24)
+  expect(va.root.getObjectByName('visionA-board')).toBeDefined()
+  const arm = va.root.getObjectByName('person-arm') as THREE.InstancedMesh
+  const mA = new THREE.Matrix4(), mB = new THREE.Matrix4()
+  va.update(0)
+  arm.getMatrixAt(8, mA)
+  va.update(1.4)
+  arm.getMatrixAt(8, mB)
+  expect(mA.equals(mB)).toBe(false)
+  va.dispose()
+
+  const vb = buildVisionB()
+  expect(vb.root.getObjectByName('visionB-banner')).toBeDefined()
+  const armB = vb.root.getObjectByName('person-arm') as THREE.InstancedMesh
+  vb.update(0)
+  armB.getMatrixAt(8, mA)
+  vb.update(1.4)
+  armB.getMatrixAt(8, mB)
+  expect(mA.equals(mB)).toBe(false)
+  vb.dispose()
 })

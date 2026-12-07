@@ -5,7 +5,7 @@ import { PALETTE as P, hex } from '../../palette'
 import { makeB2Textures } from '../b2/textures'
 import { createRoomKit, type Item } from '../b2/roomKit'
 import { CAR_SHAPE as C } from '../feat/sojeong/parking/layout'
-import { CARS, CEIL, HALF_D, HALF_W, LIGHTS, PILLARS } from './layout'
+import { CARS, CEIL, HALF_D, HALF_W, LIGHTS, LINE_W, PARK_LINES, PILLARS, WHEEL_STOPS } from './layout'
 import { addGlassReflection } from '../feat/sojeong/glassReflect'
 
 export function buildB2Parking() {
@@ -15,14 +15,20 @@ export function buildB2Parking() {
   const wallMat = k.M(P.concrete, { roughness: 0.88 })
 
   k.shell(HALF_W, HALF_D, CEIL, floorMat, wallMat)
-  // 주차장 흰 주차 구획선
+  // 주차장 흰 주차 구획선 (칸 구분선 + 뒤쪽 마감선)
   const lineMat = k.M(P.b2ParkingLine, { roughness: 0.8 })
-  const lines: Item[] = []
-  for (let x = -14.5; x <= 14.5; x += 3.0) {
-    if (Math.abs(x) < 2) continue
-    lines.push({ p: [x, 0.01, 9.5] })
-  }
-  k.instanced(new THREE.BoxGeometry(0.12, 0.01, 4.8), lineMat, lines)
+  const lines: Item[] = PARK_LINES.map(([x0, z0, x1, z1]) => ({
+    p: [(x0 + x1) / 2, 0.012, (z0 + z1) / 2],
+    s: [Math.max(LINE_W, Math.abs(x1 - x0)), 1, Math.max(LINE_W, Math.abs(z1 - z0))],
+  }))
+  k.instanced(new THREE.BoxGeometry(1, 0.01, 1), lineMat, lines)
+
+  // 각 주차칸 뒤쪽 카스토퍼 (안전 노랑)
+  k.instanced(
+    new THREE.BoxGeometry(1.7, 0.1, 0.14),
+    k.M(P.safetyYellow, { roughness: 0.6 }),
+    WHEEL_STOPS.map(({ x, z, ry }) => ({ p: [x, 0.05, z], ry })),
+  )
 
   // 콘크리트 기둥 + 노란 안전띠
   k.instanced(new THREE.BoxGeometry(1.0, CEIL, 1.0), k.M(P.concreteSeam, { roughness: 0.85 }), PILLARS.map(([x, z]) => ({ p: [x, CEIL / 2, z] })))

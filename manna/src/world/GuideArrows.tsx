@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { CHURCH } from '../config/church'
+import { CHURCH, isWalkable } from '../config/church'
 import { usePlayer } from '../state/player'
 import { toast } from '../ui/Toast'
 import { findFloorPath, findRoomRoute, sampleArrows, useGuide } from './guide'
@@ -25,9 +25,12 @@ function makeChevronGeo(): THREE.ShapeGeometry {
 export default function GuideArrows() {
   const room = usePlayer((s) => s.room)
   const pos = usePlayer((s) => s.pos)
+  const posY = usePlayer((s) => s.posY)
+  const arrivalY = usePlayer((s) => s.arrivalY)
   const targetRoom = useGuide((s) => s.targetRoom)
   const targetLabel = useGuide((s) => s.targetLabel)
   const blockedSpots = useGuide((s) => s.blockedSpots)
+  const avoidRadius = useGuide((s) => s.avoidRadius)
 
   // 도착하면 안내 종료 및 알림
   useEffect(() => {
@@ -37,18 +40,38 @@ export default function GuideArrows() {
     }
   }, [room, targetRoom, targetLabel])
 
-  // 사용자가 크게 이동할 때만 경로 재계산 (1.8m 단위 양자화)
-  const qx = Math.round(pos[0] / 1.8) * 1.8
-  const qz = Math.round(pos[1] / 1.8) * 1.8
+  // 우회 중에는 정밀하게(0.3m), 평소에는 적당한 간격(0.9m)으로 재계산한다
+  const stepQ = blockedSpots.length > 0 ? 0.3 : 0.9
+  const qx = Math.round(pos[0] / stepQ) * stepQ
+  const qz = Math.round(pos[1] / stepQ) * stepQ
+  const curRoom = CHURCH.rooms[room]
+  const rawY = curRoom.floorY?.(pos[0], pos[1], posY ?? arrivalY ?? undefined) ?? posY ?? arrivalY ?? 0
+  const qy = Math.round(rawY / 0.5) * 0.5
 
-  const { arrows, doorAt } = useMemo(() => {
-    if (!targetRoom || targetRoom === room) return { arrows: [], doorAt: null as [number, number] | null }
-    const route = findRoomRoute(room, targetRoom, [qx, qz])
-    if (route.length === 0) return { arrows: [], doorAt: null }
+  const { arrows, doorAt, doorY } = useMemo(() => {
+    if (!targetRoom || targetRoom === room) {
+      return { arrows: [] as { x: number; z: number; y: number; yaw: number }[], doorAt: null as [number, number] | null, doorY: 0 }
+    }
+    const r = CHURCH.rooms[room]
+    const startPt: [number, number] =
+      r.id === 'hpstair' || r.id === 'sarangstair' || isWalkable(r, qx, qz) ? [qx, qz] : [pos[0], pos[1]]
+    const route = findRoomRoute(room, targetRoom, startPt, qy)
+    if (route.length === 0) return { arrows: [], doorAt: null, doorY: 0 }
     const nextDoor = route[0].doorAt
-    const path = findFloorPath(CHURCH.rooms[room], [qx, qz], nextDoor, { blocked: blockedSpots })
-    return { arrows: sampleArrows(path, 1.5), doorAt: nextDoor }
-  }, [room, targetRoom, qx, qz, blockedSpots])
+    const path = findFloorPath(r, startPt, nextDoor, {
+      blocked: blockedSpots,
+      avoidRadius,
+      startY: qy,
+      goalY: route[0].doorY,
+    })
+    let ay = qy
+    const placed = sampleArrows(path, 1.5).map((a) => {
+      ay = r.floorY?.(a.x, a.z, ay) ?? 0
+      return { ...a, y: ay }
+    })
+    const ringY = route[0].doorY ?? r.floorY?.(nextDoor[0], nextDoor[1], ay) ?? 0
+    return { arrows: placed, doorAt: nextDoor, doorY: ringY }
+  }, [room, targetRoom, qx, qz, qy, pos, blockedSpots, avoidRadius])
 
   const geo = useMemo(makeChevronGeo, [])
   useEffect(() => () => geo.dispose(), [geo])
@@ -72,25 +95,21 @@ export default function GuideArrows() {
   })
 
   if (!targetRoom || targetRoom === room || arrows.length === 0) return null
-  const r = CHURCH.rooms[room]
 
   return (
     <group>
       <group ref={groupRef}>
-        {arrows.map((a, i) => {
-          const y = (r.floorY?.(a.x, a.z) ?? 0) + 0.06
+        {arrows.map((a, i) => (
           // ShapeGeometry(-PI/2 on X): 로컬 -z가 뾰족한 끝 -> rotation.y = a.yaw + PI
-          return (
-            <mesh key={i} geometry={geo} position={[a.x, y, a.z]} rotation-y={a.yaw + Math.PI}>
-              <meshBasicMaterial color={0xffb84d} transparent opacity={0.85} depthWrite={false} side={THREE.DoubleSide} />
-            </mesh>
-          )
-        })}
+          <mesh key={i} geometry={geo} position={[a.x, a.y + 0.06, a.z]} rotation-y={a.yaw + Math.PI}>
+            <meshBasicMaterial color={0xffb84d} transparent opacity={0.85} depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
       </group>
       {doorAt && (
         <mesh
           ref={ringRef}
-          position={[doorAt[0], (r.floorY?.(doorAt[0], doorAt[1]) ?? 0) + 0.07, doorAt[1]]}
+          position={[doorAt[0], doorY + 0.07, doorAt[1]]}
           rotation-x={-Math.PI / 2}
         >
           <ringGeometry args={[0.42, 0.66, 28]} />

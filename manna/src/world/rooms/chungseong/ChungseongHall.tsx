@@ -1,7 +1,6 @@
 /** B2 충성홀(유치부) 건축 + 컴포넌트 (교회 동선.mp4 03:04~03:40 재현) */
 import * as THREE from 'three'
 import { useEffect, useMemo } from 'react'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import { freeSeatFor } from '../../../cafe/spots'
 import { usePeers } from '../../../net/presence'
@@ -11,20 +10,22 @@ import { createRoomKit, type Item } from '../b2/roomKit'
 import { makeB2Textures } from '../b2/textures'
 import { SANS } from '../sarang/textures'
 import { canvasTex } from '../tex'
-import { BALLOON_CLUSTERS, CEIL, DOOR, HALF_D, HALF_W, KID_TABLE, LIGHTS, PILLAR, SHOE_RACK, STAGE } from './layout'
+import { BALLOON_CLUSTERS, CEIL, CHUNGSEONG_CIRCLE, DOOR, HALF_D, HALF_W, LIGHTS, PILLAR, SHOE_RACK, STAGE } from './layout'
+
+const faceCircleCenter = (p: [number, number]) => Math.atan2(CHUNGSEONG_CIRCLE.x - p[0], CHUNGSEONG_CIRCLE.z - p[1])
 
 export const CHUNGSEONG_SPOTS: ActionSpot[] = [
   {
-    x: KID_TABLE.x,
-    z: KID_TABLE.z,
-    radius: 2.0,
-    label: '자리에 앉기',
+    x: CHUNGSEONG_CIRCLE.x,
+    z: CHUNGSEONG_CIRCLE.z,
+    radius: 2.5,
+    label: '바닥에 둘러앉기',
     run() {
       const occupied = Object.values(usePeers.getState().peers)
         .filter((p) => p.pose === 'sit')
         .map((p): [number, number] => [p.pos[0], p.pos[1]])
-      const seat = freeSeatFor(KID_TABLE.seats, occupied, usePlayer.getState().pos)
-      usePlayer.setState({ pos: seat, facing: seat[1] < KID_TABLE.z ? 0 : Math.PI })
+      const seat = freeSeatFor(CHUNGSEONG_CIRCLE.seats, occupied, usePlayer.getState().pos)
+      usePlayer.setState({ pos: seat, facing: faceCircleCenter(seat) })
       usePlayer.getState().sit()
     },
   },
@@ -108,16 +109,14 @@ export function buildChungseong() {
     k.instanced(bGeo, k.M(col, { roughness: 0.3 }), items).name = `chungseong-balloons-${ci}`
   })
 
-  // 유치부 테이블 + 의자 4
-  const { w, d, h } = KID_TABLE
-  k.box(w, 0.04, d, k.M(P.white, { roughness: 0.4 }), KID_TABLE.x, h, KID_TABLE.z)
-  const legGeo = mergeGeometries([
-    [-w / 2 + 0.12, -d / 2 + 0.1], [w / 2 - 0.12, -d / 2 + 0.1], [-w / 2 + 0.12, d / 2 - 0.1], [w / 2 - 0.12, d / 2 - 0.1],
-  ].map(([lx, lz]) => new THREE.CylinderGeometry(0.02, 0.02, h, 8).translate(lx, h / 2, lz)))!
-  k.mesh(legGeo, steel, KID_TABLE.x, 0, KID_TABLE.z)
+  // 바닥 파스텔 방석 6개 (테이블 없음) + 입구 신발장 옆 대기 의자 2
+  const cushionGeo = new THREE.CylinderGeometry(0.35, 0.37, 0.055, 16)
+  const cushionCols = [P.flyerPink, P.flyerYellow, P.flyerBlue, P.flyerGreen, P.carPeach, P.carLilac]
+  CHUNGSEONG_CIRCLE.seats.forEach((s, i) => {
+    k.mesh(cushionGeo, k.M(cushionCols[i % cushionCols.length], { roughness: 0.85 }), s[0], 0.028, s[1]).name = `chungseong-cushion-${i}`
+  })
   const { seat, legs } = k.foldingChairGeos()
   const chairs: Item[] = [
-    ...KID_TABLE.seats.map(([cx, cz]): Item => ({ p: [cx, 0, cz], ry: cz < KID_TABLE.z ? 0 : Math.PI })),
     { p: [HALF_W - 0.45, 0, 4.2], ry: -Math.PI / 2 },
     { p: [HALF_W - 0.45, 0, 5.0], ry: -Math.PI / 2 },
   ]
@@ -132,12 +131,15 @@ export function buildChungseong() {
     }
   }
 
-  // 충성홀 사람 4명 (무대 앞 선생님 1 · 테이블 주변 유치부 친구들 3)
+  // 충성홀 사람 4명 (무대 앞 선생님 1 · 파란 테이프 안쪽 바닥 방석에 둘러앉은 친구들 3)
+  const c0 = CHUNGSEONG_CIRCLE.seats[0]
+  const c2 = CHUNGSEONG_CIRCLE.seats[2]
+  const c4 = CHUNGSEONG_CIRCLE.seats[4]
   k.people([
-    { x: 0.8, z: -6.2, ry: -0.2, sit: false, long: true, top: P.flyerYellow, bottom: P.wearNavy },
-    { x: KID_TABLE.seats[0][0], z: KID_TABLE.seats[0][1], ry: 0, sit: true, long: true, top: P.flyerPink },
-    { x: KID_TABLE.seats[1][0], z: KID_TABLE.seats[1][1], ry: 0, sit: true, long: false, top: P.flyerBlue },
-    { x: -1.4, z: -4.2, ry: Math.PI, sit: false, long: false, top: P.flyerGreen },
+    { x: 0.8, z: -6.2, ry: faceCircleCenter([0.8, -6.2]), sit: false, long: true, top: P.flyerYellow, bottom: P.wearNavy },
+    { x: c0[0], z: c0[1], ry: faceCircleCenter(c0), floorSit: true, long: true, top: P.flyerPink },
+    { x: c2[0], z: c2[1], ry: faceCircleCenter(c2), floorSit: true, long: false, top: P.flyerBlue },
+    { x: c4[0], z: c4[1], ry: faceCircleCenter(c4), floorSit: true, long: false, top: P.flyerGreen },
   ])
 
   return {

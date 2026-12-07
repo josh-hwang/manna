@@ -13,18 +13,19 @@ export const CEIL = 3.8
 
 export const DOOR = { pair: 'b2-zion', at: [2.0, 5.8] as [number, number], land: [2.0, 3.6] as [number, number], face: Math.PI }
 export const SHOE_RACK = { x: 5.4, z: 4.6, w: 2.6, h: 2.05, d: 0.52 }
-export const ZION_TABLE = {
-  x: -2.2,
-  z: -1.2,
-  w: 2.0,
-  d: 0.85,
-  h: 0.56,
-  seats: [
-    [-2.85, -1.98],
-    [-1.55, -1.98],
-    [-2.85, -0.42],
-    [-1.55, -0.42],
-  ] as [number, number][],
+
+/** 테이블 없이 원목 마루 바닥 방석에 둥글게 둘러앉는 소그룹 자리 */
+const circleSeats = (cx: number, cz: number, r: number, count: number, offset = 0.25): [number, number][] =>
+  Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * Math.PI * 2 + offset
+    return [+(cx + Math.sin(a) * r).toFixed(2), +(cz + Math.cos(a) * r).toFixed(2)]
+  })
+
+export const ZION_CIRCLE = {
+  x: -1.4,
+  z: -0.6,
+  r: 1.8,
+  seats: circleSeats(-1.4, -0.6, 1.8, 6, 0.35),
 }
 
 export const LIGHTS: [number, number, number, number, number][] = [
@@ -40,7 +41,6 @@ const centered = (x: number, z: number, w: number, d: number): Box => ({
 
 export const ZION_OBSTACLES: Box[] = [
   centered(SHOE_RACK.x, SHOE_RACK.z, SHOE_RACK.w, SHOE_RACK.d),
-  centered(ZION_TABLE.x, ZION_TABLE.z, ZION_TABLE.w, ZION_TABLE.d),
   centered(0.2, 4.9, 1.4, 0.5),
 ]
 

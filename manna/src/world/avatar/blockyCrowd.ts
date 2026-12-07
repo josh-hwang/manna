@@ -13,6 +13,8 @@ export interface CrowdPerson {
   top: string
   bottom: string
   sit: boolean
+  /** (선택) 의자 없이 바닥·방석 위에 둘러앉기 */
+  floorSit?: boolean
   long: boolean
   /** 생김새(피부·머리색·앞머리) 고르기용 */
   seed: string
@@ -116,11 +118,12 @@ export function buildCrowd(people: CrowdPerson[]): CrowdScene {
 
   for (const p of people) {
     const look = defaultLook(p.seed)
-    const lift = p.sit ? p.sitLift ?? 0 : 0, thigh = p.thigh ?? 0.5
-    const body = _b.copy(p.m).multiply(_m.makeTranslation(0, p.sit ? -0.17 + lift : 0, 0)).clone()
+    const lift = p.sit && !p.floorSit ? p.sitLift ?? 0 : 0, thigh = p.thigh ?? 0.5
+    const dy = p.floorSit ? -0.46 : p.sit ? -0.17 + lift : 0
+    const body = _b.copy(p.m).multiply(_m.makeTranslation(0, dy, 0)).clone()
     const lower = (local: THREE.Matrix4) => new THREE.Matrix4().multiplyMatrices(body, local)
     // 따로 자세를 주지 않은 서 있는 사람: 차렷 대신 자연스러운 자세 (뒷짐·책 읽기·휴대폰·짝다리 …) — main 의 stance
-    if (!p.sit && !p.arms && !p.head && !p.prop && !p.lean) {
+    if (!p.sit && !p.floorSit && !p.arms && !p.head && !p.prop && !p.lean) {
       const u = seedUnit(p.seed)
       const pk = p.stance ? { key: p.stance, mirror: u >= 0.5 } : pickStance(BROWSE_STANCES, u)
       const st = stanceLocals(pk.key, pk.mirror)
@@ -161,13 +164,23 @@ export function buildCrowd(people: CrowdPerson[]): CrowdScene {
     const faceMat = p.face && p.face !== 'smile' ? faceOf(p.face) : face
     putHead(p.face && p.face !== 'smile' ? `head-${p.face}` : 'head', G.head, [plain, plain, plain, plain, faceMat, plain], L.head, look.skin)
     put('torso', G.torso, [plain, plain, plain, plain, shirt, plain], at(L.torso), p.top)
-    const [ax, az] = p.sit ? SIT_LAP : POSES.down
+    const [ax, az] = p.sit || p.floorSit ? SIT_LAP : POSES.down
     const armAngles = (s: number) => (p.arms ? p.arms[s < 0 ? 0 : 1] : [ax, az]) as [number, number]
     for (const s of [-1, 1]) {
       const [pax, paz] = armAngles(s)
       const arm = at(armLocal(s, pax, paz, new THREE.Matrix4()))
       hd.arms.push({ ...put('arm', G.arm, plain, arm, p.top), s }, { ...put('hand', G.hand, plain, arm, look.skin), s })
-      if (p.sit) {
+      if (p.floorSit) {
+        // 바닥·방석 위에 편히 다리를 벌려 앞으로 뻗고 둘러앉는다
+        const floorLeg = lower(
+          _m.makeTranslation(s * 0.14, 0.62, -0.06)
+            .multiply(new THREE.Matrix4().makeRotationY(s * 0.42))
+            .multiply(_r.makeRotationX(-Math.PI / 2))
+            .multiply(new THREE.Matrix4().makeScale(1, 0.85, 1)),
+        )
+        put('leg', G.leg, plain, floorLeg, p.bottom)
+        put('foot', G.foot, plain, floorLeg, FOOT)
+      } else if (p.sit) {
         // 무릎을 굽혀 앉는다: 넓적다리는 앞으로(엉덩이 뒤 0.08 ~ 무릎 0.42), 정강이는 아래로, 발은 바닥에
         const kz = -0.08 + thigh - 0.13 // 정강이 자리 (무릎 앞끝에서 반 두께 안쪽)
         put('leg', G.leg, plain, lower(_m.makeTranslation(s * 0.13, 0.62, -0.08).multiply(_r.makeRotationX(-Math.PI / 2)).multiply(new THREE.Matrix4().makeScale(1, thigh / 0.6, 1))), p.bottom)

@@ -112,8 +112,9 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
   it('약도대로: 커피숍 계단은 서쪽 벽 북서·남서, 1F 계단은 남쪽, 유리 양문은 남동', () => {
     for (const c of CAFE_STAIRS) expect(cafeStairDoor(c.z)[0]).toBeLessThan(-HALF_W + 1.5)
     expect(CAFE_STAIRS.map((c) => Math.sign(c.z))).toEqual([-1, 1])
-    // 남쪽 1F 계단은 없앴다 (사용자 요청: 그냥 벽)
+    // 남쪽 1F 계단은 sarangstair(중간 계단실)를 통해 연결
     expect(foyer.doors.some((d) => d.to === 'lobby')).toBe(false)
+    expect(foyer.doors.some((d) => d.to === 'sarangstair' && d.pair === 'foyer-sarangstair')).toBe(true)
     // 유리 양문은 자모실과 같은 동쪽 벽, 자모실 남쪽 옆 (사용자 표시)
     expect(GLASS_DOOR[0]).toBeGreaterThan(HALF_W - 1.5)
     const jamo = CLOSED_DOORS.find((c) => c.name === '자모실')!

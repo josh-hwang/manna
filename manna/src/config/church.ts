@@ -144,7 +144,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'lobby-up-s': { at: STAIR_MID_S, facing: stairDownFacing(SPIRAL_S, STAIR_SWAP_DOWN) },
         'b1-stair-s': { at: B1_S, facing: faceTo(B1_S, SANCTUARY_ARRIVAL) },
         // 계단실에서 올라오면 문 앞, 로비(남)를 본다 (영상 끝 장면)
-        'lobby-hpstair': { at: HPSTAIR_LOBBY_ARRIVAL, facing: 0 },
+        'lobby-hpstair': { at: HPSTAIR_LOBBY_ARRIVAL, facing: faceTo(HPSTAIR_LOBBY_ARRIVAL, SANCTUARY_ARRIVAL) },
         // 바깥 광장에서 유리문으로 들어오면 사랑홀 정문 쪽(동)을 본다
         ...Object.fromEntries(PLAZA_DOORS.map((d) => [d.pair, { at: [facadeX(d.z) + 2.8, d.z] as [number, number], facing: Math.PI / 2 }])),
       },

@@ -148,8 +148,8 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
   })
 
   it('계단실은 걸어 내려간다: 디딤판이 단마다 낮아지고, 아래 끝에 B1 문', () => {
-    expect(PITS).toHaveLength(1) // 남쪽만 (북쪽은 사용자 요청으로 지움)
-    for (const [p, door] of [[PITS[0], DOWN_S]] as const) {
+    expect(PITS).toHaveLength(2) // 북(→ 화평홀 옆 계단실) · 남(→ 사랑홀 계단(남)) — 둘 다 같은 모양
+    for (const [p, door] of [[PITS[0], DOWN_N], [PITS[1], DOWN_S]] as const) {
       const s = Math.sign(p.z1)
       let prev = 0
       for (let u = 0; u <= 1.5; u += 0.05) {

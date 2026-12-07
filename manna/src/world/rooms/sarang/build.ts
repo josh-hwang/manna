@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, SIDE_WALL_X, BALCONY_WALL_X, STAGE_FRONT, STAGE_H, STAGE_STAIR, zf } from './layout'
+import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, SIDE_STAIR_WALL_Z, SIDE_WALL_X, BALCONY_WALL_X, STAGE_FRONT, STAGE_H, STAGE_STAIR, zf } from './layout'
 import { CROSS, SIDE_EXIT, SLAB_Y, balconyY } from './balcony'
 import { buildBalcony } from './balconyBuild'
 import { clockCanvas, makeTextures, screenCanvas, type Screen } from './textures'
@@ -336,6 +336,18 @@ export function buildSarangHall(): SarangHallScene {
     const c = new THREE.Mesh(colG, colM)
     c.position.set(x, BAL / 2, z)
     S.add(c)
+  }
+
+  // ===== 옆 통로 끝 벽 기둥 (작은 TV가 붙는 벽면) =====
+  const tvWallM = M(0xcdbb9c, { roughness: 0.6 })
+  for (const side of [-1, 1]) {
+    // TV 크기(2.4 x 1.4)에 맞는 넓은 기둥 — 벽처럼 채움
+    const pillar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, BAL, 3.2),
+      tvWallM,
+    )
+    pillar.position.set(side * 21.45, BAL / 2, SIDE_STAIR_WALL_Z)
+    S.add(pillar)
   }
 
   // ===== 뒤쪽 벽: 금색 문 + 빨간 디지털 시계 =====

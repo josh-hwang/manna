@@ -431,7 +431,7 @@ export function buildLobby(): LobbyScene {
     plane(w, h, basic({ map: T.sign(text, light ? { bg: P.cream, fg: P.dark, w: 640, h: 160, serif: false } : { bg: P.dark, fg: P.light, w: 768, h: 160, serif: false }), side: THREE.DoubleSide }), x, y, z, ry)
 
   // ===== 준비 중 문 (북쪽 끝 벽): 작은 나무문 + 이름 =====
-  for (const c of [...CLOSED_DOORS, HPSTAIR_LOBBY]) { // + 화평홀 옆 계단실 문 (열린 문)
+  for (const c of CLOSED_DOORS) { // (화평홀 옆 계단실 나무문은 남쪽 같은 유리 난간 계단실로 바꿨다 — 사용자 요청)
     box(1.9, 2.7, 0.14, woodDeep, c.x, 1.35, -zEnd + 0.07)
     plane(1.6, 2.5, doorMat, c.x, 1.25, -zEnd + 0.15)
     sign(c.name, Math.min(2.8, 0.5 + c.name.length * 0.24), 0.42, c.x, 3.1, -zEnd + 0.12, 0, true)
@@ -522,7 +522,7 @@ export function buildLobby(): LobbyScene {
     box(0.05, 0.8, 0.05, gold, x - 1.2, 3.95, z0 - s * 0.1)
     box(0.05, 0.8, 0.05, gold, x + 1.2, 3.95, z0 - s * 0.1)
   }
-  for (const p of PITS) pit(p, '↓ B1 화평홀 가는 길') // (북쪽 계단실은 사용자 요청으로 지웠다)
+  for (const p of PITS) pit(p, p.z1 < 0 ? `↓ ${HPSTAIR_LOBBY.name}` : '↓ B1 화평홀 가는 길') // 북: 화평홀 옆 계단실 · 남: 사랑홀 계단(남)
 
   // ===== 좌·우측 계단 옆 안내 게시판 보드 =====
   {

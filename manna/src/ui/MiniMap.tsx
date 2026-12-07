@@ -176,7 +176,7 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '기쁨홀', room: 'joy', floor: 'B1', shape: poly([[86.7, 55.9], [116.6, 55.9], [116.6, 104], [86.7, 104]]) },
   // 약도처럼 B1 남동 끝: 로비 유리문 → 지붕길 → 서점
   { label: '두란노 서점 앞 길', room: 'plaza', short: '길', floor: 'B1', shape: poly([[94.2, 118.4], [117.4, 112.5], [124.8, 126.1], [106.9, 135.8]], 110, 125) },
-  { label: '두란노 서점', room: 'duranno', short: '서점', floor: 'B1', emoji: '📚', shape: poly([[106.9, 135.8], [124.8, 126.1], [128.6, 131.4], [109.3, 143.8]], 136, 141) },
+  { label: '두란노 서점', room: 'duranno', short: '두란노서점', floor: 'B1', emoji: '📚', shape: poly([[106.9, 135.8], [124.8, 126.1], [128.6, 131.4], [109.3, 143.8]], 118, 137) },
   // ---- 1F ----
   { label: '사랑홀 앞 광장', room: 'outside', pair: 'plaza-lobby', short: '광장', floor: '1F', emoji: '🎄', shape: { kind: 'circle', ...F_PLAZA } },
   { label: '사랑홀 로비', room: 'lobby', short: '로비', top: true, floor: '1F', shape: F_LOBBY },

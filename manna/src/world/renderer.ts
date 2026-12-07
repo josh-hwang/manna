@@ -3,9 +3,9 @@ import type { RootState } from '@react-three/fiber'
 
 /** 주/야간 판단 (한국 시간 기준) */
 function isNightTime(): boolean {
-  const kst = new Date(Date.now() + 9 * 3600_000)
-  const h = kst.getUTCHours()
-  return h < 6 || h >= 19
+  const h = new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hour12: false })
+  const hour = parseInt(h, 10)
+  return hour < 6 || hour >= 19
 }
 
 /** 모든 Canvas 공통 렌더러 설정 — 시간대별 조명 */

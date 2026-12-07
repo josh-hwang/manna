@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import {
   AREAS, B1_CEIL, B1_Y, CEIL, HALL_ROWS, HALL_SECTIONS, PASS_CEIL, PILLAR, PILLAR_R, QT_TABLE, QT_TABLES, STAIR, TREES, TURN, WALLS, WHITE_BOX, YELLOW_BOX,
+  FACADES, WINDOW, facadeWindows,
   type WallKind,
 } from './layout'
 import { addGlassReflection } from '../feat/sojeong/glassReflect'
@@ -127,11 +128,6 @@ export function buildSeongyo(): SeongyoScene {
     g.fillStyle = P.stone
     g.fillRect(0, 122, W, 6)
     g.fillRect(0, 0, 3, H)
-    g.fillStyle = P.white
-    g.fillRect(38, 34, 56, 56)
-    g.fillStyle = P.snWindow
-    g.fillRect(42, 38, 23, 48)
-    g.fillRect(68, 38, 23, 48)
   }))
   const texMat = (t: THREE.Texture, sx: number, sz: number) => {
     const c = t.clone()
@@ -175,6 +171,22 @@ export function buildSeongyo(): SeongyoScene {
     }
     // 노란 벽 검은 걸레받이
     if (kind === 'yellow' && y0 === B1_Y) box(w + 0.04, 0.16, d + 0.04, M(P.hpBase), (b.x0 + b.x1) / 2, y0 + 0.08, (b.z0 + b.z1) / 2)
+  }
+
+  // ---- 창문: 흰 틀 + 짙은 유리 두 짝 (자리는 layout facadeWindows) ----
+  {
+    const frames: Item[] = [], panes: Item[] = []
+    for (const f of FACADES) {
+      const ry = f.axis === 'x' ? Math.PI / 2 : 0
+      const at = (u: number, y: number, off: number): [number, number, number] =>
+        f.axis === 'x' ? [f.at + f.out * off, y, u] : [u, y, f.at + f.out * off]
+      for (const { u, y } of facadeWindows(f)) {
+        frames.push({ p: at(u, y, 0.02), ry })
+        for (const du of [-0.345, 0.345]) panes.push({ p: at(u + du, y, 0.045), ry })
+      }
+    }
+    instanced(new THREE.BoxGeometry(WINDOW, WINDOW, 0.04), M(P.white), frames)
+    instanced(new THREE.BoxGeometry(0.61, 1.28, 0.02), M(P.snWindow), panes)
   }
 
   // ---- 연결 통로 끝: 흰 판 천장 · 띠 두른 돌기둥 · 주황 높이 제한 표지 ----

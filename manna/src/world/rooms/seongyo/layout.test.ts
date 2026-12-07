@@ -6,7 +6,7 @@ import { pickArrival } from '../../movement'
 import { areaOf, placeLabel } from '../../place'
 import { toMap } from '../../../ui/MiniMap'
 import { LOBBY_LANDING, PASSAGE, PLAZA_Y, SEONGYO_DOOR, constrainOutsideCamera } from '../outside/layout'
-import { AREAS, ENTRY_DOOR, ENTRY_LAND, B1_CEIL, B1_Y, LIGHTS, STAIR, constrainSeongyoCamera, seongyoFloorAt } from './layout'
+import { AREAS, ENTRY_DOOR, ENTRY_LAND, B1_CEIL, B1_Y, LIGHTS, STAIR, constrainSeongyoCamera, seongyoFloorAt, FACADES, WINDOW, facadeWindows } from './layout'
 
 const room = CHURCH.rooms.seongyo
 const outside = CHURCH.rooms.outside
@@ -98,4 +98,18 @@ describe('1F 선교동 · 두란노홀 (영상)', () => {
       expect(src, f).not.toMatch(/['"]#[0-9a-fA-F]{3,8}['"]|castShadow/)
     }
   })
+})
+
+it('창문은 벽 모서리·문·통로에 걸쳐 잘리지 않는다', () => {
+  const half = WINDOW / 2
+  for (const f of FACADES) {
+    const list = facadeWindows(f)
+    expect(list.length, `${f.axis} ${f.at}`).toBeGreaterThan(0)
+    for (const { u, y } of list) {
+      expect(u - half).toBeGreaterThanOrEqual(f.u0 + 0.1)
+      expect(u + half).toBeLessThanOrEqual(f.u1 - 0.1)
+      expect(y + half).toBeLessThan(f.h)
+      for (const o of f.holes ?? []) expect(u + half <= o.u0 || u - half >= o.u1 || y - half >= o.y1, `${u},${y}`).toBe(true)
+    }
+  }
 })

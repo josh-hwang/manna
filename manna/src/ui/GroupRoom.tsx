@@ -7,6 +7,8 @@ import { useModalClose } from './useModalClose'
 import { toast } from './Toast'
 import { startMentoringVoice, stopMentoringVoice } from '../mentoring/voiceCall'
 
+let voiceOn = false
+
 interface Member { id: string; nickname: string }
 
 interface GroupRoomState {
@@ -64,7 +66,7 @@ export const useGroupRoom = create<GroupRoomState>((set, _get) => ({
   },
 }))
 
-function joinChannel(code: string, initiator: boolean) {
+function joinChannel(code: string, _initiator: boolean) {
   if (roomChannel) { void supabase.removeChannel(roomChannel); roomChannel = null }
 
   const ch = supabase.channel(`group-room:${code}`, { config: { presence: { key: useProfile.getState().profile?.id ?? 'anon' } } })
@@ -90,8 +92,6 @@ function joinChannel(code: string, initiator: boolean) {
   ch.subscribe((status: string) => {
     if (status === 'SUBSCRIBED') {
       ch.track({ nickname: useProfile.getState().profile?.nickname ?? '손님' })
-      // 보이스 자동 연결
-      void startMentoringVoice(`group:${code}`, initiator)
     }
   })
 }
@@ -101,6 +101,22 @@ export default function GroupRoom() {
   const hide = useGroupRoom((s) => s.hide)
   const [inputCode, setInputCode] = useState('')
   useModalClose(hide, open && !inRoom)
+
+  const [mic, setMic] = useState(false)
+
+  const toggleVoice = async () => {
+    if (!voiceOn && code) {
+      await startMentoringVoice(`group:${code}`, true)
+      voiceOn = true
+      setMic(true)
+      toast('🎙️ 보이스 ON')
+    } else {
+      stopMentoringVoice()
+      voiceOn = false
+      setMic(false)
+      toast('🎙️ 보이스 OFF')
+    }
+  }
 
   if (inRoom) {
     return (
@@ -115,12 +131,18 @@ export default function GroupRoom() {
         <div style={{ fontSize: 12, color: '#a09080', marginBottom: 6 }}>
           {members.map((m) => m.nickname).join(' · ')} ({members.length}명)
         </div>
-        <div style={{ fontSize: 11, color: '#5cd85c', marginBottom: 6 }}>🎙️ 보이스 연결됨</div>
-        <button onClick={() => useGroupRoom.getState().leave()} style={{
-          background: 'rgba(224,96,96,.8)', border: 'none', borderRadius: 8,
-          padding: '5px 14px', color: '#fff', fontSize: 12, fontWeight: 700,
-          cursor: 'pointer', fontFamily: 'inherit',
-        }}>나가기</button>
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+          <button onClick={toggleVoice} style={{
+            background: mic ? 'rgba(42,140,42,.8)' : 'rgba(255,255,255,.15)', border: 'none', borderRadius: 8,
+            padding: '5px 14px', color: '#fff', fontSize: 12, fontWeight: 700,
+            cursor: 'pointer', fontFamily: 'inherit',
+          }}>{mic ? '🎙️ 보이스 ON' : '🎙️ 보이스 켜기'}</button>
+          <button onClick={() => { if (voiceOn) { stopMentoringVoice(); voiceOn = false }; useGroupRoom.getState().leave() }} style={{
+            background: 'rgba(224,96,96,.8)', border: 'none', borderRadius: 8,
+            padding: '5px 14px', color: '#fff', fontSize: 12, fontWeight: 700,
+            cursor: 'pointer', fontFamily: 'inherit',
+          }}>나가기</button>
+        </div>
       </div>
     )
   }

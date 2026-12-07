@@ -8,7 +8,7 @@
  * 2층 로비에서는 2층 가로 통로 양끝 옆벽 출입구 계단(SIDE_EXIT)으로 드나든다 (뒤 모서리 나무 계단실은 사용자 요청으로 없앴다).
  * three 없이 테스트한다.
  */
-import { zf } from './layout'
+import { SIDE_FRONT_X, SIDE_WALL_X, zf } from './layout'
 
 /** 발코니 판 윗면 (사랑홀 좌표 y) */
 export const SLAB_Y = 6
@@ -27,28 +27,42 @@ export const BACK = { z0: UPPER.z0 + UPPER.d * UPPER.rows, y: CROSS.y + UPPER.ri
 export const UPPER_FLOOR_Z = UPPER.z0
 
 /**
- * 2층 가로 통로 양끝 옆벽 출입구 (사용자 요청): 옆벽(|x| x0) 너머 홈으로 steps 단 내려가 끝 문 → 2층 사랑홀 로비.
- * 폭 w (z 가운데 z), 바닥 끝 |x| x1 (문이 달린 벽).
+ * 2층 옆문 (실제 사진: 계단을 올라와 튀어나온 벽보다 앞): 옆벽(|x| x0) 너머 홈으로 steps 단 내려가 끝 문 → 2층 사랑홀 로비.
+ * 폭 w (z 가운데 z), 앞 공간과 같은 평지(y 0), 바닥 끝 |x| x1 (문이 달린 벽).
  */
-export const SIDE_EXIT = { z: (CROSS.z0 + CROSS.z1) / 2, w: 1.6, x0: 23.9, steps: 6, run: 0.35, rise: 0.35, x1: 26.3 }
+export const SIDE_EXIT = { z: 15.1, y: 0, w: 1.6, x0: SIDE_WALL_X, steps: 1, run: 2.4, rise: 0, x1: SIDE_WALL_X + 2.4 }
 export const inSideExit = (x: number, z: number) =>
   Math.abs(x) > SIDE_EXIT.x0 && Math.abs(x) <= SIDE_EXIT.x1 && Math.abs(z - SIDE_EXIT.z) <= SIDE_EXIT.w / 2
+
+/**
+ * 옆 발코니 (사용자 사진): 계단을 올라온 앞 공간은 FLAT_END 까지 평지, 거기부터 계단.
+ * |x| >= SIDE_STEP_X 인 옆 줄만 해당한다 (가운데 뒤 발코니 단은 그대로). 가로 통로(CROSS.y)까지 SIDE_RISE 씩 오른다.
+ */
+export const SIDE_STEP_X = 19.05
+export const FLAT_END = RAKE.z0 + RAKE.d * 5
+export const SIDE_RISE = 0.5
+const sideRowY = (k: number) => Math.max(0, k - 4) * SIDE_RISE
 
 /** 서 있는 곳 높이 (발코니 판 기준) */
 export function balconyY(x: number, z: number): number {
   if (inSideExit(x, z)) {
     const k = Math.min(SIDE_EXIT.steps, Math.ceil((Math.abs(x) - SIDE_EXIT.x0) / SIDE_EXIT.run))
-    return CROSS.y - k * SIDE_EXIT.rise
+    return SIDE_EXIT.y - k * SIDE_EXIT.rise
   }
   if (z < RAKE.z0) return 0
-  if (z < CROSS.z0) return Math.floor((z - RAKE.z0) / RAKE.d) * RAKE.rise
+  if (z < CROSS.z0) {
+    const k = Math.floor((z - RAKE.z0) / RAKE.d)
+    if (Math.abs(x) >= SIDE_STEP_X) return sideRowY(k)
+    if (Math.abs(x) > SIDE_FRONT_X && z < FLAT_END) return 0
+    return k * RAKE.rise
+  }
   if (z < CROSS.z1) return CROSS.y
   if (z < BACK.z0) return CROSS.y + (Math.floor((z - UPPER.z0) / UPPER.d) + 1) * UPPER.rise
   return BACK.y
 }
 
-/** 앞 난간 (뒤 발코니는 곡선 zf, 옆 발코니 |x|>19 는 없음) */
-export const frontZ = (x: number) => (Math.abs(x) <= 19 ? zf(x) : -Infinity)
+/** 앞 난간 (뒤 발코니는 곡선 zf, 옆 발코니 |x|>SIDE_FRONT_X 는 없음) */
+export const frontZ = (x: number) => (Math.abs(x) <= SIDE_FRONT_X ? zf(x) : -Infinity)
 
 /** 장의자·의자 묶음 x 범위 (사이가 통로: ±7.5 · ±15.5 · 옆 발코니 안쪽 ±19.95 — 흰 계단 꼭대기에서 가로 통로까지 걸어간다) */
 export const SEAT_SPANS: [number, number][] = [
@@ -80,14 +94,15 @@ export const SEAT_ROWS: SeatRow[] = [
     const z = RAKE.z0 + k * RAKE.d
     return SEAT_SPANS.map((s) => {
       const c = clipToFront(s[0], s[1], z)
-      return c && { x0: c[0], x1: c[1], z, d: RAKE.d, y: k * RAKE.rise, kind: 'pew' as const }
+      return c && { x0: c[0], x1: c[1], z, d: RAKE.d, y: Math.abs((c[0] + c[1]) / 2) >= SIDE_STEP_X ? sideRowY(k) : k * RAKE.rise, kind: 'pew' as const }
     })
   }).flat(),
   ...Array.from({ length: UPPER.rows }, (_, k) => {
     const z = UPPER.z0 + k * UPPER.d
     return SEAT_SPANS.map((s) => ({ x0: s[0], x1: s[1], z, d: UPPER.d, y: CROSS.y + (k + 1) * UPPER.rise, kind: 'chair' as const }))
   }).flat(),
-].filter((r): r is SeatRow => !!r)
+// 옆 앞 공간(평지, FLAT_END 앞)에는 의자를 두지 않는다 (사용자 요청)
+].filter((r): r is SeatRow => !!r && !(Math.abs((r.x0 + r.x1) / 2) >= SIDE_STEP_X && r.z < FLAT_END - 0.01))
 
 /** 장의자 자리 (단 앞선에서 등받이까지): 앉는 판 z+0.25..z+d-0.1 */
 export const seatBox = (r: SeatRow) => ({ x0: r.x0, x1: r.x1, z0: r.z + 0.3, z1: r.z + r.d - 0.08 })

@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../../../config/church'
 import { pickArrival } from '../../movement'
 import { placeLabel } from '../../place'
-import { underBalcony } from '../sarang/layout'
+import { JOG_Z, SIDE_STAIR, underBalcony } from '../sarang/layout'
 import { SARANG_SIDE_DOORS_2F } from '../lobby2f/layout'
-import { BACK, CROSS, RAKE, SEAT_ROWS, SIDE_EXIT, UPPER, balconyY } from '../sarang/balcony'
+import { BACK, CROSS, FLAT_END, RAKE, SIDE_RISE, SEAT_ROWS, SIDE_EXIT, UPPER, balconyY } from '../sarang/balcony'
 import { areaOf } from '../../place'
-import { onSideStair2F, onStairLanding, SIDE_DOOR_N, SIDE_DOOR_S, SIDE_LAND_N, SIDE_LAND_S, WALK_X, constrainSarang2FCamera } from './layout'
+import { onSideStair2F, onStairLanding, SIDE_DOOR_N, SIDE_DOOR_S, SIDE_LAND_N, SIDE_LAND_S, constrainSarang2FCamera } from './layout'
 
 const room = CHURCH.rooms.sanctuary2f
 const SPAWN_CROSS: [number, number] = [0, 24]
@@ -106,7 +106,7 @@ describe('사랑홀 2층·3층 계단식 발코니 (영상 IMG_7576)', () => {
     expect(tag([7.5, 18])).toBe('2F')
     expect(tag([7.5, 27])).toBe('3F')
     expect(tag([0, 30])).toBe('3F')
-    expect(tag(SIDE_LAND_N)).toBe('2F') // 가로 통로 끝
+    expect(tag(SIDE_LAND_N)).toBe('2F') // 옆문 앞
   })
   it('뒤 모서리 나무 계단실은 없다: 맨 뒤 통로는 양쪽 옆벽까지 평평하게 이어진다', () => {
     for (let x = -21; x <= 21; x += 0.5) expect(balconyY(x, 30.5)).toBeCloseTo(BACK.y)
@@ -121,24 +121,52 @@ describe('사랑홀 2층·3층 계단식 발코니 (영상 IMG_7576)', () => {
   })
 })
 
-describe('2층 가로 통로 양끝 옆벽 출입구 계단 → 2층 로비 (사용자 요청)', () => {
-  it('가로 통로 끝에서 한 단씩 내려가 끝 문까지 걷는다, 문은 2층 로비와 이어진다', () => {
+describe('2층 옆문 → 2층 로비 (계단을 올라와 튀어나온 벽 앞, 사용자 사진)', () => {
+  it('가로 통로에서 걸어가 한 단씩 내려가 끝 문까지 걷는다, 문은 2층 로비와 이어진다', () => {
     for (const [land, door, s] of [[SIDE_LAND_N, SIDE_DOOR_N, -1], [SIDE_LAND_S, SIDE_DOOR_S, 1]] as const) {
       expect(reach(SPAWN_CROSS, door)).toBe(true)
       expect(isWalkable(room, ...land)).toBe(true)
-      let prev = CROSS.y
-      for (let a = WALK_X - 1; a <= SIDE_EXIT.x1 - 0.3; a += 0.05) {
+      let prev = SIDE_EXIT.y
+      for (let a = SIDE_EXIT.x0 - 1; a <= SIDE_EXIT.x1 - 0.3; a += 0.05) {
         const y = balconyY(s * a, SIDE_EXIT.z)
         expect(prev - y).toBeLessThanOrEqual(SIDE_EXIT.rise + 1e-9)
         prev = y
       }
-      expect(prev).toBeLessThan(CROSS.y - 1.5)
+      expect(prev).toBeCloseTo(SIDE_EXIT.y) // 문까지 평지
       const back = CHURCH.rooms.lobby2f.doors.find((d) => d.pair === room.doors.find((x) => x.at === door)!.pair)!
       expect(back.to).toBe('sanctuary2f')
     }
     // 옆벽 안쪽 말고는 옆벽 너머로 못 나간다
     expect(isWalkable(room, 25, 20)).toBe(false)
     expect(isWalkable(room, -25, 28)).toBe(false)
+    expect(isWalkable(room, 24.5, 20)).toBe(false) // 튀어나온 벽 뒤
   })
 })
 
+
+it('2층 옆문은 튀어나온 벽보다 계단 쪽이고, 계단참에서 바로 걸어간다 · 발코니 앞선은 17', () => {
+  expect(SIDE_EXIT.z).toBeLessThan(JOG_Z)
+  for (const s of [-1, 1]) {
+    for (let z = SIDE_STAIR.z1 + 0.2; z <= SIDE_EXIT.z; z += 0.1) expect(isWalkable(CHURCH.rooms.sanctuary2f, s * 24.8, z), `z ${z}`).toBe(true)
+    expect(isWalkable(CHURCH.rooms.sanctuary2f, s * 18, 15)).toBe(true)
+  }
+})
+
+it('옆 발코니 앞 공간은 평지이고, 튀어나온 벽 앞부터 계단으로 가로 통로까지 오른다', () => {
+  for (const x of [18, 20, 22, 25]) for (let z = 12.6; z < FLAT_END - 0.01; z += 0.2) expect(balconyY(x, z), `${x},${z}`).toBe(0)
+  expect(FLAT_END).toBeCloseTo(JOG_Z, 0)
+  let prev = 0
+  for (let z = FLAT_END; z < CROSS.z1; z += 0.1) {
+    const y = balconyY(22, z)
+    expect(y).toBeGreaterThanOrEqual(prev)
+    expect(y - prev).toBeLessThanOrEqual(SIDE_RISE + 1e-9)
+    prev = y
+  }
+  expect(prev).toBeCloseTo(CROSS.y)
+})
+
+it('옆 앞 공간에는 장의자가 없어 비어 있다', () => {
+  expect(SEAT_ROWS.filter((r) => Math.abs((r.x0 + r.x1) / 2) >= 19.05 && r.z < FLAT_END - 0.01)).toEqual([])
+  for (const s of [-1, 1])
+    for (let x = 19.8; x <= 26; x += 0.2) for (let z = 12.6; z <= 17.5; z += 0.2) expect(isWalkable(CHURCH.rooms.sanctuary2f, s * x, z), `${s * x},${z}`).toBe(true)
+})

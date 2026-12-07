@@ -1,5 +1,5 @@
 /** 순모임 방 — 코드로 만나는 비공개 보이스 채팅 방 */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'

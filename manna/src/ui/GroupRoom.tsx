@@ -176,15 +176,16 @@ export default function GroupRoom() {
         </button>
 
         <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 6 }}>또는 코드로 참여</div>
-        <form onSubmit={(e) => { e.preventDefault(); useGroupRoom.getState().join(inputCode) }} style={{ display: 'flex', gap: 6 }}>
+        <form onSubmit={(e) => { e.preventDefault(); useGroupRoom.getState().join(inputCode) }} style={{ display: 'flex', gap: 6, flexWrap: 'nowrap' }}>
           <input
-            style={{ flex: 1, border: '1px solid var(--wood-light)', borderRadius: 10, padding: '10px 14px', fontSize: 16, fontFamily: 'inherit', letterSpacing: 4, textAlign: 'center', textTransform: 'uppercase' }}
+            style={{ flex: 1, minWidth: 0, border: '1px solid var(--wood-light)', borderRadius: 10, padding: '10px 14px', fontSize: 16, fontFamily: 'inherit', letterSpacing: 4, textAlign: 'center', boxSizing: 'border-box' }}
             value={inputCode}
             maxLength={4}
             placeholder="코드 입력"
-            onChange={(e) => setInputCode(e.target.value.toUpperCase())}
+            inputMode="numeric"
+            onChange={(e) => setInputCode(e.target.value)}
           />
-          <button className="btn p" type="submit">참여</button>
+          <button className="btn p" type="submit" style={{ flexShrink: 0, padding: '10px 18px' }}>참여</button>
         </form>
 
         <div className="row" style={{ marginTop: 14 }}>

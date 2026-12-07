@@ -5,6 +5,8 @@ import { usePeers, type PeerState } from '../net/presence'
 import { usePlayer } from '../state/player'
 import { useModalClose } from './useModalClose'
 import { toast } from './Toast'
+import { sendDm } from '../world/rooms/feat/sojeong/chat/dm'
+import { isPreview } from '../state/previewData'
 
 const KEY = 'manna.friends'
 const readFriends = (): string[] => {
@@ -34,6 +36,8 @@ export default function FriendList() {
 
   const allPeers = Object.values(peers) as PeerState[]
 
+  const myId = useProfile((s) => s.profile?.id ?? '')
+
   const addFriend = () => {
     const name = addName.trim()
     if (!name || name === myNick) return toast('본인은 추가할 수 없어요')
@@ -43,6 +47,16 @@ export default function FriendList() {
     saveFriends(next)
     setAddName('')
     toast(`${name}님을 친구로 추가했어요 👥`)
+    // 상대방에게 친구 추가 알림 보내기
+    const peer = allPeers.find((p) => p.nickname === name)
+    if (peer) {
+      void sendDm(
+        { id: myId, nickname: myNick },
+        { id: peer.id, nickname: name },
+        'text', `👥 ${myNick}님이 친구로 추가했어요!`,
+        isPreview(import.meta.env),
+      ).catch(() => {})
+    }
   }
 
   const removeFriend = (name: string) => {

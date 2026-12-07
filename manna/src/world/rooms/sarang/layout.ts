@@ -45,13 +45,21 @@ export const PILLARS: [number, number][] = [
 export const PILLAR_R = 0.62
 
 /**
- * 흰 계단 (사용자 요청): 옆 발코니 자리(앞 난간 |x| 19 ~ 옆벽 23.9)를 따라 2층 옆 장의자(z z1)에서 1층 강단 옆 바닥(z z0)까지 쭉 내려온다.
- * 가운데 |x| x, 폭 w — 위층 옆 발코니처럼 앞 난간 선(|x| 19)부터 옆벽까지 (사용자 요청), n 단(한 단 높이 top/n). 걷는 띠 가운데 |x| walkX.
+ * 옆벽 안쪽 |x|. 흰 계단이 있는 앞쪽(z < SIDE_BALCONY_Z0)만 SIDE_WALL_X 까지 밀어 강단 옆 통로와 4.85m 계단이 함께 들어간다
+ * (사용자 요청). 뒤쪽(2층 발코니)은 예전 그대로 BALCONY_WALL_X.
+ */
+export const BALCONY_WALL_X = 23.9
+export const SIDE_WALL_X = 26.75
+/** 흰 계단 안쪽(통로 쪽) 난간 |x| */
+const STAIR_IN_X = 21.9
+/**
+ * 흰 계단 (사용자 요청): 옆(|x| 21.9 ~ SIDE_WALL_X)을 따라 2층 발코니 앞 계단참(z z1)에서 1층 강단 옆 바닥(z z0)까지 쭉 내려온다.
+ * 가운데 |x| x, 폭 w — 강단 옆 통로를 넓게 두고 폭 4.85m (사용자 요청), n 단(한 단 높이 top/n). 걷는 띠 가운데 |x| walkX.
  * 1층은 upZ 문을 밟으면 2층 방의 같은 계단 위(land2fZ)로, 2층은 downZ 문을 밟으면 1층 같은 계단 위(land1fZ)로 이어진다.
  */
 /** 옆 통로 끝 = 흰 계단실 끝 벽 (회중석 쪽 면) — 작은 화면을 붙이는 벽 */
 export const SIDE_STAIR_WALL_Z = 12.65
-export const SIDE_STAIR = { x: (19.05 + 23.9) / 2, w: 23.9 - 19.05, walkX: 21.3, z0: -4.5, z1: SIDE_BALCONY_Z0, n: 20, top: 6, upZ: 11.2, land2fZ: 10.4, downZ: 8.0, land1fZ: 8.8 }
+export const SIDE_STAIR = { x: (STAIR_IN_X + SIDE_WALL_X) / 2, w: SIDE_WALL_X - STAIR_IN_X, walkX: 24.3, z0: -4.5, z1: 11, n: 20, top: 6, upZ: 9.8, land2fZ: 9.2, downZ: 7.0, land1fZ: 7.8 }
 /** 흰 사선 계단 디딤판 위 (가운데 띠) */
 export const onSideStair = (x: number, z: number) =>
   Math.abs(Math.abs(x) - SIDE_STAIR.x) <= SIDE_STAIR.w / 2 - 0.3 && z >= SIDE_STAIR.z0 && z <= SIDE_STAIR.z1
@@ -122,7 +130,9 @@ export const SARANG_OBSTACLES: Box[] = [
     const inner = SIDE_STAIR.x - SIDE_STAIR.w / 2
     return [
       s < 0 ? box(-inner, -inner + 0.15, SIDE_STAIR.z0, SIDE_STAIR.z1) : box(inner - 0.15, inner, SIDE_STAIR.z0, SIDE_STAIR.z1),
-      s < 0 ? box(-24, -inner, SIDE_STAIR.upZ + 0.9, SIDE_STAIR.z1 + 0.15) : box(inner, 24, SIDE_STAIR.upZ + 0.9, SIDE_STAIR.z1 + 0.15),
+      s < 0 ? box(-SIDE_WALL_X, -inner, SIDE_STAIR.upZ + 0.9, SIDE_BALCONY_Z0) : box(inner, SIDE_WALL_X, SIDE_STAIR.upZ + 0.9, SIDE_BALCONY_Z0), // 계단 꼭대기 · 계단참 밑
+      // 뒤쪽은 옆벽이 안쪽(BALCONY_WALL_X)에 있다
+      s < 0 ? box(-28, -22.8, SIDE_BALCONY_Z0, 33) : box(22.8, 28, SIDE_BALCONY_Z0, 33),
     ]
   }),
   // 기둥
@@ -168,7 +178,8 @@ export const SEATED_CAMERA = seatedCameraAt(SEAT_POS[0], SEAT_POS[1])
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** 레퍼런스 loop()의 카메라 클램프: 벽 안쪽, 발코니 아래면 BAL-.35, 아니면 15 */
 export function constrainSarangCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
-  cam.x = clamp(cam.x, -23.4, 23.4)
+  const wx = (cam.z < SIDE_BALCONY_Z0 ? SIDE_WALL_X : BALCONY_WALL_X) - 0.5
+  cam.x = clamp(cam.x, -wx, wx)
   cam.z = clamp(cam.z, -13.4, 31.6)
   cam.y = clamp(cam.y, 0.8, underBalcony(cam.x, cam.z) || underBalcony(px, pz) ? BAL - 0.35 : 15)
 }

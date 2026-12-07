@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, STAGE_FRONT, STAGE_H, STAGE_STAIR, zf } from './layout'
+import { BACK_DOOR_X, BAL, PEWS, PILLARS, PILLAR_R, SCREENS, SIDE_BALCONY_Z0, SIDE_RAIL_Z1, SIDE_STAIR, SIDE_WALL_X, BALCONY_WALL_X, STAGE_FRONT, STAGE_H, STAGE_STAIR, zf } from './layout'
 import { CROSS, SIDE_EXIT, SLAB_Y, balconyY } from './balcony'
 import { buildBalcony } from './balconyBuild'
 import { clockCanvas, makeTextures, screenCanvas, type Screen } from './textures'
@@ -62,29 +62,48 @@ export function buildSarangHall(): SarangHallScene {
   }
 
   const white = M(0xf6eee0), dark = M(0x1a1714)
+  const hallW = SIDE_WALL_X * 2 + 0.2 // 바닥·천장·강단 뒤 벽 폭
   // 바닥
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(48, 46), new THREE.MeshStandardMaterial({ map: T.carpet, roughness: 0.95 }))
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(hallW, 46), new THREE.MeshStandardMaterial({ map: T.carpet, roughness: 0.95 }))
   fl.rotation.x = -Math.PI / 2
   fl.position.set(0, 0, 9)
   S.add(fl)
   // 메인 천장 & 벽
-  box(48, 0.3, 46, M(0x40342a), 0, 17, 9)
+  box(hallW, 0.3, 46, M(0x40342a), 0, 17, 9)
   for (let i = 0; i < 5; i++) box(40 - i * 4, 0.15, 0.6, M(0xdfd0b6), 0, 16.8, -6 + i * 4) // 천장 몰딩
-  plane(48, 17, T.facet(16, true), 0, 8.5, -13.9) // 강단 뒤 파셋벽
+  plane(hallW, 17, T.facet(16, true), 0, 8.5, -13.9) // 강단 뒤 파셋벽
+  // 옆벽: 앞쪽(흰 계단, z -14 ~ SIDE_BALCONY_Z0)은 밖으로, 뒤쪽(발코니)은 예전 자리. 무늬는 46m 한 장이었을 때처럼 이어지게 UV 를 자른다
+  const zs0 = SIDE_BALCONY_Z0, frontLen = zs0 + 14, rearLen = 32 - zs0, rearMid = (zs0 + 32) / 2
+  const slice = (t: THREE.Texture, len: number, off: number) => {
+    const c = t.clone()
+    c.repeat.set(len / 46, 1)
+    c.offset.set(off / 46, 0)
+    c.needsUpdate = true
+    return c
+  }
   for (const s of [-1, 1]) {
-    // 2층 가로 통로 끝 옆벽 출입구 자리는 뚫는다 (무늬는 그대로 이어지게 UV 를 판 전체 기준으로)
-    const lz0 = s > 0 ? SIDE_EXIT.z - SIDE_EXIT.w / 2 - 9 : 9 - (SIDE_EXIT.z + SIDE_EXIT.w / 2)
-    const fm = new THREE.Mesh(holedPlane(46, 10.6, lz0, lz0 + SIDE_EXIT.w, SLAB_Y + CROSS.y - 11.7, SLAB_Y + CROSS.y + 2.7 - 11.7),
-      new THREE.MeshStandardMaterial({ map: T.facet(18, true), roughness: 0.85 }))
-    fm.position.set(s * 23.9, 11.7, 9)
-    fm.rotation.y = (-s * Math.PI) / 2
+    const ry = (-s * Math.PI) / 2
+    const frontOff = s > 0 ? 0 : rearLen, rearOff = s > 0 ? frontLen : 0
+    // 2층 가로 통로 끝 옆벽 출입구 자리는 뚫는다
+    const lz0 = s > 0 ? SIDE_EXIT.z - SIDE_EXIT.w / 2 - rearMid : rearMid - (SIDE_EXIT.z + SIDE_EXIT.w / 2)
+    const facet = T.facet(18, true)
+    const fm = new THREE.Mesh(holedPlane(rearLen, 10.6, lz0, lz0 + SIDE_EXIT.w, SLAB_Y + CROSS.y - 11.7, SLAB_Y + CROSS.y + 2.7 - 11.7),
+      new THREE.MeshStandardMaterial({ map: slice(facet, rearLen, rearOff), roughness: 0.85 }))
+    fm.position.set(s * BALCONY_WALL_X, 11.7, rearMid)
+    fm.rotation.y = ry
     S.add(fm)
-    plane(46, 6, T.stone, s * 23.9, 3, 9, (-s * Math.PI) / 2)
+    plane(rearLen, 6, slice(T.stone, rearLen, rearOff), s * BALCONY_WALL_X, 3, rearMid, ry)
+    plane(frontLen, 10.6, slice(facet, frontLen, frontOff), s * SIDE_WALL_X, 11.7, zs0 - frontLen / 2, ry)
+    plane(frontLen, 6, slice(T.stone, frontLen, frontOff), s * SIDE_WALL_X, 3, zs0 - frontLen / 2, ry)
+    // 벽이 꺾이는 면 (앞을 본다)
+    const jog = SIDE_WALL_X - BALCONY_WALL_X, jx = s * (BALCONY_WALL_X + jog / 2)
+    plane(jog, 11, slice(facet, jog, 0), jx, 11.5, zs0, Math.PI)
+    plane(jog, 6, slice(T.stone, jog, 0), jx, 3, zs0, Math.PI)
   }
   plane(48, BAL + 0.1, T.lavender, 0, BAL / 2, 31.9, Math.PI)
   plane(48, 11, T.facet(16, false), 0, 11.5, 31.9, Math.PI)
   // 측벽 상단 검정 스피커 줄
-  for (const s of [-1, 1]) for (let z = -10; z < 14; z += 3.2) box(0.25, 0.7, 0.7, dark, s * 23.7, 9.8, z)
+  for (const s of [-1, 1]) for (let z = -10; z < 14; z += 3.2) box(0.25, 0.7, 0.7, dark, s * ((z < SIDE_BALCONY_Z0 ? SIDE_WALL_X : BALCONY_WALL_X) - 0.2), 9.8, z)
   for (let x = -20; x <= 20; x += 4) if (Math.abs(x) > 9) box(0.7, 0.7, 0.25, dark, x, 9.5, -13.7)
 
   // ===== 강단 =====
@@ -296,6 +315,17 @@ export function buildSarangHall(): SarangHallScene {
       const rx = s * (cx - w / 2 - 0.06)
       box(0.1, 0.1, len, railGold, rx, top / 2 + 1, (z0 + z1) / 2).rotation.x = -ang
       box(0.04, 0.9, len, glassM, rx, top / 2 + 0.5, (z0 + z1) / 2).rotation.x = -ang
+      // 계단참 (z1 ~ 발코니 앞): 계단 쪽은 바닥까지, 통로 위는 판만 걸쳐 밑으로 지나다닌다
+      const d = SIDE_BALCONY_Z0 - z1, mz = z1 + d / 2, inX = cx - w / 2, over = inX - 19
+      box(w, top, d, stairM, x, top / 2, mz)
+      box(w, 0.02, d, stairCarpet, x, top + 0.01, mz)
+      box(over, 0.6, d, white, s * (19 + over / 2), top - 0.3, mz)
+      box(over, 0.02, d, stairCarpet, s * (19 + over / 2), top + 0.01, mz)
+      // 계단참 난간: 통로 쪽 앞과 회중석 쪽 옆
+      box(over, 0.1, 0.1, railGold, s * (19 + over / 2), top + 1, z1)
+      box(over, 0.9, 0.04, glassM, s * (19 + over / 2), top + 0.5, z1)
+      box(0.1, 0.1, d, railGold, s * 19.05, top + 1, mz)
+      box(0.04, 0.9, d, glassM, s * 19.05, top + 0.5, mz)
     }
   }
 

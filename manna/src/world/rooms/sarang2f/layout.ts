@@ -9,7 +9,7 @@ import type { Box } from '../../../config/church'
 import {
   FOLDING_X, SEAT_ROWS, SIDE_EXIT, STONE_COLUMNS, STONE_COLUMN_R, UPPER_FLOOR_Z, WALL_Z, balconyY, seatBox,
 } from '../sarang/balcony'
-import { SIDE_STAIR, sideStairY, zf } from '../sarang/layout'
+import { BALCONY_WALL_X, SIDE_BALCONY_Z0, SIDE_STAIR, SIDE_WALL_X, sideStairY, zf } from '../sarang/layout'
 
 /** 사랑홀 발코니 윗면 높이 (사랑홀 build 의 발코니 판 y 6) */
 export const BALCONY_FLOOR_Y = 6
@@ -29,12 +29,16 @@ export const WALK_X = 22.5
 export const onSideStair2F = (x: number, z: number) =>
   Math.abs(Math.abs(x) - SIDE_STAIR.x) <= SIDE_STAIR.w / 2 - 0.3 && z >= SIDE_STAIR.downZ - 0.6 && z < SIDE_STAIR.z1
 
+/** 흰 계단 꼭대기와 옆 발코니 사이 계단참 */
+export const onStairLanding = (x: number, z: number) =>
+  Math.abs(x) >= SIDE_X + RAIL_M && Math.abs(x) <= SIDE_WALL_X - 0.3 && z >= SIDE_STAIR.z1 && z < SIDE_BALCONY_Z0
+
 /** 발코니 위인가 (앞 난간 안쪽 · 옆벽 안쪽, 또는 옆벽 출입구 계단 · 흰 계단 윗부분) */
 export function onSarangBalcony(x: number, z: number): boolean {
-  if (onSideStair2F(x, z)) return Math.abs(x) <= WALK_X
+  if (onSideStair2F(x, z) || onStairLanding(x, z)) return true
   if (Math.abs(x) > WALK_X) return Math.abs(x) <= SIDE_EXIT.x1 - 0.3 && Math.abs(z - SIDE_EXIT.z) <= SIDE_EXIT.w / 2 - 0.3
-  // 옆 발코니는 흰 계단 꼭대기(z1)부터 (그 앞은 1층으로 내려가는 흰 계단)
-  if (Math.abs(x) >= SIDE_X + RAIL_M && z >= SIDE_STAIR.z1) return true
+  // 옆 발코니는 SIDE_BALCONY_Z0 부터 (그 앞은 계단참과 1층으로 내려가는 흰 계단)
+  if (Math.abs(x) >= SIDE_X + RAIL_M && z >= SIDE_BALCONY_Z0) return true
   // 뒤 발코니 (옆 발코니와 만나는 모서리는 x=±SIDE_X 의 앞선 높이로 이어 붙인다)
   return z >= zf(Math.min(Math.abs(x), SIDE_X)) + RAIL_M
 }
@@ -71,7 +75,8 @@ export function sarang2FArea(_x: number, z: number): string | undefined {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** 카메라: 사랑홀 벽 안쪽, 그 자리 단 위·천장 아래 (발코니 앞으로 나가 회중석 위를 내려다볼 수 있다) */
 export function constrainSarang2FCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
-  cam.x = clamp(cam.x, -23.4, 23.4)
+  const wx = (cam.z < SIDE_BALCONY_Z0 ? SIDE_WALL_X : BALCONY_WALL_X) - 0.5
+  cam.x = clamp(cam.x, -wx, wx)
   // 옆벽 출입구 계단 안이면 홈 안까지 (계단을 내려가는 모습을 따라간다)
   if (Math.abs(px) > WALK_X && Math.abs(pz - SIDE_EXIT.z) <= SIDE_EXIT.w / 2) {
     cam.z = clamp(cam.z, SIDE_EXIT.z - SIDE_EXIT.w / 2 + 0.2, SIDE_EXIT.z + SIDE_EXIT.w / 2 - 0.2)

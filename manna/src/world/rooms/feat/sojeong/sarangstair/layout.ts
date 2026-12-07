@@ -35,7 +35,7 @@ const inR = (r: Region, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= 
 /** B1 로비 쪽 통로 (B1 바닥에서만): 몇 걸음 걸어 나가 문을 밟으면 진짜 로비의 같은 자리로 (끊기지 않게) */
 export const PASSAGE: Region = { name: 'B1 로비 쪽 통로', x0: -1.4, x1: 1.4, z0: 8.5, z1: 12.6 }
 /** B1 로비 남벽의 이 계단실 입구 (로비 좌표): 가운데 x · 남벽 z · 폭 · 높이 */
-export const SOUTH = { x: -16, zWall: 22, w: 3.0, h: 2.7 }
+export const SOUTH = { x: -16, zWall: 22, w: 3.0, h: 3.4 } // 입구 층고를 높였다 (사용자 요청)
 /** 이 방 (x, z) → 로비 (x, z) */
 export const toFoyer = (x: number, z: number): [number, number] => [SOUTH.x - x, SOUTH.zWall + SHAFT.z1 - z]
 
@@ -90,7 +90,7 @@ export const LOBBY_DOOR: [number, number] = [0, 8.1]
 export const LOBBY_LANDING: [number, number] = [0, 6.2]
 /** 남쪽 벽 뚫린 곳: B1 (로비 쪽 통로) · 1F (로비 계단실로 나가는 문간) */
 export const OPENINGS = {
-  B1: { x0: -1.5, x1: 1.5, y: LEVEL.E, h: 2.7 },
+  B1: { x0: -SOUTH.w / 2, x1: SOUTH.w / 2, y: LEVEL.E, h: SOUTH.h },
   T: { x0: -0.7, x1: 0.7, y: LEVEL.T, h: 2.3 },
 }
 export const LANDING_FACE = Math.PI

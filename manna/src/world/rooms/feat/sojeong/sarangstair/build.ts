@@ -176,7 +176,7 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
   plane(2.0, 1.3, basic(board(5)), SHAFT.x0 + 0.02, LEVEL.M + 1.6, 7.0, Math.PI / 2) // 가운데 쉼 바닥 옆벽 게시판
   plane(0.9, 0.28, basic(sign(['사랑홀 ↗'], P.steelDark, P.white, 360, 112)), SHAFT.x1 - 0.02, LEVEL.M + 2.1, 6.4, -Math.PI / 2)
   plane(0.5, 0.6, basic(sign(['1', 'B1 ↑'], P.hpWall, P.dark, 200, 240)), -2.4, LEVEL.B + 2.2, SHAFT.z0 + 0.03)
-  plane(2.2, 0.5, basic(sign(['↗ 1층 사랑홀 로비'], P.posterPurple, P.white, 640, 180)), (E.x0 + E.x1) / 2, LEVEL.E + 2.6, FLIGHT_Z1 + 0.1)
+  // ('↗ 1층 사랑홀 로비' 안내판은 B1 로비 쪽 바깥 벽, 입구 위로 옮겼다 — 원형커피숍 계단 사인과 같은 갈색 · foyer/build.ts)
   // 비상구 등 (초록)
   for (const y of [LEVEL.E, LEVEL.M]) box(0.36, 0.14, 0.04, M(P.exitGreen, { emissive: hex(P.exitGreen), emissiveIntensity: 0.6 }), 1.9, y + 0.45, SHAFT.z1 - 0.03)
 
@@ -186,7 +186,7 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
     for (const x of [o.x0, o.x1]) box(0.1, o.h, 0.2, frameM, x, o.y + o.h / 2, z)
     box(ow + 0.2, 0.1, 0.2, frameM, ocx, o.y + o.h + 0.05, z)
     box(0.5, 0.2, 0.04, M(P.exitGreen, { emissive: hex(P.exitGreen), emissiveIntensity: 0.6 }), ocx, o.y + o.h + 0.3, z - 0.04)
-    plane(1.8, 0.42, basic(sign(['1층 사랑홀 로비'], P.posterPurple, P.white, 640, 150)), ocx, o.y + o.h + 0.72, z - 0.04, Math.PI)
+    plane(1.8, 0.42, basic(sign(['1층 사랑홀 로비'], P.dark, P.light, 640, 150)), ocx, o.y + o.h + 0.72, z - 0.04, Math.PI)
     if (!opts.peek) {
       const warm = M(P.cream, { roughness: 0.8, emissive: hex(P.glowSoft), emissiveIntensity: 0.6 })
       const stone = M(P.graniteLight, { roughness: 0.5, emissive: hex(P.glowSoft), emissiveIntensity: 0.25 })
@@ -273,7 +273,7 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
     box(ow + 0.24, 0.14, 0.18, frameM, ocx, o.y + o.h + 0.07, z)
   }
   // B1 입구 위 안내판 (계단실 쪽)
-  plane(2.6, 0.42, basic(sign(['B1 화평홀 · 기쁨홀 로비'], P.posterPurple, P.white, 640, 150)), 0, LEVEL.E + OPENINGS.B1.h + 0.45, SHAFT.z1 - 0.03, Math.PI)
+  plane(2.6, 0.42, basic(sign(['B1 화평홀 · 기쁨홀 로비'], P.dark, P.light, 640, 150)), 0, LEVEL.E + OPENINGS.B1.h + 0.45, SHAFT.z1 - 0.03, Math.PI)
 
   return {
     root: S,

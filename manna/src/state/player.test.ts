@@ -81,10 +81,8 @@ it('커피숍에 들어오면 원 가운데를 보고, 음료는 방을 옮기�
   const [x, z] = s.pos
   expect(Math.hypot(x + Math.sin(s.facing), z + Math.cos(s.facing))).toBeLessThan(Math.hypot(x, z) - 0.9)
   usePlayer.getState().setDrink('latte')
-  usePlayer.getState().changeRoom('lobby')
+  usePlayer.getState().changeRoom('foyer')
   expect(usePlayer.getState().drink).toBeNull()
-  // pair 없이 커피숍에서 올라오면 로비 arrivals.cafe 자리에서 홀 가운데를 본다
-  expect(usePlayer.getState().facing).toBeCloseTo(CHURCH.rooms.lobby.arriveFacings!.cafe!)
 })
 
 it('QT 모드: sit({qt:true})만 qt=true, 일어나기·무릎·방 이동·보통 앉기는 qt=false', () => {

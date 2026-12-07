@@ -45,7 +45,7 @@ export function bearingOf(x: number, z: number): number {
 export interface CafeStair { bearing: number; to: 'lobby' | 'foyer' | 'b2'; pair: string; dir: 1 | -1; label: string }
 export const CAFE_STAIRS: CafeStair[] = [
   // (북서 322° '↑ 1층 로비' 계단은 사용자 요청으로 지웠다 — 1F 로비 북쪽 계단실과 함께)
-  { bearing: 214, to: 'lobby', pair: 'b1-stair-s', dir: 1, label: '↑ 1층 로비' },
+  // (남서 214° '↑ 1층 로비' 계단도 사용자 요청으로 지웠다 — 1F 로비 남쪽 계단실은 이제 B1 화평홀 가는 길(feat/sojeong/sarangstair))
   { bearing: 45, to: 'foyer', pair: 'cafe-foyer-n', dir: -1, label: '↓ 화평홀 · 기쁨홀' },
   { bearing: 135, to: 'foyer', pair: 'cafe-foyer-s', dir: -1, label: '↓ 화평홀 · 기쁨홀' },
   { bearing: 30, to: 'b2', pair: 'b1-b2-cafe', dir: -1, label: '↓ B2 드림홀 · 식당' },

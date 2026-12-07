@@ -41,6 +41,8 @@ import Duranno2F from './rooms/duranno/Duranno2F'
 import { CEIL_1F as DURANNO_CEIL, H2 as DURANNO2F_CEIL, constrainDuranno1FCamera, constrainDuranno2FCamera } from './rooms/duranno/layout'
 import CafePass from './rooms/cafepass/CafePass'
 import HpStair from './rooms/feat/sojeong/hpstair/HpStair'
+import SarangStair from './rooms/feat/sojeong/sarangstair/SarangStair'
+import { constrainSsCamera } from './rooms/feat/sojeong/sarangstair/layout'
 import { KumnuriHall, MideumHall, OnyuHall } from './rooms/feat/sojeong/halls/Halls'
 import { KUM, MIDEUM, ONYU, constrainKumCamera, constrainMideumCamera, constrainOnyuCamera } from './rooms/feat/sojeong/halls/layout'
 import { constrainHpCamera } from './rooms/feat/sojeong/hpstair/layout'
@@ -238,6 +240,8 @@ const ROOMS: Record<RoomId, RoomView> = {
   cafepass: { ceiling: 9, Scene: CafePass, spots: [], constrainCamera: constrainPassCamera },
   // 화평홀 옆 계단실 (B1 ↔ 1F): 카메라는 constrainHpCamera 가 계단실 벽 안·내 발 위로 제한한다
   hpstair: { ceiling: 14, Scene: HpStair, spots: HP_SPOTS, constrainCamera: constrainHpCamera },
+  // 사랑홀 가는 계단 (남, B1 ↔ 1F)
+  sarangstair: { ceiling: 14, Scene: SarangStair, spots: [], constrainCamera: constrainSsCamera },
   // B1 온유홀 · 믿음홀 · 꿈누리홀 (사용자 영상)
   onyu: { ceiling: ONYU.CEIL - 0.2, Scene: OnyuHall, spots: [], constrainCamera: constrainOnyuCamera },
   mideum: { ceiling: MIDEUM.SPRING + 0.8, Scene: MideumHall, spots: [], constrainCamera: constrainMideumCamera },

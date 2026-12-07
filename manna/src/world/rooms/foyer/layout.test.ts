@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { FOYER_SIDE_DOOR as SS_FOYER_SIDE_DOOR } from '../feat/sojeong/sarangstair/layout'
 import { CHURCH, isWalkable, type Room } from '../../../config/church'
 import { CAFE_SPOTS } from '../../../cafe/spots'
 import * as Toast from '../../../ui/Toast'
@@ -49,6 +50,8 @@ describe('B1 화평홀·기쁨홀 로비 (foyer) 방 설정', () => {
       { to: 'hpstair', at: B2_STAIR_DOOR, pair: 'foyer-hpstair-down' },
       // 북벽 믿음홀·대기석 사이 문 → 화평홀 옆 계단실 → 1F 사랑홀 로비 (사용자 영상)
       { to: 'hpstair', at: HPSTAIR_DOOR, pair: 'foyer-hpstair' },
+      // 남벽 입구 → 사랑홀 가는 계단 (남) → 1F 사랑홀 로비 (사용자 영상 IMG_7888)
+      { to: 'sarangstair', at: SS_FOYER_SIDE_DOOR, pair: 'foyer-sarangstair' },
       ...HALL_ENTRANCES.map((e) => ({ to: e.room, at: hallEntranceDoor(e), pair: e.pair })),
       { to: 'plaza', at: GLASS_DOOR },
       // 화평홀 출입문 4곳 → 화평홀 안

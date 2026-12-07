@@ -21,7 +21,7 @@ describe('길잡이 동선 탐색 (guide)', () => {
 
   it('사랑홀 로비에서 첫 목적지 문까지 바닥 경로와 화살표를 생성한다', () => {
     const lobby = CHURCH.rooms.lobby
-    const route = findRoomRoute('lobby', 'cafe', lobby.spawn)
+    const route = findRoomRoute('lobby', 'sarangstair', lobby.spawn)
     expect(route.length).toBe(1)
     const path = findFloorPath(lobby, lobby.spawn, route[0].doorAt)
     expect(path.length).toBeGreaterThanOrEqual(2)

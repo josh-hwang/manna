@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>만나 — 티저</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0908;color:#fff;font-family:'Noto Sans KR',sans-serif;overflow:hidden;width:100vw;height:100vh}
+.scene{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+.scene.active{opacity:1}
+.scene.out{opacity:0;transition:opacity 0.8s ease}
+
+/* Scene 1: 질문 */
+.s1 .line{font-size:clamp(24px,5vw,48px);font-weight:300;letter-spacing:4px;text-align:center;opacity:0;transform:translateY(30px);animation:fadeUp 1s ease forwards}
+.s1 .line:nth-child(2){animation-delay:.6s}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+/* Scene 2: 답 */
+.s2{flex-direction:column;gap:12px}
+.s2 .title{font-size:clamp(48px,10vw,96px);font-weight:900;letter-spacing:8px;background:linear-gradient(135deg,#c8a96e,#f0d890,#c8a96e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;opacity:0;transform:scale(0.8);animation:popIn 0.8s cubic-bezier(.34,1.56,.64,1) forwards}
+.s2 .sub{font-size:clamp(14px,2.5vw,22px);font-weight:300;letter-spacing:6px;color:#a09080;opacity:0;animation:fadeUp 0.8s ease 0.4s forwards}
+@keyframes popIn{to{opacity:1;transform:scale(1)}}
+
+/* Scene 3: 기능 나열 */
+.s3{flex-direction:column;gap:20px}
+.s3 .feat{display:flex;align-items:center;gap:16px;font-size:clamp(16px,3vw,28px);font-weight:700;opacity:0;transform:translateX(-40px);letter-spacing:2px}
+.s3 .feat .icon{font-size:clamp(28px,5vw,48px)}
+.s3 .feat:nth-child(1){animation:slideR 0.6s ease 0s forwards}
+.s3 .feat:nth-child(2){animation:slideR 0.6s ease 0.3s forwards}
+.s3 .feat:nth-child(3){animation:slideR 0.6s ease 0.6s forwards}
+.s3 .feat:nth-child(4){animation:slideR 0.6s ease 0.9s forwards}
+@keyframes slideR{to{opacity:1;transform:translateX(0)}}
+
+/* Scene 4: 스크린샷 */
+.s4{flex-direction:column;gap:16px}
+.s4 .frame{width:min(85vw,640px);aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(200,169,110,.3);opacity:0;transform:perspective(800px) rotateX(10deg);animation:frameIn 1s cubic-bezier(.34,1.56,.64,1) forwards}
+.s4 .frame iframe{width:100%;height:100%;border:none}
+.s4 .caption{font-size:clamp(12px,2vw,16px);color:#c8a96e;letter-spacing:3px;text-align:center;opacity:0;animation:fadeUp 0.6s ease 0.6s forwards}
+@keyframes frameIn{to{opacity:1;transform:perspective(800px) rotateX(0)}}
+
+/* Scene 5: CTA */
+.s5{flex-direction:column;gap:20px}
+.s5 .msg{font-size:clamp(20px,4vw,40px);font-weight:700;letter-spacing:3px;text-align:center;opacity:0;animation:fadeUp 0.8s ease forwards}
+.s5 .url{font-size:clamp(14px,2.5vw,24px);color:#c8a96e;letter-spacing:4px;opacity:0;animation:fadeUp 0.8s ease 0.5s forwards;text-decoration:none;border:2px solid #c8a96e;padding:12px 32px;border-radius:999px;cursor:pointer;transition:all .3s}
+.s5 .url:hover{background:#c8a96e;color:#0a0908}
+.s5 .team{font-size:12px;color:#5a5048;letter-spacing:2px;opacity:0;animation:fadeUp 0.6s ease 1s forwards}
+
+/* 파티클 배경 */
+.particles{position:fixed;inset:0;z-index:-1}
+.particles span{position:absolute;width:2px;height:2px;background:#c8a96e;border-radius:50%;opacity:0;animation:float linear infinite}
+@keyframes float{0%{opacity:0;transform:translateY(100vh)}10%{opacity:.6}90%{opacity:.6}100%{opacity:0;transform:translateY(-10vh)}}
+
+/* 프로그레스 바 */
+.progress{position:fixed;bottom:0;left:0;height:3px;background:linear-gradient(90deg,#c8a96e,#f0d890);z-index:10;transition:width .3s linear}
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+<div class="progress" id="progress"></div>
+
+<!-- Scene 1: 질문 -->
+<div class="scene s1" id="s1">
+  <div>
+    <div class="line">교회가 손안에 들어온다면?</div>
+    <div class="line" style="margin-top:12px;color:#c8a96e">언제 어디서나 함께 예배한다면?</div>
+  </div>
+</div>
+
+<!-- Scene 2: 로고 -->
+<div class="scene s2" id="s2">
+  <div class="title">만 나</div>
+  <div class="sub">M A N N A &nbsp; M E T A V E R S E</div>
+</div>
+
+<!-- Scene 3: 기능 -->
+<div class="scene s3" id="s3">
+  <div class="feat"><span class="icon">⛪</span> 3D 교회를 걸어다니며</div>
+  <div class="feat"><span class="icon">📺</span> 실시간 예배에 참여하고</div>
+  <div class="feat"><span class="icon">🎙️</span> 보이스로 대화하고</div>
+  <div class="feat"><span class="icon">🙏</span> 함께 기도합니다</div>
+</div>
+
+<!-- Scene 4: 실제 화면 -->
+<div class="scene s4" id="s4">
+  <div class="frame">
+    <iframe src="https://manna-onnuri.vercel.app" loading="lazy"></iframe>
+  </div>
+  <div class="caption">양재 온누리교회 사랑홀</div>
+</div>
+
+<!-- Scene 5: CTA -->
+<div class="scene s5" id="s5">
+  <div class="msg">지금 바로 입장하세요</div>
+  <a class="url" href="https://manna-onnuri.vercel.app" target="_blank">manna-onnuri.vercel.app</a>
+  <div class="team">8조 만나 프로젝트 · AI 코딩 6주 과정</div>
+</div>
+
+<script>
+// 파티클 생성
+const pc = document.getElementById('particles')
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement('span')
+  s.style.left = Math.random() * 100 + '%'
+  s.style.animationDuration = (4 + Math.random() * 8) + 's'
+  s.style.animationDelay = Math.random() * 10 + 's'
+  s.style.width = s.style.height = (1 + Math.random() * 2) + 'px'
+  pc.appendChild(s)
+}
+
+// 씬 전환 타이밍
+const scenes = [
+  { id: 's1', duration: 4000 },
+  { id: 's2', duration: 3500 },
+  { id: 's3', duration: 5000 },
+  { id: 's4', duration: 5000 },
+  { id: 's5', duration: 0 }, // 마지막은 유지
+]
+
+const totalDuration = scenes.reduce((a, s) => a + s.duration, 0) || 17500
+let elapsed = 0
+
+function run() {
+  let acc = 0
+  for (let i = 0; i < scenes.length; i++) {
+    const el = document.getElementById(scenes[i].id)
+    if (elapsed >= acc && elapsed < acc + scenes[i].duration + 500) {
+      el.classList.add('active')
+      el.classList.remove('out')
+    } else if (elapsed >= acc + scenes[i].duration) {
+      el.classList.remove('active')
+      el.classList.add('out')
+    }
+    acc += scenes[i].duration
+  }
+  // 마지막 씬은 유지
+  if (elapsed >= acc - scenes[scenes.length-1].duration) {
+    document.getElementById(scenes[scenes.length-1].id).classList.add('active')
+  }
+
+  document.getElementById('progress').style.width = Math.min(100, (elapsed / totalDuration) * 100) + '%'
+
+  if (elapsed < totalDuration + 2000) {
+    elapsed += 50
+    requestAnimationFrame(run)
+  }
+}
+
+setTimeout(run, 500)
+</script>
+</body>
+</html>

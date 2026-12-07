@@ -40,11 +40,11 @@ export interface SarangTextures {
 }
 
 function drawBanner(g: CanvasRenderingContext2D, W: number, H: number) {
-  g.fillStyle = '#fbfafa'; g.fillRect(0, 0, W, H)
-  g.fillStyle = '#e07a97'; g.font = `400 118px ${SANS}`; g.textBaseline = 'middle'; g.fillText('나를 따르라', 150, H / 2 - 8)
-  g.fillStyle = '#b9b0b4'; g.font = `400 22px ${SANS}`
+  g.fillStyle = '#f3eceb'; g.fillRect(0, 0, W, H)
+  g.fillStyle = '#c44b6d'; g.font = `700 118px ${SANS}`; g.textBaseline = 'middle'; g.fillText('나를 따르라', 150, H / 2 - 8)
+  g.fillStyle = '#75686d'; g.font = `500 22px ${SANS}`
   g.fillText('FOLLOW ME · 마태복음 4:19', 156, H - 38); g.fillText('사랑홀 예배', 980, H / 2 - 30); g.fillText('함께 걷는 믿음의 길', 980, H / 2 + 4)
-  g.strokeStyle = '#e9a3b7'; g.lineWidth = 2; g.beginPath()
+  g.strokeStyle = '#d47490'; g.lineWidth = 2.5; g.beginPath()
   g.moveTo(1300, 20); g.lineTo(1560, 240); g.moveTo(1420, 10); g.lineTo(1290, 250); g.moveTo(1250, 130); g.lineTo(1590, 90); g.stroke()
 }
 
@@ -105,7 +105,7 @@ export function makeTextures(): SarangTextures {
   const panels = tex(1024, 256, (g, _W, H) => {
     for (let i = 0; i < 8; i++) {
       const x = i * 128
-      g.fillStyle = '#f6f2ec'; g.fillRect(x, 0, 126, H)
+      g.fillStyle = '#ebe4d8'; g.fillRect(x, 0, 126, H)
       for (let k = 0; k < 40; k++) {
         g.fillStyle = `rgba(${pick(['200,170,190', '170,190,215', '220,200,160', '190,175,210', '160,190,170'])},.35)`
         g.beginPath(); g.arc(x + rnd(0, 126), rnd(H * 0.15, H), rnd(6, 22), 0, 7); g.fill()
@@ -115,7 +115,7 @@ export function makeTextures(): SarangTextures {
   })
   const banner = tex(1600, 260, drawBanner)
   // 웹폰트가 늦게 오면 배너를 한 번 다시 그린다 (레퍼런스는 폰트 로드 후 build)
-  document.fonts?.load(`400 118px ${SANS}`).then(() => {
+  document.fonts?.load(`700 118px ${SANS}`).then(() => {
     const c = banner.image as HTMLCanvasElement
     drawBanner(c.getContext('2d')!, c.width, c.height)
     banner.needsUpdate = true

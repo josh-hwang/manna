@@ -2,10 +2,19 @@ import { beforeEach, expect, it } from 'vitest'
 import { CHURCH } from '../config/church'
 import { usePlayer } from './player'
 
-it('앱을 열면 교회 바깥 지상주차장 spawn 에서 시작한다', () => {
+it('처음 앱을 열면 사랑홀 로비 spawn 에서 시작한다 (지난 위치가 없을 때)', () => {
   const s = usePlayer.getInitialState()
+  expect(s.room).toBe('lobby')
+  expect(s.pos).toEqual(CHURCH.rooms.lobby.spawn)
+})
+
+it('startAt 은 문을 거치지 않고 그 방 spawn 으로 (바깥부터 둘러보기)', () => {
+  usePlayer.getState().sit()
+  usePlayer.getState().startAt('outside')
+  const s = usePlayer.getState()
   expect(s.room).toBe('outside')
   expect(s.pos).toEqual(CHURCH.rooms.outside.spawn)
+  expect(s.seated).toBe(false)
 })
 
 beforeEach(() => usePlayer.getState().changeRoom('lobby'))

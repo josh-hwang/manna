@@ -27,7 +27,7 @@ const crowdTarget = () => (typeof matchMedia === 'function' && matchMedia('(poin
 /** 이 z 보다 무대 쪽으로 오면 찬양팀이 신나게 찬양 (강단 앞 몇 줄) */
 const HYPE_Z = 8
 
-const STAGE_LIGHTS: [number, number, number, number][] = [[-10, 8, -4, 0.9], [10, 8, -4, 0.9], [0, 9, -2, 1.1], [0, 4, -6, 0.6]]
+const STAGE_LIGHTS: [number, number, number, number][] = [[-10, 8, -4, 0.38], [10, 8, -4, 0.38], [0, 9, -2, 0.42], [0, 4, -6, 0.25]]
 /** 2차 톤: 강단은 따뜻한 흰빛(sun), 회중석은 아이보리 조명(lamp) */
 const STAGE_LAMP = hex(PALETTE.sun)
 const HALL_LAMP = hex(PALETTE.lamp)
@@ -87,12 +87,12 @@ export default function SarangHall() {
 
   return (
     <group>
-      <BaseLights />
+      <BaseLights hemi={0.58} amb={0.16} keyLight={0.35} />
       {STAGE_LIGHTS.map(([x, y, z, i]) => (
-        <pointLight key={`${x},${y},${z}`} args={[STAGE_LAMP, i, 24, 1.6]} position={[x, y, z]} />
+        <pointLight key={`${x},${y},${z}`} args={[STAGE_LAMP, i, 22, 1.8]} position={[x, y, z]} />
       ))}
       {HALL_LIGHTS.map(([x, y, z]) => (
-        <pointLight key={`${x},${y},${z}`} args={[HALL_LAMP, 0.5, 14, 1.8]} position={[x, y, z]} />
+        <pointLight key={`${x},${y},${z}`} args={[HALL_LAMP, 0.38, 14, 1.8]} position={[x, y, z]} />
       ))}
       <primitive object={hall.root} />
       {/* 강단 오른편 찬양팀 밴드: 드럼 · 전자피아노 · 기타 연주자 (소정 작업) */}

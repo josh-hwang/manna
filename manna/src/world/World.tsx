@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import type * as THREE from 'three'
 import type { RoomId } from '../config/church'
 import { usePlayer } from '../state/player'
+import { useStartPlace } from '../state/useStartPlace'
 import { useProfile } from '../state/profile'
 import { useUi } from '../state/ui'
 import { setupRenderer } from './renderer'
@@ -298,6 +299,7 @@ export default function World() {
   const area = usePlayer((s) => areaOf(s.room, s.pos))
   const place = placeLabel(room, pose, { qt, table: pose === 'sit' ? table : undefined, area })
   useKeyboard()
+  useStartPlace()
 
   return (
     <div className="world">

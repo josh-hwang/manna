@@ -84,9 +84,9 @@ export default function DeskChat() {
             onChange={(e) => setText(e.target.value)}
             placeholder="예: 사랑홀이 어디에요?"
             aria-label="질문"
-            style={{ flex: 1, border: '1px solid var(--sand)', borderRadius: 12, padding: '10px 12px', fontSize: 15, fontFamily: 'inherit' }}
+            style={{ flex: 1, minWidth: 0, border: '1px solid var(--sand)', borderRadius: 12, padding: '10px 12px', fontSize: 15, fontFamily: 'inherit', boxSizing: 'border-box' }}
           />
-          <button type="submit" style={chip('var(--ink)', '#fff')}>보내기</button>
+          <button type="submit" style={{ ...chip('var(--ink)', '#fff'), flexShrink: 0, whiteSpace: 'nowrap', padding: '8px 16px' }}>보내기</button>
         </form>
       </div>
     </div>

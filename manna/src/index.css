@@ -65,7 +65,7 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .speechpanel .emotes button.on { background: var(--ink); color: #ffd27a; }
 .world .speechpanel form { display: flex; gap: 6px; }
 .world .speechpanel input { flex: 1; min-width: 0; border: 1px solid var(--sand); border-radius: 12px; padding: 9px 11px; font-size: 16px; font-family: inherit; }
-.world .speechpanel form button { background: var(--ink); color: #fff; }
+.world .speechpanel form button { background: var(--ink); color: #fff; flex-shrink: 0; white-space: nowrap; padding: 9px 16px; }
 /* 말씀 카드 (레퍼런스 #modal/#card/.verse/.ref/.row/.btn) */
 /* 창(모달)은 떠 있는 버튼·하단 전체 채팅 바(z 90~91)보다 위에 — 아래에서 올라오는 창의 버튼이 채팅 바에 가려지지 않게. 메뉴(300)·예배 전체화면(999)보다는 아래 */
 .world .modal { position: fixed; inset: 0; background: rgba(20,16,12,.5); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 120; }

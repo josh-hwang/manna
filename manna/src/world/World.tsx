@@ -9,7 +9,18 @@ import { usePlayer } from '../state/player'
 import { useStartPlace } from '../state/useStartPlace'
 import { useProfile } from '../state/profile'
 import { useUi } from '../state/ui'
-import { setupRenderer } from './renderer'
+import { setupRenderer, getTimeOfDay } from './renderer'
+
+const TIME_BG: Record<string, string> = {
+  sunrise: '#1a1208',
+  day: '#15120f',
+  sunset: '#140a06',
+  night: '#040406',
+}
+function TimeBackground() {
+  const color = TIME_BG[getTimeOfDay()] || '#15120f'
+  return <color attach="background" args={[color]} />
+}
 import { defaultLook } from './avatar/blocky'
 import { ActionButton, JumpButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
 import OtherPlayers from './OtherPlayers'
@@ -317,7 +328,7 @@ export default function World() {
         // 모달(상점·보물창고·설교 선택·말씀)이 열려 있으면 3D를 멈춘다
         frameloop={paused || warming ? 'never' : 'always'}
       >
-        <color attach="background" args={['#15120f']} />
+        <TimeBackground />
         {/* 사랑홀 1층·2층은 하나의 장면을 높이만 바꿔 계속 쓴다 (계단을 오를 때 끊기지 않게) */}
         {inHall ? <Sarang2F key="scene-sarang" upstairs={room === 'sanctuary2f'} /> : <view.Scene key={`scene-${room}`} />}
         <NpcBubbles room={room} />

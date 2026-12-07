@@ -6,6 +6,24 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { PALETTE, hex } from '../../palette'
+import { getTimeOfDay } from '../../renderer'
+
+const OUTDOOR_LIGHT = {
+  sunrise: { sky: 0xff9944, ground: 0x443322, ambient: 0.15, sun: 0xffaa55, sunI: 0.7, sunPos: [-120, 30, 60] as [number, number, number] },
+  day:     { sky: hex(PALETTE.skyZenith), ground: hex(PALETTE.facadeStone), ambient: 0.12, sun: hex(PALETTE.sun), sunI: 0.9, sunPos: [-120, 90, 60] as [number, number, number] },
+  sunset:  { sky: 0xff6633, ground: 0x332211, ambient: 0.1, sun: 0xff5522, sunI: 0.6, sunPos: [120, 20, -60] as [number, number, number] },
+  night:   { sky: 0x111122, ground: 0x0a0a10, ambient: 0.04, sun: 0x334466, sunI: 0.15, sunPos: [-60, 40, 30] as [number, number, number] },
+}
+
+function OutdoorLighting() {
+  const t = OUTDOOR_LIGHT[getTimeOfDay()]
+  return <>
+    <hemisphereLight args={[t.sky, t.ground, 0.6]} />
+    <ambientLight args={[t.ambient > 0.1 ? 0xfff5e6 : 0x8899cc, t.ambient]} />
+    <directionalLight args={[t.sun, t.sunI]} position={t.sunPos} />
+    <directionalLight args={[t.sun, t.sunI * 0.6]} position={[t.sunPos[0] * -1, t.sunPos[1] * 0.8, t.sunPos[2] * -1]} />
+  </>
+}
 import { usePeers } from '../../../net/presence'
 import { usePlayer } from '../../../state/player'
 import { buildOutside } from './build'
@@ -72,11 +90,7 @@ export default function Outside() {
   return (
     <group>
       {/* 땅 반사는 따뜻한 돌빛(풀빛이면 그늘 벽이 올리브색이 된다) */}
-      <hemisphereLight args={[hex(PALETTE.skyZenith), hex(PALETTE.facadeStone), 0.6]} />
-      <ambientLight args={[hex(PALETTE.ambient), 0.12]} />
-      <directionalLight args={[hex(PALETTE.sun), 0.9]} position={[-120, 90, 60]} />
-      {/* 반대쪽 보조 햇빛: 그늘 진 벽도 햇빛 받는 벽과 같은 베이지로 */}
-      <directionalLight args={[hex(PALETTE.sun), 0.6]} position={[120, 70, -60]} />
+      <OutdoorLighting />
       <primitive object={scene.root} />
       <ParkingCars />
       <StandingPeople room="outside" />

@@ -311,15 +311,18 @@ export default function MiniMap() {
         <button
           onClick={toggleView}
           aria-pressed={viewMode === 'first'}
-          title="시점 전환 (단축키 V)"
+          // 아이콘만 (사용자 요청): 누를 때마다 1인칭 ↔ 3인칭. 지금 시점은 바탕색(밝음 = 1인칭, 짙음 = 3인칭)과 설명으로
+          aria-label={viewMode === 'first' ? '지금 1인칭 — 누르면 3인칭으로' : '지금 3인칭 — 누르면 1인칭으로'}
+          title={viewMode === 'first' ? '1인칭 (누르면 3인칭, 단축키 V)' : '3인칭 (누르면 1인칭, 단축키 V)'}
           style={{
-            border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
+            border: 0, borderRadius: 999, width: 36, height: 34, padding: 0, fontSize: 16, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer',
+            display: 'grid', placeItems: 'center',
             background: viewMode === 'first' ? 'rgba(255,250,242,.94)' : 'var(--ink)',
             color: viewMode === 'first' ? 'var(--ink)' : '#fff',
             boxShadow: '0 4px 14px rgba(0,0,0,.25)',
           }}
         >
-          {viewMode === 'first' ? '👁 1인칭' : '👁 3인칭'}
+          👁
         </button>
       </div>
       {open && (

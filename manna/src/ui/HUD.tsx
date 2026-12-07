@@ -13,6 +13,7 @@ import { toast } from './Toast'
 import TreasurePanel from './TreasurePanel'
 import NoticeBoard from './NoticeBoard'
 import FriendList, { useFriendList } from './FriendList'
+import { useGroupRoom } from './GroupRoom'
 import { useDailyVerse } from './DailyVerse'
 
 type Panel = 'treasure' | 'shop' | 'join' | 'register' | 'notice' | 'verse'
@@ -63,6 +64,7 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
             <button style={menuItem} role="menuitem" onClick={() => pick('notice')}>📢 공지사항</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('verse')}>📖 오늘의 말씀</button>
             <div style={sep} />
+            <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); useGroupRoom.getState().show() }}>🤝 순모임 (보이스)</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>
             <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); useFriendList.show() }}>👥 친구 목록</button>

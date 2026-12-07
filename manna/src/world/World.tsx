@@ -113,6 +113,7 @@ import RoomWarmup from './RoomWarmup'
 import HUD from '../ui/HUD'
 import OnlinePanel from '../ui/OnlinePanel'
 import GlobalChat from '../ui/GlobalChat'
+import GroupRoom from '../ui/GroupRoom'
 import { badgesFor } from '../ui/badges'
 import { WorshipPanel } from '../worship/WorshipScreen'
 import { useWorship } from '../worship/worship'
@@ -350,6 +351,7 @@ export default function World() {
       <HUD />
       <OnlinePanel />
       <GlobalChat />
+      <GroupRoom />
       <Toaster />
       <AttendanceButton />
       {(room === 'sanctuary' || room === 'sanctuary2f') && (

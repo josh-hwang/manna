@@ -428,6 +428,6 @@ export function sitPose(ch: BlockyCharacter, on: boolean) {
     ft.matrix.copy(_m.makeTranslation(s * 0.13, 0.84 - SIT_LIFT, kz))
   }
 }
-/** 내 캐릭터는 의자 가운데에 앉으니, 푹신한 소파 방석 위에 올라앉고(엉덩이 +0.08) 넓적다리를 길게(0.62) — 무릎이 방석 끝을 넘어 정강이가 앞으로 내려온다 */
-const SIT_LIFT = 0.08, SIT_THIGH = 0.62
+/** 앉기 높이: 의자에 앉으면 방석 위(+0.18), 바닥에 앉으면 바닥 위로 올라오게 */
+const SIT_LIFT = 0.18, SIT_THIGH = 0.62
 const _s = new THREE.Matrix4()

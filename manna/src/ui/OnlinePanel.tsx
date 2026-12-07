@@ -1,8 +1,9 @@
-/** 오른쪽 접속자 목록 패널 — 전체 접속자 (방 무관) */
+/** 오른쪽 접속자 목록 패널 — 전체 접속자 (방 무관) + 메시지/통화 */
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
+import { useDm } from '../world/rooms/feat/sojeong/chat/dm'
 
 interface OnlineUser { id: string; nickname: string }
 
@@ -89,8 +90,16 @@ export default function OnlinePanel() {
             <span style={dot} />{myNick} (나)
           </div>
           {others.map((p) => (
-            <div key={p.id} style={row}>
-              <span style={dot} />{p.nickname}
+            <div key={p.id} style={{ ...row, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span><span style={dot} />{p.nickname}</span>
+              <button
+                onClick={() => { setOpen(false); useDm.getState().open({ id: p.id, nickname: p.nickname }) }}
+                style={{
+                  background: 'rgba(255,255,255,.15)', border: 'none', borderRadius: 6,
+                  padding: '2px 8px', fontSize: 11, color: '#c8a96e', cursor: 'pointer',
+                  fontFamily: 'inherit', fontWeight: 700,
+                }}
+              >💬</button>
             </div>
           ))}
           {others.length === 0 && (

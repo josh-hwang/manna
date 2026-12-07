@@ -6,10 +6,17 @@ import { useFrame } from '@react-three/fiber'
 import { usePlayer } from '../../../state/player'
 import { PALETTE, hex } from '../../palette'
 import { buildJoy } from './build'
-import { LIGHTS, STAGE } from './layout'
+import { HALF_D, HALF_W, LIGHTS, SCREEN_MAIN, SCREEN_SIDE, STAGE } from './layout'
+import HallWorship, { type HallScreen } from '../../../worship/HallWorship'
 import QtPeople from '../feat/sojeong/qt/QtPeople'
 import { JOY_QT } from '../feat/sojeong/qt/qtGroups'
 import { buildJoyBand } from '../feat/sojeong/joyBand'
+
+/** 사랑홀과 같은 예배 영상: 무대 벽 가운데 스크린(소리) + 양옆 벽 스크린 (build.ts 의 판과 같은 자리) */
+const JOY_SCREENS: HallScreen[] = [
+  { position: [HALF_W - 0.09, SCREEN_MAIN.y + SCREEN_MAIN.h / 2, SCREEN_MAIN.z], rotation: [0, -Math.PI / 2, 0], w: SCREEN_MAIN.w, h: SCREEN_MAIN.h },
+  ...[-1, 1].map((s): HallScreen => ({ position: [SCREEN_SIDE.x, SCREEN_SIDE.y + SCREEN_SIDE.h / 2, s * (HALF_D - 0.09)], rotation: [0, s < 0 ? 0 : Math.PI, 0], w: SCREEN_SIDE.w, h: SCREEN_SIDE.h })),
+]
 
 export default function JoyHall() {
   const hall = useMemo(buildJoy, [])
@@ -31,6 +38,8 @@ export default function JoyHall() {
       <QtPeople list={JOY_QT} />
       {/* 무대 위 찬양 중인 찬양팀 (소정 작업, 사용자 요청) */}
       <primitive object={band.root} />
+      {/* 무대 벽·양옆 스크린: 사랑홀과 같은 예배 영상 (사용자 요청). 무대 위·바로 앞에선 찬양팀을 가리지 않게 숨김 */}
+      <HallWorship name="joy" screens={JOY_SCREENS} hideNear={(x) => x > STAGE.x0 - 1.5} />
     </group>
   )
 }

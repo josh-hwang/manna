@@ -5,8 +5,11 @@ import type { DrinkId } from '../../cafe/drinks'
 import { EMOTES, type Emote } from '../../state/player'
 import { SpeechBubble } from '../SpeechBubble'
 import { useProfile } from '../../state/profile'
-import { blockyCharacter, disposeCharacter, emotePose, kneelPose, sitPose, walkPose, type AvatarLook } from './blocky'
+import { blockyCharacter, bodyPose, disposeCharacter, emotePose, walkPose, type AvatarLook } from './blocky'
+import { adjustGuitar, equipBagAccessory, equipHandAccessory, equipHeadAccessory, holdAccessoryArm } from './accessories'
 import { holdArm, holdCup } from './cup'
+import { MoodIcon } from './MoodIcon'
+import { EXTRA_OUTFITS, OUTFIT_PATTERN_BY_ID, type EquippedCustom, type HeadItemId } from './wardrobe'
 
 export type { AvatarLook } from './blocky'
 export { defaultLook } from './blocky'
@@ -22,6 +25,12 @@ const meBadge: React.CSSProperties = {
   display: 'inline-block', background: '#2a1f1a', color: '#ffd27a', borderRadius: 999,
   padding: '0 6px', marginRight: 5, fontSize: 11,
 }
+
+/** 자세별 머리 꼭대기 높이 · 그 위로 더 솟는 머리 장식 높이 · 머리와 이름표 사이 (사용자 요청으로 0.35 → 0.2) */
+const HEAD_TOP = { stand: 1.85, sit: 1.76, kneel: 1.53 }
+const HEAD_LIFT: Partial<Record<HeadItemId, number>> = { sprout: 0.12, beret: 0.08, beanie: 0.27, halo: 0.17 }
+const LABEL_GAP = 0.2
+export const labelY = (pose: keyof typeof HEAD_TOP, head?: HeadItemId) => HEAD_TOP[pose] + (head ? HEAD_LIFT[head] ?? 0 : 0) + LABEL_GAP
 
 export interface AvatarProps {
   nickname: string
@@ -45,30 +54,50 @@ export interface AvatarProps {
   hideLabel?: boolean
   /** 머리 위 말풍선 글 */
   say?: string
+  /** 추가 커스터마이징 (헤어·손 소품·가방·머리 장식·추가 의복·오늘의 기분) */
+  custom?: EquippedCustom
 }
 
 /** 블록 캐릭터 하나 (레퍼런스 player 그룹: 캐릭터 + 내 것은 발밑 금색 링) */
-export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, sitting, drink, emote, hideLabel, say }: AvatarProps) {
-  const outfit = useProfile((s) => s.outfits.find((o) => o.id === outfitId))
+export function Avatar({ nickname, outfitId, look, position, facing, walking, badges, isMe, kneeling, sitting, drink, emote, hideLabel, say, custom }: AvatarProps) {
+  const effectiveOutfitId = custom?.clothes ?? outfitId
+  const outfit = useProfile((s) => s.outfits.find((o) => o.id === effectiveOutfitId))
+    ?? EXTRA_OUTFITS.find((o) => o.id === effectiveOutfitId)
   const body = outfit?.body_color ?? FALLBACK.body
   const accent = outfit?.accent_color ?? FALLBACK.accent
+  const pattern = OUTFIT_PATTERN_BY_ID[effectiveOutfitId] ?? 'robe'
+  const hair = custom?.hairColor ?? look.hair
+  const hairStyle = custom?.hair ?? look.hairStyle
+  const handAcc = custom?.hand
+  const bagAcc = custom?.bag
+  const headAcc = custom?.head
+  const pose = kneeling ? 'kneel' : sitting ? 'sit' : 'stand'
+  const mood = custom?.mood && custom.mood !== 'none' ? custom.mood : null
   const ch = useMemo(
-    () => blockyCharacter(look, { body, accent }),
+    () => blockyCharacter({ ...look, hair, hairStyle }, { body, accent, pattern }),
     // look 객체가 매 렌더 새로 와도 값이 같으면 다시 만들지 않는다
-    [look.face, look.skin, look.hair, look.long, look.fringe, look.pants, body, accent],
+    [look.face, look.skin, hair, look.long, look.fringe, look.pants, hairStyle, body, accent, pattern],
   )
   useEffect(() => () => disposeCharacter(ch), [ch])
 
   const anim = useRef({ walkT: 0, emoteT: 0, amt: 0 })
   useEffect(() => {
-    kneelPose(ch, !!kneeling)
-    sitPose(ch, !!sitting && !kneeling)
+    bodyPose(ch, pose)
     if (emote) emotePose(ch, emote, anim.current.emoteT, !!kneeling, !!sitting)
-    else if (drink && !kneeling) holdArm(ch)
-  }, [ch, kneeling, sitting, drink, emote])
+    else {
+      if (drink && !kneeling) holdArm(ch)
+      if (handAcc && handAcc !== 'none' && !kneeling) holdAccessoryArm(ch)
+    }
+  }, [ch, pose, kneeling, sitting, drink, emote, handAcc])
   useEffect(() => {
     holdCup(ch, drink ?? null)
   }, [ch, drink])
+  useEffect(() => {
+    equipHandAccessory(ch, handAcc)
+    equipBagAccessory(ch, bagAcc)
+    equipHeadAccessory(ch, headAcc)
+    adjustGuitar(ch, !!sitting && !kneeling, !!emote)
+  }, [ch, handAcc, bagAcc, headAcc, sitting, kneeling, emote])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -84,6 +113,7 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
     ch.userData.body.position.y = walking ? Math.abs(Math.sin(a.walkT)) * 0.03 : 0
     walkPose(ch, a.walkT * 0.55, a.amt)
     if (drink) holdArm(ch) // 컵 든 팔은 흔들지 않는다
+    if (handAcc && handAcc !== 'none') holdAccessoryArm(ch)
   })
   const emoteMeta = emote ? EMOTES.find((m) => m.id === emote) : null
 
@@ -97,15 +127,17 @@ export function Avatar({ nickname, outfitId, look, position, facing, walking, ba
         </mesh>
       )}
       {(!hideLabel || say) && (
-        <Html position={[0, kneeling ? 1.85 : sitting ? 2.0 : 2.2, 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+        <Html position={[0, labelY(pose, headAcc), 0]} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+          {/* 말풍선·표현이 같이 뜨면 이름표는 그대로 두고 위로 쌓는다 (얼굴을 가리지 않게) */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, transform: hideLabel ? undefined : 'translateY(calc(-50% + 12px))' }}>
             {say && <SpeechBubble text={say} />}
             {!hideLabel && emoteMeta && (
               <div style={{ ...bubble, background: '#2a1f1a', color: '#ffd27a', fontSize: 11, padding: '2px 8px' }}>
                 {emoteMeta.emoji} {emoteMeta.label}
               </div>
             )}
-            {!hideLabel && <div style={bubble}>
+            {!hideLabel && <div className="nametag" style={bubble}>
+              {mood && <div className="mood-float"><MoodIcon id={mood} size={30} /></div>}
               {isMe && <span style={meBadge}>나</span>}
               {badges ? `${badges} ` : ''}
               {nickname}

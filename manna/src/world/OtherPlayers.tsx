@@ -6,6 +6,7 @@ import { BROADCAST_MS, interpolate, joinRoom, usePeers, type PeerState } from '.
 import { isPreview } from '../state/previewData'
 import { usePlayer } from '../state/player'
 import { useProfile } from '../state/profile'
+import { useWardrobe } from '../state/wardrobe'
 import { badgesFor } from '../ui/badges'
 import { useSpeech } from './speech'
 import { Avatar } from './avatar/Avatar'
@@ -41,7 +42,7 @@ function Peer({ id }: { id: string }) {
   if (!head) return null
   return (
     <group ref={group} position={[head.pos[0], 0, head.pos[1]]} rotation-y={head.facing}>
-      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} sitting={head.pose === 'sit'} drink={head.drink} emote={head.emote} say={head.say?.text} />
+      <Avatar nickname={head.nickname} outfitId={head.outfitId} look={look} position={[0, 0]} facing={0} walking={walking} badges={head.badges} kneeling={head.pose === 'kneel'} sitting={head.pose === 'sit'} drink={head.drink} emote={head.emote} say={head.say?.text} custom={head.custom} />
     </group>
   )
 }
@@ -57,9 +58,11 @@ export default function OtherPlayers() {
       const { pos, facing, pose, drink, emote } = usePlayer.getState()
       const say = useSpeech.getState().mine
       const p = useProfile.getState().profile!
+      const custom = useWardrobe.getState().equipped
+      const hasCustom = Object.keys(custom).length > 0
       return {
         id: p.id, nickname: p.nickname ?? '', outfitId: p.equipped_outfit,
-        pos, facing, seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}), ...(say ? { say } : {}), badges: badgesFor(p), t: Date.now(),
+        pos, facing, seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}), ...(say ? { say } : {}), ...(hasCustom ? { custom } : {}), badges: badgesFor(p), t: Date.now(),
       }
     })
   }, [room])

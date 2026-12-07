@@ -31,6 +31,8 @@ export interface MapPlace {
   top?: boolean
   /** 열린 로비·식당 홀처럼 별도 네모/외곽선 없이 바닥 위에 이름만 띄우는 구역 */
   open?: boolean
+  /** 계단: 네모 안에 세로선을 여러 개 그어 나타낸다 (교회 약도와 같은 표시) */
+  stairs?: boolean
 }
 
 /** 꼭짓점 목록 → 닫힌 경로 + 감싸는 상자 */
@@ -69,6 +71,7 @@ const B2_PARKING: [number, number][] = [[109.0, 72.5], [175.0, 72.5], [175.0, 13
 // ---- B1: 원형커피숍(원) · 서쪽 부채꼴(도서관·열람실·상담센터) · 북쪽 복도 → 숙소동 · 동쪽 화평홀·기쁨홀 로비 · 남동 서점 · 별관(러빙핸드·경찬홀) ----
 const B1_CAFE = { cx: 50, cy: 84.6, r: 15.5 }
 const B1_FOYER: [number, number][] = [[60.8, 34.7], [117.4, 34.7], [117.4, 112.5], [94.2, 118.4], [86.4, 114.4], [86.4, 118.4], [71.7, 118.4], [71.7, 114.4], [58.5, 114.4], [58.5, 103.5], [60.8, 103.5]]
+const B1_KUMNURI_WING: [number, number][] = [[55.8, 34.7], [67, 34.7], [67, 56.5], [55.8, 56.5]]
 // ---- 1F: 둥근 광장(원) · 서쪽 트리니티 · 남쪽 부채꼴 돌계단 → 지상주차장 · 동쪽 사랑홀 로비(광장 동쪽 호) · 육각형 사랑홀 ----
 const F_PLAZA = { cx: 95.6, cy: 85.9, r: 21.4 }
 const F_LOBBY: MapShape = {
@@ -97,6 +100,7 @@ export const BUILDING: Record<Floor, OutlinePiece[]> = {
     { d: P([[17.9, 5.2], [40.7, 5.2], [63.1, 32.7], [43.8, 32.7], [30.6, 16.7], [17.9, 16.7]]) },
     { d: P([[48, 21.1], [53.9, 21.1], [53.9, 68], [48, 68]]) },
     { d: P([[48.4, 100], [54.2, 100], [54.2, 118.7], [48.4, 118.7]]) },
+    { d: P(B1_KUMNURI_WING) },
     { d: P(B1_FOYER) },
     { d: P([[94.2, 118.4], [117.4, 112.5], [124.8, 126.1], [106.9, 135.8]]) },
     { d: P([[106.9, 135.8], [124.8, 126.1], [128.6, 131.4], [109.3, 143.8]]) },
@@ -164,14 +168,14 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '원형커피숍', room: 'cafe', short: '커피숍', floor: 'B1', emoji: '☕', shape: { kind: 'circle', ...B1_CAFE } },
   { label: '원형커피숍 앞 통로', room: 'cafepass', short: '통로', floor: 'B1', shape: poly([[48.4, 100.5], [54.2, 100.5], [54.2, 118.7], [48.4, 118.7]], 46, 112) },
   { label: '화평홀·기쁨홀 로비', room: 'foyer', short: '복도 로비', top: true, floor: 'B1', shape: poly(B1_FOYER, 89, 40) },
-  // B1 북쪽 홀 (사용자 영상): 꿈누리홀 · 믿음홀(서쪽 끝) · 온유홀(동쪽 끝) — 로비 덩어리 북쪽 칸
-  { label: '꿈누리홀', room: 'kumnuri', floor: 'B1', shape: poly([[59, 35], [62.6, 35], [62.6, 46], [59, 46]], 60.8, 49) },
-  { label: '믿음홀', room: 'mideum', floor: 'B1', shape: poly([[62.8, 35], [68, 35], [68, 46], [62.8, 46]], 65.4, 51) },
+  // B1 북쪽 홀 (실제 도면 반영): 서쪽부터 꿈누리홀 · 믿음홀 · 계단 · 온유홀 (3D 로비 북벽과 같은 순서, 사용자 표시)
+  { label: '꿈누리홀', room: 'kumnuri', floor: 'B1', shape: poly([[55.8, 35], [67, 35], [67, 56], [55.8, 56]], 61.4, 51.2) },
+  { label: '믿음홀', room: 'mideum', floor: 'B1', shape: poly([[67.5, 35], [84.5, 35], [84.5, 48.5], [67.5, 48.5]]) },
   { label: '온유홀', room: 'onyu', floor: 'B1', shape: poly([[100, 35], [117.2, 35], [117.2, 50], [100, 50]]) },
-  // 화평홀 옆 계단실 (B1 로비 북벽 → 1F 사랑홀 로비, 사용자 영상): 로비 북쪽 위에 붙은 작은 칸
-  { label: '화평홀 옆 계단 (→ 1F 사랑홀)', room: 'hpstair', short: '계단', floor: 'B1', shape: poly([[66, 27.5], [75, 27.5], [75, 34.7], [66, 34.7]], 70.5, 32.5) },
+  // 화평홀 옆 계단실 (B1 로비 북벽 → 1F 사랑홀 로비): 믿음홀 오른쪽(동) 옆, 건물 윤곽 안쪽
+  { label: '화평홀 옆 계단 (→ 1F 사랑홀)', room: 'hpstair', short: '계단', stairs: true, floor: 'B1', shape: poly([[85, 35], [96, 35], [96, 43.5], [85, 43.5]]) },
   // 사랑홀 가는 계단 (남, B1 로비 남벽 → 1F 사랑홀 로비 남쪽 계단실, 사용자 영상 IMG_7888): 로비 남쪽 아래에 붙은 작은 칸
-  { label: '사랑홀 가는 계단 (→ 1F 사랑홀)', room: 'sarangstair', short: '계단', floor: 'B1', shape: poly([[66, 118.4], [74.5, 118.4], [74.5, 125.6], [66, 125.6]], 70.2, 122) },
+  { label: '사랑홀 가는 계단 (→ 1F 사랑홀)', room: 'sarangstair', short: '계단', stairs: true, floor: 'B1', shape: poly([[66, 118.4], [74.5, 118.4], [74.5, 125.6], [66, 125.6]], 70.2, 122) },
   { label: '화평홀', room: 'hwapyeong', floor: 'B1', shape: poly([[63.9, 65.2], [81, 65.2], [81, 102.4], [63.9, 102.4]]) },
   { label: '기쁨홀', room: 'joy', floor: 'B1', shape: poly([[86.7, 55.9], [116.6, 55.9], [116.6, 104], [86.7, 104]]) },
   // 약도처럼 B1 남동 끝: 로비 유리문 → 지붕길 → 서점
@@ -194,6 +198,12 @@ const FLOORS: Floor[] = ['B2', 'B1', '1F', '2F']
 /** 모양의 글자 자리·감싸는 상자 */
 export function shapeBox(s: MapShape): { x: number; y: number; w: number; h: number } {
   return s.kind === 'circle' ? { x: s.cx - s.r, y: s.cy - s.r, w: s.r * 2, h: s.r * 2 } : s.box
+}
+
+/** 계단 네모 안 세로선 자리 (약 1.6 간격으로 고르게) */
+export function stairLines(b: { x: number; w: number }): number[] {
+  const n = Math.max(2, Math.round(b.w / 1.6))
+  return Array.from({ length: n - 1 }, (_, i) => b.x + (b.w * (i + 1)) / n)
 }
 
 // ---------- 내 위치 ----------
@@ -454,7 +464,7 @@ export default function MiniMap() {
                 const name = p.short ?? p.label
                 const withEmoji = !!p.emoji && !p.open && (own || b.w > 34)
                 const text = `${withEmoji ? `${p.emoji} ` : ''}${name}`
-                const fs = p.open ? 6.5 : own ? 6.8 : Math.max(4.4, Math.min(6.8, b.w / (name.length + (withEmoji ? 1.5 : 0))))
+                const fs = p.open ? 6.5 : own ? Math.min(6.8, Math.max(4.6, b.w / Math.max(2.5, name.length * 0.72))) : Math.max(4.4, Math.min(6.8, b.w / (name.length + (withEmoji ? 1.5 : 0))))
                 const ty = p.top && !(p.shape.kind === 'path' && p.shape.ly !== undefined) ? b.y + 9 : cy + fs / 3
                 const tRot = rotDeg ? `rotate(${-rotDeg}, ${cx}, ${ty})` : undefined
                 return (
@@ -464,6 +474,11 @@ export default function MiniMap() {
                       <path d={p.shape.d} {...common} />
                     ) : (
                       <circle cx={p.shape.cx} cy={p.shape.cy} r={p.shape.r} {...common} />
+                    )}
+                    {p.stairs && (
+                      <g data-stairs={p.room} pointerEvents="none" stroke="var(--brown)" strokeWidth={0.5}>
+                        {stairLines(b).map((x) => <line key={x} x1={x} x2={x} y1={b.y} y2={b.y + b.h} />)}
+                      </g>
                     )}
                     {small ? (
                       <text x={cx} y={cy + 3} fontSize={7} textAnchor="middle" pointerEvents="none" transform={rotDeg ? `rotate(${-rotDeg}, ${cx}, ${cy + 3})` : undefined}>{p.emoji}</text>

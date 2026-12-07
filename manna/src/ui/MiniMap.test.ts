@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../config/church'
 import { usePlayer } from '../state/player'
 import { B2_STAIRS, CAFETERIA_SPAWN, b2Area } from '../world/rooms/b2/layout'
-import { MAP_PLACES, TAB_PLACES, hideMapName, jumpTo } from './MiniMap'
+import { MAP_PLACES, TAB_PLACES, hideMapName, jumpTo, shapeBox } from './MiniMap'
 
 it('약도 그림에는 계단 · 복도 · 로비 · 길 · 통로 이름을 쓰지 않는다 (중요한 홀 이름은 그대로)', () => {
   for (const n of ['계단', '복도 로비', '로비', '길', '통로']) expect(hideMapName(n), n).toBe(true)
@@ -58,4 +58,18 @@ it('어느 방에 있든 내 위치를 약도 안에 찍는다 (약도에서 뺀
     expect(m![1]).toBeGreaterThanOrEqual(0)
     expect(m![1]).toBeLessThanOrEqual(150)
   }
+})
+
+it('B1 약도의 믿음홀·꿈누리홀은 실제 비율에 맞게 넉넉히 그려지고 온유홀·서로와 글자/영역이 겹치지 않는다', () => {
+  const kum = MAP_PLACES.find((p) => p.room === 'kumnuri')!
+  const mid = MAP_PLACES.find((p) => p.room === 'mideum')!
+  const ony = MAP_PLACES.find((p) => p.room === 'onyu')!
+  const kb = shapeBox(kum.shape), mb = shapeBox(mid.shape), ob = shapeBox(ony.shape)
+  expect(kb.w * kb.h).toBeGreaterThanOrEqual(200)
+  expect(mb.w * mb.h).toBeGreaterThanOrEqual(200)
+  expect(kb.x + kb.w).toBeLessThan(mb.x)
+  expect(mb.x + mb.w).toBeLessThan(ob.x)
+  const mcx = mid.shape.kind === 'path' && mid.shape.lx !== undefined ? mid.shape.lx : mb.x + mb.w / 2
+  const ocx = ony.shape.kind === 'path' && ony.shape.lx !== undefined ? ony.shape.lx : ob.x + ob.w / 2
+  expect(Math.abs(ocx - mcx)).toBeGreaterThan(15)
 })

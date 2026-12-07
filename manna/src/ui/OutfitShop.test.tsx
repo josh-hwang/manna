@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -7,6 +8,7 @@ vi.mock('../world/avatar/Avatar', () => ({ Avatar: () => null, defaultLook: () =
 
 import { PREVIEW_OUTFITS, PREVIEW_PROFILE } from '../state/previewData'
 import { useProfile } from '../state/profile'
+import { useWardrobe } from '../state/wardrobe'
 import OutfitShop from './OutfitShop'
 import TreasurePanel from './TreasurePanel'
 import { badgesFor } from './badges'
@@ -14,6 +16,7 @@ import { badgesFor } from './badges'
 afterEach(cleanup)
 
 function setup(talents: number, owned = ['basic'], equipped = 'basic') {
+  useWardrobe.getState().reset()
   useProfile.setState({
     profile: { ...PREVIEW_PROFILE, id: 'u1', talents, equipped_outfit: equipped },
     owned,
@@ -49,9 +52,9 @@ it('구매 성공 후 잔액 갱신', async () => {
     }),
   })
   render(<OutfitShop onClose={() => {}} />)
-  expect(screen.getByText(/달란트 50/)).toBeTruthy()
+  expect(screen.getByText(/^달란트 50$/)).toBeTruthy()
   fireEvent.click(within(card('white_robe')).getByRole('button', { name: /구매 30/ }))
-  await waitFor(() => expect(screen.getByText(/달란트 20/)).toBeTruthy())
+  await waitFor(() => expect(screen.getByText(/^달란트 20$/)).toBeTruthy())
   expect(useProfile.getState().applyRpc).toHaveBeenCalledWith('buy_outfit', { p_outfit_id: 'white_robe' })
 })
 
@@ -121,4 +124,71 @@ it('카드 안 버튼을 눌러도 카드 선택은 바뀌지 않는다 (stopPro
   expect(rpc).toHaveBeenCalledWith('equip_outfit', { p_outfit_id: 'white_robe' })
   expect(card('basic').className).toContain(' on')
   expect(card('white_robe').className).not.toContain(' on')
+})
+
+it('헤어·손 소품·가방·머리 장식 탭에서 무료 아이템은 바로 장착, 유료는 달란트로 구매/장착된다', async () => {
+  setup(100)
+  useProfile.setState({ previewMode: true })
+  render(<OutfitShop onClose={() => {}} />)
+
+  // 손 소품 탭: 성경책(무료) 바로 장착, 꽃다발(80달란트) 구매
+  fireEvent.click(screen.getByRole('tab', { name: '손 소품' }))
+  fireEvent.click(within(card('hand-bible')).getByRole('button', { name: '장착' }))
+  expect(useWardrobe.getState().equipped.hand).toBe('bible')
+  fireEvent.click(within(card('hand-bouquet')).getByRole('button', { name: /구매 80/ }))
+  await waitFor(() => expect(useProfile.getState().profile?.talents).toBe(20))
+  expect(useWardrobe.getState().equipped.hand).toBe('bouquet')
+
+  // 가방 탭: 에코백 무료 장착, 천사 날개(400)는 잔액 부족 표시
+  fireEvent.click(screen.getByRole('tab', { name: '가방' }))
+  fireEvent.click(within(card('bag-ecobag')).getByRole('button', { name: '장착' }))
+  expect(useWardrobe.getState().equipped.bag).toBe('ecobag')
+  const wingBtn = within(card('bag-angel_wings')).getByRole('button', { name: /구매 400/ }) as HTMLButtonElement
+  expect(wingBtn.disabled).toBe(true)
+
+  // 헤어 · 머리 장식 탭 전환 확인
+  fireEvent.click(screen.getByRole('tab', { name: '헤어' }))
+  fireEvent.click(within(card('hair-bob')).getByRole('button', { name: '장착' }))
+  expect(useWardrobe.getState().equipped.hair).toBe('bob')
+
+  fireEvent.click(screen.getByRole('tab', { name: '머리 장식' }))
+  fireEvent.click(within(card('head-sprout')).getByRole('button', { name: '장착' }))
+  expect(useWardrobe.getState().equipped.head).toBe('sprout')
+})
+
+it('분류 탭은 글자 대신 서로 다른 심볼로 보이고, 이름은 읽어 주기용으로 남는다', () => {
+  render(<OutfitShop onClose={() => {}} />)
+  const names = ['옷', '헤어', '손 소품', '가방', '머리 장식', '오늘의 기분']
+  const symbols = names.map((name) => {
+    const t = screen.getByRole('tab', { name })
+    expect(t.getAttribute('title')).toBe(name)
+    expect(t.textContent).not.toMatch(/[가-힣]/)
+    return t.textContent
+  })
+  expect(symbols.every(Boolean)).toBe(true)
+  expect(new Set(symbols).size).toBe(names.length)
+})
+
+it('카드가 꽉 차도 미리보기와 분류 탭은 세로로 눌리지 않는다 (목록만 줄어든다)', () => {
+  const css = readFileSync('src/index.css', 'utf8')
+  const rule = (sel: string) => css.split('}').map((r) => r.trim()).filter((r) => r.startsWith(`.world ${sel} {`)).join(' ')
+  expect(rule('.wardrobe-card > .preview')).toContain('flex: none')
+  expect(rule('.shop-tabs')).toContain('flex: none')
+  expect(rule('.shop-tabs')).not.toContain('overflow')
+})
+
+it('오늘의 기분: 달란트 없이 누르면 바로 뜨고, 없음을 누르면 사라진다', () => {
+  setup(0)
+  useProfile.setState({ previewMode: true })
+  render(<OutfitShop onClose={() => {}} />)
+  fireEvent.click(screen.getByRole('tab', { name: '오늘의 기분' }))
+  expect(document.querySelectorAll('.mood')).toHaveLength(13)
+  expect(screen.queryByText(/구매|더 필요해요/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '하트' }))
+  expect(useWardrobe.getState().equipped.mood).toBe('heart')
+  expect(screen.getByRole('button', { name: '하트' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: '없음' }))
+  expect(useWardrobe.getState().equipped.mood).toBeUndefined()
+  expect(screen.getByRole('button', { name: '없음' }).getAttribute('aria-pressed')).toBe('true')
+  expect(useProfile.getState().profile?.talents).toBe(0)
 })

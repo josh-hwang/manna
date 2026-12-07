@@ -1,4 +1,5 @@
 import { useProfile, type Outfit, type Profile } from './profile'
+import { useWardrobe } from './wardrobe'
 
 /** supabase/migrations 시드와 같은 값 (R9: Supabase 없이 미리보기) */
 export const PREVIEW_OUTFITS: Outfit[] = [
@@ -34,7 +35,9 @@ export function boot(env: Env = import.meta.env): Promise<void> {
       owned: ['basic'],
       outfits: PREVIEW_OUTFITS.map((o) => ({ ...o })),
       isMentor: false,
+      previewMode: true,
     })
+    useWardrobe.getState().hydrate('preview')
     return Promise.resolve()
   }
   return useProfile.getState().load()

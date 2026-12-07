@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three'
 import type { Emote } from '../../state/player'
+import type { HairStyleId, OutfitPattern } from './wardrobe'
 
 // ---------- 픽셀 텍스처 ----------
 const PX = 4 // 픽셀아트 배율
@@ -77,7 +78,7 @@ export const HAIRS = ['#1a1512', '#1a1512', '#251b16', '#33241b', '#4a3426', '#6
 export const PANTS = ['#1f2433', '#2b2b2e', '#3a3530', '#4f4a44', '#b9a988', '#24324a']
 
 // ---------- 생김새 ----------
-export interface AvatarLook { face: FaceKey; skin: string; hair: string; long: number; fringe: boolean; pants: string }
+export interface AvatarLook { face: FaceKey; skin: string; hair: string; long: number; fringe: boolean; pants: string; hairStyle?: HairStyleId }
 
 /** FNV-1a 32bit */
 function hash(s: string): number {
@@ -160,22 +161,55 @@ export function faceTexture(k: FaceKey): THREE.CanvasTexture {
   return (FACE_TEX[k] ??= pixTex(32, 32, (p) => { p(0, 0, 32, 32, '#ffffff'); FACES[k](p) }))
 }
 
-/** 의복 몸통 앞면 (32x40): body_color 바탕 + accent_color 가운데 띠·단추·깃 */
-function drawOutfit(body: string, accent: string): (p: Paint) => void {
+/** 의복 몸통 앞면 (32x40): 패턴(robe·shirt·hoodie·denim·vest·knit·hanbok)별로 다르게 그린다 */
+function drawOutfit(body: string, accent: string, pattern: OutfitPattern = 'robe'): (p: Paint) => void {
   return (p) => {
     p(0, 0, 32, 40, body)
-    p(10, 0, 12, 3, accent) // 깃
-    p(14, 3, 4, 37, accent) // 가운데 띠
-    for (let y = 8; y < 38; y += 7) { p(11, y, 2, 2, accent); p(19, y, 2, 2, accent) } // 단추
+    if (pattern === 'shirt') {
+      // 셔츠 카라 + 넥타이
+      p(9, 0, 5, 4, accent); p(18, 0, 5, 4, accent)
+      p(14, 3, 4, 24, accent); p(15, 27, 2, 3, accent)
+    } else if (pattern === 'hoodie') {
+      // 후드 끈 + 앞 캥거루 주머니 + 소매/밑단 립
+      p(11, 2, 2, 12, accent); p(19, 2, 2, 12, accent)
+      p(6, 24, 20, 11, accent); p(7, 25, 18, 9, body)
+      p(0, 36, 32, 4, accent)
+    } else if (pattern === 'denim') {
+      // 청재킷 라펠 + 흰 이너티 + 가슴 포켓/단추
+      p(11, 0, 10, 36, accent)
+      p(9, 2, 3, 18, '#36557d'); p(20, 2, 3, 18, '#36557d')
+      p(3, 12, 6, 7, '#36557d'); p(23, 12, 6, 7, '#36557d')
+    } else if (pattern === 'vest') {
+      // 흰 셔츠 위 V넥 봉사 조끼 + 왼쪽 가슴 명찰
+      p(0, 8, 32, 32, accent)
+      p(10, 0, 12, 11, body)
+      p(20, 14, 7, 4, '#faf6ed')
+    } else if (pattern === 'knit') {
+      // 성탄 노르딕 눈꽃 스웨터
+      p(0, 0, 32, 4, accent); p(0, 36, 32, 4, accent)
+      p(0, 11, 32, 3, accent); p(0, 24, 32, 3, accent)
+      for (const x of [5, 15, 25]) {
+        p(x, 16, 2, 6, '#faf6ed'); p(x - 2, 18, 6, 2, '#faf6ed')
+      }
+    } else if (pattern === 'hanbok') {
+      // 한복 동정 + 긴 고름
+      p(11, 0, 10, 4, '#faf6ed')
+      p(10, 3, 4, 9, accent); p(18, 3, 4, 9, accent)
+      p(16, 10, 4, 24, accent); p(12, 12, 4, 18, '#e3c76b')
+    } else {
+      p(10, 0, 12, 3, accent) // 깃
+      p(14, 3, 4, 37, accent) // 가운데 띠
+      for (let y = 8; y < 38; y += 7) { p(11, y, 2, 2, accent); p(19, y, 2, 2, accent) } // 단추
+    }
   }
 }
 const OUT_MAT: Record<string, THREE.Material[]> = {}
 /** BoxGeometry 6면 재질 [+x,-x,+y,-y,+z(앞),-z] — 레퍼런스 OUT_MAT 과 같은 배열 */
-export function outfitMaterials(body: string, accent: string): THREE.Material[] {
-  const k = body + accent
+export function outfitMaterials(body: string, accent: string, pattern: OutfitPattern = 'robe'): THREE.Material[] {
+  const k = `${body}:${accent}:${pattern}`
   if (OUT_MAT[k]) return OUT_MAT[k]
   const side = new THREE.MeshStandardMaterial({ color: body, roughness: 0.85 })
-  const front = new THREE.MeshStandardMaterial({ map: pixTex(32, 40, drawOutfit(body, accent)), roughness: 0.85 })
+  const front = new THREE.MeshStandardMaterial({ map: pixTex(32, 40, drawOutfit(body, accent, pattern)), roughness: 0.85 })
   return (OUT_MAT[k] = [side, side, side, side, front, side])
 }
 let FOOT_MAT: THREE.MeshStandardMaterial | null = null
@@ -183,11 +217,21 @@ let FOOT_MAT: THREE.MeshStandardMaterial | null = null
 // ---------- 단일 캐릭터 ----------
 type Limb = [THREE.Mesh, THREE.Mesh, number]
 export interface BlockyCharacter extends THREE.Group {
-  userData: { arms: Limb[]; legs: Limb[]; shins: Limb[]; body: THREE.Group; headMat: THREE.MeshStandardMaterial; face: FaceKey; owned: THREE.Material[] }
+  userData: {
+    arms: Limb[]
+    legs: Limb[]
+    shins: Limb[]
+    body: THREE.Group
+    headMesh: THREE.Mesh
+    torsoMesh: THREE.Mesh
+    headMat: THREE.MeshStandardMaterial
+    face: FaceKey
+    owned: THREE.Material[]
+  }
 }
 
-/** 레퍼런스 blockyCharacter(p) — 의복 색만 DB outfits(body/accent)에서 온다 */
-export function blockyCharacter(look: AvatarLook, outfit: { body: string; accent: string }): BlockyCharacter {
+/** 레퍼런스 blockyCharacter(p) — 의복 색/패턴·헤어 스타일 커스터마이징 지원 */
+export function blockyCharacter(look: AvatarLook, outfit: { body: string; accent: string; pattern?: OutfitPattern }): BlockyCharacter {
   const G = blockGeos()
   const root = new THREE.Group() as BlockyCharacter
   const g = new THREE.Group() // 걷기 bob·무릎 꿇기용 몸 그룹
@@ -201,8 +245,8 @@ export function blockyCharacter(look: AvatarLook, outfit: { body: string; accent
     g.add(mesh)
     return mesh
   }
-  add(G.head, [sk, sk, sk, sk, headMat, sk], L.head)
-  add(G.torso, outfitMaterials(outfit.body, outfit.accent), L.torso)
+  const headMesh = add(G.head, [sk, sk, sk, sk, headMat, sk], L.head)
+  const torsoMesh = add(G.torso, outfitMaterials(outfit.body, outfit.accent, outfit.pattern ?? 'robe'), L.torso)
   const armM = new THREE.MeshStandardMaterial({ color: outfit.body, roughness: 0.85 })
   const legM = new THREE.MeshStandardMaterial({ color: look.pants, roughness: 0.85 })
   const hm = new THREE.MeshStandardMaterial({ color: look.hair, roughness: 0.7 })
@@ -216,16 +260,48 @@ export function blockyCharacter(look: AvatarLook, outfit: { body: string; accent
     const lm = s < 0 ? L.legL : L.legR
     return [add(G.leg, legM, lm), add(G.foot, FOOT_MAT!, lm), s]
   })
+  const hairStyle = look.hairStyle ?? (look.long >= 0.55 ? 'long' : look.long >= 0.4 ? 'bob' : 'short')
   add(G.hairTop, hm, L.hairTop)
-  add(G.hairBack, hm, hairBackLocal(look.long))
-  if (look.fringe) add(G.fringe, hm, L.fringe)
+  if (hairStyle === 'bob') {
+    add(G.hairBack, hm, hairBackLocal(0.62))
+    for (const s of [-1, 1]) add(G.hairSide, hm, hairSideLocal(s, 0.56))
+    if (look.fringe) add(G.fringe, hm, L.fringe)
+  } else if (hairStyle === 'long') {
+    add(G.hairBack, hm, hairBackLocal(1.12))
+    for (const s of [-1, 1]) add(G.hairSide, hm, hairSideLocal(s, 0.72))
+    if (look.fringe) add(G.fringe, hm, L.fringe)
+  } else if (hairStyle === 'parted') {
+    add(G.hairBack, hm, hairBackLocal(0.36))
+    add(G.hairTop, hm, T(0, 1.84, 0.02).multiply(new THREE.Matrix4().makeScale(0.92, 0.7, 0.92)))
+    for (const s of [-1, 1]) {
+      add(G.fringe, hm, T(s * 0.14, 1.66, 0.27).multiply(new THREE.Matrix4().makeRotationZ(-s * 0.18)).multiply(new THREE.Matrix4().makeScale(0.45, 1.1, 1)))
+    }
+  } else if (hairStyle === 'ponytail') {
+    add(G.hairBack, hm, hairBackLocal(0.34))
+    add(G.hairBack, hm, T(0, 1.62, -0.34).multiply(new THREE.Matrix4().makeRotationX(0.28)).multiply(new THREE.Matrix4().makeScale(0.34, 0.62, 1.1)))
+    if (look.fringe) add(G.fringe, hm, L.fringe)
+  } else if (hairStyle === 'twintails') {
+    add(G.hairBack, hm, hairBackLocal(0.36))
+    for (const s of [-1, 1]) {
+      add(G.hairSide, hm, hairSideLocal(s, 0.38))
+      add(G.hairSide, hm, T(s * 0.33, 1.56, -0.06).multiply(new THREE.Matrix4().makeRotationZ(s * 0.12)).multiply(new THREE.Matrix4().makeScale(1.7, 0.68, 0.35)))
+    }
+    if (look.fringe) add(G.fringe, hm, L.fringe)
+  } else if (hairStyle === 'bun') {
+    add(G.hairBack, hm, hairBackLocal(0.32))
+    add(G.hairTop, hm, T(0, 1.62, -0.34).multiply(new THREE.Matrix4().makeScale(0.45, 1.5, 0.4)))
+    if (look.fringe) add(G.fringe, hm, L.fringe)
+  } else {
+    add(G.hairBack, hm, hairBackLocal(Math.min(look.long, 0.36)))
+    if (look.fringe) add(G.fringe, hm, L.fringe)
+  }
   // 앉을 때만 보이는 정강이 + 발 (무릎 아래로 내려온다)
   const shins: Limb[] = [-1, 1].map((s) => {
     const sh = add(G.leg, legM, L.legL), ft = add(G.foot, FOOT_MAT!, L.legL)
     sh.visible = ft.visible = false
     return [sh, ft, s]
   })
-  root.userData = { arms, legs, shins, body: g, headMat, face: look.face, owned: [sk, headMat, armM, legM, hm] }
+  root.userData = { arms, legs, shins, body: g, headMesh, torsoMesh, headMat, face: look.face, owned: [sk, headMat, armM, legM, hm] }
   return root
 }
 
@@ -270,6 +346,17 @@ export function kneelPose(ch: BlockyCharacter, on: boolean) {
     _m.makeTranslation(s * 0.13, 0.62, 0).multiply(_r.makeRotationX(1.2))
     l.matrix.copy(_m)
     f.matrix.copy(_m)
+  }
+}
+
+/** 선·앉은·무릎 꿇은 자세 중 하나. 끄는 쪽을 먼저 불러야 한다 (나중에 끄면 방금 잡은 자세가 선 자세로 되돌아간다) */
+export function bodyPose(ch: BlockyCharacter, pose: 'stand' | 'sit' | 'kneel') {
+  if (pose === 'kneel') {
+    sitPose(ch, false)
+    kneelPose(ch, true)
+  } else {
+    kneelPose(ch, false)
+    sitPose(ch, pose === 'sit')
   }
 }
 

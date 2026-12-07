@@ -103,7 +103,7 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world button.attend:disabled { opacity: .6; }
 .world .prayer-timer { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 3; filter: drop-shadow(0 4px 14px rgba(0,0,0,.3)); }
 .world .attend.below-panel { top: calc(92px + min(100vw, 480px) * 9 / 16 + 8px); }
-/* ---- Task 9: HUD · 보물창고 · 의복 상점 ---- */
+/* ---- Task 9: HUD · 보물창고 · 아바타 꾸미기 ---- */
 .world .hud { position: fixed; top: 0; right: 0; padding: 12px 14px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; z-index: 2; pointer-events: none; }
 .world .hud > * { pointer-events: auto; }
 .world .hud2 { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none; }
@@ -134,8 +134,38 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .outfit .btn:disabled { opacity: .55; cursor: default; }
 .world .preview canvas { display: block; width: 100% !important; height: 100% !important; }
 .world .preview, .world .swatch { height: 120px; border-radius: 8px; background: var(--cream); position: relative; overflow: hidden; }
-.world .swatch i { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; }
+.world .preview { height: 170px; cursor: grab; touch-action: none; }
+.world .preview:active { cursor: grabbing; }
+.world .preview-turn { position: absolute; right: 8px; bottom: 8px; border: 0; border-radius: 999px; padding: 4px 10px; background: rgba(45,38,32,.75); color: #fff; font: inherit; font-size: 12px; cursor: pointer; }
+.world .swatch { height: 86px; }
+.world .acc-swatch { display: grid; place-items: center; }
+.world .acc-emoji { font-size: 32px; line-height: 1; z-index: 1; }
+.world .acc-desc { color: var(--muted); font-size: 11px; line-height: 1.3; }
+.world .swatch i { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; }
 .world .outfit b { overflow-wrap: anywhere; }
+.world .wardrobe-card { display: flex; flex-direction: column; max-height: 86vh; max-height: 86dvh; }
+.world .wardrobe-card > .preview { flex: none; }
+.world .wardrobe-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.world .shop-tabs { flex: none; display: flex; gap: 6px; margin: 10px 0 8px; }
+.world .shop-tab { flex: 1 1 0; min-width: 0; height: 44px; border: 0; border-radius: 999px; padding: 0; background: var(--cream); color: var(--ink); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.world .shop-tab.on { background: #c4476e; color: #fff; }
+.world .outfits-scroll { flex: 1; min-height: 180px; overflow-y: auto; padding-right: 2px; margin-bottom: 10px; }
+.world .mood-hint { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.world .moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.world .mood { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid var(--sand); border-radius: 12px; padding: 10px 4px 8px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
+.world .mood.on { border-color: #c4476e; }
+.world .mood b { font-size: 13px; }
+.world .mood small { color: var(--muted); font-size: 11px; line-height: 1.3; word-break: keep-all; }
+.world .mood-none { box-sizing: border-box; width: 44px; height: 44px; border: 2px dashed var(--wood-light); border-radius: 50%; }
+.world .nametag { position: relative; }
+.world .mood-float { position: absolute; right: 100%; top: 50%; margin: -15px 5px 0 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.22)); animation: mood-bob 1.6s ease-in-out infinite; }
+@keyframes mood-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .world .mood-float { animation: none; } }
+.world .hair-colors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.world .hair-chip { display: flex; align-items: center; gap: 5px; border: 2px solid var(--sand); border-radius: 10px; padding: 6px 8px; background: var(--paper); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
+.world .hair-chip.on { border-color: #c4476e; }
+.world .hair-chip .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.2); }
+.world .hair-chip small { margin-left: auto; color: var(--muted); font-size: 10px; }
 /* ---- 2차 Task 3: 원형커피숍 커피 받기 시트 (아래에서 올라오는 카드) ---- */
 .world .modal.sheet { align-items: flex-end; padding: 0; }
 .world .modal.sheet .card { max-width: 480px; border-radius: 18px 18px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--paper); }

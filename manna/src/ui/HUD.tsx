@@ -52,7 +52,7 @@ export default function HUD(_props?: { preview?: boolean }) {
           <div style={scrim} onPointerDown={() => setMenu(false)} />
           <div style={menuStyle} role="menu">
             <button style={menuItem} role="menuitem" onClick={() => pick('treasure')}>🏛 보물창고</button>
-            <button style={menuItem} role="menuitem" onClick={() => pick('shop')}>👕 의복 상점</button>
+            <button style={menuItem} role="menuitem" onClick={() => pick('shop')}>👕 아바타 꾸미기</button>
             <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePrayerBoard.getState().show() }}>🙏 기도제목</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('notice')}>📢 공지사항</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('verse')}>📖 오늘의 말씀</button>

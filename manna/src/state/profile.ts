@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
+import { sanitizeCustom, type EquippedCustom } from '../world/avatar/wardrobe'
+import { useWardrobe } from './wardrobe'
 
 export interface Profile {
   id: string
@@ -10,6 +12,7 @@ export interface Profile {
   prayer_count: number
   qt_count: number
   equipped_outfit: string
+  avatar_custom?: EquippedCustom
 }
 
 export interface Outfit {
@@ -26,6 +29,8 @@ interface ProfileState {
   outfits: Outfit[]
   /** 양육자(mentors 표에 내 행이 있음). 미리보기는 항상 false */
   isMentor: boolean
+  /** Supabase 미연결 미리보기 모드 (로컬 달란트/의상 테스트 허용) */
+  previewMode: boolean
   load(): Promise<void>
   setNickname(n: string): Promise<void>
   applyRpc(name: string, args?: object): Promise<Profile>
@@ -92,12 +97,17 @@ async function doLoad(): Promise<void> {
     supabase.from('mentors').select('user_id').eq('user_id', uid).maybeSingle(),
   ])
   if (p.error || !p.data || o.error || c.error) throw new Error(FALLBACK)
+  const loadedProfile = p.data as Profile
   useProfile.setState({
-    profile: p.data as Profile,
+    profile: loadedProfile,
     owned: (o.data ?? []).map((r: { outfit_id: string }) => r.outfit_id),
     outfits: (c.data ?? []) as Outfit[],
     isMentor: !m.error && !!m.data,
+    previewMode: false,
   })
+  useWardrobe.getState().hydrate(loadedProfile.id)
+  const dbCustom = sanitizeCustom(loadedProfile.avatar_custom)
+  if (dbCustom) useWardrobe.setState({ equipped: dbCustom })
 }
 
 export const useProfile = create<ProfileState>((set, get) => ({
@@ -105,6 +115,7 @@ export const useProfile = create<ProfileState>((set, get) => ({
   owned: [],
   outfits: [],
   isMentor: false,
+  previewMode: false,
 
   load() {
     if (!inflight) {
@@ -131,6 +142,24 @@ export const useProfile = create<ProfileState>((set, get) => ({
   },
 
   async applyRpc(name, args) {
+    if (get().previewMode && (name === 'buy_outfit' || name === 'equip_outfit')) {
+      const id = (args as { p_outfit_id?: string } | undefined)?.p_outfit_id
+      const profile = get().profile
+      const outfit = get().outfits.find((o) => o.id === id)
+      if (!profile || !id || !outfit) throw new Error(ERRORS.unknown_outfit)
+      const owned = get().owned
+      if (name === 'buy_outfit') {
+        if (owned.includes(id)) throw new Error(ERRORS.already_owned)
+        if (profile.talents < outfit.price) throw new Error(ERRORS.insufficient)
+        const nextProfile = { ...profile, talents: profile.talents - outfit.price, equipped_outfit: id }
+        set({ profile: nextProfile, owned: [...owned, id] })
+        return nextProfile
+      }
+      if (outfit.price > 0 && !owned.includes(id)) throw new Error(ERRORS.not_owned)
+      const nextProfile = { ...profile, equipped_outfit: id }
+      set({ profile: nextProfile })
+      return nextProfile
+    }
     const { data, error } = await supabase.rpc(name, args)
     if (error || !data) throw new Error(toMessage(error))
     const profile = data as Profile

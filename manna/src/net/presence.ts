@@ -5,6 +5,7 @@ import { DRINKS, type DrinkId } from '../cafe/drinks'
 import type { Emote } from '../state/player'
 import { sanitizeSay, type Say } from '../world/speech'
 import { useProfile } from '../state/profile'
+import { sanitizeCustom, type EquippedCustom } from '../world/avatar/wardrobe'
 
 export interface PeerState {
   id: string
@@ -23,6 +24,8 @@ export interface PeerState {
   emote?: Emote | null
   /** 머리 위 말풍선 */
   say?: Say | null
+  /** 추가 커스터마이징 (헤어·손 소품·가방·머리 장식·추가 의복) */
+  custom?: EquippedCustom
 }
 
 /** 최대 전송 주기 (5Hz). 바뀐 게 있을 때만 이 틱에 보낸다 */
@@ -57,14 +60,15 @@ export function sanitizePeer(raw: unknown, knownIds: ReadonlySet<string>, outfit
   const drink = DRINKS.find((d) => d.id === r.drink)?.id ?? null
   const emote = EMOTES.find((x) => x === r.emote) ?? null
   const say = sanitizeSay(r.say)
+  const custom = sanitizeCustom(r.custom)
   return {
     id: r.id, nickname, outfitId, pos: [pos[0], pos[1]], facing: r.facing, t: Date.now(), badges,
-    seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}), ...(say ? { say } : {}),
+    seated: pose !== 'stand', pose, drink, ...(emote ? { emote } : {}), ...(say ? { say } : {}), ...(custom ? { custom } : {}),
   }
 }
 
 /** 전송 여부 판단용: 시각(t)을 뺀 내 상태 */
-const sendKey = (m: PeerState) => JSON.stringify([m.pos[0], m.pos[1], m.facing, m.pose, m.drink, m.emote ?? null, m.say?.id ?? null, m.outfitId, m.badges, m.nickname])
+const sendKey = (m: PeerState) => JSON.stringify([m.pos[0], m.pos[1], m.facing, m.pose, m.drink, m.emote ?? null, m.say?.id ?? null, m.outfitId, m.badges, m.nickname, m.custom ?? null])
 const outfitIds = () => useProfile.getState().outfits.map((o) => o.id)
 const BACKOFF = [1000, 2000, 4000, 10000]
 
@@ -143,7 +147,7 @@ export function joinRoom(roomId: RoomId, me: () => PeerState): () => void {
       for (const p of newPresences ?? []) {
         const cur = p && usePeers.getState().peers[p.id]
         if (!cur || p.id !== key || p.id === myId()) continue
-        const next = sanitizePeer({ ...cur, nickname: p.nickname, outfitId: p.outfitId, badges: p.badges }, known, outfitIds())
+        const next = sanitizePeer({ ...cur, nickname: p.nickname, outfitId: p.outfitId, badges: p.badges, custom: p.custom }, known, outfitIds())
         if (next) usePeers.getState().upsert({ ...next, t: cur.t })
       }
     })
@@ -159,7 +163,7 @@ export function joinRoom(roomId: RoomId, me: () => PeerState): () => void {
         attempt = 0
         lastKey = '' // 새 채널: 다음 틱에 바로 보낸다
         const m = me()
-        void ch.track({ id: m.id, nickname: m.nickname, outfitId: m.outfitId, badges: m.badges })
+        void ch.track({ id: m.id, nickname: m.nickname, outfitId: m.outfitId, badges: m.badges, ...(m.custom ? { custom: m.custom } : {}) })
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         ready = false
         known.clear()

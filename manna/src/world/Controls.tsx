@@ -11,6 +11,7 @@ import { create } from 'zustand'
 import { CHURCH, isWalkable, platformTop, type RoomId } from '../config/church'
 import { useMentoring } from '../mentoring/mentoring'
 import { usePlayer } from '../state/player'
+import { useWardrobe } from '../state/wardrobe'
 import { anyModalOpen, useUi } from '../state/ui'
 import { useSpeech } from './speech'
 import { Avatar, type AvatarLook } from './avatar/Avatar'
@@ -310,6 +311,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
   const sitting = usePlayer((s) => s.pose === 'sit')
   const drink = usePlayer((s) => s.drink)
   const emote = usePlayer((s) => s.emote)
+  const custom = useWardrobe((s) => s.equipped)
   const camera = useThree((s) => s.camera)
   const spotsRef = useRef(spots)
   spotsRef.current = spots
@@ -710,6 +712,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
           drink={drink}
           emote={emote}
           say={mySay}
+          custom={custom}
         />}
         {/* 1인칭에서도 내 머리 위 닉네임을 보여 준다 (사용자 요청 — 예전에는 1인칭이면 숨겼다) */}
       </group>

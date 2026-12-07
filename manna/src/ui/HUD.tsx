@@ -38,6 +38,7 @@ const scrim: React.CSSProperties = {
 export default function HUD({ preview = isPreview(import.meta.env) }: { preview?: boolean }) {
   const talents = useProfile((s) => s.profile!.talents)
   const inLobby = usePlayer((s) => s.room === 'lobby')
+  const outside = usePlayer((s) => s.room === 'outside')
   const [panel, setPanel] = useState<Panel | null>(null)
   const [menu, setMenu] = useState(false)
   const close = () => setPanel(null)
@@ -69,6 +70,9 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
               <div style={sep} />
               <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().changeRoom('lobby') }}>🚪 로비로 나가기</button>
             </>}
+            {!outside && (
+              <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); usePlayer.getState().startAt('outside') }}>🌳 바깥부터 둘러보기</button>
+            )}
             <div style={sep} />
             <button style={{ ...menuItem, color: '#e06060' }} role="menuitem" onClick={() => { setMenu(false); localStorage.clear(); location.reload() }}>🔓 로그아웃</button>
           </div>

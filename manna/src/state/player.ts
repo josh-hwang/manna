@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { DrinkId } from '../cafe/drinks'
 import { CHURCH, isWalkable, type RoomId } from '../config/church'
 import { nearestWalkable, pickArrival, slide } from '../world/movement'
+import { readStart, spawnOf } from './startPlace'
 
 export type Pose = 'stand' | 'sit' | 'kneel'
 export type ViewMode = 'first' | 'third'
@@ -43,24 +44,29 @@ interface PlayerState {
   moveBy(dx: number, dz: number): void
   /** pair: 밟은 문의 짝 이름 (있으면 건너편 방 landings[pair] 에 도착) */
   changeRoom(to: RoomId, pair?: string): void
+  /** 문을 거치지 않고 그 방의 처음 서는 곳(spawn)으로 (메뉴 '바깥부터 둘러보기', 예배 중 사랑홀에서 시작) */
+  startAt(room: RoomId): void
   /** qt: QT 테이블에 앉을 때 true */
   sit(opts?: { qt?: boolean }): void
   kneel(): void
   stand(): void
 }
 
-const initialFacing = CHURCH.rooms.outside.arriveFacing ?? Math.PI
+/** 시작하는 곳: 처음이면 사랑홀 로비, 다시 오면 지난번 자리 (state/startPlace.ts). 바깥은 메뉴 '바깥부터 둘러보기' */
+const START = readStart()
+
+/** 방을 옮길 때 풀리는 것들 */
+const ROOM_RESET = { target: null, pose: 'stand', emote: null, seated: false, drink: null, qt: false } as const
 
 /**
  * 내 위치의 "거친" 상태. 매 프레임 위치는 Controls의 ref에서 움직이고,
  * 여기에는 ~10Hz·멈출 때·방 이동 때만 쓴다 (Task 6이 5Hz로 방송).
  */
 export const usePlayer = create<PlayerState>((set, get) => ({
-  // 앱을 열면 교회 바깥 지상주차장에서 시작해 계단·광장을 지나 사랑홀 로비로 들어간다
-  room: 'outside',
-  pos: [...CHURCH.rooms.outside.spawn],
-  facing: initialFacing,
-  gazeYaw: initialFacing - Math.PI,
+  room: START.room,
+  pos: START.pos,
+  facing: START.facing,
+  gazeYaw: START.facing - Math.PI,
   viewMode: 'first',
   target: null,
   pose: 'stand',
@@ -106,18 +112,12 @@ export const usePlayer = create<PlayerState>((set, get) => ({
 
   changeRoom(to, pair) {
     const { at, facing } = pickArrival(CHURCH.rooms[to], get().room, pair)
-    set({
-      room: to,
-      pos: at,
-      facing,
-      gazeYaw: facing - Math.PI,
-      target: null,
-      pose: 'stand',
-      emote: null,
-      seated: false,
-      drink: null,
-      qt: false,
-    })
+    set({ room: to, pos: at, facing, gazeYaw: facing - Math.PI, ...ROOM_RESET })
+  },
+
+  startAt(room) {
+    const { pos, facing } = spawnOf(room)
+    set({ room, pos, facing, gazeYaw: facing - Math.PI, ...ROOM_RESET })
   },
 
   // 앉거나 무릎 꿇으면 하던 몸짓(아멘·찬양 등)은 멈춘다 — 몸짓이 남아 있으면 다리를 펴서 서 있는 것처럼 보였다

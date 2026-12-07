@@ -238,6 +238,10 @@ export const TAB_PLACES: [string, string][] = [
   ['사랑홀 2층', '사랑홀2층'],
 ]
 
+/** 약도 그림에는 이 낱말이 든 곳 이름을 쓰지 않는다 (사용자 요청) — 칸은 그대로 그리고 눌러서 고를 수 있다 */
+export const MAP_HIDDEN_WORDS = ['계단', '복도', '로비', '길', '통로']
+export const hideMapName = (name: string) => MAP_HIDDEN_WORDS.some((w) => name.includes(w))
+
 /** 약도에서 고른 곳으로 바로 이동 (앉아 있어도 일어나서) */
 export function jumpTo(p: MapPlace) {
   const st = usePlayer.getState()
@@ -463,7 +467,7 @@ export default function MiniMap() {
                     )}
                     {small ? (
                       <text x={cx} y={cy + 3} fontSize={7} textAnchor="middle" pointerEvents="none" transform={rotDeg ? `rotate(${-rotDeg}, ${cx}, ${cy + 3})` : undefined}>{p.emoji}</text>
-                    ) : (
+                    ) : hideMapName(name) ? null : (
                       <text x={cx} y={ty} fontSize={fs} fontWeight={700} textAnchor="middle" fill="var(--ink)" pointerEvents="none" paintOrder="stroke" stroke="#fffaf2" strokeWidth={0.9} transform={tRot}>
                         {text}
                       </text>

@@ -2,7 +2,12 @@ import { beforeEach, expect, it } from 'vitest'
 import { CHURCH, isWalkable } from '../config/church'
 import { usePlayer } from '../state/player'
 import { B2_STAIRS, CAFETERIA_SPAWN, b2Area } from '../world/rooms/b2/layout'
-import { MAP_PLACES, TAB_PLACES, jumpTo } from './MiniMap'
+import { MAP_PLACES, TAB_PLACES, hideMapName, jumpTo } from './MiniMap'
+
+it('약도 그림에는 계단 · 복도 · 로비 · 길 · 통로 이름을 쓰지 않는다 (중요한 홀 이름은 그대로)', () => {
+  for (const n of ['계단', '복도 로비', '로비', '길', '통로']) expect(hideMapName(n), n).toBe(true)
+  for (const [, n] of TAB_PLACES) expect(hideMapName(n), n).toBe(false)
+})
 
 beforeEach(() => usePlayer.setState(usePlayer.getInitialState()))
 

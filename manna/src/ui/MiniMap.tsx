@@ -267,10 +267,22 @@ export default function MiniMap() {
     if (!open) setFloor(floorOf(usePlayer.getState().room))
     setOpen(!open)
   }
+  // 약도에서 곳을 누르면: 바로 이동 / 길잡이(바닥 화살표로 동선 안내) — 길잡이는 약도 안에 넣었다 (사용자 요청)
+  const [mode, setMode] = useState<'jump' | 'guide'>('jump')
   const go = (p: MapPlace) => {
-    jumpTo(p)
+    if (mode === 'guide') {
+      if (p.room === usePlayer.getState().room) toast(`이미 ${p.label}에 있어요`)
+      else {
+        useGuide.getState().startGuide(p.room, p.label, true)
+        toast(`🧭 ${p.label} 동선 안내를 시작합니다`)
+      }
+    } else jumpTo(p)
     setOpen(false)
   }
+  const segBtn = (on: boolean): React.CSSProperties => ({
+    flex: 1, border: 0, borderRadius: 999, padding: '6px 0', fontWeight: 700, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer',
+    background: on ? 'var(--ink)' : 'transparent', color: on ? (mode === 'guide' ? '#ffd27a' : '#fff') : 'var(--ink)',
+  })
   const places = MAP_PLACES.filter((p) => p.floor === floor)
   // 큰 덩어리를 먼저 그려 작은 곳(트리·홀)이 위에 오게
   const area = (p: MapPlace) => { const b = shapeBox(p.shape); return p.shape.kind === 'circle' ? Math.PI * p.shape.r ** 2 : b.w * b.h }
@@ -291,10 +303,10 @@ export default function MiniMap() {
           aria-expanded={open}
           style={{
             border: 0, borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
-            background: open ? 'var(--ink)' : 'rgba(255,250,242,.94)', color: open ? '#fff' : 'var(--ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)',
+            background: open || guideActive ? 'var(--ink)' : 'rgba(255,250,242,.94)', color: guideActive ? '#ffd27a' : open ? '#fff' : 'var(--ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)',
           }}
         >
-          🗺 약도
+          {guideActive ? '🧭 약도' : '🗺 약도'}
         </button>
         <button
           onClick={toggleView}
@@ -309,19 +321,6 @@ export default function MiniMap() {
         >
           {viewMode === 'first' ? '👁 1인칭' : '👁 3인칭'}
         </button>
-        <button
-          onClick={() => useGuideModal.getState().show()}
-          aria-pressed={guideActive}
-          title="홀별 길잡이 동선 안내"
-          style={{
-            border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
-            background: guideActive ? 'var(--ink)' : 'rgba(255,250,242,.94)',
-            color: guideActive ? '#ffd27a' : 'var(--ink)',
-            boxShadow: '0 4px 14px rgba(0,0,0,.25)',
-          }}
-        >
-          🧭 길잡이
-        </button>
       </div>
       {open && (
         <div
@@ -331,6 +330,21 @@ export default function MiniMap() {
             boxShadow: '0 10px 30px rgba(0,0,0,.3)', color: 'var(--ink)',
           }}
         >
+          <div role="group" aria-label="약도에서 곳을 누르면" style={{ display: 'flex', gap: 4, padding: 3, marginBottom: 6, borderRadius: 999, background: 'var(--sand)' }}>
+            <button onClick={() => setMode('jump')} aria-pressed={mode === 'jump'} style={segBtn(mode === 'jump')}>🚀 바로 이동</button>
+            <button onClick={() => setMode('guide')} aria-pressed={mode === 'guide'} title="홀별 길잡이 동선 안내" style={segBtn(mode === 'guide')}>🧭 길잡이</button>
+          </div>
+          {mode === 'guide' && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 11, color: 'var(--muted)' }}>
+              <span>{guideActive ? '안내 중 — 다른 곳을 누르면 바꿔요' : '가고 싶은 곳을 누르면 바닥에 길을 그려 줘요'}</span>
+              <button
+                onClick={() => { setOpen(false); useGuideModal.getState().show() }}
+                style={{ border: 0, borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', background: 'var(--sand)', color: 'var(--ink)', whiteSpace: 'nowrap' }}
+              >
+                📋 홀 목록
+              </button>
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
             {FLOORS.map((f) => (
               <button

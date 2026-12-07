@@ -27,7 +27,7 @@ interface GroupRoomState {
 }
 
 function genCode() {
-  return Math.random().toString(36).substring(2, 6).toUpperCase()
+  return String(Math.floor(1000 + Math.random() * 9000))
 }
 
 let roomChannel: ReturnType<typeof supabase.channel> | null = null

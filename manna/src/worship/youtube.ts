@@ -1,9 +1,10 @@
 /**
- * 온누리교회 유튜브 채널에서 최신 영상과 라이브 상태를 가져온다.
- * Supabase 없이도 동작한다 (미리보기 모드에서도 설교 목록이 나온다).
+ * 온누리교회 청년부 유튜브에서 영상을 가져온다.
+ * 우선순위: 여호수아 청년부 라이브 > 여호수아 최신 영상 > 나머지
  */
 
-const CHANNEL_ID = 'UC-JbwIkZI1f3Bings3VO3Sg'
+/** 온누리교회 대학청년 채널 */
+const CHANNEL_ID = 'UCAm8RUBFxQYamHpypUGSW8g'
 const RSS_URL = `/api/youtube-rss?channel_id=${CHANNEL_ID}`
 
 export interface YouTubeVideo {
@@ -12,10 +13,17 @@ export interface YouTubeVideo {
   published: string
 }
 
-/** 우선순위 키워드 — 여호수아 > 양재캠퍼스 > 나머지 */
-const PRIORITY_KEYWORDS = ['여호수아', '여호수아서', '여호수아 강해']
-const YANGJAE_KEYWORDS = ['양재', '전체예배', '위임목사', '주일예배', '이재훈']
+/** 여호수아 청년부 키워드 (최우선) */
+const JOSHUA_KEYWORDS = ['여호수아', 'JOSHUA', 'joshua']
+/** 양재캠퍼스 / 주요 키워드 (2순위) */
+const YANGJAE_KEYWORDS = ['양재', '전체예배', '위임목사', '주일예배']
 const EXCLUDE_LIVE = ['shorts', 'Shorts', '#shorts']
+
+function priority(title: string): number {
+  if (JOSHUA_KEYWORDS.some((k) => title.includes(k))) return 0 // 최우선
+  if (YANGJAE_KEYWORDS.some((k) => title.includes(k))) return 1
+  return 2
+}
 
 export async function fetchRecentVideos(): Promise<YouTubeVideo[]> {
   try {
@@ -37,17 +45,8 @@ function parseRSS(xml: string): YouTubeVideo[] {
     if (id && title && published) videos.push({ id, title, published })
   })
   return videos.sort((a, b) => {
-    // 1순위: 여호수아 관련
-    const aP = PRIORITY_KEYWORDS.some((k) => a.title.includes(k))
-    const bP = PRIORITY_KEYWORDS.some((k) => b.title.includes(k))
-    if (aP && !bP) return -1
-    if (!aP && bP) return 1
-    // 2순위: 양재캠퍼스
-    const aY = YANGJAE_KEYWORDS.some((k) => a.title.includes(k))
-    const bY = YANGJAE_KEYWORDS.some((k) => b.title.includes(k))
-    if (aY && !bY) return -1
-    if (!aY && bY) return 1
-    // 3순위: 최신순
+    const pa = priority(a.title), pb = priority(b.title)
+    if (pa !== pb) return pa - pb
     return new Date(b.published).getTime() - new Date(a.published).getTime()
   })
 }
@@ -60,7 +59,9 @@ export async function fetchLiveVideoId(): Promise<string | null> {
     const data = await res.json()
     const match = (data.html ?? '').match(/embed\/([A-Za-z0-9_-]{11})/)
     if (!match) return null
-    if (EXCLUDE_LIVE.some((k) => (data.title ?? '').includes(k))) return null
+    const title: string = data.title ?? ''
+    if (EXCLUDE_LIVE.some((k) => title.includes(k))) return null
+    // 여호수아 라이브가 아니어도 라이브는 최우선
     return match[1]
   } catch {
     return null
@@ -69,6 +70,14 @@ export async function fetchLiveVideoId(): Promise<string | null> {
 
 export async function fetchYouTubeData() {
   const [liveVideoId, videos] = await Promise.all([fetchLiveVideoId(), fetchRecentVideos()])
-  const liveTitle = liveVideoId ? (videos.find((v) => v.id === liveVideoId)?.title ?? '실시간 예배') : null
+  let liveTitle: string | null = null
+  if (liveVideoId) {
+    const v = videos.find((v) => v.id === liveVideoId)
+    liveTitle = v?.title ?? '실시간 예배'
+    // 여호수아 라이브인지 표시
+    if (v && JOSHUA_KEYWORDS.some((k) => v.title.includes(k))) {
+      liveTitle = '🔴 여호수아 청년부 실시간'
+    }
+  }
   return { liveVideoId, liveTitle, videos }
 }

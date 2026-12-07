@@ -9,7 +9,18 @@ import { usePlayer } from '../state/player'
 import { useStartPlace } from '../state/useStartPlace'
 import { useProfile } from '../state/profile'
 import { useUi } from '../state/ui'
-import { setupRenderer } from './renderer'
+import { setupRenderer, getTimeOfDay } from './renderer'
+
+const TIME_BG: Record<string, string> = {
+  sunrise: '#1a1208',
+  day: '#15120f',
+  sunset: '#140a06',
+  night: '#040406',
+}
+function TimeBackground() {
+  const color = TIME_BG[getTimeOfDay()] || '#15120f'
+  return <color attach="background" args={[color]} />
+}
 import { defaultLook } from './avatar/blocky'
 import { ActionButton, JumpButton, Joystick, PlayerController, SeatBar, useKeyboard, type ActionSpot } from './Controls'
 import OtherPlayers from './OtherPlayers'
@@ -108,6 +119,7 @@ import { npcChatSpots } from './rooms/feat/sojeong/npc/npcSpots'
 import { GREET_POINT } from './rooms/feat/sojeong/welcome'
 import GuideArrows from './GuideArrows'
 import RoomWarmup from './RoomWarmup'
+import { isSarangHall } from './seamless'
 // SettingsToggle removed — all in ☰ menu
 // AmbientSound integrated into SettingsToggle
 import HUD from '../ui/HUD'
@@ -278,7 +290,9 @@ export default function World() {
   const [quality] = useState(detectQuality)
   // 방을 옮기면 새 방 셰이더를 다 준비할 때까지 3D 그리기를 잠깐 멈춘다 (RoomWarmup)
   const [readyRoom, setReadyRoom] = useState(room)
-  const warming = readyRoom !== room
+  // 사랑홀 1층↔2층은 같은 장면이라 가리지 않는다
+  const inHall = isSarangHall(room)
+  const warming = readyRoom !== room && !(inHall && isSarangHall(readyRoom))
   const viewMode = usePlayer((s) => s.viewMode)
   // 같은 방 사람들 (id 목록이 바뀔 때만 다시) — 가까이 가면 '💬 대화하기' (소정 작업)
   const peerIds = usePeers((s) => Object.keys(s.peers).sort().join(','))
@@ -314,15 +328,16 @@ export default function World() {
         // 모달(상점·보물창고·설교 선택·말씀)이 열려 있으면 3D를 멈춘다
         frameloop={paused || warming ? 'never' : 'always'}
       >
-        <color attach="background" args={['#15120f']} />
-        <view.Scene key={`scene-${room}`} />
+        <TimeBackground />
+        {/* 사랑홀 1층·2층은 하나의 장면을 높이만 바꿔 계속 쓴다 (계단을 오를 때 끊기지 않게) */}
+        {inHall ? <Sarang2F key="scene-sarang" upstairs={room === 'sanctuary2f'} /> : <view.Scene key={`scene-${room}`} />}
         <NpcBubbles room={room} />
         <GuideArrows />
         {/* 유리문 비침: 내 앞 가까운 유리문만 (화질 낮은 기기는 한 장) — 소정 작업 */}
         <MirrorBudget maxOn={quality === 'low' ? 1 : 2} />
         <OtherPlayers key={`peers-${room}`} />
         {/* 빛·그림자·재질 (기기에 맞춰 자동) */}
-        <Effects quality={quality} room={room} />
+        <Effects quality={quality} room={inHall ? 'sanctuary' : room} />
         <PlayerController
           nickname={profile.nickname ?? ''}
           outfitId={profile.equipped_outfit}
@@ -338,7 +353,8 @@ export default function World() {
       </Canvas>
       <div className={`room-fade${warming ? ' on' : ''}`} />
       <div className="top">
-        <div className="pill place">
+        {/* 장소가 바뀔 때마다 갈색 이름표가 또렷이 떴다가 서서히 사라진다 (사용자 요청) — key 가 바뀌면 애니메이션이 처음부터 */}
+        <div key={`${place.tag}|${place.name}`} className="pill place" role="status" aria-live="polite">
           <b>{place.tag}</b>
           {place.name}
         </div>

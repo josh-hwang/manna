@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>만나 — 메타버스 교회</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#c8a96e;--gold-light:#f0d890;--dark:#0a0908;--warm:#1a1714}
+body{background:var(--dark);color:#fff;font-family:'Noto Sans KR',sans-serif;overflow:hidden;width:100vw;height:100vh;perspective:1200px}
+
+/* ===== 배경 ===== */
+.bg{position:fixed;inset:0;z-index:0}
+.bg .glow{position:absolute;width:600px;height:600px;border-radius:50%;filter:blur(120px);opacity:.15}
+.bg .glow.a{background:var(--gold);top:-200px;left:-100px;animation:drift 8s ease-in-out infinite alternate}
+.bg .glow.b{background:#4466aa;bottom:-200px;right:-100px;animation:drift 10s ease-in-out infinite alternate-reverse}
+@keyframes drift{0%{transform:translate(0,0)}100%{transform:translate(60px,40px)}}
+
+/* ===== 파티클 ===== */
+.particles{position:fixed;inset:0;z-index:1;pointer-events:none}
+.particles i{position:absolute;width:2px;height:2px;background:var(--gold);border-radius:50%;opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(100vh) scale(0)}15%{opacity:.5}85%{opacity:.5}100%{opacity:0;transform:translateY(-10vh) scale(1.5)}}
+
+/* ===== 씬 공통 ===== */
+.scene{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:translateZ(-50px);transition:opacity 1s ease,transform 1s ease;pointer-events:none}
+.scene.on{opacity:1;transform:translateZ(0);pointer-events:auto}
+.scene.exit{opacity:0;transform:translateZ(80px) scale(1.05);transition:opacity .6s ease,transform .6s ease}
+
+/* ===== S1: 오프닝 질문 ===== */
+#s1 .q{font-size:clamp(22px,5vw,44px);font-weight:300;letter-spacing:3px;text-align:center;line-height:1.6;overflow:hidden}
+#s1 .q span{display:inline-block;opacity:0;transform:translateY(100%);animation:clipUp .8s cubic-bezier(.16,1,.3,1) forwards}
+#s1 .q span:nth-child(2){animation-delay:.15s}
+#s1 .q span:nth-child(3){animation-delay:.3s}
+#s1 .q2{margin-top:16px;color:var(--gold);font-size:clamp(18px,4vw,36px);font-weight:700;letter-spacing:4px;opacity:0;animation:clipUp .8s cubic-bezier(.16,1,.3,1) .8s forwards}
+@keyframes clipUp{to{opacity:1;transform:translateY(0)}}
+
+/* ===== S2: 로고 ===== */
+#s2 .logo{font-size:clamp(56px,14vw,120px);font-weight:900;letter-spacing:12px;background:linear-gradient(135deg,var(--gold),var(--gold-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;opacity:0;transform:scale(.6) rotateX(20deg);animation:logoIn 1s cubic-bezier(.34,1.56,.64,1) forwards}
+#s2 .tagline{font-size:clamp(12px,2vw,18px);font-weight:300;letter-spacing:8px;color:#a09080;opacity:0;animation:clipUp .6s ease .5s forwards}
+#s2 .line{width:60px;height:2px;background:var(--gold);margin:16px auto;opacity:0;animation:scaleX .5s ease .8s forwards;transform:scaleX(0)}
+@keyframes logoIn{to{opacity:1;transform:scale(1) rotateX(0)}}
+@keyframes scaleX{to{opacity:1;transform:scaleX(1)}}
+
+/* ===== S3: 3D 카드 기능 ===== */
+#s3{perspective:800px}
+#s3 .cards{display:flex;gap:clamp(8px,2vw,20px);transform-style:preserve-3d}
+.card3d{background:rgba(255,250,242,.08);backdrop-filter:blur(16px);border:1px solid rgba(200,169,110,.2);border-radius:16px;padding:clamp(16px,3vw,28px);text-align:center;width:clamp(100px,22vw,180px);opacity:0;transform:translateY(60px) rotateX(30deg);box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.card3d .ic{font-size:clamp(28px,5vw,48px);margin-bottom:8px}
+.card3d .lb{font-size:clamp(11px,1.8vw,15px);font-weight:700;letter-spacing:1px}
+.card3d:nth-child(1){animation:cardIn .7s cubic-bezier(.34,1.56,.64,1) 0s forwards}
+.card3d:nth-child(2){animation:cardIn .7s cubic-bezier(.34,1.56,.64,1) .15s forwards}
+.card3d:nth-child(3){animation:cardIn .7s cubic-bezier(.34,1.56,.64,1) .3s forwards}
+.card3d:nth-child(4){animation:cardIn .7s cubic-bezier(.34,1.56,.64,1) .45s forwards}
+@keyframes cardIn{to{opacity:1;transform:translateY(0) rotateX(0)}}
+
+/* ===== S4: 실제 화면 (3D 틸트) ===== */
+#s4 .device{position:relative;width:min(88vw,720px);aspect-ratio:16/9;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px rgba(200,169,110,.25),0 0 0 1px rgba(200,169,110,.15);opacity:0;transform:perspective(1000px) rotateX(12deg) rotateY(-3deg) scale(.9);animation:deviceIn 1.2s cubic-bezier(.34,1.56,.64,1) forwards}
+#s4 .device iframe{width:100%;height:100%;border:none}
+#s4 .device::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(200,169,110,.08),transparent 60%);pointer-events:none}
+#s4 .badge{margin-top:20px;font-size:clamp(11px,1.8vw,15px);color:var(--gold);letter-spacing:4px;opacity:0;animation:clipUp .6s ease .8s forwards}
+@keyframes deviceIn{to{opacity:1;transform:perspective(1000px) rotateX(0) rotateY(0) scale(1)}}
+
+/* ===== S5: CTA ===== */
+#s5 .invite{font-size:clamp(22px,5vw,42px);font-weight:700;letter-spacing:3px;text-align:center;opacity:0;animation:clipUp .8s ease forwards}
+#s5 .cta{margin-top:24px;display:inline-block;font-size:clamp(14px,2.5vw,20px);color:var(--gold);letter-spacing:4px;text-decoration:none;border:2px solid var(--gold);padding:14px 40px;border-radius:999px;opacity:0;animation:clipUp .8s ease .5s forwards;transition:all .3s;cursor:pointer}
+#s5 .cta:hover{background:var(--gold);color:var(--dark)}
+#s5 .credit{margin-top:28px;font-size:11px;color:#5a5048;letter-spacing:2px;opacity:0;animation:clipUp .6s ease 1s forwards}
+
+/* ===== 프로그레스 ===== */
+.prog{position:fixed;bottom:0;left:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--gold-light));z-index:99;transition:width .2s linear}
+
+/* ===== 리플레이 ===== */
+.replay{position:fixed;bottom:20px;right:20px;z-index:99;background:rgba(200,169,110,.2);border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:8px 16px;font-size:12px;font-family:inherit;cursor:pointer;opacity:0;transition:opacity .5s}
+.replay.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="bg"><div class="glow a"></div><div class="glow b"></div></div>
+<div class="particles" id="pt"></div>
+<div class="prog" id="prog"></div>
+<button class="replay" id="replay" onclick="location.reload()">↻ 다시 보기</button>
+
+<!-- S1: 오프닝 -->
+<div class="scene" id="s1">
+  <div class="q"><span>교회가</span> <span>손안에</span> <span>들어온다면?</span></div>
+  <div class="q2">언제 어디서나, 함께 예배</div>
+</div>
+
+<!-- S2: 로고 -->
+<div class="scene" id="s2">
+  <div class="logo">만 나</div>
+  <div class="line"></div>
+  <div class="tagline">MANNA METAVERSE CHURCH</div>
+</div>
+
+<!-- S3: 기능 카드 -->
+<div class="scene" id="s3">
+  <div class="cards">
+    <div class="card3d"><div class="ic">⛪</div><div class="lb">3D 교회</div></div>
+    <div class="card3d"><div class="ic">📺</div><div class="lb">실시간 예배</div></div>
+    <div class="card3d"><div class="ic">🎙️</div><div class="lb">보이스챗</div></div>
+    <div class="card3d"><div class="ic">🙏</div><div class="lb">함께 기도</div></div>
+  </div>
+</div>
+
+<!-- S4: 실제 화면 -->
+<div class="scene" id="s4">
+  <div class="device">
+    <iframe src="https://manna-onnuri.vercel.app" loading="lazy"></iframe>
+  </div>
+  <div class="badge">양재 온누리교회 · 사랑홀</div>
+</div>
+
+<!-- S5: CTA -->
+<div class="scene" id="s5">
+  <div class="invite">지금 바로 입장하세요</div>
+  <a class="cta" href="https://manna-onnuri.vercel.app" target="_blank">manna-onnuri.vercel.app</a>
+  <div class="credit">8조 만나 프로젝트 · AI 코딩 6주 과정</div>
+</div>
+
+<script>
+// 파티클
+const pt=document.getElementById('pt')
+for(let i=0;i<50;i++){const e=document.createElement('i');e.style.left=Math.random()*100+'%';e.style.animationDuration=(5+Math.random()*10)+'s';e.style.animationDelay=Math.random()*12+'s';e.style.width=e.style.height=(1+Math.random()*2.5)+'px';pt.appendChild(e)}
+
+// 씬 타이밍
+const T=[
+  {id:'s1',at:300,dur:4000},
+  {id:'s2',at:4300,dur:3500},
+  {id:'s3',at:7800,dur:4500},
+  {id:'s4',at:12300,dur:5500},
+  {id:'s5',at:17800,dur:0},
+]
+const total=17800
+let t0=performance.now()
+
+function tick(){
+  const ms=performance.now()-t0
+  T.forEach(s=>{
+    const el=document.getElementById(s.id)
+    if(ms>=s.at&&ms<s.at+s.dur+600) el.className='scene on'
+    else if(ms>=s.at+s.dur&&s.dur>0) el.className='scene exit'
+    else el.className='scene'
+  })
+  if(ms>=T[T.length-1].at) document.getElementById(T[T.length-1].id).className='scene on'
+  document.getElementById('prog').style.width=Math.min(100,ms/total*100)+'%'
+  if(ms>total+1000) document.getElementById('replay').classList.add('show')
+  requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+</script>
+</body>
+</html>

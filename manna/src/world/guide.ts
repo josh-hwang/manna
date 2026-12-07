@@ -63,6 +63,9 @@ export function findRoomRoute(
     if (cur === toRoom) break
     for (const d of CHURCH.rooms[cur].doors) {
       if (visited.has(d.to)) continue
+      // 사랑홀 2층은 반드시 2층 로비를 통해서만 (흰 계단 직행 금지 — 새신자 안내용)
+      if (toRoom === 'sanctuary2f' && cur === 'sanctuary' && d.to === 'sanctuary2f') continue
+      if (toRoom === 'sanctuary2f' && cur === 'sanctuary2f' && d.to === 'sanctuary') continue
       visited.add(d.to)
       prev.set(d.to, { from: cur, to: d.to })
       queue.push(d.to)

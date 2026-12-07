@@ -28,6 +28,12 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .place { max-width: calc(100vw - 240px); line-height: 1.3; border-radius: 18px; }
 .world .place b { white-space: nowrap; }
 .world .place b { color: #c4476e; margin-right: 6px; }
+/* 현재 내 위치: 누르는 버튼이 아니라 '1명 접속 중'처럼 갈색 바탕의 표시 — 맨 위 가운데.
+   장소가 바뀔 때마다 갈색(100%)으로 또렷이 떴다가 서서히 사라진다 (사용자 요청, World.tsx 의 key 로 다시 시작) */
+.world .top .place { margin: 3px auto 0; max-width: calc(100vw - 280px); text-align: center; background: rgb(42,31,26); color: #fff; box-shadow: none; pointer-events: none; animation: place-flash 3.5s ease-in forwards; }
+@keyframes place-flash { 0%, 57% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .world .top .place { animation-duration: 3.5s; animation-timing-function: steps(1, end); } }
+.world .top .place b { color: #ffd27a; }
 .world .act { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 13px 22px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-family: inherit; cursor: pointer; white-space: nowrap; z-index: 2; }
 .world .act small { opacity: .6; font-weight: 400; margin-left: 6px; }
 .world .joy { position: fixed; left: 26px; bottom: 74px; width: 118px; height: 118px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.55); z-index: 2; touch-action: none; }
@@ -47,8 +53,7 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .speech { position: relative; width: max-content; max-width: 200px; margin-bottom: 6px; padding: 8px 12px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; text-align: center; word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
 .world .speech::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
 .world .speechbar { position: fixed; right: 14px; bottom: 120px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-/* 휴대폰: 🙌 표현하기는 오른쪽 맨 아래 (하단 채팅 바 바로 위, 사용자 요청) */
-@media (pointer: coarse) { .world .speechbar { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); } }
+@media (pointer: coarse) { .world .speechbar { right: 14px; bottom: 100px; } }
 .world .speechbar button { border: 0; border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 700; font-family: inherit; background: rgba(255,250,242,.94); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .world .speechtoggle, .world .speechpanel { box-shadow: 0 3px 10px rgba(0,0,0,.25); }
 .world .speechpanel { width: min(320px, calc(100vw - 28px)); box-sizing: border-box; padding: 10px; border-radius: 16px; background: rgba(255,250,242,.97); }
@@ -59,7 +64,7 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .speechpanel .emotes button.on { background: var(--ink); color: #ffd27a; }
 .world .speechpanel form { display: flex; gap: 6px; }
 .world .speechpanel input { flex: 1; min-width: 0; border: 1px solid var(--sand); border-radius: 12px; padding: 9px 11px; font-size: 16px; font-family: inherit; }
-.world .speechpanel form button { background: var(--ink); color: #fff; }
+.world .speechpanel form button { background: var(--ink); color: #fff; flex-shrink: 0; white-space: nowrap; padding: 9px 16px; }
 /* 말씀 카드 (레퍼런스 #modal/#card/.verse/.ref/.row/.btn) */
 /* 창(모달)은 떠 있는 버튼·하단 전체 채팅 바(z 90~91)보다 위에 — 아래에서 올라오는 창의 버튼이 채팅 바에 가려지지 않게. 메뉴(300)·예배 전체화면(999)보다는 아래 */
 .world .modal { position: fixed; inset: 0; background: rgba(20,16,12,.5); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 120; }
@@ -77,7 +82,8 @@ body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #15120f; 
 .world .screenview { position: relative; width: 100%; height: 100%; background: #050608; overflow: hidden; }
 .world .screenview iframe { display: block; width: 100%; height: 100%; border: 0; }
 .world .screenview .join { position: absolute; inset: 0; width: 100%; border: 0; background: rgba(5,6,8,.78); color: #fff; font-family: inherit; font-size: 56px; font-weight: 700; cursor: pointer; }
-.world .wpanel { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; aspect-ratio: 16 / 9; z-index: 2; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.world .wpanel { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.75); }
+.world .wpanel .screenview { width: 90%; max-width: 720px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
 .world .wpanel .join { font-size: 18px; }
 .world .hallscreen { width: 100%; height: 100%; }
 .world .hallscreen .join { font-size: var(--join-size, 40px); }

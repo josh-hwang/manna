@@ -176,8 +176,8 @@ export default function ChatWindow() {
         </div>
         <form style={{ display: 'flex', gap: 8 }} onSubmit={(e) => { e.preventDefault(); send('text', text); setText('') }}>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="메시지 보내기" aria-label="메시지" maxLength={300}
-            style={{ flex: 1, border: '1px solid var(--sand)', borderRadius: 12, padding: '10px 12px', fontSize: 15, fontFamily: 'inherit' }} />
-          <button type="submit" style={chip('var(--ink)', '#fff')}>보내기</button>
+            style={{ flex: 1, minWidth: 0, border: '1px solid var(--sand)', borderRadius: 12, padding: '10px 12px', fontSize: 15, fontFamily: 'inherit', boxSizing: 'border-box' }} />
+          <button type="submit" style={{ ...chip('var(--ink)', '#fff'), flexShrink: 0, whiteSpace: 'nowrap', padding: '8px 16px' }}>보내기</button>
         </form>
       </div>
     </div>

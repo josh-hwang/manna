@@ -146,7 +146,7 @@ export function buildFoyer(): FoyerScene {
     plane(HALF_W - g1, CEIL, concrete, (g1 + HALF_W) / 2, CEIL / 2, HALF_D, Math.PI, CONCRETE_M)
     plane(SARANG_SOUTH.w, CEIL - SARANG_SOUTH.h, concrete, SARANG_SOUTH.x, (CEIL + SARANG_SOUTH.h) / 2, HALF_D, Math.PI, CONCRETE_M)
     // 입구 위 바깥 벽 안내판: 원형커피숍 계단 사인과 같은 갈색 판 · 같은 크기 · 같은 높이 (사용자 요청)
-    plane(2.6, 0.38, basic({ map: T.sign('↗ 1층 사랑홀 로비', { bg: P.dark, fg: P.light, w: 560, h: 80 }) }), SARANG_SOUTH.x, (CEIL + CAFE_STAIR.openH) / 2, HALF_D - 0.02, Math.PI)
+    plane(2.6, 0.38, basic({ map: T.sign('↖ 1층 사랑홀 로비', { bg: P.dark, fg: P.light, w: 560, h: 80 }) }), SARANG_SOUTH.x, (CEIL + CAFE_STAIR.openH) / 2, HALF_D - 0.02, Math.PI)
   }
   // 서: 노출콘크리트 (커피숍 계단 2곳만 뚫고 위는 낮은 턱; 가운데는 화평홀 덩어리가 막는다)
   {

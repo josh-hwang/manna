@@ -2,10 +2,10 @@
  * 사랑홀 1층 로비 가는 계단 (남) — 소정 작업, 사용자 영상 IMG_7888 · 요청:
  * B1 화평홀·기쁨홀 로비 남쪽 복도 남벽(소파 줄 서쪽)의 뚫린 입구 → 흰 계단실(회색 돌 디딤판 · 스테인리스 난간 · 반층 쉼 단에서 U자로 꺾임,
  * 게시판 · '사랑홀 ↗' · 'B1 ↑ 1' 표지) → 1층 사랑홀 로비 남쪽 계단실('↓ B1 화평홀 가는 길'). 원형커피숍으로 가는 갈래는 없다.
- * 화평홀 옆 계단실(hpstair)과 같은 짜임: 두 줄 계단이 층마다 위로 겹친다 (층에서 보면 오르는 계단이 오른편).
+ * 화평홀 옆 계단실(hpstair)과 같은 짜임: 두 줄 계단이 층마다 위로 겹친다 — 다만 거울 모양으로, B1 로비에서 보면 오르는 계단이 왼편 (사용자 요청).
  *
  *   북(z 작음)  ┌──── 반층 쉼 단 (A · B) ────┐
- *               │ 서 줄(W): 북→남으로 오름 │ 동 줄(E): 남→북으로 오름 │
+ *               │ 서 줄(W): 남→북으로 오름 │ 동 줄(E): 북→남으로 오름 │
  *   남(z 큼)    └──── 층 바닥 (B1 · 가운데 쉼 바닥 · 1F) ┘  ← 남쪽 벽 너머가 B1 로비(남쪽 복도), 1F 는 로비 계단실 문
  *
  * 이 방의 남쪽(z+) = B1 로비의 북쪽(z-) — 180° 돌려 붙는다: 로비 (x, z) = (SOUTH.x - x, SOUTH.zWall + 8.8 - z).
@@ -26,8 +26,8 @@ export const FLIGHT_Z1 = 5.5
 type Region = { name: string; x0: number; x1: number; z0: number; z1: number }
 export const REGIONS: Record<'N' | 'W' | 'E' | 'S', Region> = {
   N: { name: '반층 쉼 단', x0: -2.7, x1: 2.7, z0: 0.3, z1: FLIGHT_Z0 },
-  W: { name: '서 줄 계단 (남쪽으로 오름)', x0: -2.7, x1: -0.2, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
-  E: { name: '동 줄 계단 (북쪽으로 오름)', x0: 0.2, x1: 2.7, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  W: { name: '서 줄 계단 (북쪽으로 오름)', x0: -2.7, x1: -0.2, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
+  E: { name: '동 줄 계단 (남쪽으로 오름)', x0: 0.2, x1: 2.7, z0: FLIGHT_Z0, z1: FLIGHT_Z1 },
   S: { name: '층 바닥', x0: -2.7, x1: 2.7, z0: FLIGHT_Z1, z1: 8.5 },
 }
 const inR = (r: Region, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
@@ -55,10 +55,10 @@ export function ssLevelsAt(x: number, z: number): number[] {
   if (inR(PASSAGE, x, z)) return [LEVEL.E]
   if (inR(R.S, x, z)) return FLOORS
   if (inR(R.N, x, z)) return HALVES
-  // 동 줄(오른편): 층 바닥(E · M)에서 북쪽으로 → 위 반층 쉼 단
-  if (inR(R.E, x, z)) return [LEVEL.E, LEVEL.M].map((f) => f + stepOf(FLIGHT_Z1 - z) * RISE)
-  // 서 줄: 반층 쉼 단(A · B)에서 남쪽으로 → 위 층 바닥
-  if (inR(R.W, x, z)) return HALVES.map((h) => h + stepOf(z - FLIGHT_Z0) * RISE)
+  // 서 줄(B1 로비에서 보면 왼편, 사용자 요청): 층 바닥(E · M)에서 북쪽으로 → 위 반층 쉼 단
+  if (inR(R.W, x, z)) return [LEVEL.E, LEVEL.M].map((f) => f + stepOf(FLIGHT_Z1 - z) * RISE)
+  // 동 줄: 반층 쉼 단(A · B)에서 남쪽으로 → 위 층 바닥
+  if (inR(R.E, x, z)) return HALVES.map((h) => h + stepOf(z - FLIGHT_Z0) * RISE)
   return [LEVEL.E]
 }
 /** 서 있는 곳의 바닥 높이: 겹친 층 가운데 nearY(지금 높이)에 가장 가까운 것 */

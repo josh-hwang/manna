@@ -11,16 +11,16 @@ describe('사랑홀 가는 계단 (남, 영상 IMG_7888)', () => {
     expect(CHURCH.rooms.cafe.doors.some((d) => d.to === 'lobby')).toBe(false)
   })
 
-  it('B1 바닥에서 걸어서 1F 까지 오른다 (오른편 줄 → 쉼 단 → 왼편 줄 → 가운데 바닥 → … → 1F)', () => {
+  it('B1 바닥에서 걸어서 1F 까지 오른다 (왼편 줄 → 쉼 단 → 오른편 줄 → 가운데 바닥 → … → 1F)', () => {
     ssSetLevel(LEVEL.E)
     let y = ssFloorY(...FOYER_LANDING, LEVEL.E)
     expect(y).toBe(LEVEL.E)
-    // 한 바퀴: 층 바닥(남) → 동 줄 북으로 → 쉼 단 → 서 줄 남으로 → 층 바닥
+    // 한 바퀴: 층 바닥(남) → 서 줄 북으로 → 쉼 단 → 동 줄 남으로 → 층 바닥
     const lap: [number, number][] = []
-    for (let z = 6; z >= 0.6; z -= 0.1) lap.push([1.4, z])
-    for (let x = 1.4; x >= -1.4; x -= 0.1) lap.push([x, 0.6])
-    for (let z = 0.6; z <= 6; z += 0.1) lap.push([-1.4, z])
-    for (let x = -1.4; x <= 0; x += 0.1) lap.push([x, 6])
+    for (let z = 6; z >= 0.6; z -= 0.1) lap.push([-1.4, z])
+    for (let x = -1.4; x <= 1.4; x += 0.1) lap.push([x, 0.6])
+    for (let z = 0.6; z <= 6; z += 0.1) lap.push([1.4, z])
+    for (let x = 1.4; x >= 0; x -= 0.1) lap.push([x, 6])
     for (let i = 0; i < 2; i++) {
       for (const [x, z] of lap) {
         expect(ssWalkable(x, z), `${x},${z}`).toBe(true)

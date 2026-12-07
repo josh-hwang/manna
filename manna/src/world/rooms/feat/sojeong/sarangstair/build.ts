@@ -147,8 +147,9 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
     S.add(sl)
   }
   const W = REGIONS.W, E = REGIONS.E
-  for (const f of [LEVEL.E, LEVEL.M]) slabFlight(E.x0 - 0.05, SHAFT.x1, f, true) // 오른편(동) 줄: 층에서 북쪽으로 오름
-  for (const hh of HALVES) slabFlight(SHAFT.x0, W.x1 + 0.05, hh, false) // 서 줄: 반층 쉼 단에서 남쪽으로 오름
+  // 이 계단은 B1 로비에서 보면 오르는 계단이 왼편 (사용자 요청 — 화평홀 옆 계단과 거울 모양)
+  for (const f of [LEVEL.E, LEVEL.M]) slabFlight(SHAFT.x0, W.x1 + 0.05, f, true) // 왼편(서) 줄: 층에서 북쪽으로 오름
+  for (const hh of HALVES) slabFlight(E.x0 - 0.05, SHAFT.x1, hh, false) // 동 줄: 반층 쉼 단에서 남쪽으로 오름
 
   // ===== 스테인리스 난간 · 벽 손잡이 =====
   const rail = (x: number, za: number, ya: number, zb: number, yb: number) => {
@@ -160,21 +161,21 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
     }
   }
   for (const f of [LEVEL.E, LEVEL.M]) {
-    rail(0.12, FLIGHT_Z1, f, FLIGHT_Z0, f + STEPS * RISE)
-    rod(new THREE.Vector3(SHAFT.x1 - 0.06, f + 0.9, FLIGHT_Z1), new THREE.Vector3(SHAFT.x1 - 0.06, f + STEPS * RISE + 0.9, FLIGHT_Z0), 0.025, steel)
+    rail(-0.12, FLIGHT_Z1, f, FLIGHT_Z0, f + STEPS * RISE)
+    rod(new THREE.Vector3(SHAFT.x0 + 0.06, f + 0.9, FLIGHT_Z1), new THREE.Vector3(SHAFT.x0 + 0.06, f + STEPS * RISE + 0.9, FLIGHT_Z0), 0.025, steel)
   }
   for (const hh of HALVES) {
-    rail(-0.12, FLIGHT_Z0, hh, FLIGHT_Z1, hh + STEPS * RISE)
-    rod(new THREE.Vector3(SHAFT.x0 + 0.06, hh + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x0 + 0.06, hh + STEPS * RISE + 0.9, FLIGHT_Z1), 0.025, steel)
+    rail(0.12, FLIGHT_Z0, hh, FLIGHT_Z1, hh + STEPS * RISE)
+    rod(new THREE.Vector3(SHAFT.x1 - 0.06, hh + 0.9, FLIGHT_Z0), new THREE.Vector3(SHAFT.x1 - 0.06, hh + STEPS * RISE + 0.9, FLIGHT_Z1), 0.025, steel)
   }
   { const y = LEVEL.T, z = FLIGHT_Z1 - 0.05
-    rod(new THREE.Vector3(0.12, y + 0.95, z), new THREE.Vector3(SHAFT.x1 - 0.1, y + 0.95, z), 0.03, steel)
-    for (let x = 0.12; x < SHAFT.x1; x += 0.35) rod(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y + 0.95, z), 0.012, steel) }
+    rod(new THREE.Vector3(SHAFT.x0 + 0.1, y + 0.95, z), new THREE.Vector3(-0.12, y + 0.95, z), 0.03, steel)
+    for (let x = -0.12; x > SHAFT.x0; x -= 0.35) rod(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y + 0.95, z), 0.012, steel) }
 
   // ===== 게시판 · 표지 (영상) =====
   HALVES.forEach((hh, i) => plane(2.4, 1.5, basic(board(i * 3)), 0, hh + 1.6, SHAFT.z0 + 0.02))
   plane(2.0, 1.3, basic(board(5)), SHAFT.x0 + 0.02, LEVEL.M + 1.6, 7.0, Math.PI / 2) // 가운데 쉼 바닥 옆벽 게시판
-  plane(0.9, 0.28, basic(sign(['사랑홀 ↗'], P.steelDark, P.white, 360, 112)), SHAFT.x1 - 0.02, LEVEL.M + 2.1, 6.4, -Math.PI / 2)
+  plane(0.9, 0.28, basic(sign(['↖ 사랑홀'], P.steelDark, P.white, 360, 112)), SHAFT.x1 - 0.02, LEVEL.M + 2.1, 6.4, -Math.PI / 2)
   plane(0.5, 0.6, basic(sign(['1', 'B1 ↑'], P.hpWall, P.dark, 200, 240)), -2.4, LEVEL.B + 2.2, SHAFT.z0 + 0.03)
   // ('↗ 1층 사랑홀 로비' 안내판은 B1 로비 쪽 바깥 벽, 입구 위로 옮겼다 — 원형커피숍 계단 사인과 같은 갈색 · foyer/build.ts)
   // 비상구 등 (초록)

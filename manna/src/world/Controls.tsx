@@ -385,7 +385,9 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         if (useGuide.getState().blockedSpots.length) useGuide.getState().clearBlocked()
         if (!seamless) {
           input.yaw = arrivalYaw(s.facing) // 들어올 때 내 등 뒤에서 (방마다 arriveFacing)
-          input.pitch = s.viewMode === 'first' ? 0.05 : 0.25
+          // 원형커피숍은 계단으로 내려오므로 카메라를 살짝 위로 (카페 전체가 보이게)
+          const cafePitch = s.room === 'cafe' ? 0.12 : 0.25
+          input.pitch = s.viewMode === 'first' ? 0.05 : cafePitch
         }
         c.syncedYaw = input.yaw
         usePlayer.setState({ gazeYaw: input.yaw })

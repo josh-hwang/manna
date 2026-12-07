@@ -57,6 +57,15 @@ interface PlayerState {
 /** 시작하는 곳: 처음이면 사랑홀 로비, 다시 오면 지난번 자리 (state/startPlace.ts). 바깥은 메뉴 '바깥부터 둘러보기' */
 const START = readStart()
 
+/** 처음 시점: 휴대폰·태블릿(손가락 터치 화면)은 3인칭, 컴퓨터는 1인칭 (사용자 요청) */
+function initialViewMode(): ViewMode {
+  try {
+    return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'third' : 'first'
+  } catch {
+    return 'first'
+  }
+}
+
 /** 방을 옮길 때 풀리는 것들 */
 const ROOM_RESET = { target: null, pose: 'stand', emote: null, seated: false, drink: null, qt: false } as const
 
@@ -70,7 +79,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   arrivalY: null,
   facing: START.facing,
   gazeYaw: START.facing - Math.PI,
-  viewMode: 'first',
+  viewMode: initialViewMode(),
   target: null,
   pose: 'stand',
   emote: null,

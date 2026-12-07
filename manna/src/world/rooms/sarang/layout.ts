@@ -40,7 +40,7 @@ export const isReservedPew = (x0: number, z: number) => Math.abs(x0) < 9 && z < 
 /** 기둥 (반지름 .62) */
 export const PILLARS: [number, number][] = [
   [-14, 18], [-6, 17], [6, 17], [14, 18], [-14, 27], [-6, 27], [6, 27], [14, 27],
-  [-21.5, 16], [21.5, 16], // (옆 발코니 밑 z 4 기둥 둘은 흰 계단 자리라 없앴다)
+  // (옆 발코니 밑 z 4 기둥 둘은 흰 계단 자리라 없앴고, 옆 통로 z 16 기둥 둘도 사용자 요청으로 없앴다)
 ]
 export const PILLAR_R = 0.62
 
@@ -49,6 +49,8 @@ export const PILLAR_R = 0.62
  * 가운데 |x| x, 폭 w — 위층 옆 발코니처럼 앞 난간 선(|x| 19)부터 옆벽까지 (사용자 요청), n 단(한 단 높이 top/n). 걷는 띠 가운데 |x| walkX.
  * 1층은 upZ 문을 밟으면 2층 방의 같은 계단 위(land2fZ)로, 2층은 downZ 문을 밟으면 1층 같은 계단 위(land1fZ)로 이어진다.
  */
+/** 옆 통로 끝 = 흰 계단실 끝 벽 (회중석 쪽 면) — 작은 화면을 붙이는 벽 */
+export const SIDE_STAIR_WALL_Z = 12.65
 export const SIDE_STAIR = { x: (19.05 + 23.9) / 2, w: 23.9 - 19.05, walkX: 21.3, z0: -4.5, z1: SIDE_BALCONY_Z0, n: 20, top: 6, upZ: 11.2, land2fZ: 10.4, downZ: 8.0, land1fZ: 8.8 }
 /** 흰 사선 계단 디딤판 위 (가운데 띠) */
 export const onSideStair = (x: number, z: number) =>
@@ -144,9 +146,9 @@ export const SCREENS: [number, number, number, number, number][] = [
   // 큰 스크린 둘은 성가대 맨 윗줄 머리 위로 (사용자 요청: 예배 화면이 성가대·목사님 앞을 가리지 않게)
   [7.2, 4.2, -13.2, 7.4, -12.4],
   [6.4, 3.6, 13.4, 7.2, -12.4],
-  // 강단 양쪽 끝 계단 위에 떠 있던 작은 화면 둘은 계단을 비켜 강단 앞 가장자리 위로 (사용자 요청: 강단에 올라갈 수 있게)
-  [2.4, 1.4, -12.6, 3.3, 0.5],
-  [1.6, 0.9, 12.6, 3.1, 0.5],
+  // 작은 화면 둘: 공중에 떠 보이지 않게 옆 통로 끝 벽(흰 계단실 끝 벽, z ≈ 12.65)에 붙였다 — 회중석(+z)을 본다 (사용자 요청)
+  [2.4, 1.4, -21.45, 2.7, SIDE_STAIR_WALL_Z + 0.27],
+  [2.4, 1.4, 21.45, 2.7, SIDE_STAIR_WALL_Z + 0.27],
 ]
 export const SCREEN_ANCHOR: { position: [number, number, number]; width: number; height: number } = {
   position: [SCREENS[0][2], SCREENS[0][3], SCREENS[0][4]],

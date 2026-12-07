@@ -8,9 +8,10 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../palette'
 import { canvasTex } from '../tex'
 import {
-  BACK, CROSS, EXIT_X, FOLDING_X, HANGING_TVS, RAKE, SEAT_ROWS, SIDE_EXIT, SLAB_Y, STONE_COLUMNS, STONE_COLUMN_R,
-  UPPER, WALL_Z, frontZ,
+  BACK, CROSS, EXIT_X, FLAT_END, FOLDING_X, HANGING_TVS, RAKE, SEAT_ROWS, SIDE_EXIT, SLAB_Y, STONE_COLUMNS, STONE_COLUMN_R,
+  UPPER, WALL_Z, balconyY, frontZ,
 } from './balcony'
+import { JOG_Z, SIDE_BALCONY_Z0, SIDE_FRONT_X, SIDE_WALL_X } from './layout'
 
 const CEIL_Y = 16.84
 const XW = 23.9
@@ -71,12 +72,16 @@ export function buildBalcony(S: THREE.Group, T: { carpet: THREE.Texture }) {
   // ===== 2층 계단식 단: 앞 난간 곡선 뒤만 (0.5m 띠로 잘라 곡선을 따른다) =====
   for (let k = 1; k < RAKE.rows; k++) {
     const z0 = RAKE.z0 + k * RAKE.d, z1 = z0 + RAKE.d, y = k * RAKE.rise
-    for (let x = -XW; x < XW - 0.01; x += 0.5) {
+    for (let x = -SIDE_WALL_X; x < SIDE_WALL_X - 0.01; x += 0.5) {
       const xm = x + 0.25
       const zs = Math.max(z0, frontZ(xm) + 0.15)
-      step(x, x + 0.5, zs, z1, y)
+      // 옛 옆벽 바깥은 벽이 꺾이는 곳까지만. 높이는 balconyY (옆 줄 앞 공간은 평지)
+      const h = balconyY(xm, z0 + 0.1)
+      step(x, Math.min(x + 0.5, SIDE_WALL_X), zs, Math.abs(xm) > XW ? Math.min(z1, JOG_Z) : z1, h || (Math.abs(xm) > SIDE_FRONT_X ? 0 : y))
     }
   }
+  // 옆 앞 공간(평지) 카펫
+  for (const s of [-1, 1]) box(SIDE_WALL_X - SIDE_FRONT_X, 0.02, FLAT_END - SIDE_BALCONY_Z0, carpetMat, s * (SIDE_FRONT_X + SIDE_WALL_X) / 2, SLAB_Y + 0.01, (SIDE_BALCONY_Z0 + FLAT_END) / 2)
   // 가로 통로 (앞 끝 노랑·검정 띠)
   step(-XW, XW, CROSS.z0, CROSS.z1, CROSS.y, carpetMat, hazardMat)
   // 3층 나무 단
@@ -90,14 +95,14 @@ export function buildBalcony(S: THREE.Group, T: { carpet: THREE.Texture }) {
   const woodWall = M(P.balWoodWall, { roughness: 0.6 })
   const handrail = M(P.balHandrail, { roughness: 0.45 })
 
-  // ===== 2층 가로 통로 양끝 옆벽 출입구: 벽 너머 홈으로 계단을 내려가 끝 문 (→ 2층 로비) =====
+  // ===== 2층 옆문: 벽 너머 홈으로 계단을 내려가 끝 문 (→ 2층 로비) =====
   {
     const { z, w, x0, x1, steps, run, rise } = SIDE_EXIT
-    const topY = CROSS.y + 2.7
+    const topY = SIDE_EXIT.y + 2.7
     for (const s of [-1, 1]) {
       for (let i = 1; i <= steps; i++) {
         const a = x0 + (i - 1) * run, b = i === steps ? x1 : x0 + i * run
-        const y = CROSS.y - i * rise
+        const y = SIDE_EXIT.y - i * rise
         const cx = s * (a + b) / 2
         box(b - a, y, w, riser, cx, SLAB_Y + y / 2, z)
         box(b - a, 0.02, w, carpetMat, cx, SLAB_Y + y + 0.01, z)
@@ -109,7 +114,7 @@ export function buildBalcony(S: THREE.Group, T: { carpet: THREE.Texture }) {
       box(0.15, topY + 0.1, w + 0.3, woodWall, s * (x1 + 0.075), SLAB_Y + topY / 2, z)
       // 벽 손잡이 (계단 따라 내려간다)
       const run6 = x1 - x0 - 0.3, drop = rise * steps
-      const hr = box(Math.hypot(run6, drop), 0.07, 0.07, handrail, s * (x0 + run6 / 2), SLAB_Y + CROSS.y - drop / 2 + 0.9, z - w / 2 + 0.08)
+      const hr = box(Math.hypot(run6, drop), 0.07, 0.07, handrail, s * (x0 + run6 / 2), SLAB_Y + SIDE_EXIT.y - drop / 2 + 0.9, z - w / 2 + 0.08)
       hr.rotation.z = -s * Math.atan2(drop, run6)
       // 출입구 위 비상구 표시 (사랑홀 쪽)
       box(0.06, 0.28, 0.7, new THREE.MeshBasicMaterial({ color: hex(P.exitGreen) }), s * (x0 - 0.05), SLAB_Y + topY + 0.3, z)

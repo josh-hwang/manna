@@ -12,7 +12,11 @@ export const zf = (x: number) => 40 - Math.sqrt(Math.max(0, 784 - x * x))
 /** 레퍼런스 underBalcony(): 측면 발코니(|x|>19.2) 또는 뒤 발코니 아래 */
 /** 옆 발코니가 시작하는 z (그 앞은 옆 발코니 자리를 따라 1층으로 내려가는 흰 계단, 사용자 요청) */
 export const SIDE_BALCONY_Z0 = 12.5
-export const underBalcony = (x: number, z: number) => (Math.abs(x) > 19.2 && z >= SIDE_BALCONY_Z0) || z > zf(x) - 0.2
+/** 옆 발코니 앞선 |x| (실제 사진처럼 앞 공간이 넓게 — 예전 19, 사용자 요청) */
+export const SIDE_FRONT_X = 17
+/** 옆벽이 안쪽으로 꺾여 튀어나오는 z (앞 면에 조명 창이 있는 탑). 그 앞(계단·2층 옆문)은 SIDE_WALL_X */
+export const JOG_Z = 18
+export const underBalcony = (x: number, z: number) => (Math.abs(x) > SIDE_FRONT_X + 0.2 && z >= SIDE_BALCONY_Z0) || z > zf(x) - 0.2
 
 /** 뒷벽 안쪽 z (금색 문이 달린 벽) */
 export const BACK_WALL_Z = 31.9
@@ -45,8 +49,8 @@ export const PILLARS: [number, number][] = [
 export const PILLAR_R = 0.62
 
 /**
- * 옆벽 안쪽 |x|. 흰 계단이 있는 앞쪽(z < SIDE_BALCONY_Z0)만 SIDE_WALL_X 까지 밀어 강단 옆 통로와 4.85m 계단이 함께 들어간다
- * (사용자 요청). 뒤쪽(2층 발코니)은 예전 그대로 BALCONY_WALL_X.
+ * 옆벽 안쪽 |x|. 흰 계단과 2층 옆문이 있는 앞쪽(z < JOG_Z)만 SIDE_WALL_X 까지 밀어 강단 옆 통로와 4.85m 계단이 함께 들어간다
+ * (사용자 요청). 뒤쪽은 예전 그대로 BALCONY_WALL_X.
  */
 export const BALCONY_WALL_X = 23.9
 export const SIDE_WALL_X = 26.75
@@ -132,7 +136,7 @@ export const SARANG_OBSTACLES: Box[] = [
       s < 0 ? box(-inner, -inner + 0.15, SIDE_STAIR.z0, SIDE_STAIR.z1) : box(inner - 0.15, inner, SIDE_STAIR.z0, SIDE_STAIR.z1),
       s < 0 ? box(-SIDE_WALL_X, -inner, SIDE_STAIR.upZ + 0.9, SIDE_BALCONY_Z0) : box(inner, SIDE_WALL_X, SIDE_STAIR.upZ + 0.9, SIDE_BALCONY_Z0), // 계단 꼭대기 · 계단참 밑
       // 뒤쪽은 옆벽이 안쪽(BALCONY_WALL_X)에 있다
-      s < 0 ? box(-28, -22.8, SIDE_BALCONY_Z0, 33) : box(22.8, 28, SIDE_BALCONY_Z0, 33),
+      s < 0 ? box(-28, -22.8, JOG_Z, 33) : box(22.8, 28, JOG_Z, 33),
     ]
   }),
   // 기둥
@@ -175,7 +179,7 @@ export const SEATED_CAMERA = seatedCameraAt(SEAT_POS[0], SEAT_POS[1])
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** 레퍼런스 loop()의 카메라 클램프: 벽 안쪽, 발코니 아래면 BAL-.35, 아니면 15 */
 export function constrainSarangCamera(cam: { x: number; y: number; z: number }, px: number, pz: number) {
-  const wx = (cam.z < SIDE_BALCONY_Z0 ? SIDE_WALL_X : BALCONY_WALL_X) - 0.5
+  const wx = (cam.z < JOG_Z ? SIDE_WALL_X : BALCONY_WALL_X) - 0.5
   cam.x = clamp(cam.x, -wx, wx)
   cam.z = clamp(cam.z, -13.4, 31.6)
   cam.y = clamp(cam.y, 0.8, underBalcony(cam.x, cam.z) || underBalcony(px, pz) ? BAL - 0.35 : 15)

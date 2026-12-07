@@ -19,6 +19,7 @@ import { arrivalYaw, firstPersonCamera, followCamera } from './camera'
 import { findFloorPath, findRoomRoute, useGuide } from './guide'
 import { WALK_SPEED, doorAt, doorHit, joystickToMove, nearestWalkable, slide, step, turnToward, velocity } from './movement'
 import { createJump, pressJump, resetJump, spinAngle, stepJump } from './jump'
+import { hallShift, isSarangHall } from './seamless'
 
 // ---------- 입력 (프레임 루프가 읽는 가변 상태) ----------
 const input = {
@@ -362,6 +363,9 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       c.viewMode = s.viewMode
       input.pitch = s.viewMode === 'first' ? 0.05 : 0.25
     }
+    // 사랑홀 흰 계단을 걸어서 1층↔2층: 같은 자리면 시점을 새로 잡지 않고 카메라만 층 높이만큼 옮긴다
+    const seamless = roomChanged && !!c.room && isSarangHall(c.room) && isSarangHall(s.room) && Math.hypot(s.pos[0] - c.x, s.pos[1] - c.z) < 0.5
+    if (seamless) camera.position.y += hallShift(s.room)
     if (roomChanged || s.pos !== c.synced) {
       c.x = s.pos[0]
       c.z = s.pos[1]
@@ -379,11 +383,13 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
         c.stuckOrigin = null
         c.detourTries = 0
         if (useGuide.getState().blockedSpots.length) useGuide.getState().clearBlocked()
-        input.yaw = arrivalYaw(s.facing) // 들어올 때 내 등 뒤에서 (방마다 arriveFacing)
-        input.pitch = s.viewMode === 'first' ? 0.05 : 0.25
+        if (!seamless) {
+          input.yaw = arrivalYaw(s.facing) // 들어올 때 내 등 뒤에서 (방마다 arriveFacing)
+          input.pitch = s.viewMode === 'first' ? 0.05 : 0.25
+        }
         c.syncedYaw = input.yaw
         usePlayer.setState({ gazeYaw: input.yaw })
-        velocity.x = 0; velocity.z = 0 // 방 전환 시 관성 리셋
+        if (!seamless) { velocity.x = 0; velocity.z = 0 } // 방 전환 시 관성 리셋
       }
     }
     const room = CHURCH.rooms[s.room]
@@ -593,7 +599,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
       if (!doorAt(room, c.x, c.z, 1.5, c.y)) c.armed = true
     } else if (moved) {
       const d = doorHit(room, c.x, c.z, 1, c.y)
-      if (d) s.changeRoom(d.to, d.pair)
+      if (d) s.walkThrough(d.to, d.pair, [c.x, c.z], c.face)
     }
 
     // ----- 상호작용 지점 -----
@@ -677,7 +683,7 @@ export function PlayerController({ nickname, outfitId, look, badges, spots, ceil
     const lift = (room.cameraFollowsFloor ? c.y : 0) + jumpState.base
     const cy = cy0 + lift
     clampCam(cx, cy, cz)
-    if (roomChanged || viewChanged) camera.position.copy(_camT)
+    if ((roomChanged && !seamless) || viewChanged) camera.position.copy(_camT)
     else camera.position.lerp(_camT, Math.min(1, dt * 8))
     const la = lookRef.current ?? DEFAULT_LOOK
     if (la) {

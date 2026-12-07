@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { DrinkId } from '../cafe/drinks'
 import { CHURCH, isWalkable, type RoomId } from '../config/church'
 import { nearestWalkable, pickArrival, slide } from '../world/movement'
+import { isSeamlessDoor } from '../world/seamless'
 import { readStart, spawnOf } from './startPlace'
 
 export type Pose = 'stand' | 'sit' | 'kneel'
@@ -48,6 +49,8 @@ interface PlayerState {
   moveBy(dx: number, dz: number): void
   /** pair: 밟은 문의 짝 이름 (있으면 건너편 방 landings[pair] 에 도착) */
   changeRoom(to: RoomId, pair?: string): void
+  /** 문을 걸어서 지남. at·facing = 지금 자리 (사랑홀 흰 계단은 그대로 이어 걷는다) */
+  walkThrough(to: RoomId, pair: string | undefined, at: [number, number], facing: number): void
   /** 문을 거치지 않고 그 방의 처음 서는 곳(spawn)으로 (메뉴 '바깥부터 둘러보기', 예배 중 사랑홀에서 시작) */
   startAt(room: RoomId): void
   /** qt: QT 테이블에 앉을 때 true */
@@ -123,6 +126,14 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const next = slide(CHURCH.rooms[room], pos, dx, dz)
     const moved = next[0] !== pos[0] || next[1] !== pos[1]
     set({ pos: next, facing: moved ? Math.atan2(dx, dz) : facing, emote: moved ? null : emote })
+  },
+
+  walkThrough(to, pair, at, facing) {
+    const { room: from, target } = get()
+    get().changeRoom(to, pair)
+    // 사랑홀 흰 계단: 도착 지점으로 옮기지 않고 걷던 자리·방향·목적지 그대로
+    if (!isSeamlessDoor(from, to, pair) || !isWalkable(CHURCH.rooms[to], ...at)) return
+    set({ pos: at, facing, gazeYaw: facing - Math.PI, target, arrivalY: null, posY: CHURCH.rooms[to].floorY?.(...at) ?? 0 })
   },
 
   changeRoom(to, pair) {

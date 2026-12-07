@@ -52,7 +52,7 @@ const reachHall = (from: [number, number], to: [number, number]) => reachRoom(ha
 describe('사랑홀 배치', () => {
   it('sanctuary는 사랑홀 치수를 쓴다', () => {
     expect(hall.name).toBe('사랑홀')
-    expect(hall.floor).toEqual({ x: 0, z: 9.05, w: 47, d: 44.7 })
+    expect(hall.floor).toEqual({ x: 0, z: 9.05, w: 54.9, d: 44.7 })
     expect(hall.spawn).toEqual([0, 26])
     expect(hall.doors.filter((d) => d.to === 'lobby')).toEqual(BACK_DOORS.map((at) => ({ to: 'lobby', at })))
     expect(hall.doors.filter((d) => d.to === 'sanctuary2f').map((d) => d.pair)).toEqual(['sarang-stair-l', 'sarang-stair-r'])
@@ -161,3 +161,12 @@ describe('constrainSarangCamera (레퍼런스 카메라 클램프)', () => {
   })
 })
 
+it('흰 계단은 폭 4.85m, 강단 옆 통로는 2.5m 이상, 뒤쪽 벽은 그대로', () => {
+  expect(SIDE_STAIR.w).toBeCloseTo(4.85)
+  const room = CHURCH.rooms.sanctuary
+  for (const s of [-1, 1]) {
+    for (let x = 18.55; x <= 21.1; x += 0.05) expect(isWalkable(room, s * x, -2), `통로 ${s * x}`).toBe(true)
+    for (let x = 22.25; x <= 26.4; x += 0.1) expect(isWalkable(room, s * x, 3), `계단 ${s * x}`).toBe(true)
+    expect(isWalkable(room, s * 24, 20)).toBe(false)
+  }
+})

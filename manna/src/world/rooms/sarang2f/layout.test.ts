@@ -8,7 +8,7 @@ import { underBalcony } from '../sarang/layout'
 import { SARANG_SIDE_DOORS_2F } from '../lobby2f/layout'
 import { BACK, CROSS, RAKE, SEAT_ROWS, SIDE_EXIT, UPPER, balconyY } from '../sarang/balcony'
 import { areaOf } from '../../place'
-import { onSideStair2F, SIDE_DOOR_N, SIDE_DOOR_S, SIDE_LAND_N, SIDE_LAND_S, WALK_X, constrainSarang2FCamera } from './layout'
+import { onSideStair2F, onStairLanding, SIDE_DOOR_N, SIDE_DOOR_S, SIDE_LAND_N, SIDE_LAND_S, WALK_X, constrainSarang2FCamera } from './layout'
 
 const room = CHURCH.rooms.sanctuary2f
 const SPAWN_CROSS: [number, number] = [0, 24]
@@ -37,8 +37,8 @@ describe('사랑홀 2층 (뒤·옆 발코니)', () => {
     expect(room.doors).toEqual([
       { to: 'lobby2f', at: SIDE_DOOR_N, pair: 'sarang-2f-side-n' },
       { to: 'lobby2f', at: SIDE_DOOR_S, pair: 'sarang-2f-side-s' },
-      { to: 'sanctuary', at: [-21.3, 8], pair: 'sarang-stair-l' },
-      { to: 'sanctuary', at: [21.3, 8], pair: 'sarang-stair-r' },
+      { to: 'sanctuary', at: [-24.3, 7], pair: 'sarang-stair-l' },
+      { to: 'sanctuary', at: [24.3, 7], pair: 'sarang-stair-r' },
     ])
     // 로비 북쪽 끝(z-) 입구 = 사랑홀 왼쪽(x-)
     expect(SARANG_SIDE_DOORS_2F[0][1]).toBeLessThan(0)
@@ -48,7 +48,7 @@ describe('사랑홀 2층 (뒤·옆 발코니)', () => {
   it('걸을 수 있는 곳은 모두 1층에서 발코니 밑 (회중석 위 뚫린 곳은 걸을 수 없다, 흰 계단만 빼고)', () => {
     for (let x = -23; x <= 23; x += 0.5)
       for (let z = -12; z <= 31; z += 0.5)
-        if (isWalkable(room, x, z) && !onSideStair2F(x, z)) expect(underBalcony(x, z), `${x},${z}`).toBe(true)
+        if (isWalkable(room, x, z) && !onSideStair2F(x, z) && !onStairLanding(x, z)) expect(underBalcony(x, z), `${x},${z}`).toBe(true)
     expect(isWalkable(room, 0, 5)).toBe(false)
     expect(isWalkable(room, 0, 25)).toBe(true)
     expect(isWalkable(room, -20.3, 14)).toBe(true) // 옆 발코니 통로 (흰 계단 꼭대기 뒤)
@@ -73,7 +73,7 @@ describe('사랑홀 2층 (뒤·옆 발코니)', () => {
     expect(reach(SIDE_LAND_N, [-20.3, 14])).toBe(true)
     expect(reach(SIDE_LAND_S, [20.3, 14])).toBe(true)
     // 옆 통로에서 흰 계단으로 내려간다
-    expect(reach(SIDE_LAND_N, [-21.3, 9])).toBe(true)
+    expect(reach(SIDE_LAND_N, [-24.3, 9])).toBe(true)
   })
 
   it('카메라는 벽 안·천장 아래, 색 글자·그림자 없음', () => {
@@ -115,7 +115,7 @@ describe('사랑홀 2층·3층 계단식 발코니 (영상 IMG_7576)', () => {
   })
   it('통로 계단으로 맨 뒤에서 2층 맨 앞 줄·옆 발코니까지 걸어 내려간다, 장의자 위는 못 걷는다', () => {
     expect(reach(SIDE_LAND_S, [7.5, 17])).toBe(true)
-    expect(reach(SIDE_LAND_S, [-21.3, 9])).toBe(true)
+    expect(reach(SIDE_LAND_S, [-24.3, 9])).toBe(true)
     const pew = SEAT_ROWS.find((r) => r.kind === 'pew' && r.x0 < 0 && r.x1 > 0)!
     expect(isWalkable(room, 0, pew.z + 0.6)).toBe(false)
   })
@@ -137,7 +137,7 @@ describe('2층 가로 통로 양끝 옆벽 출입구 계단 → 2층 로비 (사
       expect(back.to).toBe('sanctuary2f')
     }
     // 옆벽 안쪽 말고는 옆벽 너머로 못 나간다
-    expect(isWalkable(room, 25, 10)).toBe(false)
+    expect(isWalkable(room, 25, 20)).toBe(false)
     expect(isWalkable(room, -25, 28)).toBe(false)
   })
 })

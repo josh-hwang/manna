@@ -187,7 +187,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
       id: 'sanctuary',
       name: '사랑홀',
       floorLabel: '1F',
-      floor: { x: 0, z: 9.05, w: 47, d: 44.7 },
+      floor: { x: 0, z: 9.05, w: 54.9, d: 44.7 }, // 흰 계단이 있는 앞쪽 옆벽 폭 (뒤쪽은 장애물로 막는다)
       // 앞으로 당겨 둔 자리: 3인칭 카메라(뒤로 5.4m)가 뒤 벽(z 31.6 클램프)에 눌려 아바타 등에 붙지 않게
       spawn: [0, 26],
       // 뒷벽 금색 문 4곳 + 가운데 통로 끝 → 1F 로비 (맨 뒤 의자와 벽 사이 가로 통로로 걸어간다)

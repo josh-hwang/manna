@@ -265,23 +265,28 @@ export default function MiniMap() {
 
   const toggle = () => {
     if (!open) setFloor(floorOf(usePlayer.getState().room))
+    setPicked(null)
     setOpen(!open)
   }
-  // 약도에서 곳을 누르면: 바로 이동 / 길잡이(바닥 화살표로 동선 안내) — 길잡이는 약도 안에 넣었다 (사용자 요청)
-  const [mode, setMode] = useState<'jump' | 'guide'>('jump')
-  const go = (p: MapPlace) => {
-    if (mode === 'guide') {
-      if (p.room === usePlayer.getState().room) toast(`이미 ${p.label}에 있어요`)
-      else {
-        useGuide.getState().startGuide(p.room, p.label, true)
-        toast(`🧭 ${p.label} 동선 안내를 시작합니다`)
-      }
-    } else jumpTo(p)
+  // 약도에서 곳을 먼저 누르고, 그다음 '바로 이동' 또는 '길잡이(바닥 화살표로 동선 안내)'를 고른다 (사용자 요청)
+  const [picked, setPicked] = useState<MapPlace | null>(null)
+  const pick = (p: MapPlace) => setPicked((q) => (q?.label === p.label ? null : p))
+  const jump = (p: MapPlace) => {
+    jumpTo(p)
+    setPicked(null)
     setOpen(false)
   }
-  const segBtn = (on: boolean): React.CSSProperties => ({
-    flex: 1, border: 0, borderRadius: 999, padding: '6px 0', fontWeight: 700, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer',
-    background: on ? 'var(--ink)' : 'transparent', color: on ? (mode === 'guide' ? '#ffd27a' : '#fff') : 'var(--ink)',
+  const guide = (p: MapPlace) => {
+    if (p.room === usePlayer.getState().room) toast(`이미 ${p.label}에 있어요`)
+    else {
+      useGuide.getState().startGuide(p.room, p.label, true)
+      toast(`🧭 ${p.label} 동선 안내를 시작합니다`)
+    }
+    setPicked(null)
+    setOpen(false)
+  }
+  const choiceBtn = (bg: string, fg: string): React.CSSProperties => ({
+    flex: 1, border: 0, borderRadius: 999, padding: '7px 0', fontWeight: 700, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', background: bg, color: fg,
   })
   const places = MAP_PLACES.filter((p) => p.floor === floor)
   // 큰 덩어리를 먼저 그려 작은 곳(트리·홀)이 위에 오게
@@ -334,26 +339,21 @@ export default function MiniMap() {
             boxShadow: '0 10px 30px rgba(0,0,0,.3)', color: 'var(--ink)',
           }}
         >
-          <div role="group" aria-label="약도에서 곳을 누르면" style={{ display: 'flex', gap: 4, padding: 3, marginBottom: 6, borderRadius: 999, background: 'var(--sand)' }}>
-            <button onClick={() => setMode('jump')} aria-pressed={mode === 'jump'} style={segBtn(mode === 'jump')}>🚀 바로 이동</button>
-            <button onClick={() => setMode('guide')} aria-pressed={mode === 'guide'} title="홀별 길잡이 동선 안내" style={segBtn(mode === 'guide')}>🧭 길잡이</button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 11, color: 'var(--muted)' }}>
+            <span>{guideActive ? '🧭 길 안내 중 — 다른 곳을 눌러 바꿀 수 있어요' : '가고 싶은 곳을 누르고 이동 방법을 고르세요'}</span>
+            <button
+              onClick={() => { setOpen(false); useGuideModal.getState().show() }}
+              title="홀별 길잡이 목록"
+              style={{ border: 0, borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', background: 'var(--sand)', color: 'var(--ink)', whiteSpace: 'nowrap' }}
+            >
+              📋 홀 목록
+            </button>
           </div>
-          {mode === 'guide' && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 11, color: 'var(--muted)' }}>
-              <span>{guideActive ? '안내 중 — 다른 곳을 누르면 바꿔요' : '가고 싶은 곳을 누르면 바닥에 길을 그려 줘요'}</span>
-              <button
-                onClick={() => { setOpen(false); useGuideModal.getState().show() }}
-                style={{ border: 0, borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', background: 'var(--sand)', color: 'var(--ink)', whiteSpace: 'nowrap' }}
-              >
-                📋 홀 목록
-              </button>
-            </div>
-          )}
           <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
             {FLOORS.map((f) => (
               <button
                 key={f}
-                onClick={() => setFloor(f)}
+                onClick={() => { setFloor(f); setPicked(null) }}
                 aria-pressed={floor === f}
                 style={{
                   flex: 1, border: 0, borderRadius: 10, padding: '6px 0', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
@@ -415,13 +415,14 @@ export default function MiniMap() {
               {ordered.map((p) => {
                 const here = p.room === room && !p.at && p.room !== 'outside' // 바깥은 주차장·광장이 한 방이라 표시하지 않는다
                 const fill = p.open ? (here ? 'rgba(196, 154, 108, 0.16)' : 'rgba(255, 250, 242, 0.01)') : here ? 'var(--wood)' : 'var(--wood-light)'
+                const sel = picked?.label === p.label
                 const common = {
                   fill,
-                  stroke: p.open ? 'none' : 'var(--brown)',
-                  strokeWidth: p.open ? 0 : here ? 1.15 : 0.6,
+                  stroke: sel ? 'var(--ink)' : p.open ? 'none' : 'var(--brown)',
+                  strokeWidth: sel ? 1.6 : p.open ? 0 : here ? 1.15 : 0.6,
                   strokeLinejoin: 'round' as const,
                   style: { cursor: 'pointer' },
-                  onClick: () => jumpTo(p),
+                  onClick: () => pick(p),
                 }
                 const b = shapeBox(p.shape)
                 const cx = p.shape.kind === 'path' && p.shape.lx !== undefined ? p.shape.lx : b.x + b.w / 2
@@ -475,11 +476,25 @@ export default function MiniMap() {
               <text x={0} y={5.5} fontSize={5.5} fontWeight={700} textAnchor="middle" fill="var(--ink)">N</text>
             </g>
           </svg>
+          {/* 고른 곳: 바로 이동 / 길잡이 */}
+          {picked && (
+            <div role="group" aria-label={`${picked.label}(으)로`} style={{ marginTop: 8, padding: 8, borderRadius: 12, background: '#fff', border: '1px solid var(--wood-light)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 13, fontWeight: 700 }}>
+                <span>{picked.emoji ? `${picked.emoji} ` : ''}{picked.label}</span>
+                <button aria-label="고르기 취소" onClick={() => setPicked(null)} style={{ border: 0, background: 'transparent', fontSize: 13, cursor: 'pointer', color: 'var(--muted)', fontFamily: 'inherit' }}>✕</button>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button onClick={() => jump(picked)} style={choiceBtn('var(--wood)', '#fff')}>🚀 바로 이동</button>
+                <button onClick={() => guide(picked)} title="바닥에 화살표로 길을 그려 따라 걸어가요" style={choiceBtn('var(--ink)', '#ffd27a')}>🧭 길잡이</button>
+              </div>
+            </div>
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
             {places.map((p) => (
               <button
                 key={p.label}
-                onClick={() => go(p)}
+                onClick={() => pick(p)}
+                aria-pressed={picked?.label === p.label}
                 style={{
                   border: '1px solid var(--wood-light)', borderRadius: 999, padding: '4px 9px', fontSize: 12, fontFamily: 'inherit', cursor: 'pointer',
                   background: p.room === room && !p.at && p.room !== 'outside' ? 'var(--wood-light)' : '#fff', color: 'var(--ink)',

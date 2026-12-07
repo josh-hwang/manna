@@ -27,7 +27,7 @@ function genCode() {
 
 let roomChannel: ReturnType<typeof supabase.channel> | null = null
 
-export const useGroupRoom = create<GroupRoomState>((set, get) => ({
+export const useGroupRoom = create<GroupRoomState>((set, _get) => ({
   open: false,
   inRoom: false,
   code: null,

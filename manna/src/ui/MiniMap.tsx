@@ -322,7 +322,8 @@ export default function MiniMap() {
             boxShadow: '0 4px 14px rgba(0,0,0,.25)',
           }}
         >
-          👁
+          {/* 1인칭 = 눈(내 눈으로 본다) · 3인칭 = 사람(내 캐릭터 온몸이 보인다) — 시점마다 다른 아이콘 (사용자 요청) */}
+          {viewMode === 'first' ? '👁' : '🧍'}
         </button>
       </div>
       {open && (

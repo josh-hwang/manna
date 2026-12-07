@@ -223,6 +223,21 @@ export function toMap(room: RoomId, x: number, z: number): [number, number] | nu
 }
 const clampV = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
+/**
+ * 약도 아래 장소 버튼은 중요한 홀만 (사용자 목록, 이 순서대로). [약도 곳 이름(label), 버튼에 보일 이름]
+ * 나머지 곳(로비 · 계단 · 통로 등)은 약도 그림에서 눌러 고를 수 있다.
+ */
+export const TAB_PLACES: [string, string][] = [
+  // B2
+  ['드림홀', '드림홀'], ['비전홀A', '비전홀A'], ['비전홀B', '비전홀B'], ['샤론홀', '샤론홀'], ['충성홀', '충성홀'], ['시온홀', '시온홀'], ['JDS홀', 'JDS홀'], ['B2주차장', 'B2 주차장'],
+  // B1
+  ['원형커피숍', '원형커피숍'], ['화평홀', '화평홀'], ['기쁨홀', '기쁨홀'], ['믿음홀', '믿음홀'], ['온유홀', '온유홀'], ['두란노 서점', '두란노서점'],
+  // 1F
+  ['사랑홀', '사랑홀'], ['사랑홀 앞 광장', '원형광장'], ['선교동 · 두란노홀', '선교동(두란노홀)'], ['지상주차장', '지상주차장'],
+  // 2F
+  ['사랑홀 2층', '사랑홀2층'],
+]
+
 /** 약도에서 고른 곳으로 바로 이동 (앉아 있어도 일어나서) */
 export function jumpTo(p: MapPlace) {
   const st = usePlayer.getState()
@@ -289,6 +304,8 @@ export default function MiniMap() {
     flex: 1, border: 0, borderRadius: 999, padding: '7px 0', fontWeight: 700, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', background: bg, color: fg,
   })
   const places = MAP_PLACES.filter((p) => p.floor === floor)
+  // 아래 장소 버튼: 중요한 홀만 (TAB_PLACES 순서)
+  const tabPlaces = TAB_PLACES.map(([label, name]) => [places.find((p) => p.label === label), name] as const).filter((x): x is readonly [MapPlace, string] => !!x[0])
   // 큰 덩어리를 먼저 그려 작은 곳(트리·홀)이 위에 오게
   const area = (p: MapPlace) => { const b = shapeBox(p.shape); return p.shape.kind === 'circle' ? Math.PI * p.shape.r ** 2 : b.w * b.h }
   const ordered = [...places].sort((a, b) => area(b) - area(a))
@@ -490,7 +507,7 @@ export default function MiniMap() {
             </div>
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
-            {places.map((p) => (
+            {tabPlaces.map(([p, name]) => (
               <button
                 key={p.label}
                 onClick={() => pick(p)}
@@ -500,7 +517,7 @@ export default function MiniMap() {
                   background: p.room === room && !p.at && p.room !== 'outside' ? 'var(--wood-light)' : '#fff', color: 'var(--ink)',
                 }}
               >
-                {p.emoji ? `${p.emoji} ` : ''}{p.label}
+                {p.emoji ? `${p.emoji} ` : ''}{name}
               </button>
             ))}
           </div>

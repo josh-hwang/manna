@@ -42,29 +42,72 @@ function QtTogether({ onShare }: { onShare(text: string): void }) {
   )
 }
 
-function DmVoiceBtn({ partnerId }: { partnerId: string }) {
+function DmVoiceBtn({ partnerId, partnerNick }: { partnerId: string; partnerNick: string }) {
   const [on, setOn] = useState(false)
+  const [incoming, setIncoming] = useState(false)
   const myId = useProfile((s) => s.profile?.id ?? '')
+  const myNick = useProfile((s) => s.profile?.nickname ?? '나')
   const sessionId = [myId, partnerId].sort().join('-')
 
-  const toggle = async () => {
-    if (!on) {
-      await startMentoringVoice(`dm:${sessionId}`, true)
-      setOn(true)
-      toast('🎙️ 보이스 ON')
-    } else {
-      stopMentoringVoice()
-      setOn(false)
-      toast('🎙️ 보이스 OFF')
+  // 상대방이 통화를 걸었는지 감지 (DM으로 '📞 통화 요청' 메시지)
+  const msgs = useDm((s) => s.threads[partnerId]) ?? []
+  useEffect(() => {
+    const last = msgs[msgs.length - 1]
+    if (last && !last.mine && last.text === '📞 통화를 요청했어요' && !on) {
+      setIncoming(true)
     }
+  }, [msgs.length])
+
+  const startCall = async () => {
+    await startMentoringVoice(`dm:${sessionId}`, true)
+    setOn(true)
+    setIncoming(false)
+    // 상대방에게 통화 요청 메시지 보내기
+    void sendDm(
+      { id: myId, nickname: myNick },
+      { id: partnerId, nickname: partnerNick },
+      'text', '📞 통화를 요청했어요',
+      PREVIEW
+    ).catch(() => {})
+    toast('📞 통화 연결 중...')
+  }
+
+  const acceptCall = async () => {
+    await startMentoringVoice(`dm:${sessionId}`, false)
+    setOn(true)
+    setIncoming(false)
+    toast('🎙️ 통화 연결됨')
+  }
+
+  const endCall = () => {
+    stopMentoringVoice()
+    setOn(false)
+    setIncoming(false)
+    toast('📞 통화 종료')
   }
 
   // 대화창 닫히면 보이스 끄기
-  useEffect(() => () => { if (on) { stopMentoringVoice(); setOn(false) } }, [])
+  useEffect(() => () => { stopMentoringVoice(); setOn(false) }, [])
+
+  if (on) {
+    return (
+      <button style={chip('#c44', '#fff')} onClick={endCall}>
+        📞 통화 종료
+      </button>
+    )
+  }
+
+  if (incoming) {
+    return (
+      <button style={{ ...chip('#2a8c2a', '#fff'), animation: 'pulse 1s infinite' }} onClick={acceptCall}>
+        📞 통화 수락
+      </button>
+    )
+  }
 
   return (
-    <button style={chip(on ? '#2a8c2a' : 'var(--sand)', on ? '#fff' : 'var(--ink)')} onClick={toggle}>
-      {on ? '🎙️ 통화 중' : '🎙️ 음성 통화'}
+    <button style={chip('var(--sand)', 'var(--ink)')} onClick={startCall}>
+      🎙️ 음성 통화
     </button>
   )
 }
@@ -127,7 +170,7 @@ export default function ChatWindow() {
           ))}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-          {!isNpc && <DmVoiceBtn partnerId={partner.id} />}
+          {!isNpc && <DmVoiceBtn partnerId={partner.id} partnerNick={partner.nickname} />}
           <button style={chip('var(--wood)', '#fff')} onClick={inviteQt}>📖 같이 QT하기</button>
           {['안녕하세요 😊', '샬롬!', '기도할게요 🙏'].map((q) => <button key={q} style={chip('var(--sand)', 'var(--ink)')} onClick={() => send('text', q)}>{q}</button>)}
         </div>

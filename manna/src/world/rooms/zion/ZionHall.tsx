@@ -1,7 +1,6 @@
 /** B2 시온홀 건축 + 컴포넌트 (교회 동선.mp4 02:37~03:03 재현) */
 import * as THREE from 'three'
 import { useEffect, useMemo } from 'react'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PALETTE as P, hex } from '../../palette'
 import { freeSeatFor } from '../../../cafe/spots'
 import { usePeers } from '../../../net/presence'
@@ -10,20 +9,22 @@ import type { ActionSpot } from '../../Controls'
 import { createRoomKit, type Item } from '../b2/roomKit'
 import { makeDreamTextures } from '../dream/textures'
 import { canvasTex } from '../tex'
-import { CEIL, DOOR, HALF_D, HALF_W, LIGHTS, SHOE_RACK, ZION_TABLE } from './layout'
+import { CEIL, DOOR, HALF_D, HALF_W, LIGHTS, SHOE_RACK, ZION_CIRCLE } from './layout'
+
+const faceCircleCenter = (p: [number, number]) => Math.atan2(ZION_CIRCLE.x - p[0], ZION_CIRCLE.z - p[1])
 
 export const ZION_SPOTS: ActionSpot[] = [
   {
-    x: ZION_TABLE.x,
-    z: ZION_TABLE.z,
-    radius: 2.0,
-    label: '자리에 앉기',
+    x: ZION_CIRCLE.x,
+    z: ZION_CIRCLE.z,
+    radius: 2.6,
+    label: '바닥에 둘러앉기',
     run() {
       const occupied = Object.values(usePeers.getState().peers)
         .filter((p) => p.pose === 'sit')
         .map((p): [number, number] => [p.pos[0], p.pos[1]])
-      const seat = freeSeatFor(ZION_TABLE.seats, occupied, usePlayer.getState().pos)
-      usePlayer.setState({ pos: seat, facing: seat[1] < ZION_TABLE.z ? 0 : Math.PI })
+      const seat = freeSeatFor(ZION_CIRCLE.seats, occupied, usePlayer.getState().pos)
+      usePlayer.setState({ pos: seat, facing: faceCircleCenter(seat) })
       usePlayer.getState().sit()
     },
   },
@@ -49,7 +50,6 @@ export function buildZion() {
     g.fillRect(0, H - 10, W, 10)
   })
   const wallMat = new THREE.MeshStandardMaterial({ map: acousticTex, roughness: 0.88 })
-  const steel = k.M(P.steel, { metalness: 0.7, roughness: 0.3 })
 
   k.shell(HALF_W, HALF_D, CEIL, floorMat, wallMat)
   k.plane(HALF_W * 1.4, HALF_D * 1.4, k.M(P.graniteLight, { roughness: 0.9 }), 0, 0.004, -0.4).rotation.x = -Math.PI / 2
@@ -82,17 +82,10 @@ export function buildZion() {
   k.shoeRack(SHOE_RACK.w, SHOE_RACK.h, SHOE_RACK.d, SHOE_RACK.x, SHOE_RACK.z, 0, 5, 6, { text: '신발장 (실내화)', bg: P.white, fg: P.dark }).name = 'zion-shoe-rack'
   k.box(1.35, 0.95, 0.46, k.M(P.stone, { roughness: 0.6 }), 0.2, 0.475, 4.9)
 
-  // 중앙 좌측 모임 테이블 + 의자 4
-  const { w, d, h } = ZION_TABLE
-  k.box(w, 0.04, d, k.M(P.white, { roughness: 0.4 }), ZION_TABLE.x, h, ZION_TABLE.z).name = 'zion-table'
-  const legGeo = mergeGeometries([
-    [-w / 2 + 0.12, -d / 2 + 0.1], [w / 2 - 0.12, -d / 2 + 0.1], [-w / 2 + 0.12, d / 2 - 0.1], [w / 2 - 0.12, d / 2 - 0.1],
-  ].map(([lx, lz]) => new THREE.CylinderGeometry(0.02, 0.02, h, 8).translate(lx, h / 2, lz)))!
-  k.mesh(legGeo, steel, ZION_TABLE.x, 0, ZION_TABLE.z)
-  const { seat, legs } = k.foldingChairGeos()
-  const chairs: Item[] = ZION_TABLE.seats.map(([cx, cz]) => ({ p: [cx, 0, cz], ry: cz < ZION_TABLE.z ? 0 : Math.PI }))
-  k.instanced(seat, k.M(P.swivelGrey, { roughness: 0.65 }), chairs)
-  k.instanced(legs, steel, chairs)
+  // 바닥에 둥글게 놓인 원목 방석들 (테이블 없음)
+  const cushionGeo = new THREE.CylinderGeometry(0.36, 0.38, 0.055, 16)
+  const cushions: Item[] = ZION_CIRCLE.seats.map((s) => ({ p: [s[0], 0.028, s[1]] }))
+  k.instanced(cushionGeo, k.M(P.wearOat, { roughness: 0.85 }), cushions).name = 'zion-floor-cushions'
 
   // 천장 조명 띠
   const stripMat = new THREE.MeshBasicMaterial({ color: hex(P.glowSoft) })
@@ -102,12 +95,15 @@ export function buildZion() {
     }
   }
 
-  // 시온홀 내 사람 4명 (모임 테이블 착석 3 · 동쪽 서있는 1)
+  // 시온홀 내 사람 4명 (바닥 방석에 둘러앉은 3명 · 서서 함께 이야기하는 1명)
+  const s0 = ZION_CIRCLE.seats[0]
+  const s2 = ZION_CIRCLE.seats[2]
+  const s4 = ZION_CIRCLE.seats[4]
   k.people([
-    { x: ZION_TABLE.seats[0][0], z: ZION_TABLE.seats[0][1], ry: 0, sit: true, long: true, top: P.wearBeige },
-    { x: ZION_TABLE.seats[1][0], z: ZION_TABLE.seats[1][1], ry: 0, sit: true, long: false, top: P.wearNavy, bottom: P.wearCharcoal },
-    { x: ZION_TABLE.seats[2][0], z: ZION_TABLE.seats[2][1], ry: Math.PI, sit: true, long: true, top: P.wearOat },
-    { x: 3.4, z: 2.0, ry: -0.4, sit: false, long: false, top: P.wearDenim },
+    { x: s0[0], z: s0[1], ry: faceCircleCenter(s0), floorSit: true, long: true, top: P.wearBeige },
+    { x: s2[0], z: s2[1], ry: faceCircleCenter(s2), floorSit: true, long: false, top: P.wearNavy, bottom: P.wearCharcoal },
+    { x: s4[0], z: s4[1], ry: faceCircleCenter(s4), floorSit: true, long: true, top: P.wearOat },
+    { x: 3.4, z: 1.6, ry: faceCircleCenter([3.4, 1.6]), sit: false, long: false, top: P.wearDenim },
   ])
 
   return {

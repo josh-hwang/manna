@@ -15,18 +15,19 @@ export const DOOR = { pair: 'b2-chungseong', at: [6.8, 7.2] as [number, number],
 export const SHOE_RACK = { x: 4.5, z: 3.8, w: 0.54, h: 1.55, d: 3.6 }
 export const STAGE = { x0: -7.6, x1: 4.0, z0: -10.5, z1: -7.8, h: 0.28 }
 export const PILLAR = { x: -2.0, z: 2.2, w: 0.85, d: 0.85 }
-export const KID_TABLE = {
-  x: -3.2,
-  z: -2.4,
-  w: 2.0,
-  d: 0.85,
-  h: 0.54,
-  seats: [
-    [-3.85, -3.18],
-    [-2.55, -3.18],
-    [-3.85, -1.62],
-    [-2.55, -1.62],
-  ] as [number, number][],
+
+/** 파란 테이프 안쪽 바닥 방석에 둥글게 둘러앉는 자리 (테이블 없음) */
+const circleSeats = (cx: number, cz: number, r: number, count: number, offset = 0): [number, number][] =>
+  Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * Math.PI * 2 + offset
+    return [+(cx + Math.sin(a) * r).toFixed(2), +(cz + Math.cos(a) * r).toFixed(2)]
+  })
+
+export const CHUNGSEONG_CIRCLE = {
+  x: -1.6,
+  z: -2.2,
+  r: 1.75,
+  seats: circleSeats(-1.6, -2.2, 1.75, 6, 0.25),
 }
 
 export const BALLOON_CLUSTERS: [number, number, number][] = [
@@ -53,7 +54,6 @@ export const CHUNGSEONG_OBSTACLES: Box[] = [
   { ...box(STAGE.x0, STAGE.x1, STAGE.z0, STAGE.z1), top: STAGE.h }, // 유치부 무대: 걸어서·점프로 올라선다
   centered(SHOE_RACK.x, SHOE_RACK.z, SHOE_RACK.w, SHOE_RACK.d),
   centered(PILLAR.x, PILLAR.z, PILLAR.w, PILLAR.d),
-  centered(KID_TABLE.x, KID_TABLE.z, KID_TABLE.w, KID_TABLE.d),
 ]
 
 export const constrainChungseongCamera = (cam: { x: number; y: number; z: number }, px: number, pz: number) =>

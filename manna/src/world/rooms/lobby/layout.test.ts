@@ -4,7 +4,7 @@ import { PALETTE } from '../../palette'
 import { pickArrival } from '../../movement'
 import { LIGHTS } from './LobbyHall'
 import {
-  BALCONY_H, B1_S, BULLETIN_BOARDS, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z,  HALL_DOORS, HALL_DOOR_Z,
+  BALCONY_H, B1_N, B1_S, BULLETIN_BOARDS, CLOSED_DOORS, COLUMNS, COLUMN_R, DOWN_N, DOWN_S, EAST_X, END_Z,  HALL_DOORS, HALL_DOOR_Z,
   LOBBY_OBSTACLES, MEDALLION, PITS, SPAWN, SPIRALS, SPIRAL_N, SPIRAL_S, UP_N, UP_S, WEST_H, closedSpot, constrainLobbyCamera, facadeX,
   BALCONY_TOP, STAIR_SWAP_DOWN, stairAt, underBalcony,
   PLAZA_DOORS,
@@ -147,9 +147,9 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('계단실은 걸어 내려간다: 디딤판이 단마다 낮아지고, 아래 끝에 B1 문', () => {
-    expect(PITS).toHaveLength(1) // 남쪽만 (북쪽은 사용자 요청으로 지움)
-    for (const [p, door] of [[PITS[0], DOWN_S]] as const) {
+  it('계단실은 걸어 내려간다: 디딤판이 단마다 낮아지고, 아래 끝에 B1 문 (좌·우 대칭)', () => {
+    expect(PITS).toHaveLength(2)
+    for (const [p, door] of [[PITS[0], DOWN_N], [PITS[1], DOWN_S]] as const) {
       const s = Math.sign(p.z1)
       let prev = 0
       for (let u = 0; u <= 1.5; u += 0.05) {
@@ -174,10 +174,10 @@ describe('1층 사랑홀 로비 — 약도: 광장 쪽 유리문 ↔ 사랑홀 �
     }
   })
 
-  it('탄 계단 쪽에 도착: 2F 북쪽 계단 → 북쪽 계단 발치, B1 커피숍 북서 → 북쪽 계단실 앞, 남서 → 남쪽 계단실 앞', () => {
+  it('탄 계단 쪽에 도착: 2F 북쪽 계단 → 북쪽 계단 발치, B1 북·남 계단실 앞', () => {
     expect(pickArrival(lobby, 'lobby2f', 'lobby-up-n').at).toEqual(stairAt(SPIRAL_N, STAIR_SWAP_DOWN))
     expect(pickArrival(lobby, 'lobby2f', 'lobby-up-s').at).toEqual(stairAt(SPIRAL_S, STAIR_SWAP_DOWN))
-    expect(lobby.landings!['b1-stair-n']).toBeUndefined() // 북쪽 계단실은 지웠다
+    expect(pickArrival(lobby, 'hpstair', 'lobby-hpstair').at).toEqual(B1_N)
     expect(pickArrival(lobby, 'sarangstair', 'b1-stair-s').at).toEqual(B1_S)
     // 사랑홀에서 나오면 정문 앞, 유리문 쪽(서)을 본다
     const s = pickArrival(lobby, 'sanctuary')

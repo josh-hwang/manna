@@ -158,9 +158,9 @@ export const FOOT_S: [number, number] = [-3, 9.4]
 export const PIT_N = { x: 3.2, w: 2, z0: -15.4, z1: -END_Z, steps: 7, rise: 0.27 }
 export const PIT_S = { x: 3.2, w: 2, z0: 15.4, z1: END_Z, steps: 7, rise: 0.27 }
 export type Pit = typeof PIT_N
-/** 북쪽 계단실(→ 원형커피숍 북서 계단)은 사용자 요청으로 지웠다 (그 자리는 바닥). 남쪽만 남는다 */
-export const PITS = [PIT_S]
-/** 계단실은 걸어서 내려간다: 계단 아래 끝 문 → B1 원형커피숍 계단 위로 이어진다 */
+/** 남·북쪽 계단실 모두 아래 B1 화평홀 계단으로 내려간다 (오른쪽/왼쪽 대칭 구조) */
+export const PITS = [PIT_N, PIT_S]
+/** 계단실은 걸어서 내려간다: 계단 아래 끝 문 → B1 계단실로 이어진다 */
 export const DOWN_N: [number, number] = [PIT_N.x, PIT_N.z0 - 1.55]
 export const DOWN_S: [number, number] = [PIT_S.x, PIT_S.z0 + 1.55]
 /** 아래층에서 계단을 올라와 이어서 서는 곳 (계단실 위쪽 디딤판, 로비 쪽을 본다) */
@@ -181,15 +181,11 @@ export function pitFloor(x: number, z: number): number | null {
 export const SE_DOOR = DOWN_S
 export const SE_LANDING = B1_S
 
-/** 준비 중 문 (북쪽 끝 벽, 작은 나무문 + 금속 글자). '강의동 · 두란노홀' 문은 사용자 요청으로 지웠다 */
+/** 준비 중 문 (북쪽 끝 벽) */
 export const CLOSED_DOORS: { x: number; name: string }[] = []
-/**
- * 북쪽 끝 벽 '꿈아이홀' 문 → 이제 실제로 열린다: 화평홀 옆 계단실(B1 화평홀·기쁨홀 로비 ↔ 1F, 영상 '화평홀에서 사랑홀 가는길', pair 'lobby-hpstair').
- * 그림은 준비 중 문과 같은 작은 나무문 + 이름
- */
-export const HPSTAIR_LOBBY = { x: 6, name: '꿈아이홀 · B1 화평홀 계단' }
-export const HPSTAIR_LOBBY_DOOR: [number, number] = [HPSTAIR_LOBBY.x, -END_Z + 0.8]
-export const HPSTAIR_LOBBY_ARRIVAL: [number, number] = [HPSTAIR_LOBBY.x, -END_Z + 3]
+/** 북쪽 계단실 문(pair 'lobby-hpstair')은 남쪽과 같은 매립 계단(PIT_N → DOWN_N)을 쓴다 */
+export const HPSTAIR_LOBBY_DOOR: [number, number] = DOWN_N
+export const HPSTAIR_LOBBY_ARRIVAL: [number, number] = B1_N
 export const closedSpot = (x: number): [number, number] => [x, -END_Z + 1.4]
 
 /** 유리문 줄: 칸 수 (남북 끝 사이를 고르게), 칸마다 청동 기둥, 홀수 칸은 빨간 손잡이 양문 */

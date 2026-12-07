@@ -32,8 +32,8 @@ export const REGIONS: Record<'N' | 'W' | 'E' | 'S', Region> = {
 }
 const inR = (r: Region, x: number, z: number) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
 
-/** B1 로비 쪽 통로 (B1 바닥에서만): 몇 걸음 걸어 나가 문을 밟으면 진짜 로비의 같은 자리로 (끊기지 않게) */
-export const PASSAGE: Region = { name: 'B1 로비 쪽 통로', x0: -1.4, x1: 1.4, z0: 8.5, z1: 12.6 }
+/** B1 로비 쪽 문간 (계단 끝에서 화평홀이 보이는 시점에 바로 B1 로비로 이동, 가짜 통로 안쪽 진입 차단) */
+export const PASSAGE: Region = { name: 'B1 로비 쪽 문간', x0: -0.9, x1: 0.9, z0: 8.4, z1: 9.2 }
 /** B1 로비 남벽의 이 계단실 입구 (로비 좌표): 가운데 x · 남벽 z · 폭 · 높이 */
 export const SOUTH = { x: -16, zWall: 22, w: 3.0, h: 3.4 } // 입구 층고를 높였다 (사용자 요청)
 /** 이 방 (x, z) → 로비 (x, z) */
@@ -79,9 +79,9 @@ export function ssArea(x: number, z: number): string {
   return ssFloorY(x, z) > LEVEL.M + 0.5 * LEVEL.A ? '1F 사랑홀 로비 가는 계단' : 'B1 화평홀 쪽 계단'
 }
 
-/** B1 로비 문 (통로 안 3.5m) · 도착 (통로 안 2m) — 로비 쪽과 같은 자리라 끊기지 않는다 */
-export const FOYER_DOOR: [number, number] = [0, 12.3]
-export const FOYER_LANDING: [number, number] = [0, 10.8]
+/** B1 로비 문 (계단 끝나 화평홀이 보이는 남쪽 문간 z 8.6) · 도착 (계단 발치 z 6.4) */
+export const FOYER_DOOR: [number, number] = [0, 8.6]
+export const FOYER_LANDING: [number, number] = [0, 6.4]
 /** 로비 쪽 문 · 도착 (로비 좌표) */
 export const FOYER_SIDE_DOOR: [number, number] = [SOUTH.x, SOUTH.zWall - 1.0]
 export const FOYER_SIDE_LANDING: [number, number] = toFoyer(...[0, 11.3] as [number, number])

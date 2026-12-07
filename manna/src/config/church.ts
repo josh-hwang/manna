@@ -131,7 +131,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         // 남북 끝 대칭 곡선 계단을 걸어 올라 꼭대기 → 2F 로비 (같은 계단 위로 이어진다)
         { to: 'lobby2f', at: UP_N, pair: 'lobby-up-n' },
         { to: 'lobby2f', at: UP_S, pair: 'lobby-up-s' },
-        // 남쪽 끝 계단실 → 사랑홀 계단(남) → B1 화평홀·기쁨홀 로비 (사용자 영상 IMG_7888, 원형커피숍 갈래 없음)
+        // 남쪽 끝 계단실 → 사랑홀 계단(남) → B1 화평홀·기쁨홀 로비 (원형커피숍 갈래 없음)
         { to: 'sarangstair', at: LOBBY_DOWN_S, pair: 'b1-stair-s' },
         // 북쪽 끝 벽 '꿈아이홀 · B1 화평홀 계단' 문 → 화평홀 옆 계단실 (영상 '화평홀에서 사랑홀 가는길')
         { to: 'hpstair', at: HPSTAIR_LOBBY_DOOR, pair: 'lobby-hpstair' },
@@ -302,7 +302,7 @@ export const CHURCH: { name: string; rooms: Record<RoomId, Room> } = {
         'foyer-hpstair-down': { at: B2_STAIR_ARRIVAL, facing: 0 },
         // 계단실에서 내려오면 문 앞, 복도(남)를 본다
         'foyer-hpstair': { at: FOYER_HPSTAIR_ARRIVAL, facing: 0 },
-        // 사랑홀 계단에서 내려오면 입구 앞, 복도(북)를 본다 (끊기지 않게 같은 자리)
+        // 사랑홀 계단에서 내려오면 입구 앞, 복도(북)를 본다 (화평홀 바로 앞)
         'foyer-sarangstair': { at: SS_FOYER_SIDE_LANDING, facing: Math.PI },
         // 홀에서 나오면 그 문 앞, 복도(남)를 본다
         ...Object.fromEntries(HALL_ENTRANCES.map((e) => [e.pair, { at: hallEntranceArrival(e), facing: hallEntranceFace(e) }])),

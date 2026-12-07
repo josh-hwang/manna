@@ -1,5 +1,6 @@
 /** 방에 서 있는 사람들 (npcs.ts) — 내 캐릭터와 같은 블록 모양, 바닥 높이(floorY)에 선다 */
 import { useEffect, useMemo } from 'react'
+import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { CHURCH, type RoomId } from '../../../../../config/church'
 import { buildCrowd } from '../../../../avatar/blockyCrowd'
@@ -39,6 +40,12 @@ function buildPulpit(y0: number) {
   }
 }
 
+/** 이름표: 아바타 이름표(Avatar.tsx bubble)와 같은 크기 — 색만 짙은 판에 흰 글씨 */
+const TAG: React.CSSProperties = {
+  background: PALETTE.dark, color: PALETTE.white, borderRadius: 999, padding: '3px 9px', fontSize: 12, fontWeight: 700,
+  whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,.25)', fontFamily: "'Noto Sans KR', sans-serif", pointerEvents: 'none', userSelect: 'none',
+}
+
 export default function StandingPeople({ room }: { room: RoomId }) {
   const crowd = useMemo(() => {
     const r = CHURCH.rooms[room]
@@ -47,47 +54,25 @@ export default function StandingPeople({ room }: { room: RoomId }) {
       top: n.top, bottom: n.bottom, sit: false, long: n.long, seed: n.id,
     })))
   }, [room])
-  // 이름표 (tag 가 있는 사람만): 머리 위 작은 판 — 늘 카메라를 본다
+  // 이름표 (tag 가 있는 사람만): 머리 위 — '나 손님' 이름표와 같은 크기(화면에서 늘 같은 크기, 사용자 요청)
   const tags = useMemo(() => {
     const r = CHURCH.rooms[room]
-    return npcsIn(room).filter((n) => n.tag).map((n) => {
-      const c = document.createElement('canvas')
-      c.width = 512
-      c.height = 112
-      const g = c.getContext('2d')!
-      g.fillStyle = PALETTE.dark
-      g.beginPath()
-      g.roundRect(4, 8, 504, 96, 48)
-      g.fill()
-      g.fillStyle = PALETTE.white
-      g.font = '700 52px sans-serif'
-      g.textAlign = 'center'
-      g.textBaseline = 'middle'
-      g.fillText(n.tag!, 256, 58)
-      const t = new THREE.CanvasTexture(c)
-      t.colorSpace = THREE.SRGBColorSpace
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }))
-      // 회중석 멀리서도 읽히게 크게 (사용자 요청: 강단 위 목사님이 성가대 사이에 묻히지 않게)
-      sp.scale.set(2.2, 0.48, 1)
-      sp.position.set(n.x, (r.floorY?.(n.x, n.z) ?? 0) + 2.55, n.z)
-      sp.renderOrder = 10
-      return sp
-    })
+    return npcsIn(room).filter((n) => n.tag).map((n) => ({ key: n.id, text: n.tag!, at: [n.x, (r.floorY?.(n.x, n.z) ?? 0) + 2.2, n.z] as [number, number, number] }))
   }, [room])
   // 사랑홀: 목사님 앞 나무 강대상 (앞판에 금색 십자가)
   const pulpit = useMemo(() => (room === 'sanctuary' ? buildPulpit(CHURCH.rooms[room].floorY?.(PULPIT.x, PULPIT.z) ?? 0) : null), [room])
   useEffect(() => () => {
     crowd.dispose()
-    for (const sp of tags) {
-      sp.material.map?.dispose()
-      sp.material.dispose()
-    }
     pulpit?.dispose()
-  }, [crowd, tags, pulpit])
+  }, [crowd, pulpit])
   return (
     <>
       <primitive object={crowd.group} />
-      {tags.map((sp) => <primitive key={sp.uuid} object={sp} />)}
+      {tags.map((t) => (
+        <Html key={t.key} position={t.at} center zIndexRange={[1, 0]} style={{ pointerEvents: 'none' }}>
+          <div style={TAG}>{t.text}</div>
+        </Html>
+      ))}
       {pulpit && <primitive object={pulpit.root} />}
     </>
   )

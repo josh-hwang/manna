@@ -19,7 +19,7 @@ export const RUN = 4 / STEPS
 export const LEVEL = { E: 0, A: STEPS * RISE, M: 2 * STEPS * RISE, B: 3 * STEPS * RISE, T: 4 * STEPS * RISE }
 export const FLOORS = [LEVEL.E, LEVEL.M, LEVEL.T]
 export const HALVES = [LEVEL.A, LEVEL.B]
-export const SHAFT = { x0: -3, x1: 3, z0: 0, z1: 8.8, y0: LEVEL.E, h: LEVEL.T + 3.4 }
+export const SHAFT = { x0: -3, x1: 3, z0: 0, z1: 8.8, y0: LEVEL.E, h: LEVEL.T + 4.2 }
 export const FLIGHT_Z0 = 1.5
 export const FLIGHT_Z1 = 5.5
 
@@ -91,7 +91,7 @@ export const LOBBY_LANDING: [number, number] = [0, 6.2]
 /** 남쪽 벽 뚫린 곳: B1 (로비 쪽 통로) · 1F (로비 계단실로 나가는 문간) */
 export const OPENINGS = {
   B1: { x0: -SOUTH.w / 2, x1: SOUTH.w / 2, y: LEVEL.E, h: SOUTH.h },
-  T: { x0: -0.7, x1: 0.7, y: LEVEL.T, h: 2.3 },
+  T: { x0: -1.5, x1: 1.5, y: LEVEL.T, h: 2.8 }, // 넓힌 문간 너머로 1층 사랑홀 로비가 보인다 (사용자 요청)
 }
 export const LANDING_FACE = Math.PI
 

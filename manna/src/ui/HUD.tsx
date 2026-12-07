@@ -46,7 +46,7 @@ export default function HUD(_props?: { preview?: boolean }) {
     <>
       <div className="hud">
         <div className="pill talents" aria-label={`달란트 ${talents}`}>✦ {talents}</div>
-        <button className="hudbtn" aria-label="메뉴" title="메뉴" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
+        <button className="hudbtn" aria-label="메뉴" title="메뉴" aria-expanded={menu} onClick={() => setMenu(!menu)}><span className="burger" aria-hidden="true"><i /><i /><i /></span></button>
       </div>
       {menu && (
         <>

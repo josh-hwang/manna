@@ -176,7 +176,7 @@ export const MAP_PLACES: MapPlace[] = [
   { label: '기쁨홀', room: 'joy', floor: 'B1', shape: poly([[86.7, 55.9], [116.6, 55.9], [116.6, 104], [86.7, 104]]) },
   // 약도처럼 B1 남동 끝: 로비 유리문 → 지붕길 → 서점
   { label: '두란노 서점 앞 길', room: 'plaza', short: '길', floor: 'B1', shape: poly([[94.2, 118.4], [117.4, 112.5], [124.8, 126.1], [106.9, 135.8]], 110, 125) },
-  { label: '두란노 서점', room: 'duranno', short: '서점', floor: 'B1', emoji: '📚', shape: poly([[106.9, 135.8], [124.8, 126.1], [128.6, 131.4], [109.3, 143.8]], 136, 141) },
+  { label: '두란노 서점', room: 'duranno', short: '두란노서점', floor: 'B1', emoji: '📚', shape: poly([[106.9, 135.8], [124.8, 126.1], [128.6, 131.4], [109.3, 143.8]], 118, 137) },
   // ---- 1F ----
   { label: '사랑홀 앞 광장', room: 'outside', pair: 'plaza-lobby', short: '광장', floor: '1F', emoji: '🎄', shape: { kind: 'circle', ...F_PLAZA } },
   { label: '사랑홀 로비', room: 'lobby', short: '로비', top: true, floor: '1F', shape: F_LOBBY },
@@ -223,6 +223,21 @@ export function toMap(room: RoomId, x: number, z: number): [number, number] | nu
 }
 const clampV = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
+/**
+ * 약도 아래 장소 버튼은 중요한 홀만 (사용자 목록, 이 순서대로). [약도 곳 이름(label), 버튼에 보일 이름]
+ * 나머지 곳(로비 · 계단 · 통로 등)은 약도 그림에서 눌러 고를 수 있다.
+ */
+export const TAB_PLACES: [string, string][] = [
+  // B2
+  ['드림홀', '드림홀'], ['비전홀A', '비전홀A'], ['비전홀B', '비전홀B'], ['샤론홀', '샤론홀'], ['충성홀', '충성홀'], ['시온홀', '시온홀'], ['JDS홀', 'JDS홀'], ['B2주차장', 'B2 주차장'],
+  // B1
+  ['원형커피숍', '원형커피숍'], ['화평홀', '화평홀'], ['기쁨홀', '기쁨홀'], ['믿음홀', '믿음홀'], ['온유홀', '온유홀'], ['두란노 서점', '두란노서점'],
+  // 1F
+  ['사랑홀', '사랑홀'], ['사랑홀 앞 광장', '원형광장'], ['선교동 · 두란노홀', '선교동(두란노홀)'], ['지상주차장', '지상주차장'],
+  // 2F
+  ['사랑홀 2층', '사랑홀2층'],
+]
+
 /** 약도에서 고른 곳으로 바로 이동 (앉아 있어도 일어나서) */
 export function jumpTo(p: MapPlace) {
   const st = usePlayer.getState()
@@ -265,13 +280,32 @@ export default function MiniMap() {
 
   const toggle = () => {
     if (!open) setFloor(floorOf(usePlayer.getState().room))
+    setPicked(null)
     setOpen(!open)
   }
-  const go = (p: MapPlace) => {
+  // 약도에서 곳을 먼저 누르고, 그다음 '바로 이동' 또는 '길잡이(바닥 화살표로 동선 안내)'를 고른다 (사용자 요청)
+  const [picked, setPicked] = useState<MapPlace | null>(null)
+  const pick = (p: MapPlace) => setPicked((q) => (q?.label === p.label ? null : p))
+  const jump = (p: MapPlace) => {
     jumpTo(p)
+    setPicked(null)
     setOpen(false)
   }
+  const guide = (p: MapPlace) => {
+    if (p.room === usePlayer.getState().room) toast(`이미 ${p.label}에 있어요`)
+    else {
+      useGuide.getState().startGuide(p.room, p.label, true)
+      toast(`🧭 ${p.label} 동선 안내를 시작합니다`)
+    }
+    setPicked(null)
+    setOpen(false)
+  }
+  const choiceBtn = (bg: string, fg: string): React.CSSProperties => ({
+    flex: 1, border: 0, borderRadius: 999, padding: '7px 0', fontWeight: 700, fontSize: 12, fontFamily: 'inherit', cursor: 'pointer', background: bg, color: fg,
+  })
   const places = MAP_PLACES.filter((p) => p.floor === floor)
+  // 아래 장소 버튼: 중요한 홀만 (TAB_PLACES 순서)
+  const tabPlaces = TAB_PLACES.map(([label, name]) => [places.find((p) => p.label === label), name] as const).filter((x): x is readonly [MapPlace, string] => !!x[0])
   // 큰 덩어리를 먼저 그려 작은 곳(트리·홀)이 위에 오게
   const area = (p: MapPlace) => { const b = shapeBox(p.shape); return p.shape.kind === 'circle' ? Math.PI * p.shape.r ** 2 : b.w * b.h }
   const ordered = [...places].sort((a, b) => area(b) - area(a))
@@ -291,36 +325,27 @@ export default function MiniMap() {
           aria-expanded={open}
           style={{
             border: 0, borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
-            background: open ? 'var(--ink)' : 'rgba(255,250,242,.94)', color: open ? '#fff' : 'var(--ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)',
+            background: open || guideActive ? 'var(--ink)' : 'rgba(255,250,242,.94)', color: guideActive ? '#ffd27a' : open ? '#fff' : 'var(--ink)', boxShadow: '0 4px 14px rgba(0,0,0,.25)',
           }}
         >
-          🗺 약도
+          {guideActive ? '🧭 약도' : '🗺 약도'}
         </button>
         <button
           onClick={toggleView}
           aria-pressed={viewMode === 'first'}
-          title="시점 전환 (단축키 V)"
+          // 아이콘만 (사용자 요청): 누를 때마다 1인칭 ↔ 3인칭. 지금 시점은 바탕색(밝음 = 1인칭, 짙음 = 3인칭)과 설명으로
+          aria-label={viewMode === 'first' ? '지금 1인칭 — 누르면 3인칭으로' : '지금 3인칭 — 누르면 1인칭으로'}
+          title={viewMode === 'first' ? '1인칭 (누르면 3인칭, 단축키 V)' : '3인칭 (누르면 1인칭, 단축키 V)'}
           style={{
-            border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
+            border: 0, borderRadius: 999, width: 36, height: 34, padding: 0, fontSize: 16, lineHeight: 1, fontFamily: 'inherit', cursor: 'pointer',
+            display: 'grid', placeItems: 'center',
             background: viewMode === 'first' ? 'rgba(255,250,242,.94)' : 'var(--ink)',
             color: viewMode === 'first' ? 'var(--ink)' : '#fff',
             boxShadow: '0 4px 14px rgba(0,0,0,.25)',
           }}
         >
-          {viewMode === 'first' ? '👁 1인칭' : '👁 3인칭'}
-        </button>
-        <button
-          onClick={() => useGuideModal.getState().show()}
-          aria-pressed={guideActive}
-          title="홀별 길잡이 동선 안내"
-          style={{
-            border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
-            background: guideActive ? 'var(--ink)' : 'rgba(255,250,242,.94)',
-            color: guideActive ? '#ffd27a' : 'var(--ink)',
-            boxShadow: '0 4px 14px rgba(0,0,0,.25)',
-          }}
-        >
-          🧭 길잡이
+          {/* 1인칭 = 눈(내 눈으로 본다) · 3인칭 = 사람(내 캐릭터 온몸이 보인다) — 시점마다 다른 아이콘 (사용자 요청) */}
+          {viewMode === 'first' ? '👁' : '🧍'}
         </button>
       </div>
       {open && (
@@ -331,11 +356,21 @@ export default function MiniMap() {
             boxShadow: '0 10px 30px rgba(0,0,0,.3)', color: 'var(--ink)',
           }}
         >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 11, color: 'var(--muted)' }}>
+            <span>{guideActive ? '🧭 길 안내 중 — 다른 곳을 눌러 바꿀 수 있어요' : '가고 싶은 곳을 누르고 이동 방법을 고르세요'}</span>
+            <button
+              onClick={() => { setOpen(false); useGuideModal.getState().show() }}
+              title="홀별 길잡이 목록"
+              style={{ border: 0, borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer', background: 'var(--sand)', color: 'var(--ink)', whiteSpace: 'nowrap' }}
+            >
+              📋 홀 목록
+            </button>
+          </div>
           <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
             {FLOORS.map((f) => (
               <button
                 key={f}
-                onClick={() => setFloor(f)}
+                onClick={() => { setFloor(f); setPicked(null) }}
                 aria-pressed={floor === f}
                 style={{
                   flex: 1, border: 0, borderRadius: 10, padding: '6px 0', fontWeight: 700, fontSize: 13, fontFamily: 'inherit', cursor: 'pointer',
@@ -397,13 +432,14 @@ export default function MiniMap() {
               {ordered.map((p) => {
                 const here = p.room === room && !p.at && p.room !== 'outside' // 바깥은 주차장·광장이 한 방이라 표시하지 않는다
                 const fill = p.open ? (here ? 'rgba(196, 154, 108, 0.16)' : 'rgba(255, 250, 242, 0.01)') : here ? 'var(--wood)' : 'var(--wood-light)'
+                const sel = picked?.label === p.label
                 const common = {
                   fill,
-                  stroke: p.open ? 'none' : 'var(--brown)',
-                  strokeWidth: p.open ? 0 : here ? 1.15 : 0.6,
+                  stroke: sel ? 'var(--ink)' : p.open ? 'none' : 'var(--brown)',
+                  strokeWidth: sel ? 1.6 : p.open ? 0 : here ? 1.15 : 0.6,
                   strokeLinejoin: 'round' as const,
                   style: { cursor: 'pointer' },
-                  onClick: () => jumpTo(p),
+                  onClick: () => pick(p),
                 }
                 const b = shapeBox(p.shape)
                 const cx = p.shape.kind === 'path' && p.shape.lx !== undefined ? p.shape.lx : b.x + b.w / 2
@@ -457,17 +493,31 @@ export default function MiniMap() {
               <text x={0} y={5.5} fontSize={5.5} fontWeight={700} textAnchor="middle" fill="var(--ink)">N</text>
             </g>
           </svg>
+          {/* 고른 곳: 바로 이동 / 길잡이 */}
+          {picked && (
+            <div role="group" aria-label={`${picked.label}(으)로`} style={{ marginTop: 8, padding: 8, borderRadius: 12, background: '#fff', border: '1px solid var(--wood-light)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 13, fontWeight: 700 }}>
+                <span>{picked.emoji ? `${picked.emoji} ` : ''}{picked.label}</span>
+                <button aria-label="고르기 취소" onClick={() => setPicked(null)} style={{ border: 0, background: 'transparent', fontSize: 13, cursor: 'pointer', color: 'var(--muted)', fontFamily: 'inherit' }}>✕</button>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button onClick={() => jump(picked)} style={choiceBtn('var(--wood)', '#fff')}>🚀 바로 이동</button>
+                <button onClick={() => guide(picked)} title="바닥에 화살표로 길을 그려 따라 걸어가요" style={choiceBtn('var(--ink)', '#ffd27a')}>🧭 길잡이</button>
+              </div>
+            </div>
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
-            {places.map((p) => (
+            {tabPlaces.map(([p, name]) => (
               <button
                 key={p.label}
-                onClick={() => go(p)}
+                onClick={() => pick(p)}
+                aria-pressed={picked?.label === p.label}
                 style={{
                   border: '1px solid var(--wood-light)', borderRadius: 999, padding: '4px 9px', fontSize: 12, fontFamily: 'inherit', cursor: 'pointer',
                   background: p.room === room && !p.at && p.room !== 'outside' ? 'var(--wood-light)' : '#fff', color: 'var(--ink)',
                 }}
               >
-                {p.emoji ? `${p.emoji} ` : ''}{p.label}
+                {p.emoji ? `${p.emoji} ` : ''}{name}
               </button>
             ))}
           </div>

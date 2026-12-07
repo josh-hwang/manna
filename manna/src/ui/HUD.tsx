@@ -1,21 +1,17 @@
 /** 상단 HUD. 달란트 + 메뉴(드롭다운) + 시청자 배지 */
 import { useState } from 'react'
-import JoinCode from '../mentoring/JoinCode'
-import MentorRegister from '../mentoring/MentorRegister'
-import { LOGIN_FIRST } from '../mentoring/spots'
 import { usePrayerBoard } from './PrayerBoard'
 import { usePlayer } from '../state/player'
-import { isPreview } from '../state/previewData'
 import { useProfile } from '../state/profile'
 import ViewerBadge from '../worship/ViewerBadge'
 import OutfitShop from './OutfitShop'
-import { toast } from './Toast'
 import TreasurePanel from './TreasurePanel'
 import NoticeBoard from './NoticeBoard'
 import FriendList, { useFriendList } from './FriendList'
+import { useGroupRoom } from './GroupRoom'
 import { useDailyVerse } from './DailyVerse'
 
-type Panel = 'treasure' | 'shop' | 'join' | 'register' | 'notice' | 'verse'
+type Panel = 'treasure' | 'shop' | 'notice' | 'verse'
 
 const menuStyle: React.CSSProperties = {
   position: 'fixed', right: 8, top: 44, zIndex: 300,
@@ -35,7 +31,7 @@ const scrim: React.CSSProperties = {
   position: 'fixed', inset: 0, zIndex: 299,
 }
 
-export default function HUD({ preview = isPreview(import.meta.env) }: { preview?: boolean }) {
+export default function HUD(_props?: { preview?: boolean }) {
   const talents = useProfile((s) => s.profile!.talents)
   const inLobby = usePlayer((s) => s.room === 'lobby')
   const outside = usePlayer((s) => s.room === 'outside')
@@ -44,8 +40,7 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
   const close = () => setPanel(null)
   const pick = (p: Panel) => {
     setMenu(false)
-    if ((p === 'join' || p === 'register') && preview) toast(LOGIN_FIRST)
-    else setPanel(p)
+    setPanel(p)
   }
   return (
     <>
@@ -63,8 +58,7 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
             <button style={menuItem} role="menuitem" onClick={() => pick('notice')}>📢 공지사항</button>
             <button style={menuItem} role="menuitem" onClick={() => pick('verse')}>📖 오늘의 말씀</button>
             <div style={sep} />
-            <button style={menuItem} role="menuitem" onClick={() => pick('join')}>🔢 양육 코드 입력</button>
-            <button style={menuItem} role="menuitem" onClick={() => pick('register')}>🤝 양육자 등록</button>
+            <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); useGroupRoom.getState().show() }}>🤝 순모임 (보이스)</button>
             <button style={menuItem} role="menuitem" onClick={() => { setMenu(false); useFriendList.show() }}>👥 친구 목록</button>
             {!inLobby && <>
               <div style={sep} />
@@ -81,8 +75,6 @@ export default function HUD({ preview = isPreview(import.meta.env) }: { preview?
       <div className="hud2"><ViewerBadge /></div>
       {panel === 'treasure' && <TreasurePanel onClose={close} />}
       {panel === 'shop' && <OutfitShop onClose={close} />}
-      {panel === 'join' && <JoinCode onClose={close} />}
-      {panel === 'register' && <MentorRegister onClose={close} />}
       {panel === 'notice' && <NoticeBoard onClose={close} />}
       {panel === 'verse' && (
         <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && close()}>

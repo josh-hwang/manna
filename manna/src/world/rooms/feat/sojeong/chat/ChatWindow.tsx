@@ -1,6 +1,7 @@
-/** 1:1 대화창 + [📖 같이 QT하기] (오늘 QT 본문을 함께 읽고 묵상 나눔). 데이터는 dm.ts */
+/** 1:1 대화창 + [📖 같이 QT하기] + 🎙️ 보이스 통화. 데이터는 dm.ts */
 import { useEffect, useRef, useState } from 'react'
 import { usePeers } from '../../../../../net/presence'
+import { startMentoringVoice, stopMentoringVoice } from '../../../../../mentoring/voiceCall'
 import { passageRef } from '../../../../../qt/QtPanel'
 import { useQt } from '../../../../../qt/useQt'
 import { isPreview } from '../../../../../state/previewData'
@@ -38,6 +39,33 @@ function QtTogether({ onShare }: { onShare(text: string): void }) {
         <button type="submit" style={chip('var(--wood)', '#fff')}>나누기</button>
       </form>
     </div>
+  )
+}
+
+function DmVoiceBtn({ partnerId }: { partnerId: string }) {
+  const [on, setOn] = useState(false)
+  const myId = useProfile((s) => s.profile?.id ?? '')
+  const sessionId = [myId, partnerId].sort().join('-')
+
+  const toggle = async () => {
+    if (!on) {
+      await startMentoringVoice(`dm:${sessionId}`, true)
+      setOn(true)
+      toast('🎙️ 보이스 ON')
+    } else {
+      stopMentoringVoice()
+      setOn(false)
+      toast('🎙️ 보이스 OFF')
+    }
+  }
+
+  // 대화창 닫히면 보이스 끄기
+  useEffect(() => () => { if (on) { stopMentoringVoice(); setOn(false) } }, [])
+
+  return (
+    <button style={chip(on ? '#2a8c2a' : 'var(--sand)', on ? '#fff' : 'var(--ink)')} onClick={toggle}>
+      {on ? '🎙️ 통화 중' : '🎙️ 음성 통화'}
+    </button>
   )
 }
 
@@ -99,6 +127,7 @@ export default function ChatWindow() {
           ))}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+          {!isNpc && <DmVoiceBtn partnerId={partner.id} />}
           <button style={chip('var(--wood)', '#fff')} onClick={inviteQt}>📖 같이 QT하기</button>
           {['안녕하세요 😊', '샬롬!', '기도할게요 🙏'].map((q) => <button key={q} style={chip('var(--sand)', 'var(--ink)')} onClick={() => send('text', q)}>{q}</button>)}
         </div>

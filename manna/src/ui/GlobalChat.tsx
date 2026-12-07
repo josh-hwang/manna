@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProfile } from '../state/profile'
 import { isPreview } from '../state/previewData'
-import { toast } from './Toast'
 
 
 interface ChatMsg {
@@ -48,76 +47,6 @@ const nickStyle: React.CSSProperties = {
 const expandBtn: React.CSSProperties = {
   background: 'none', border: 'none', color: '#a09080', fontSize: 14,
   cursor: 'pointer', padding: '4px 6px', fontFamily: 'inherit', lineHeight: 1,
-}
-
-function VoiceBtn() {
-  const [on, setOn] = useState(false)
-  const [muted, setMuted] = useState(false)
-  const [speaking, setSpeaking] = useState(false)
-
-  const [level, setLevel] = useState(0)
-
-  useEffect(() => {
-    if (!on) return
-    const interval = setInterval(async () => {
-      const { useVoice } = await import('../voice/proximity')
-      setSpeaking(useVoice.getState().speaking)
-      setLevel(useVoice.getState().level)
-    }, 100)
-    return () => clearInterval(interval)
-  }, [on])
-
-  const click = async () => {
-    const { useVoice } = await import('../voice/proximity')
-    if (!on) {
-      await useVoice.getState().toggle()
-      if (useVoice.getState().enabled) { setOn(true); toast('🎙️ 보이스 ON') }
-      else {
-        const isIOS = /iPhone|iPad/.test(navigator.userAgent)
-        toast(isIOS ? '설정 → Chrome → 마이크 켜기 후 새로고침' : '마이크를 허용해 주세요')
-      }
-    } else {
-      useVoice.getState().toggleMute()
-      setMuted(useVoice.getState().muted)
-      toast(useVoice.getState().muted ? '🔇 음소거' : '🎙️ 말하는 중')
-    }
-  }
-  const off = async () => {
-    if (!on) return
-    const { useVoice } = await import('../voice/proximity')
-    useVoice.getState().toggle()
-    setOn(false)
-    setSpeaking(false)
-    toast('🎙️ 보이스 OFF')
-  }
-
-  const bg = on
-    ? speaking ? 'rgba(42,180,42,.9)' : muted ? 'rgba(180,50,50,.8)' : 'rgba(42,140,42,.8)'
-    : 'rgba(255,255,255,.15)'
-
-  return (
-    <button type="button" onClick={click} onDoubleClick={off} style={{
-      background: bg, border: speaking ? '2px solid #5cd85c' : 'none',
-      fontSize: 16, cursor: 'pointer', padding: '4px 8px',
-      borderRadius: 8, lineHeight: 1, transition: 'all .15s',
-      boxShadow: speaking ? '0 0 8px rgba(92,216,92,.6)' : 'none',
-      display: 'flex', alignItems: 'center', gap: 4,
-    }} title={on ? '클릭: 음소거 / 더블클릭: 끄기' : '보이스 켜기'}>
-      {on ? (muted ? '🔇' : speaking ? '🗣️' : '🎙️') : '🎙️'}
-      {on && !muted && (
-        <span style={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 14 }}>
-          {[20, 40, 60, 80].map((t, i) => (
-            <span key={i} style={{
-              width: 3, borderRadius: 1,
-              height: level > t ? Math.min(14, 4 + (level - t) * 0.12) : 3,
-              background: level > t ? '#5cd85c' : 'rgba(255,255,255,.3)',
-              transition: 'height .1s, background .1s',
-            }} />
-          ))}
-        </span>
-      )}
-    </button>
-  )
 }
 
 export default function GlobalChat() {
@@ -186,7 +115,6 @@ export default function GlobalChat() {
         <button type="button" style={expandBtn} onClick={() => { setExpanded(!expanded); setUnread(0) }}>
           {expanded ? '▼' : `▲${unread > 0 ? ` (${unread})` : ''}`}
         </button>
-        <VoiceBtn />
         <input
           style={inputStyle}
           value={text}

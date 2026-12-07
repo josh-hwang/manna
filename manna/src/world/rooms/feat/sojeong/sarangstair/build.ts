@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { PALETTE as P, hex } from '../../../../palette'
 import { fillTextFit } from '../../../tex'
 import { CARPET_M, CONCRETE_M, SLAT_M, makeFoyerTextures } from '../../../foyer/textures'
+import { FLOOR_TILE_M, makeLobbyTextures } from '../../../lobby/textures'
 import { FLIGHT_Z0, FLIGHT_Z1, FLOORS, HALVES, LEVEL, OPENINGS, REGIONS, RISE, RUN, SHAFT, STEPS, toFoyer } from './layout'
 
 export interface SsScene { root: THREE.Group; dispose(): void }
@@ -91,6 +92,8 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
   const steel = M(P.bandSteel, { metalness: 0.75, roughness: 0.28 })
   const under = M(P.hpWall, { roughness: 0.9 })
   const frameM = M(P.woodLight, { roughness: 0.6 })
+  let FT: ReturnType<typeof makeFoyerTextures> | null = null
+  let LT: ReturnType<typeof makeLobbyTextures> | null = null
 
   // ===== 바깥 벽 (높은 계단실) · 남쪽 벽은 B1 입구 · 1F 문간 자리를 뚫는다 =====
   {
@@ -189,17 +192,53 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
     box(0.5, 0.2, 0.04, M(P.exitGreen, { emissive: hex(P.exitGreen), emissiveIntensity: 0.6 }), ocx, o.y + o.h + 0.3, z - 0.04)
     plane(1.8, 0.42, basic(sign(['1층 사랑홀 로비'], P.dark, P.light, 640, 150)), ocx, o.y + o.h + 0.72, z - 0.04, Math.PI)
     if (!opts.peek) {
-      const warm = M(P.cream, { roughness: 0.8, emissive: hex(P.glowSoft), emissiveIntensity: 0.6 })
-      const stone = M(P.graniteLight, { roughness: 0.5, emissive: hex(P.glowSoft), emissiveIntensity: 0.25 })
-      for (let i = 0; i < 6; i++) box(ow + 0.6, 0.27 * (i + 1), 0.4, stone, ocx, o.y + (0.27 * (i + 1)) / 2, z + 0.3 + i * 0.4)
-      box(ow + 0.6, 0.05, 3.0, warm, ocx, o.y + 3.2, z + 1.5)
-      for (const s of [-1, 1]) plane(3.0, 3.2, warm, ocx + s * (ow / 2 + 0.3), o.y + 1.6, z + 1.5, -s * Math.PI / 2)
-      plane(ow + 0.6, 3.2, warm, ocx, o.y + 1.6, z + 2.9, Math.PI)
+      // 문간 너머 = 1층 사랑홀 로비 (계단 없이 같은 높이): 로비와 같은 대리석 마름모 바닥 · 나무 판 벽 · 크림 천장 · 등 · 게시판 · 주보 꽂이
+      LT = makeLobbyTextures()
+      const VW = 10, VD = 7, VH = 4.4, vx = ocx, vz0 = z + 0.05
+      const rep = (t: THREE.Texture, rx: number, ry: number) => {
+        const c = t.clone()
+        c.wrapS = c.wrapT = THREE.RepeatWrapping
+        c.repeat.set(rx, ry)
+        c.needsUpdate = true
+        own.push(c)
+        return c
+      }
+      const litM = (map: THREE.Texture, k = 0.18, rough = 0.5) => {
+        const m = new THREE.MeshStandardMaterial({ map, roughness: rough, emissive: hex(P.white), emissiveMap: map, emissiveIntensity: k })
+        mats.push(m)
+        return m
+      }
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(VW, VD).rotateX(-Math.PI / 2), litM(rep(LT.floor, VW / FLOOR_TILE_M, VD / FLOOR_TILE_M), 0.2, 0.32))
+      fl.position.set(vx, o.y + 0.005, vz0 + VD / 2)
+      S.add(fl)
+      box(VW, 0.05, VD, M(P.cream, { roughness: 0.9, emissive: hex(P.cream), emissiveIntensity: 0.35 }), vx, o.y + VH, vz0 + VD / 2)
+      const lamp = new THREE.MeshBasicMaterial({ color: hex(P.light) })
+      mats.push(lamp)
+      for (let x = vx - VW / 2 + 1.5; x < vx + VW / 2; x += 2.5) for (const zz of [vz0 + 1.5, vz0 + 4]) {
+        const c = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16).rotateX(Math.PI / 2), lamp)
+        c.position.set(x, o.y + VH - 0.03, zz)
+        S.add(c)
+      }
+      // 나무 판 벽 (안쪽 벽 · 양옆) + 검은 걸레받이
+      plane(VW, VH, litM(rep(LT.panel, VW / 1.2, 1), 0.15, 0.6), vx, o.y + VH / 2, vz0 + VD, Math.PI)
+      for (const s of [-1, 1]) plane(VD, VH, litM(rep(LT.panel, VD / 1.2, 1), 0.15, 0.6), vx + (s * VW) / 2, o.y + VH / 2, vz0 + VD / 2, -s * Math.PI / 2)
+      box(VW, 0.1, 0.03, base, vx, o.y + 0.05, vz0 + VD - 0.015)
+      // 바깥 벽 안쪽 면 (문간 양옆, 로비 쪽에서 본 계단실 벽): 나무 판
+      for (const s of [-1, 1]) {
+        const w = VW / 2 - ow / 2
+        plane(w, VH, litM(rep(LT.panel, w / 1.2, 1), 0.15, 0.6), vx + s * (ow / 2 + w / 2), o.y + VH / 2, vz0 + 0.01)
+      }
+      plane(ow, VH - o.h, litM(rep(LT.panel, ow / 1.2, 1), 0.15, 0.6), vx, o.y + (o.h + VH) / 2, vz0 + 0.01)
+      // 안쪽 벽: 게시판 · 주보 꽂이 두 개 (사진 속 1층 로비)
+      plane(1.8, 1.2, litM(LT.bulletin, 0.3), vx - 2.2, o.y + 1.6, vz0 + VD - 0.03, Math.PI)
+      for (const dx of [1.6, 2.4]) {
+        box(0.7, 1.4, 0.3, M(P.woodLight, { roughness: 0.6 }), vx + dx, o.y + 0.7, vz0 + VD - 0.2)
+        plane(0.62, 1.3, litM(LT.brochures, 0.25), vx + dx, o.y + 0.75, vz0 + VD - 0.36, Math.PI)
+      }
     }
   }
 
   // ===== B1 입구 너머 = 진짜 로비 남쪽 복도 (같은 치수 · 재질, 180° 돌려 붙인 자리) — peek 일 때는 로비가 직접 보인다 =====
-  let FT: ReturnType<typeof makeFoyerTextures> | null = null
   if (!opts.peek) {
     FT = makeFoyerTextures()
     const o = OPENINGS.B1, ocx = (o.x0 + o.x1) / 2, ow = o.x1 - o.x0, z = SHAFT.z1
@@ -283,6 +322,7 @@ export function buildSarangStair(opts: { peek?: boolean } = {}): SsScene {
       mats.forEach((m) => m.dispose())
       own.forEach((t) => t.dispose())
       FT?.dispose()
+      LT?.dispose()
     },
   }
 }

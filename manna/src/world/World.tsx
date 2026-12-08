@@ -317,7 +317,7 @@ export default function World() {
   useStartPlace()
 
   return (
-    <div className="world">
+    <div className={`world${seated ? ' seated' : ''}`}>
       <Canvas
         legacy
         dpr={QUALITY[quality].dpr}
@@ -352,20 +352,22 @@ export default function World() {
         <RoomWarmup room={room} composer={!!(QUALITY[quality].ao || QUALITY[quality].bloom)} onReady={setReadyRoom} />
       </Canvas>
       <div className={`room-fade${warming ? ' on' : ''}`} />
-      <div className="top">
-        {/* 장소가 바뀔 때마다 갈색 이름표가 또렷이 떴다가 서서히 사라진다 (사용자 요청) — key 가 바뀌면 애니메이션이 처음부터 */}
-        <div key={`${place.tag}|${place.name}`} className="pill place" role="status" aria-live="polite">
-          <b>{place.tag}</b>
-          {place.name}
+      {!seated && (
+        <div className="top">
+          {/* 장소가 바뀔 때마다 갈색 이름표가 또렷이 떴다가 서서히 사라진다 (사용자 요청) — key 가 바뀌면 애니메이션이 처음부터 */}
+          <div key={`${place.tag}|${place.name}`} className="pill place" role="status" aria-live="polite">
+            <b>{place.tag}</b>
+            {place.name}
+          </div>
         </div>
-      </div>
-      <MiniMap />
-      <GuidePanel />
+      )}
+      {!seated && <MiniMap />}
+      {!seated && <GuidePanel />}
       <DeskChat />
       <ChatWindow />
       <JuboPanel />
-      <HUD />
-      <OnlinePanel />
+      {!seated && <HUD />}
+      {!seated && <OnlinePanel />}
       <GlobalChat />
       <GroupRoom />
       <Toaster />
